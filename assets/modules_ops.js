@@ -1055,7 +1055,7 @@
       var tbl = '<h4>1. Distribusi Jadwal Pelajaran Resmi</h4><table class="rpt"><thead><tr><th>Hari</th><th>JP &amp; Waktu</th><th>Kelas</th><th>Mapel</th><th>Guru</th><th>Ruang</th></tr></thead><tbody>' +
         st.wakaSchedule.map(function (w) { return '<tr><td>' + S.esc(w.day) + '</td><td>JP ' + w.period + ' (' + S.esc(S.timeRangeForWakaEntry(w, wb)) + ')</td><td>' + S.esc(w.className) + '</td><td>' + S.esc(w.subject) + '</td><td>' + S.esc(w.teacher) + '</td><td>' + S.esc(w.room || "-") + '</td></tr>'; }).join("") +
         '</tbody></table>';
-      S.openPrintReport({ title: "Jadwal Pelajaran Induk & Preset Bel Resmi", docType: "WAKA AKADEMIK", qrPayload: "SIMSEKOLAH|ARSIP:JADWAL|NPSN:" + (st.school.npsn || "-"), bodyHtml: tbl });
+      S.openPrintReport({ title: "Jadwal Pelajaran Induk & Preset Bel Resmi", docType: "WAKA AKADEMIK", landscape: true, qrPayload: "SIMSEKOLAH|ARSIP:JADWAL|NPSN:" + (st.school.npsn || "-"), bodyHtml: tbl });
     });
 
     var skForm = root.querySelector("#skJtmForm");
@@ -1607,9 +1607,12 @@
       '<button type="button" class="ws-subtab ' + (sub === "groups" ? "is-active" : "") + '" data-sub="groups">Pembagi Kelompok Otomatis</button>' +
       '<button type="button" class="ws-subtab ' + (sub === "timer" ? "is-active" : "") + '" data-sub="timer">Timer Diskusi Kelas</button>' +
       '<button type="button" class="ws-subtab ' + (sub === "minggu" ? "is-active" : "") + '" data-sub="minggu">Kalkulator Minggu Efektif &amp; JP</button>' +
+      '<button type="button" class="ws-subtab ' + (sub === "phosphor" ? "is-active" : "") + '" data-sub="phosphor">Koleksi Ikon Phosphor</button>' +
       '</div>';
 
-    if (sub === "groups") {
+    if (sub === "phosphor") {
+      html += '<div id="toolkitPhosphorHost"><div class="sub-card">Menyiapkan Koleksi Ikon Phosphor...</div></div>';
+    } else if (sub === "groups") {
       html += '<div class="panel-card"><h4>Pembagi Kelompok Otomatis (Acak / Berimbang Nilai)</h4>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;">' +
         '<input id="grpCount" type="number" class="input" style="width:140px;" value="3" min="2" max="12" />' +
@@ -1656,6 +1659,10 @@
     root.querySelectorAll("[data-sub]").forEach(function (b) {
       b.addEventListener("click", function () { ctx.setSubTab(b.getAttribute("data-sub")); });
     });
+
+    if (sub === "phosphor" && global.SimPhosphorGallery) {
+      global.SimPhosphorGallery.render(root.querySelector("#toolkitPhosphorHost"));
+    }
 
     var wheelCanvas = root.querySelector("#wheelCanvas");
     if (wheelCanvas) {
@@ -2208,7 +2215,7 @@
   };
 
   // =========================================================================
-  // 48 COMPLETE CATALOG MENUS (100% WIRED TO LIVE WORKSPACES)
+  // 49 COMPLETE CATALOG MENUS (100% WIRED TO LIVE WORKSPACES)
   // =========================================================================
   var ALL_MENUS = [
     { ico: "globe", name: "Multi-Bahasa & Kesehatan Data v3.1", cat: "Portal & Tata Kelola", badge: "PRO", isNew: true, desc: "Audit duplikat NIS/NISN/NIP, kontak kosong, bentrok jadwal, serta cetak laporan kesehatan data PDF.", ws: "governance", sub: "exec" },
@@ -2218,7 +2225,7 @@
     { ico: "cpu", name: "Auto-Solver Jadwal & Anti-Bentrok 3-Arah", cat: "Portal & Tata Kelola", badge: "PRO", isNew: true, desc: "Susun jadwal otomatis bebas bentrok sekali klik (lock slot) serta Edit/Impor aSc Timetables.", ws: "waka", sub: "solver" },
     { ico: "calendar", name: "Ekspor Excel .xlsx & SK Tugas JTM PDF", cat: "Portal & Tata Kelola", badge: "PRO", isNew: true, desc: "Unduh Matriks Jadwal Excel 4-Sheet (.xlsx) & cetak SK Pembagian Tugas Mengajar ber-QR.", ws: "waka", sub: "ekspor" },
     { ico: "shield", name: "Pusat Akses 5 Portal (PIN SHA-256)", cat: "Portal & Tata Kelola", badge: "5 Peran", isNew: false, desc: "Akses Admin, Kepala Sekolah, TAS/TU, Guru & Siswa/Ortu (NIS + Tgl Lahir).", href: "#portal-akses" },
-    { ico: "search", name: "Pencarian Menu & Navigasi Cepat", cat: "Portal & Tata Kelola", badge: "Cepat", isNew: false, desc: "Filter instan seluruh 48 modul pembelajaran, asesmen, absensi & administrasi sekolah.", href: "#semua-menu" },
+    { ico: "search", name: "Pencarian Menu & Navigasi Cepat", cat: "Portal & Tata Kelola", badge: "Cepat", isNew: false, desc: "Filter instan seluruh 49 modul pembelajaran, asesmen, absensi & administrasi sekolah.", href: "#semua-menu" },
     { ico: "award", name: "E-Poin BK & Surat Panggilan Ortu", cat: "Kesiswaan & Wali", badge: "BK", isNew: true, desc: "Catat/Edit poin prestasi & pelanggaran, ambang peringatan SP-1 & Surat Panggilan Ortu PDF.", ws: "habits_wali", sub: "bk" },
     { ico: "mail", name: "E-Disposisi & Nomor Surat Otomatis", cat: "Operasional & TU", badge: "TU", isNew: true, desc: "Generator nomor surat keluar, Edit/Hapus surat & pelacakan disposisi surat masuk.", ws: "tu_ops", sub: "surat" },
     { ico: "refresh", name: "Validasi JTM (24–40 JP) & Guru Pengganti", cat: "Absensi Wajah & QR", badge: "JTM", isNew: false, desc: "Indikator hijau/kuning/merah beban JTM, deteksi guru izin & penugasan pengganti via WA.", ws: "waka", sub: "jtm" },
@@ -2258,7 +2265,8 @@
     { ico: "book", name: "Pustaka BIN & Lintas Mapel DL (57 File)", cat: "Pembelajaran & AI", badge: "BARU", isNew: true, desc: "Bank 57 Modul Ajar & ATP Deep Learning: Bahasa Indonesia (33), Matematika, IPA, IPS, Pancasila, B. Inggris & KKA.", ws: "rpp", sub: "bin" },
     { ico: "camera", name: "Scanner LJK OMR Kamera & Analisis KR-20", cat: "Asesmen, LJK & CBT", badge: "BARU", isNew: true, desc: "Pindai LJK via kamera (warp 1132x1600 Otsu), analisis KR-20/TK/DP & sinkron ke nilai SAS.", ws: "gradebook", sub: "omr" },
     { ico: "printer", name: "Cetak Label (18/Hal) & Tanda Terima Rapor", cat: "Kesiswaan & Wali", badge: "BARU", isNew: true, desc: "Cetak label sampul rapor F4/A4 & daftar tanda terima rapor zig-zag L/P langsung dari Buku Induk.", ws: "habits_wali", sub: "labelrapor" },
-    { ico: "cloud", name: "Cloud Google Apps Script & Sinkron Otomatis", cat: "Portal & Tata Kelola", badge: "BARU", isNew: true, desc: "Sinkron otomatis SimStore <-> Cloud GAS (SimProSnapshots), sync LJK OMR, rekap kepsek & AI Gemini.", ws: "governance", sub: "cloud" }
+    { ico: "cloud", name: "Cloud Google Apps Script & Sinkron Otomatis", cat: "Portal & Tata Kelola", badge: "BARU", isNew: true, desc: "Sinkron otomatis SimStore <-> Cloud GAS (SimProSnapshots), sync LJK OMR, rekap kepsek & AI Gemini.", ws: "governance", sub: "cloud" },
+    { ico: "sparkles", name: "Koleksi Ikon Phosphor Interaktif (Grid 4 Kolom)", cat: "Kesiswaan & Wali", badge: "UI Kit", isNew: true, desc: "Panel grid 4 kolom interaktif dengan sorotan status aktif & lencana kelas monospace (ph-house, ph-chart-bar, dll).", ws: "toolkit", sub: "phosphor" }
   ];
 
   OpsModules.ALL_MENUS = ALL_MENUS;

@@ -34,7 +34,7 @@
         <nav class="topbar-primary-links" aria-label="Navigasi utama">
           <a class="nav-link" href="#workspace-aktif">Workspace</a>
           <a class="nav-link" href="#portal-akses">5 Portal</a>
-          <a class="nav-link" href="#semua-menu">48 Menu</a>
+          <a class="nav-link" href="#semua-menu">49 Menu</a>
           <a class="nav-link" href="ujian.html">Ujian CBT</a>
           <a class="nav-link" href="cek.html">Cek QR</a>
           <a class="nav-link" href="cloud.html">Cloud GAS</a>
@@ -54,7 +54,8 @@
         <div id="navOverflowMenu" class="nav-overflow-menu" role="menu">
           <a class="overflow-item" href="#workspace-aktif">Workspace Interaktif</a>
           <a class="overflow-item" href="#portal-akses">Pusat Akses 5 Portal</a>
-          <a class="overflow-item" href="#semua-menu">Katalog 48 Menu</a>
+          <a class="overflow-item" href="#semua-menu">Katalog 49 Menu</a>
+          <a class="overflow-item" href="#ikon-phosphor">Koleksi Ikon Phosphor</a>
           <a class="overflow-item" href="cloud.html">SmartEdu Cloud GAS &amp; Gemini AI</a>
           <a class="overflow-item" href="ujian.html">Portal Ujian Online CBT</a>
           <a class="overflow-item" href="cek.html">Cek Keaslian Dokumen QR</a>
@@ -87,7 +88,7 @@
             <a href="#workspace-aktif" class="btn-primary">Buka Workspace Kerja</a>
             <button type="button" class="btn-secondary" data-jump-ws="rpp" data-jump-sub="bin">Pustaka DL (57)</button>
             <button type="button" class="btn-secondary" data-jump-ws="gradebook" data-jump-sub="omr">Scanner LJK OMR</button>
-            <a id="heroMenuCta" href="#semua-menu" class="btn-secondary">Jelajahi Semua Menu (48)</a>
+            <a id="heroMenuCta" href="#semua-menu" class="btn-secondary">Jelajahi Semua Menu (49)</a>
             <button id="openSchoolModalBtn" type="button" class="btn-secondary">Atur Sekolah</button>
             <a href="ujian.html" class="btn-secondary">Portal CBT</a>
             <a href="cloud.html" class="btn-secondary">Cloud GAS</a>
@@ -130,18 +131,18 @@
       <div id="portalCardsGrid" class="portal-grid"></div>
     </section>
 
-    <!-- COMPLETE 48-MENU CATALOG (100% WIRED) -->
+    <!-- COMPLETE 49-MENU CATALOG (100% WIRED) -->
     <section id="semua-menu">
       <div class="section-head">
-        <div class="section-kicker">Katalog Lengkap • v3.1.1 Build 31</div>
+        <div class="section-kicker">Katalog Lengkap • v3.2.0 Build 32</div>
         <h2 class="section-title">Semua Menu &amp; Modul SIM Sekolah Pro</h2>
         <p class="section-sub">Klik tombol pada setiap kartu menu untuk langsung membuka workspace fungsionalnya.</p>
       </div>
 
       <div class="menu-controls">
         <div class="menu-search-row">
-          <input id="menuSearchInput" class="input menu-search-input" type="search" placeholder="Cari menu... (mis: RPP, BIN, OMR, KR-20, Label Rapor, Cloud GAS, BOS)" aria-label="Cari menu" />
-          <span id="menuCountLabel" style="font-size:0.82rem;color:var(--text-muted);font-weight:700;">Menampilkan 48 dari 48 menu aktif</span>
+          <input id="menuSearchInput" class="input menu-search-input" type="search" placeholder="Cari menu... (mis: RPP, BIN, OMR, KR-20, Label Rapor, Cloud GAS, Phosphor)" aria-label="Cari menu" />
+          <span id="menuCountLabel" style="font-size:0.82rem;color:var(--text-muted);font-weight:700;">Menampilkan 49 dari 49 menu aktif</span>
         </div>
         <div id="menuCategoryTabs" class="menu-tabs" role="tablist"></div>
       </div>
@@ -157,7 +158,7 @@
       <div class="stats-grid">
         <div class="stat-card">
           <div class="stat-label">Total Menu Fungsional</div>
-          <div id="statTotalMenus" class="stat-value">48</div>
+          <div id="statTotalMenus" class="stat-value">49</div>
           <div class="stat-note">100% terhubung ke workspace &amp; halaman CBT/QR</div>
         </div>
         <div class="stat-card">
@@ -264,6 +265,15 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- KOLEKSI IKON PHOSPHOR INTERAKTIF (GRID 4 KOLOM) -->
+    <section id="ikon-phosphor">
+      <div class="section-head">
+        <div class="section-kicker">Sistem Desain &amp; Ikonografi • Semua Perangkat</div>
+        <h2 class="section-title">Koleksi Ikon Phosphor Interaktif</h2>
+      </div>
+      <div id="phosphorShowcaseHost"></div>
     </section>
 
     <!-- MARQUEE -->
@@ -382,13 +392,13 @@
       <p><strong id="footerAttribution">SIM Sekolah Pro by Ilyas Auliya Alqarany @2026</strong></p>
       <p id="footerSchoolLine">Platform Multi-Sekolah • Permendikdasmen No. 10 &amp; 13/2025 • BSKAP No. 046/H/KR/2025</p>
       <p id="footerTeacherLine"></p>
-      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.1.1 • Build 31</span> • Cek Update</button></p>
+      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.2.0 • Build 32</span> • Cek Update</button></p>
     </div>
   </footer>
 
   <div id="updateToast" class="update-toast" role="status" aria-live="polite">
     <div class="update-toast-head">
-      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.1.1</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
+      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.2.0</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
       <button id="updateToastCloseBtn" class="wa-close-btn" type="button">&times;</button>
     </div>
     <div id="updateToastMsg" style="font-size:0.82rem;color:var(--text-muted);"></div>
@@ -488,6 +498,7 @@
   <script src="assets/icons.js"></script>
   <script src="assets/store.js"></script>
   <script src="src/modules/rapor-prints.js"></script>
+  <script src="src/modules/phosphor-gallery.js"></script>
   <script src="assets/unified-bridge.js"></script>
   <script src="assets/modules_core.js"></script>
   <script src="assets/modules_ops.js"></script>

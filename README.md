@@ -1,10 +1,10 @@
-# SIM Sekolah Pro (`v3.1.0 • Build 30`)
+# SIM Sekolah Pro (`v3.2.0 • Build 32`)
 
 **SIM [Nama Sekolah] Pro by Ilyas Auliya Alqarany @2026**
 
 Ekosistem Sistem Informasi Manajemen Sekolah terpadu yang menyatukan **SIM Sekolah AjarMerdeka (`v2.12.0`)** dengan **SmartEdu One × PustakaAjar Deep Learning (`v2.4.0+`)** ke dalam satu platform **Single Source of Truth** (PWA Web, Cloud Google Apps Script, dan proyek Android Kotlin).
 
-## Fitur Terintegrasi (`48 Menu Fungsional`)
+## Fitur Terintegrasi (`49 Menu Fungsional`)
 
 1. **Pustaka Deep Learning Lintas Mapel (Fase D VII–IX • 57 Dokumen)**
    - Akses langsung lewat *RPP+ & Perangkat* -> *Bank Modul Deep Learning (57)*.

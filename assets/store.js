@@ -80,8 +80,8 @@
 
   function defaultState() {
     return {
-      version: "3.1.1",
-      build: 31,
+      version: "3.2.0",
+      build: 32,
       accentTheme: "teal",
       kktpThreshold: 75,
       weights: { formatif: 25, tugas: 15, praktik: 15, sts: 20, sas: 20, proyek: 5 },
@@ -158,8 +158,8 @@
         }
       });
     }
-    base.version = "3.1.1";
-    base.build = 31;
+    base.version = "3.2.0";
+    base.build = 32;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements"].forEach(function (colKey) {
       if (!Array.isArray(base[colKey])) base[colKey] = [];
@@ -1351,7 +1351,15 @@
       '<rect width="' + cells + '" height="' + cells + '" fill="#ffffff"/>' + rects + '</svg>';
   }
 
+  function formatIndoLongDate(dateObj) {
+    var months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+    var d = dateObj instanceof Date ? dateObj : new Date();
+    if (isNaN(d.getTime())) d = new Date();
+    return d.getDate() + " " + months[d.getMonth()] + " " + d.getFullYear();
+  }
+
   function openPrintReport(opts) {
+    opts = opts || {};
     var sc = state.school || {};
     var schoolName = sc.schoolName || "SMPN 1 GONDANG KAB. MOJOKERTO";
     var npsn = sc.npsn || "-";
@@ -1361,6 +1369,12 @@
     var pName = sc.principalName || "Subai, S.Pd.";
     var pNip = sc.principalNip || "-";
     var cityLabel = sc.schoolCity ? (sc.schoolCity + ", ") : "";
+    var dateDisplay = opts.dateText || formatIndoLongDate(new Date());
+    var initPaper = String(opts.paper || "A4").toUpperCase() === "F4" ? "F4" : "A4";
+    var initLand = Boolean(opts.landscape);
+    var initMode = initPaper + "-" + (initLand ? "L" : "P");
+    var initPageSize = initPaper === "F4" ? (initLand ? "330mm 215mm" : "215mm 330mm") : ("A4 " + (initLand ? "landscape" : "portrait"));
+    var initWrapMax = initPaper === "F4" ? (initLand ? "330mm" : "215mm") : (initLand ? "297mm" : "210mm");
     var logoData = null;
     var kabLogoData = null;
     try { logoData = localStorage.getItem(SCHOOL_LOGO_KEY); } catch (e) {}
@@ -1375,47 +1389,66 @@
         return "<tr><th>" + esc(row[0]) + "</th><td>" + esc(row[1]) + "</td></tr>";
       }).join("") + "</tbody></table>";
     }
-    var win = window.open("", "_blank", "width=900,height=780");
+    var win = window.open("", "_blank", "width=980,height=800");
     if (!win) { alert("Izinkan popup browser untuk membuka pratinjau cetak PDF."); return; }
-    var docHtml = '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>' + esc(opts.title || "Dokumen") + '</title>' +
+    var docHtml = '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(opts.title || "Dokumen") + '</title>' +
+      '<style id="simPrintPageCss">@page{size:' + initPageSize + ';margin:14mm}</style>' +
       '<style>' +
-      '@page{size:A4 ' + (opts.landscape ? "landscape" : "portrait") + ';margin:16mm}' +
-      'body{font-family:"Plus Jakarta Sans",Arial,sans-serif;color:#0f172a;font-size:11.5pt;line-height:1.5;position:relative}' +
-      '.wm{position:fixed;top:45%;left:50%;transform:translate(-50%,-50%) rotate(-28deg);font-size:44pt;font-weight:800;color:rgba(15,23,42,0.045);white-space:nowrap;pointer-events:none;z-index:0}' +
-      '.wrap{position:relative;z-index:1}' +
+      '*{box-sizing:border-box}' +
+      'body{margin:0;padding:12px;font-family:"Plus Jakarta Sans",Arial,sans-serif;color:#0f172a;font-size:11pt;line-height:1.48;background:#f1f5f9}' +
+      '.wm{position:fixed;top:46%;left:50%;transform:translate(-50%,-50%) rotate(-28deg);font-size:40pt;font-weight:800;color:rgba(15,23,42,0.045);white-space:nowrap;pointer-events:none;z-index:0}' +
+      '.wrap{position:relative;z-index:1;max-width:' + initWrapMax + ';margin:0 auto;background:#fff;padding:14mm;border-radius:8px;box-shadow:0 4px 20px rgba(15,23,42,0.08)}' +
       '.kop{display:flex;align-items:center;gap:14px;border-bottom:3px double #0d6e66;padding-bottom:10px;margin-bottom:14px}' +
-      '.kop img{width:62px;height:62px;object-fit:contain}' +
-      '.kop-txt{flex:1;text-align:center}' +
+      '.kop img{width:62px;height:62px;object-fit:contain;flex-shrink:0}' +
+      '.kop-txt{flex:1;text-align:center;min-width:0}' +
       '.kop-txt h1{font-size:14pt;margin:0;text-transform:uppercase;color:#0d6e66}' +
       '.kop-txt p{font-size:9.5pt;margin:2px 0 0;color:#334155}' +
       '.doc-title{text-align:center;margin:10px 0 12px}' +
       '.doc-title span{display:inline-block;font-size:8.5pt;font-weight:700;padding:2px 10px;border-radius:999px;background:#e6f4f2;color:#0d6e66;text-transform:uppercase}' +
       '.doc-title h2{font-size:13pt;margin:6px 0 0}' +
       '.meta-tbl{width:100%;border-collapse:collapse;margin-bottom:12px;font-size:10pt}' +
-      '.meta-tbl th,.meta-tbl td{border:1px solid #cbd5e1;padding:5px 8px;text-align:left}' +
+      '.meta-tbl th,.meta-tbl td{border:1px solid #cbd5e1;padding:5px 8px;text-align:left;word-break:break-word}' +
       '.meta-tbl th{width:28%;background:#f8fafc;color:#334155}' +
-      'table.rpt{width:100%;border-collapse:collapse;margin:10px 0;font-size:10pt}' +
-      'table.rpt th,table.rpt td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left}' +
-      'table.rpt th{background:#0d6e66;color:#fff}' +
-      '.sig-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:24px;page-break-inside:avoid}' +
-      '.sig-box p{margin:2px 0}' +
-      '.sig-space{height:52px}' +
-      '.qr-strip{display:flex;align-items:center;gap:12px;margin-top:16px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;page-break-inside:avoid}' +
-      '.foot{margin-top:16px;border-top:1px solid #cbd5e1;padding-top:8px;font-size:8.5pt;color:#475569;text-align:center}' +
-      '.no-print{text-align:right;margin-bottom:10px}' +
-      '@media print{.no-print{display:none}}' +
+      '.tbl-scroll{width:100%;overflow-x:auto}' +
+      'table.rpt{width:100%;border-collapse:collapse;margin:10px 0;font-size:9.8pt;table-layout:auto}' +
+      'table.rpt thead{display:table-header-group}' +
+      'table.rpt tr{page-break-inside:avoid;break-inside:avoid}' +
+      'table.rpt th,table.rpt td{border:1px solid #cbd5e1;padding:5px 7px;text-align:left;overflow-wrap:break-word;word-break:break-word}' +
+      'table.rpt th{background:#0d6e66;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      // Geser TTD Kepala Sekolah ke kanan 30mm (~3 cm) di semua ukuran Portrait & Landscape agar muat stempel sekolah
+      '.sig-grid{display:grid;grid-template-columns:30mm minmax(0,1fr) minmax(0,1fr);gap:14mm 10mm;margin-top:24px;page-break-inside:avoid;break-inside:avoid;width:100%;align-items:start}' +
+      '.sig-stamp-gap{min-height:1px}' +
+      '.sig-box{min-width:0}' +
+      '.sig-box p{margin:2px 0;overflow-wrap:break-word}' +
+      '.sig-space{height:58px}' +
+      '.qr-strip{display:flex;align-items:center;gap:12px;margin-top:18px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;page-break-inside:avoid;break-inside:avoid}' +
+      '.foot{margin-top:14px;border-top:1px solid #cbd5e1;padding-top:8px;font-size:8.5pt;color:#475569;text-align:center}' +
+      '.no-print{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;padding:10px 12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px}' +
+      '.no-print-ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:9.5pt}' +
+      '.no-print select{padding:6px 10px;border:1px solid #94a3b8;border-radius:8px;font:inherit;background:#fff;color:#0f172a}' +
+      '@media screen and (max-width:640px){body{padding:6px}.wrap{padding:10px}.sig-grid{grid-template-columns:16mm minmax(0,1fr) minmax(0,1fr);gap:8px 6px;font-size:9.5pt}}' +
+      '@media print{body{padding:0;background:#fff}.no-print{display:none !important}.wrap{max-width:none !important;width:100% !important;padding:0;box-shadow:none;border-radius:0}.tbl-scroll{overflow:visible}.sig-grid{grid-template-columns:30mm minmax(0,1fr) minmax(0,1fr) !important;gap:14mm 10mm !important;font-size:11pt !important}}' +
       '</style></head><body>' +
       '<div class="wm">' + esc(wm) + '</div>' +
-      '<div class="wrap">' +
-      '<div class="no-print"><button onclick="window.print()" style="padding:8px 16px;background:#0d6e66;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer">Cetak / Simpan PDF</button></div>' +
+      '<div class="wrap" id="simPrintWrap">' +
+      '<div class="no-print">' +
+      '<div class="no-print-ctrl"><label for="simPrintOrient"><strong>Kertas &amp; Orientasi:</strong></label>' +
+      '<select id="simPrintOrient" onchange="(function(v){var m={\'A4-P\':[\'A4 portrait\',\'210mm\'],\'A4-L\':[\'A4 landscape\',\'297mm\'],\'F4-P\':[\'215mm 330mm\',\'215mm\'],\'F4-L\':[\'330mm 215mm\',\'330mm\']}[v];if(!m)return;document.getElementById(\'simPrintPageCss\').textContent=\'@page{size:\'+m[0]+\';margin:14mm}\';document.getElementById(\'simPrintWrap\').style.maxWidth=m[1];})(this.value)">' +
+      '<option value="A4-P"' + (initMode === "A4-P" ? " selected" : "") + '>A4 Portrait (210 × 297 mm)</option>' +
+      '<option value="A4-L"' + (initMode === "A4-L" ? " selected" : "") + '>A4 Landscape (297 × 210 mm)</option>' +
+      '<option value="F4-P"' + (initMode === "F4-P" ? " selected" : "") + '>F4 Portrait (215 × 330 mm)</option>' +
+      '<option value="F4-L"' + (initMode === "F4-L" ? " selected" : "") + '>F4 Landscape (330 × 215 mm)</option>' +
+      '</select></div>' +
+      '<button onclick="window.print()" style="padding:8px 16px;background:#0d6e66;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer">Cetak / Simpan PDF</button></div>' +
       '<div class="kop">' + (kabLogoData ? '<img src="' + kabLogoData + '" alt="Logo Daerah">' : "") +
       '<div class="kop-txt"><h1>' + esc(schoolName) + '</h1><p>NPSN: ' + esc(npsn) + ' • ' + esc(addr) + '</p></div>' +
       (logoData ? '<img src="' + logoData + '" alt="Logo Sekolah">' : "") + '</div>' +
       '<div class="doc-title"><span>' + esc(opts.docType || "Dokumen Resmi") + '</span><h2>' + esc(opts.title || "") + '</h2></div>' +
-      metaHtml + (opts.bodyHtml || "") +
+      metaHtml + '<div class="tbl-scroll">' + (opts.bodyHtml || "") + '</div>' +
       '<div class="sig-grid">' +
-      '<div class="sig-box"><p>Mengetahui,</p><p>Kepala ' + esc(schoolName) + '</p><div class="sig-space"></div><p><strong>' + esc(pName) + '</strong></p><p>NIP. ' + esc(pNip) + '</p></div>' +
-      '<div class="sig-box"><p>' + esc(cityLabel + todayIso()) + '</p><p>Guru / Petugas Penyusun</p><div class="sig-space"></div><p><strong>' + esc(tName) + '</strong></p><p>NIP. ' + esc(tNip) + '</p></div>' +
+      '<div class="sig-stamp-gap" aria-hidden="true"></div>' +
+      '<div class="sig-box"><p>Mengetahui,</p><p>Kepala ' + esc(schoolName) + '</p><div class="sig-space"></div><p><strong><u>' + esc(pName) + '</u></strong></p><p>NIP. ' + esc(pNip) + '</p></div>' +
+      '<div class="sig-box"><p>' + esc(cityLabel + dateDisplay) + '</p><p>' + esc(opts.signerRole || "Guru / Petugas Penyusun") + '</p><div class="sig-space"></div><p><strong><u>' + esc(tName) + '</u></strong></p><p>NIP. ' + esc(tNip) + '</p></div>' +
       '</div>' +
       '<div class="qr-strip">' + buildQrMatrixSvg(qrPayload, 64) +
       '<div style="font-size:8.5pt"><strong>Verifikasi Keaslian Dokumen (QR)</strong><br><code style="font-size:8pt">' + esc(qrPayload) + '</code><br>Cek validitas melalui halaman <em>cek.html</em> ' + esc(appCreditTitle) + '.</div></div>' +
@@ -1426,15 +1459,24 @@
     win.document.close();
   }
 
-  function exportWordDoc(filename, title, bodyHtml) {
+  function exportWordDoc(filename, title, bodyHtml, opts) {
+    opts = opts || {};
     var sc = state.school || {};
     var year = new Date().getFullYear();
+    var cityLabel = sc.schoolCity ? (sc.schoolCity + ", ") : "";
+    var isLand = Boolean(opts.landscape);
+    var pageRule = isLand ? "@page{size:A4 landscape;margin:1.5cm}" : "@page{size:A4 portrait;margin:2cm}";
+    var appCreditTitle = sc.schoolName ? ("SIM " + sc.schoolName + " Pro") : "SIM Sekolah Pro";
     var html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>' + esc(title) + '</title>' +
-      '<style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt}table{border-collapse:collapse;width:100%}th,td{border:1px solid #94a3b8;padding:6px}th{background:#0d6e66;color:#fff}</style></head><body>' +
-      '<h2>' + esc(sc.schoolName || "Satuan Pendidikan") + '</h2><p>NPSN: ' + esc(sc.npsn || "-") + ' • ' + esc(sc.address || "-") + '</p><hr>' +
+      '<style>' + pageRule + ' body{font-family:Calibri,Arial,sans-serif;font-size:11pt}table.doc-tbl{border-collapse:collapse;width:100%}table.doc-tbl th,table.doc-tbl td{border:1px solid #94a3b8;padding:6px}table.doc-tbl th{background:#0d6e66;color:#fff}table{border-collapse:collapse;width:100%}th,td{border:1px solid #94a3b8;padding:6px}th{background:#0d6e66;color:#fff}</style></head><body>' +
+      '<h2 style="margin:0">' + esc(sc.schoolName || "Satuan Pendidikan") + '</h2><p style="margin:2px 0 8px">NPSN: ' + esc(sc.npsn || "-") + ' • ' + esc(sc.address || "-") + '</p><hr>' +
       '<h3>' + esc(title) + '</h3>' + bodyHtml +
-      '<p><br>Guru: <strong>' + esc(sc.teacherName || "-") + '</strong> | Kepala Sekolah: <strong>' + esc(sc.principalName || "-") + '</strong></p>' +
-      '<p style="font-size:9pt;color:#64748b">Developed by Ilyas Auliya Alqarany @' + year + '</p></body></html>';
+      '<table style="width:100%;border:0;border-collapse:collapse;table-layout:fixed;margin-top:22pt"><tr>' +
+      '<td style="width:30mm;border:0;padding:0">&nbsp;</td>' +
+      '<td style="border:0;padding:0 8pt 0 0;vertical-align:top">Mengetahui,<br>Kepala Sekolah<br><br><br><br><strong><u>' + esc(sc.principalName || "-") + '</u></strong><br>NIP. ' + esc(sc.principalNip || "-") + '</td>' +
+      '<td style="border:0;padding:0;vertical-align:top">' + esc(cityLabel + formatIndoLongDate(new Date())) + '<br>Guru / Penyusun<br><br><br><br><strong><u>' + esc(sc.teacherName || "-") + '</u></strong><br>NIP. ' + esc(sc.teacherNip || "-") + '</td>' +
+      '</tr></table>' +
+      '<p style="font-size:9pt;color:#64748b;margin-top:14pt">' + esc(appCreditTitle) + ' by Ilyas Auliya Alqarany @' + year + '</p></body></html>';
     downloadBlob(filename.endsWith(".doc") ? filename : filename + ".doc", html, "application/msword");
   }
 

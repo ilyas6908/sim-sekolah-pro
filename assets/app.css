@@ -846,6 +846,77 @@ section { padding: 24px 0; }
 footer { margin-top: 24px; border-top: 1px solid var(--border); padding: 24px 0 92px; text-align: center; color: var(--text-muted); font-size: 0.84rem; }
 .version-pill-btn { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface-soft); color: var(--text); font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700; cursor: pointer; }
 
+/* Koleksi Ikon Phosphor Interaktif (Grid 4 Kolom • Multi-Device) */
+.ph-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: clamp(14px, 3vw, 24px);
+  box-shadow: var(--shadow-sm);
+}
+.ph-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.ph-status-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface-soft));
+  border: 1.5px solid color-mix(in srgb, var(--accent) 42%, var(--border));
+  margin-bottom: 16px;
+}
+.ph-status-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+.ph-status-preview {
+  width: 46px; height: 46px; flex-shrink: 0; border-radius: 12px;
+  background: var(--accent); color: var(--accent-contrast);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.ph-status-badge {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+  border-radius: 999px; background: var(--surface); border: 1px solid var(--border-strong);
+  font-family: var(--font-mono); font-size: clamp(0.7rem, 1.7vw, 0.84rem);
+  font-weight: 700; color: var(--accent); max-width: 100%; overflow-wrap: anywhere;
+}
+.ph-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(6px, 1.6vw, 12px);
+}
+.ph-ico-btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 5px; min-height: 74px; padding: clamp(7px, 1.6vw, 13px) 5px;
+  border-radius: 14px; border: 1.5px solid var(--border);
+  background: var(--surface-soft); color: var(--text); cursor: pointer;
+  text-align: center; min-width: 0;
+  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+.ph-ico-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+.ph-ico-btn.is-active {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  border-color: var(--accent); color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.ph-ico-name {
+  font-size: clamp(0.66rem, 1.45vw, 0.8rem); font-weight: 700; line-height: 1.2;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ph-ico-cls {
+  font-family: var(--font-mono); font-size: clamp(0.56rem, 1.25vw, 0.69rem);
+  color: var(--text-muted); background: var(--surface); border: 1px solid var(--border);
+  border-radius: 999px; padding: 1px 6px;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ph-ico-btn.is-active .ph-ico-cls { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+
 .wheel-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .timer-display { font-family: var(--font-mono); font-size: clamp(2.4rem, 6vw, 3.8rem); font-weight: 800; color: var(--accent); text-align: center; padding: 14px; border-radius: 16px; background: var(--surface-soft); border: 1px solid var(--border); }
 

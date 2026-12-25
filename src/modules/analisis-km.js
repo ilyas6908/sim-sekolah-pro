@@ -498,10 +498,10 @@
     var tglTxt = formatDateId(id.tglIso || id.tglDisplay);
     var kop = opts.kopHtml || '';
     var sig = opts.sigHtml || (
-      '<table class="sig-t" style="width:100%;table-layout:fixed;border:0;border-collapse:collapse;margin-top:16px;font-size:11px;break-inside:avoid"><tr>' +
-      '<td style="border:0;width:18%;padding:0">&nbsp;</td>' +
-      '<td style="border:0;width:44%;vertical-align:top;padding:0 10px 0 0">Mengetahui,<br>Kepala Sekolah<div style="height:62px"></div><b><u>' + esc(id.kepsek || '................................') + '</u></b><br>NIP/NBM. ' + esc(id.nipKepsek || '-') + '</td>' +
-      '<td style="border:0;width:38%;vertical-align:top;padding:0 0 0 8px">' + esc(id.kota ? id.kota + ', ' : '') + esc(tglTxt) + '<br>Guru Mata Pelajaran<div style="height:62px"></div><b><u>' + esc(id.guru || '................................') + '</u></b><br>NIP/NBM. ' + esc(id.nipGuru || '-') + '</td>' +
+      '<table class="sig-t" style="width:100%;table-layout:fixed;border:0;border-collapse:collapse;margin-top:16px;font-size:11px;break-inside:avoid"><colgroup><col style="width:30mm"><col><col></colgroup><tr>' +
+      '<td style="border:0;width:30mm;padding:0">&nbsp;</td>' +
+      '<td style="border:0;vertical-align:top;padding:0 10px 0 0">Mengetahui,<br>Kepala Sekolah<div style="height:62px"></div><b><u>' + esc(id.kepsek || '................................') + '</u></b><br>NIP/NBM. ' + esc(id.nipKepsek || '-') + '</td>' +
+      '<td style="border:0;vertical-align:top;padding:0 0 0 8px">' + esc(id.kota ? id.kota + ', ' : '') + esc(tglTxt) + '<br>Guru Mata Pelajaran<div style="height:62px"></div><b><u>' + esc(id.guru || '................................') + '</u></b><br>NIP/NBM. ' + esc(id.nipGuru || '-') + '</td>' +
       '</tr></table>'
     );
     var hdrLine = '<div style="font-size:11px;margin:6px 0 8px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px">' +

@@ -89,16 +89,23 @@
     var months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
     var d = new Date();
     var dtTxt = o.dateText || (d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear());
-    var offW = o.leftOffset !== undefined ? o.leftOffset : '18%';
-    var leftW = o.leftWidth || '44%';
-    var rightW = o.rightWidth || '38%';
+    var offW = o.leftOffset !== undefined ? o.leftOffset : '30mm';
     var left = o.leftLabel === null ? '' : ('<div>' + esc(o.leftLabel || 'Mengetahui,') + '</div><div>Kepala Sekolah</div><div style="height:58px"></div><div><b><u>' + esc(sch.headmaster_name || '................................') + '</u></b></div><div>NIP. ' + esc(sch.headmaster_nip || '-') + '</div>');
     var right = '<div>' + esc(sch.city ? (sch.city + ', ') : '') + esc(dtTxt) + '</div><div>' + esc(o.rightLabel || 'Guru Mata Pelajaran') + '</div><div style="height:58px"></div><div><b><u>' + esc(o.name || sch.teacher_name || '................................') + '</u></b></div><div>NIP. ' + esc(o.nip || sch.teacher_nip || '-') + '</div>';
-    return '<table class="sig-t" style="width:100%;table-layout:fixed;border:0;border-collapse:collapse;margin-top:16px;font-size:12px;break-inside:avoid"><tr>' +
-      (offW ? '<td style="width:' + offW + ';border:0;padding:0">&nbsp;</td>' : '') +
-      '<td style="width:' + (offW ? leftW : '50%') + ';border:0;vertical-align:top;padding:0 10px 0 0">' + left + '</td>' +
-      '<td style="width:' + (offW ? rightW : '50%') + ';border:0;vertical-align:top;padding:0 0 0 8px">' + right + '</td>' +
+    var cols = offW
+      ? ('<colgroup><col style="width:' + esc(offW) + '"><col><col></colgroup>')
+      : ('<colgroup><col style="width:50%"><col style="width:50%"></colgroup>');
+    return '<table class="sig-t" style="width:100%;table-layout:fixed;border:0;border-collapse:collapse;margin-top:16px;font-size:12px;break-inside:avoid">' + cols + '<tr>' +
+      (offW ? '<td style="width:' + esc(offW) + ';border:0;padding:0">&nbsp;</td>' : '') +
+      '<td style="border:0;vertical-align:top;padding:0 10px 0 0">' + left + '</td>' +
+      '<td style="border:0;vertical-align:top;padding:0 0 0 8px">' + right + '</td>' +
       '</tr></table>';
+  }
+
+  function calcPageRule(paperName, isLand) {
+    var isF4 = String(paperName || 'A4').toUpperCase() === 'F4';
+    if (isF4) return isLand ? '330mm 215mm' : '215mm 330mm';
+    return 'A4 ' + (isLand ? 'landscape' : 'portrait');
   }
 
   function printHtml(bodyHtml, landscape, fname, opts) {
@@ -106,25 +113,49 @@
     var area = document.getElementById('print-area');
     var credit = (global.SEUi && global.SEUi.getCredit) ? global.SEUi.getCredit() : ('SIM Sekolah Pro by Ilyas Auliya Alqarany @' + new Date().getFullYear());
     var stamp = (global.SEUi && global.SEUi.printStamp) ? global.SEUi.printStamp(new Date()) : '';
-    var paper = String(opts.paper || 'A4').toUpperCase() === 'F4' ? '215mm 330mm' : ('A4 ' + (landscape ? 'landscape' : 'portrait'));
+    var initPaper = String(opts.paper || 'A4').toUpperCase() === 'F4' ? 'F4' : 'A4';
+    var initLand = Boolean(landscape);
     var stEl = document.getElementById('pgstyle');
     if (!stEl) { stEl = document.createElement('style'); stEl.id = 'pgstyle'; document.head.appendChild(stEl); }
-    stEl.textContent = '@page{size:' + paper + ';margin:10mm;}';
+    function applyPageCss(ppr, lnd) {
+      stEl.textContent = '@page{size:' + calcPageRule(ppr, lnd) + ';margin:10mm;}';
+    }
+    applyPageCss(initPaper, initLand);
     if (area) {
       area.innerHTML = bodyHtml + '<div class="se-doc-footer"><span>' + esc(credit) + '</span><span>' + esc(stamp) + '</span></div>';
     }
     var modalUi = global.SEUi && global.SEUi.modal;
     if (modalUi && bodyHtml.length < 450000) {
-      var previewBody = '<div class="row-wrap" style="justify-content:space-between;margin-bottom:10px;">' +
-        '<span class="hint" style="margin:0;">Ukuran: <b>' + esc(opts.paper || 'A4') + (landscape ? ' Landscape' : ' Portrait') + '</b></span>' +
+      var modeKey = initPaper + '-' + (initLand ? 'L' : 'P');
+      var previewBody = '<div class="row-wrap" style="justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;">' +
+        '<div class="row-wrap" style="gap:6px;align-items:center;">' +
+        '<span class="hint" style="margin:0;">Kertas:</span>' +
+        '<select id="ub_pg_mode" class="inp sm" style="width:auto;min-width:190px;">' +
+        '<option value="A4-P"' + (modeKey === 'A4-P' ? ' selected' : '') + '>A4 Portrait (210&times;297 mm)</option>' +
+        '<option value="A4-L"' + (modeKey === 'A4-L' ? ' selected' : '') + '>A4 Landscape (297&times;210 mm)</option>' +
+        '<option value="F4-P"' + (modeKey === 'F4-P' ? ' selected' : '') + '>F4 Portrait (215&times;330 mm)</option>' +
+        '<option value="F4-L"' + (modeKey === 'F4-L' ? ' selected' : '') + '>F4 Landscape (330&times;215 mm)</option>' +
+        '</select></div>' +
         '<button type="button" class="btn btn-p sm" id="ub_do_print">Cetak / Simpan PDF via Browser</button></div>' +
-        '<div style="max-height:68vh;overflow:auto;background:#fff;color:#000;padding:14px;border-radius:10px;border:1px solid #cbd5e1;">' + bodyHtml + '</div>';
+        '<div id="ub_prev_sheet" style="max-height:68vh;overflow:auto;background:#fff;color:#000;padding:14px;border-radius:10px;border:1px solid #cbd5e1;">' + bodyHtml + '</div>';
       var handle = modalUi({
         title: 'Pratinjau Cetak — ' + (fname || 'Dokumen'),
         wide: true,
         noFooter: true,
         body: previewBody,
         onOpen: function (root) {
+          var sel = root.querySelector('#ub_pg_mode');
+          var sheet = root.querySelector('#ub_prev_sheet');
+          if (sel) {
+            sel.onchange = function () {
+              var parts = String(sel.value || 'A4-P').split('-');
+              var ppr = parts[0], lnd = parts[1] === 'L';
+              applyPageCss(ppr, lnd);
+              if (sheet) {
+                sheet.style.minWidth = (lnd ? (ppr === 'F4' ? '1060px' : '960px') : 'auto');
+              }
+            };
+          }
           var btn = root.querySelector('#ub_do_print');
           if (btn) {
             btn.onclick = function () {

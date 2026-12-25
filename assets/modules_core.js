@@ -1055,7 +1055,7 @@
           var fin = S.computeWeightedFinal(g);
           return '<tr><td>' + (i + 1) + '</td><td>' + S.esc(g.name) + '</td><td>' + S.esc(g.className) + '</td><td>' + g.formatif + '</td><td>' + g.tugas + '</td><td>' + g.sts + '</td><td>' + g.sas + '</td><td><strong>' + fin + '</strong></td><td>' + (fin >= st.kktpThreshold ? "Tuntas" : "Remedial") + '</td></tr>';
         }).join("") + '</tbody></table>';
-      S.openPrintReport({ title: "Rekap Daftar Nilai & Ketuntasan KKTP", docType: "BUKU NILAI PRO", bodyHtml: tbl });
+      S.openPrintReport({ title: "Rekap Daftar Nilai & Ketuntasan KKTP", docType: "BUKU NILAI PRO", landscape: true, bodyHtml: tbl });
     });
 
     var btnCancelFmt = root.querySelector("#btnCancelEditFmt");

@@ -1,32 +1,32 @@
 {
-  "version": "3.1.1",
-  "build": 31,
-  "codename": "SIM Sekolah Pro — Production-Safe Cloud Sync & Cross-Mapel Deep Learning",
+  "version": "3.2.0",
+  "build": 32,
+  "codename": "SIM Sekolah Pro — Precision Stamped Prints & Interactive Phosphor Icons",
   "releasedAt": "2026-12-25",
   "releaseDate": "2026-12-25",
   "highlights": [
-    "Menghapus tombol & fungsi Data Contoh Sekolah dari UI produksi demi mencegah pencemaran data lokal maupun Cloud Snapshot GAS.",
-    "Ekspansi Pustaka Deep Learning menjadi 57 perangkat kurikulum lengkap lintas 7 mata pelajaran Fase D (Bahasa Indonesia, Matematika, IPA, IPS, Pendidikan Pancasila, Bahasa Inggris & Koding/AI KKA 127/P/2025).",
-    "Sinkron Otomatis SimStore <-> Cloud GAS dengan chunking 40.000 karakter di sheet SimProSnapshots, login sesi GAS & pemulihan aman berkonfirmasi."
+    "Presisi Cetak Portrait & Landscape (A4 & F4) dengan pergeseran TTD Kepala Sekolah 30mm (~3 cm) ke kanan agar stempel sekolah muat rapi pada seluruh dokumen cetak & Word (.doc).",
+    "Panel Koleksi Ikon Phosphor Interaktif berbentuk grid 4 kolom responsif semua perangkat lengkap sorotan status aktif & lencana nama kelas monospace (ph-house, ph-chart-bar, dll).",
+    "Pustaka 57 Modul Deep Learning Lintas Mapel, Scanner LJK OMR Kamera + KR-20, dan Sinkron Otomatis SimStore <-> Cloud GAS."
   ],
   "history": [
+    {
+      "version": "3.2.0",
+      "build": 32,
+      "releasedAt": "2026-12-25",
+      "notes": "Pergeseran TTD stempel 30mm (~3 cm), perbaikan presisi F4/A4 Portrait & Landscape + switcher orientasi live di pratinjau cetak, serta Panel Koleksi Ikon Phosphor grid 4 kolom interaktif."
+    },
     {
       "version": "3.1.1",
       "build": 31,
       "releasedAt": "2026-12-25",
-      "notes": "Hapus tombol dan fungsi Data Contoh Sekolah (#btnLoadDemoData / loadDemoSample) demi menjaga kebersihan database produksi saat terhubung dengan Cloud GAS."
+      "notes": "Hapus tombol dan fungsi Data Contoh Sekolah demi menjaga kebersihan database produksi saat terhubung dengan Cloud GAS."
     },
     {
       "version": "3.1.0",
       "build": 30,
       "releasedAt": "2026-12-25",
-      "notes": "Cross-Subject Deep Learning Bank (57 dokumen VII-IX across 7 mapel) & Sinkron Otomatis SimStore <-> Cloud GAS (simSnapshotSave/simSnapshotGet chunked Google Sheets)."
-    },
-    {
-      "version": "3.0.0",
-      "build": 29,
-      "releasedAt": "2026-12-25",
-      "notes": "Unified Release: Penyatuan penuh SIM Sekolah Pro + Bank Modul BIN Deep Learning + Scanner LJK OMR Kamera + Analisis KR-20 + Cetak Label & Tanda Terima Rapor."
+      "notes": "Cross-Subject Deep Learning Bank (57 dokumen VII-IX across 7 mapel) & Sinkron Otomatis SimStore <-> Cloud GAS."
     }
   ]
 }

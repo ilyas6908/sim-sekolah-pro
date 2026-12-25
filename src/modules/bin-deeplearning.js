@@ -723,10 +723,10 @@
       var city = sch.city || 'Mojokerto';
       var ksName = sch.headmaster_name || '-';
       var ksNip = sch.headmaster_nip || '-';
-      body += '<table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:26px;font-size:10.5pt"><tr>';
-      body += '<td style="width:18%;vertical-align:top;padding:6px">&nbsp;</td>';
-      body += '<td style="width:44%;vertical-align:top;padding:6px">Mengetahui,<br>Kepala Sekolah<br><br><br><br><br><strong>' + escHtml(ksName) + '</strong><br>NIP. ' + escHtml(ksNip) + '</td>';
-      body += '<td style="width:38%;vertical-align:top;padding:6px 6px 6px 14px">' + escHtml(city) + ', ' + escHtml(formatIndoDate(new Date())) + '<br>Guru Mata Pelajaran ' + escHtml(sig.mapel) + '<br><br><br><br><br><strong>' + escHtml(sig.guruName) + '</strong><br>NIP. ' + escHtml(sig.guruNip) + '</td>';
+      body += '<table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:26px;font-size:10.5pt"><colgroup><col style="width:30mm"><col><col></colgroup><tr>';
+      body += '<td style="width:30mm;vertical-align:top;padding:6px">&nbsp;</td>';
+      body += '<td style="vertical-align:top;padding:6px 8px 6px 0">Mengetahui,<br>Kepala Sekolah<br><br><br><br><br><strong>' + escHtml(ksName) + '</strong><br>NIP. ' + escHtml(ksNip) + '</td>';
+      body += '<td style="vertical-align:top;padding:6px 6px 6px 14px">' + escHtml(city) + ', ' + escHtml(formatIndoDate(new Date())) + '<br>Guru Mata Pelajaran ' + escHtml(sig.mapel) + '<br><br><br><br><br><strong>' + escHtml(sig.guruName) + '</strong><br>NIP. ' + escHtml(sig.guruNip) + '</td>';
       body += '</tr></table>';
 
       var land = isDocLandscape(doc);

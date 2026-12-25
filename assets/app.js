@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.1.1";
-  var APP_BUILD = 31;
+  var APP_VERSION = "3.2.0";
+  var APP_BUILD = 32;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -16,7 +16,7 @@
   }
 
   // =========================================================================
-  // WORKSPACE CONTROLLER (10 LIVE MODULES COVERING ALL 48 MENUS)
+  // WORKSPACE CONTROLLER (10 LIVE MODULES COVERING ALL 49 MENUS)
   // =========================================================================
   var WS_TABS = [
     { id: "rpp", label: "RPP+ & Perangkat", ico: "sparkles" },
@@ -333,7 +333,11 @@
     document.getElementById("inputTeacherNip").value = sc.teacherNip || "";
     document.getElementById("inputPrincipalName").value = sc.principalName || "";
     document.getElementById("inputPrincipalNip").value = sc.principalNip || "";
-    refreshSchoolIdentity();
+    if (global.SimPhosphorGallery && document.getElementById("phosphorShowcaseHost")) {
+    global.SimPhosphorGallery.render(document.getElementById("phosphorShowcaseHost"));
+  }
+
+  refreshSchoolIdentity();
     if (schoolModal) schoolModal.classList.add("is-open");
   }
   function closeSchoolModal() { if (schoolModal) schoolModal.classList.remove("is-open"); }
@@ -385,7 +389,11 @@
           var c = document.createElement("canvas"); c.width = sz; c.height = sz;
           c.getContext("2d").drawImage(im, (im.width - side) / 2, (im.height - side) / 2, side, side, 0, 0, sz, sz);
           try { localStorage.setItem(storageKey, c.toDataURL("image/png")); } catch (err) {}
-          refreshSchoolIdentity();
+          if (global.SimPhosphorGallery && document.getElementById("phosphorShowcaseHost")) {
+    global.SimPhosphorGallery.render(document.getElementById("phosphorShowcaseHost"));
+  }
+
+  refreshSchoolIdentity();
         };
         im.src = String(ev.target.result);
       };
@@ -396,15 +404,23 @@
   bindSquareLogoInput(document.getElementById("inputKabLogo"), S.SCHOOL_KAB_LOGO_KEY);
   document.getElementById("removeSchoolLogoBtn")?.addEventListener("click", function () {
     try { localStorage.removeItem(S.SCHOOL_LOGO_KEY); } catch (e) {}
-    refreshSchoolIdentity();
+    if (global.SimPhosphorGallery && document.getElementById("phosphorShowcaseHost")) {
+    global.SimPhosphorGallery.render(document.getElementById("phosphorShowcaseHost"));
+  }
+
+  refreshSchoolIdentity();
   });
   document.getElementById("removeKabLogoBtn")?.addEventListener("click", function () {
     try { localStorage.removeItem(S.SCHOOL_KAB_LOGO_KEY); } catch (e) {}
-    refreshSchoolIdentity();
+    if (global.SimPhosphorGallery && document.getElementById("phosphorShowcaseHost")) {
+    global.SimPhosphorGallery.render(document.getElementById("phosphorShowcaseHost"));
+  }
+
+  refreshSchoolIdentity();
   });
 
   // =========================================================================
-  // 5-ROLE PORTAL HUB & 48 COMPLETE INTERACTIVE MENU CATALOG
+  // 5-ROLE PORTAL HUB & 49 COMPLETE INTERACTIVE MENU CATALOG
   // =========================================================================
   var PORTALS = [
     { id: "ADMIN", ico: "shield", title: "Portal Admin Lembaga", shortLabel: "Admin", desc: "Kelola PIN 5 portal, Kode Pemulihan, Audit Log, Kesehatan Data, 8 SNP & Tutup Tahun.", requiresPin: true, filterCat: "Portal & Tata Kelola", ws: "governance", sub: "exec" },
@@ -900,7 +916,11 @@
   // REACTIVE SUBSCRIPTION & HERO WORKSPACE JUMP
   // =========================================================================
   S.subscribe(function () {
-    refreshSchoolIdentity();
+    if (global.SimPhosphorGallery && document.getElementById("phosphorShowcaseHost")) {
+    global.SimPhosphorGallery.render(document.getElementById("phosphorShowcaseHost"));
+  }
+
+  refreshSchoolIdentity();
     renderWorkspace();
   });
 
@@ -909,6 +929,10 @@
       openWorkspace(btn.getAttribute("data-jump-ws"), btn.getAttribute("data-jump-sub") || null, true);
     });
   });
+
+  if (global.SimPhosphorGallery && document.getElementById("phosphorShowcaseHost")) {
+    global.SimPhosphorGallery.render(document.getElementById("phosphorShowcaseHost"));
+  }
 
   refreshSchoolIdentity();
   renderPortals();

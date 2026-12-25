@@ -984,15 +984,14 @@ function fileToB64(file, maxW, opts) {
 function sigBlock(o) {
   o = o || {};
   var sch = o.sch || S.boot.school || {};
-  var offW = o.leftOffset !== undefined ? o.leftOffset : '18%';
-  var leftW = o.leftWidth || '44%';
-  var rightW = o.rightWidth || '38%';
+  var offW = o.leftOffset !== undefined ? o.leftOffset : '30mm';
   var left = o.leftLabel === null ? '' : ('<div>' + esc(o.leftLabel || 'Mengetahui,') + '</div><div>Kepala Sekolah</div><div style="height:62px"></div><div><b><u>' + esc(sch.headmaster_name || '................................') + '</u></b></div><div>NIP. ' + esc(sch.headmaster_nip || '................................') + '</div>');
   var right = '<div>' + esc(sch.city || '') + (sch.city ? ', ' : '') + (o.dateText || longDate(new Date())) + '</div><div>' + esc(o.rightLabel || 'Guru Mata Pelajaran') + '</div><div style="height:62px"></div><div><b><u>' + esc(o.name || '................................') + '</u></b></div><div>NIP. ' + esc(o.nip || '................................') + '</div>';
-  return '<table class="sig-t" style="width:100%;table-layout:fixed;border:0;border-collapse:collapse;margin-top:16px;font-size:12px;break-inside:avoid"><tr>' +
-    (offW ? '<td style="width:' + offW + ';border:0;padding:0">&nbsp;</td>' : '') +
-    '<td style="width:' + (offW ? leftW : '50%') + ';border:0;vertical-align:top;padding:0 10px 0 0">' + left + '</td>' +
-    '<td style="width:' + (offW ? rightW : '50%') + ';border:0;vertical-align:top;padding:0 0 0 8px">' + right + '</td>' +
+  var cols = offW ? '<colgroup><col style="width:' + esc(offW) + '"><col><col></colgroup>' : '<colgroup><col style="width:50%"><col style="width:50%"></colgroup>';
+  return '<table class="sig-t" style="width:100%;table-layout:fixed;border:0;border-collapse:collapse;margin-top:16px;font-size:12px;break-inside:avoid">' + cols + '<tr>' +
+    (offW ? '<td style="width:' + esc(offW) + ';border:0;padding:0">&nbsp;</td>' : '') +
+    '<td style="border:0;vertical-align:top;padding:0 10px 0 0">' + left + '</td>' +
+    '<td style="border:0;vertical-align:top;padding:0 0 0 8px">' + right + '</td>' +
     '</tr></table>';
 }
 function mkChart(id, cfg) {
@@ -4600,7 +4599,7 @@ function raporPrintHtml(R) {
     '<h4 style="margin:10px 0 4px">B. Sikap dan Ekstrakurikuler</h4><table class="dt"><tbody><tr><td style="width:30%">Sikap / perilaku</td><td>' + esc(R.attitude || '-') + '</td></tr><tr><td>Ekstrakurikuler</td><td>' + esc(R.ekskul || '-') + '</td></tr></tbody></table>' +
     '<h4 style="margin:10px 0 4px">C. Ketidakhadiran</h4><table class="dt"><tbody><tr><td>Sakit</td><td>' + ((R.absen || {}).S || 0) + ' hari</td><td>Izin</td><td>' + ((R.absen || {}).I || 0) + ' hari</td><td>Alpa</td><td>' + ((R.absen || {}).A || 0) + ' hari</td></tr></tbody></table>' +
     '<h4 style="margin:10px 0 4px">D. Catatan Wali Kelas</h4><div style="border:1px solid #64748b;border-radius:6px;padding:8px;min-height:50px">' + esc(R.note || '-') + '</div>' +
-    '<table class="sig-t" style="border:0;width:100%;table-layout:fixed;margin-top:18px;font-size:12px;border-collapse:collapse;break-inside:avoid"><tr><td style="border:0;width:18%">&nbsp;</td><td style="border:0;width:44%;vertical-align:top">Mengetahui,<br>Orang Tua/Wali<br><br><br><br><br>.........................................</td><td style="border:0;width:38%;vertical-align:top">' + esc(sch.city || '') + ', ' + longDate(new Date()) + '<br>Wali Kelas ' + esc(R.student.class_name) + '<br><br><br><br><br><b><u>' + esc(R.homeroom || '................................') + '</u></b><br>NIP. ' + esc(R.homeroom_nip || '') + '</td></tr></table>';
+    '<table class="sig-t" style="border:0;width:100%;table-layout:fixed;margin-top:18px;font-size:12px;border-collapse:collapse;break-inside:avoid"><colgroup><col style="width:30mm"><col><col></colgroup><tr><td style="border:0;width:30mm">&nbsp;</td><td style="border:0;vertical-align:top">Mengetahui,<br>Orang Tua/Wali<br><br><br><br><br>.........................................</td><td style="border:0;vertical-align:top">' + esc(sch.city || '') + ', ' + longDate(new Date()) + '<br>Wali Kelas ' + esc(R.student.class_name) + '<br><br><br><br><br><b><u>' + esc(R.homeroom || '................................') + '</u></b><br>NIP. ' + esc(R.homeroom_nip || '') + '</td></tr></table>';
 }
 
 /* ====================================================================

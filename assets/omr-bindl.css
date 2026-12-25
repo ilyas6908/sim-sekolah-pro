@@ -292,7 +292,7 @@ html[data-theme="dark"] #busy { background: rgba(11, 17, 32, 0.72); }
 .ljk-o { width: 34px; height: 34px; border-radius: 50%; padding: 0; background: transparent; color: var(--tx); border: 1.5px solid var(--p); font-weight: 700; cursor: pointer; }
 .ljk-o.on { background: var(--tx); color: var(--surface); border-color: var(--tx); }
 .ljk-k { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 4px 14px; }
-.ljk-ttd { display: flex; justify-content: space-between; gap: 14px; margin-top: 20px; padding-left: 14%; font-size: 13px; }
+.ljk-ttd { display: flex; justify-content: space-between; gap: 14px; margin-top: 20px; padding-left: 30mm; font-size: 13px; }
 .ljk-ttd div { text-align: center; flex: 1; }
 .ljk-tur { position: fixed; left: 12px; right: 12px; bottom: 20px; z-index: 92; pointer-events: none; }
 .ljk-tur .card { pointer-events: auto; max-width: 560px; margin: 0 auto; border: 2px solid var(--p); box-shadow: 0 12px 32px rgba(15,23,42,0.28); }
@@ -410,16 +410,18 @@ html[data-theme="dark"] #busy { background: rgba(11, 17, 32, 0.72); }
 @media print {
   html, body { height: auto !important; min-height: 0 !important; overflow: visible !important; margin: 0 !important; background: #fff !important; }
   body > *:not(#print-area) { display: none !important; }
-  #print-area { display: block !important; width: 100% !important; color: #000; background: #fff; padding-bottom: 18px; }
+  #print-area { display: block !important; width: 100% !important; color: #000; background: #fff; padding-bottom: 18px; box-sizing: border-box; }
   #print-area .se-doc-footer { position: fixed; bottom: 0; left: 0; right: 0; display: flex; justify-content: space-between; font-size: 8px; color: #475569; border-top: 1px solid #cbd5e1; padding: 3px 2px 0; background: #fff; }
-  #print-area .ttd-page, #print-area .lbl-page { break-after: page; page-break-after: always; margin: 0; max-width: none; }
+  #print-area .ttd-page, #print-area .lbl-page { break-after: page; page-break-after: always; margin: 0; width: 100%; max-width: none; }
   #print-area .ttd-page:last-of-type, #print-area .lbl-page:last-child { break-after: auto; page-break-after: auto; }
   #print-area .lbl-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 14px; margin-bottom: 10px; break-inside: avoid; }
   #print-area .lbl-box { border: 2px solid #000; height: 98px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   #print-area .lbl-no { color: #dc2626 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #print-area table.sig-t { width: 100% !important; table-layout: fixed; border-collapse: collapse; break-inside: avoid; page-break-inside: avoid; }
   #print-area table.sig-t td, #print-area table.kop-t td, #print-area table.nb td { border: 0; }
-  #print-area table.bindl-table { border-collapse: collapse; width: 100%; font-size: 9pt; }
-  #print-area table.bindl-table th, #print-area table.bindl-table td { border: 1px solid #1e293b; padding: 4px 5px; }
+  #print-area table.bindl-table { border-collapse: collapse; width: 100%; max-width: 100%; table-layout: auto; font-size: 9pt; }
+  #print-area table.bindl-table.wide-matrix-table { min-width: 0 !important; width: 100% !important; font-size: 7pt; }
+  #print-area table.bindl-table th, #print-area table.bindl-table td { border: 1px solid #1e293b; padding: 4px 5px; overflow-wrap: break-word; }
   #print-area table.bindl-table th { background: #e2e8f0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   #print-area table.bindl-table td.group-row-cell { background: #e6f2ea !important; font-weight: 700; text-align: center; }
 }
