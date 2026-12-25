@@ -385,6 +385,257 @@
     openTab(activeTab);
   }
 
+  var CLOUD_SESSION_KEY = 'se26_pro_cloud_session_v1';
+  var AUTO_SYNC_KEY = 'se26_pro_autosync_v1';
+  var _autoSyncTimer = null;
+  var _suppressAutoSync = false;
+  var _autoSyncInitialized = false;
+
+  function safeJsonParse(raw, fallback) {
+    try { return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; }
+  }
+
+  function safeLsSet(k, v) {
+    try {
+      if (v === null || v === undefined) global.localStorage.removeItem(k);
+      else global.localStorage.setItem(k, String(v));
+    } catch (e) {}
+  }
+
+  function currentGasScopeUrl() {
+    if (!global.SEApi) return '';
+    return global.SEApi.isGasHosted() ? '__HOSTED__' : global.SEApi.getGasUrl();
+  }
+
+  function getCloudSession() {
+    var obj = safeJsonParse(safeLsGet(CLOUD_SESSION_KEY), null);
+    if (!obj || !obj.token) return null;
+    var curUrl = currentGasScopeUrl();
+    if (curUrl && obj.gasUrl && obj.gasUrl !== curUrl) return null;
+    return obj;
+  }
+
+  function saveCloudSession(sess) {
+    if (!sess || !sess.token) {
+      safeLsSet(CLOUD_SESSION_KEY, null);
+      return null;
+    }
+    var stored = {
+      token: String(sess.token),
+      user: sess.user || null,
+      gasUrl: currentGasScopeUrl(),
+      signedInAt: new Date().toISOString()
+    };
+    safeLsSet(CLOUD_SESSION_KEY, JSON.stringify(stored));
+    return stored;
+  }
+
+  function getAutoSyncConfig() {
+    var cfg = safeJsonParse(safeLsGet(AUTO_SYNC_KEY), null) || {};
+    return {
+      enabled: Boolean(cfg.enabled),
+      pending: Boolean(cfg.pending),
+      lastSyncAt: cfg.lastSyncAt || '',
+      lastSyncStatus: cfg.lastSyncStatus || '',
+      lastRestoreAt: cfg.lastRestoreAt || '',
+      lastError: cfg.lastError || ''
+    };
+  }
+
+  function updateAutoSyncConfig(patch) {
+    var cur = getAutoSyncConfig();
+    var next = Object.assign({}, cur, patch || {});
+    safeLsSet(AUTO_SYNC_KEY, JSON.stringify(next));
+    return next;
+  }
+
+  function setAutoSyncEnabled(on) {
+    var cfg = updateAutoSyncConfig({ enabled: Boolean(on) });
+    if (cfg.enabled && getCloudSession() && global.SEApi && global.SEApi.hasServer()) {
+      scheduleAutoCloudSync(800);
+    }
+    return cfg;
+  }
+
+  function loginCloudGas(username, password) {
+    if (!global.SEApi || !global.SEApi.hasServer()) {
+      return Promise.reject(new Error('Simpan URL Web App Google Apps Script (/exec) terlebih dahulu.'));
+    }
+    var u = String(username || '').trim();
+    var p = String(password || '');
+    if (!u || !p) return Promise.reject(new Error('Username dan password wajib diisi.'));
+    return global.SEApi.call(null, 'login', { username: u, password: p }).then(function (data) {
+      if (!data || !data.token) throw new Error('Token sesi tidak diterima dari server GAS.');
+      return saveCloudSession({ token: data.token, user: data.user || { name: u, role: 'GURU' } });
+    });
+  }
+
+  function logoutCloudGas() {
+    var sess = getCloudSession();
+    saveCloudSession(null);
+    updateAutoSyncConfig({ pending: false });
+    if (sess && sess.token && global.SEApi && global.SEApi.hasServer()) {
+      return global.SEApi.call(sess.token, 'logout', {}).catch(function () {});
+    }
+    return Promise.resolve();
+  }
+
+  function exportUnifiedSnapshot() {
+    var S = global.SimStore;
+    if (!S) throw new Error('SimStore belum siap.');
+    var baseBackup = safeJsonParse(S.exportAllJson(), {});
+    var logos = {};
+    var kab = safeLsGet(S.SCHOOL_KAB_LOGO_KEY);
+    var sch = safeLsGet(S.SCHOOL_LOGO_KEY);
+    if (kab && /^data:image\//i.test(kab)) logos.kab = kab;
+    if (sch && /^data:image\//i.test(sch)) logos.school = sch;
+    var dlBackup = null;
+    if (global.BinDeepLearningModule && typeof global.BinDeepLearningModule.exportScopeBackup === 'function') {
+      dlBackup = safeJsonParse(global.BinDeepLearningModule.exportScopeBackup('simpro_default'), null);
+    }
+    var st = S.getState();
+    return {
+      format: 'SIM_SEKOLAH_PRO_CLOUD_V1',
+      version: '3.1.0',
+      savedAt: new Date().toISOString(),
+      data: baseBackup.data || st,
+      agendas: baseBackup.agendas || [],
+      logos: logos,
+      dlBackup: dlBackup,
+      summary: {
+        schoolName: (st.school && st.school.schoolName) || 'Multi-Sekolah',
+        students: (st.students || []).length,
+        staff: (st.staff || []).length,
+        grades: (st.grades || []).length,
+        schedule: (st.wakaSchedule || []).length,
+        documents: (st.documents || []).length
+      }
+    };
+  }
+
+  function applyUnifiedSnapshot(rawSnap) {
+    var S = global.SimStore;
+    if (!S) throw new Error('SimStore belum siap.');
+    var snap = typeof rawSnap === 'string' ? JSON.parse(rawSnap) : rawSnap;
+    if (!snap || typeof snap !== 'object' || (!snap.data && !snap.school)) {
+      throw new Error('Data snapshot dari Cloud GAS tidak valid.');
+    }
+    _suppressAutoSync = true;
+    try {
+      var payloadText = JSON.stringify(snap.data ? { data: snap.data, agendas: snap.agendas || [] } : { data: snap });
+      S.importAllJson(payloadText);
+      if (snap.logos && typeof snap.logos === 'object') {
+        if (snap.logos.school && /^data:image\//i.test(snap.logos.school)) safeLsSet(S.SCHOOL_LOGO_KEY, snap.logos.school);
+        if (snap.logos.kab && /^data:image\//i.test(snap.logos.kab)) safeLsSet(S.SCHOOL_KAB_LOGO_KEY, snap.logos.kab);
+      }
+      if (snap.dlBackup && global.BinDeepLearningModule && typeof global.BinDeepLearningModule.importScopeBackup === 'function') {
+        global.BinDeepLearningModule.importScopeBackup('simpro_default', JSON.stringify(snap.dlBackup));
+      }
+      updateAutoSyncConfig({ lastRestoreAt: new Date().toISOString(), pending: false, lastError: '' });
+      if (typeof global.SimAppRefreshIdentity === 'function') global.SimAppRefreshIdentity();
+    } finally {
+      setTimeout(function () { _suppressAutoSync = false; }, 100);
+    }
+    return snap.summary || {};
+  }
+
+  function pushCloudSnapshot(opts) {
+    opts = opts || {};
+    if (!global.SEApi || !global.SEApi.hasServer()) {
+      return Promise.reject(new Error('URL Server GAS belum terhubung.'));
+    }
+    var sess = getCloudSession();
+    if (!sess || !sess.token) {
+      return Promise.reject(new Error('Masuk akun Cloud GAS terlebih dahulu di panel Login Cloud.'));
+    }
+    if (!navigator.onLine) {
+      updateAutoSyncConfig({ pending: true, lastError: 'Perangkat sedang offline — dijadwalkan ulang otomatis.' });
+      return Promise.reject(new Error('Perangkat offline. Perubahan menunggu koneksi internet.'));
+    }
+    var snap = exportUnifiedSnapshot();
+    var jsonStr = JSON.stringify(snap);
+    return global.SEApi.call(sess.token, 'simSnapshotSave', {
+      scope: opts.scope || 'simpro_default',
+      snapshotJson: jsonStr,
+      meta: snap.summary
+    }).then(function (res) {
+      updateAutoSyncConfig({
+        pending: false,
+        lastSyncAt: (res && res.updated_at) || new Date().toISOString(),
+        lastSyncStatus: 'Tersinkron (' + Math.round((res && res.bytes ? res.bytes : jsonStr.length) / 1024) + ' KB • ' + ((res && res.chunks) || 1) + ' chunk)',
+        lastError: ''
+      });
+      return res;
+    }).catch(function (err) {
+      var msg = (err && err.message) || String(err);
+      if (/sesi berakhir|AUTH/i.test(msg)) saveCloudSession(null);
+      updateAutoSyncConfig({ pending: true, lastError: msg });
+      throw err;
+    });
+  }
+
+  function pullCloudSnapshot(opts) {
+    opts = opts || {};
+    if (!global.SEApi || !global.SEApi.hasServer()) {
+      return Promise.reject(new Error('URL Server GAS belum terhubung.'));
+    }
+    var sess = getCloudSession();
+    if (!sess || !sess.token) {
+      return Promise.reject(new Error('Masuk akun Cloud GAS terlebih dahulu untuk mengunduh snapshot.'));
+    }
+    return global.SEApi.call(sess.token, 'simSnapshotGet', {
+      scope: opts.scope || 'simpro_default'
+    }).then(function (res) {
+      if (!res || !res.exists || !res.snapshotJson) {
+        return { exists: false, snapshot: null, meta: null, updated_at: '', updated_by: '' };
+      }
+      var parsed = safeJsonParse(res.snapshotJson, null);
+      return {
+        exists: Boolean(parsed),
+        snapshot: parsed,
+        meta: res.meta || (parsed && parsed.summary) || null,
+        updated_at: res.updated_at || '',
+        updated_by: res.updated_by || ''
+      };
+    });
+  }
+
+  function scheduleAutoCloudSync(delayMs) {
+    if (_suppressAutoSync) return;
+    var cfg = getAutoSyncConfig();
+    if (!cfg.enabled) return;
+    if (!global.SEApi || !global.SEApi.hasServer() || !getCloudSession()) return;
+    updateAutoSyncConfig({ pending: true });
+    if (_autoSyncTimer) clearTimeout(_autoSyncTimer);
+    _autoSyncTimer = setTimeout(function () {
+      _autoSyncTimer = null;
+      if (_suppressAutoSync) return;
+      var latestCfg = getAutoSyncConfig();
+      if (!latestCfg.enabled || !navigator.onLine) return;
+      pushCloudSnapshot({ silent: true }).catch(function () {});
+    }, typeof delayMs === 'number' ? delayMs : 2500);
+  }
+
+  function initAutoCloudSync() {
+    if (_autoSyncInitialized) return;
+    _autoSyncInitialized = true;
+    if (global.SimStore && typeof global.SimStore.subscribe === 'function') {
+      global.SimStore.subscribe(function () {
+        scheduleAutoCloudSync(2500);
+      });
+    }
+    if (typeof global.addEventListener === 'function') {
+      global.addEventListener('online', function () {
+        var cfg = getAutoSyncConfig();
+        if (cfg.enabled && cfg.pending && getCloudSession() && global.SEApi && global.SEApi.hasServer()) {
+          pushCloudSnapshot({ silent: true }).catch(function () {});
+        }
+      });
+    }
+  }
+
+  initAutoCloudSync();
+
   global.UnifiedBridge = {
     schoolForModules: schoolForModules,
     kop: kop,
@@ -394,6 +645,16 @@
     syncRosterToLjk: syncRosterToLjk,
     syncLjkScoresToGradebook: syncLjkScoresToGradebook,
     mountBinLibrary: mountBinLibrary,
-    mountOmrScanner: mountOmrScanner
+    mountOmrScanner: mountOmrScanner,
+    getCloudSession: getCloudSession,
+    loginCloudGas: loginCloudGas,
+    logoutCloudGas: logoutCloudGas,
+    getAutoSyncConfig: getAutoSyncConfig,
+    setAutoSyncEnabled: setAutoSyncEnabled,
+    exportUnifiedSnapshot: exportUnifiedSnapshot,
+    applyUnifiedSnapshot: applyUnifiedSnapshot,
+    pushCloudSnapshot: pushCloudSnapshot,
+    pullCloudSnapshot: pullCloudSnapshot,
+    initAutoCloudSync: initAutoCloudSync
   };
 })(window);

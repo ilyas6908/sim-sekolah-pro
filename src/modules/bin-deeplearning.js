@@ -145,8 +145,25 @@
     return JSON.parse(JSON.stringify(obj));
   }
 
+  function normalizeDocMapel(d) {
+    if (!d || typeof d !== 'object') return d;
+    if (!d.mapel) return Object.assign({}, d, { mapel: 'Bahasa Indonesia' });
+    return d;
+  }
+
   function getSeedDocs() {
-    return Array.isArray(global.BIN_DL_SEED) ? global.BIN_DL_SEED : [];
+    var list = [];
+    if (Array.isArray(global.BIN_DL_SEED)) {
+      for (var i = 0; i < global.BIN_DL_SEED.length; i++) {
+        if (global.BIN_DL_SEED[i]) list.push(normalizeDocMapel(global.BIN_DL_SEED[i]));
+      }
+    }
+    if (Array.isArray(global.CROSS_MAPEL_DL_SEED)) {
+      for (var j = 0; j < global.CROSS_MAPEL_DL_SEED.length; j++) {
+        if (global.CROSS_MAPEL_DL_SEED[j]) list.push(normalizeDocMapel(global.CROSS_MAPEL_DL_SEED[j]));
+      }
+    }
+    return list;
   }
 
   function getMergedDocs(scope) {
@@ -178,7 +195,7 @@
       for (var j = 0; j < customList.length; j++) {
         var cd = customList[j];
         if (!cd || deletedSet[cd.kodeDokumen]) continue;
-        var copy = Object.assign({}, cd);
+        var copy = Object.assign({ mapel: 'Bahasa Indonesia' }, cd);
         copy._status = 'custom';
         merged.unshift(copy);
       }
@@ -216,12 +233,13 @@
     ensureCacheScope(scope);
 
     var search = String(p.search || '').trim().toLowerCase();
+    var mapel = String(p.mapel || 'ALL');
     var kelas = String(p.kelas || 'ALL');
     var jenis = String(p.jenis || 'ALL');
     var page = Math.max(1, parseInt(p.page || 1, 10));
     var limit = Math.max(1, parseInt(p.limit || DEFAULT_PAGE_LIMIT, 10));
 
-    var cacheKey = [scope, search, kelas, jenis, page, limit].join('::');
+    var cacheKey = [scope, search, mapel, kelas, jenis, page, limit].join('::');
     if (queryCache.has(cacheKey)) {
       return queryCache.get(cacheKey);
     }
@@ -232,21 +250,27 @@
       vii: 0,
       viii: 0,
       ix: 0,
-      modified: 0
+      modified: 0,
+      byMapel: {},
+      mapels: []
     };
     var filtered = [];
     for (var i = 0; i < all.length; i++) {
       var d = all[i];
+      var dMapel = String(d.mapel || 'Bahasa Indonesia');
+      stats.byMapel[dMapel] = (stats.byMapel[dMapel] || 0) + 1;
       if (d.kelas === 'VII') stats.vii++;
       else if (d.kelas === 'VIII') stats.viii++;
       else if (d.kelas === 'IX') stats.ix++;
       if (d._status === 'custom' || d._status === 'edited') stats.modified++;
 
+      if (mapel !== 'ALL' && dMapel !== mapel) continue;
       if (kelas !== 'ALL' && d.kelas !== kelas) continue;
       if (jenis !== 'ALL' && d.jenisDokumen !== jenis) continue;
       if (search) {
         var hay = [
           d.kodeDokumen,
+          dMapel,
           d.judul,
           d.bab,
           d.kelas,
@@ -258,6 +282,7 @@
       }
       filtered.push(d);
     }
+    stats.mapels = Object.keys(stats.byMapel);
 
     var totalItems = filtered.length;
     var totalPages = Math.max(1, Math.ceil(totalItems / limit));
@@ -317,6 +342,7 @@
     var newCode = generateNextModCode(scope);
     var newDoc = {
       kodeDokumen: newCode,
+      mapel: payload.mapel || 'Bahasa Indonesia',
       kelas: payload.kelas || 'VII',
       jenisDokumen: payload.jenisDokumen || 'Modul Ajar',
       bab: payload.bab || 'Bab Baru',
@@ -534,12 +560,14 @@
   function resolveTeacherSignature(doc, ctx) {
     var boot = (ctx && ctx.S && ctx.S.boot) || {};
     var sch = boot.school || {};
-    var guruName = doc.penyusunNama || boot.name || sch.teacher_name || 'Guru Bahasa Indonesia';
+    var mapelNm = (doc && doc.mapel) || 'Bahasa Indonesia';
+    var guruName = doc.penyusunNama || boot.name || sch.teacher_name || ('Guru ' + mapelNm);
     var guruNip = doc.penyusunNip || boot.nip || sch.teacher_nip || '-';
     return {
       sch: sch,
       guruName: guruName,
-      guruNip: guruNip
+      guruNip: guruNip,
+      mapel: mapelNm
     };
   }
 
@@ -571,7 +599,7 @@
     var kopHtml = ctx && typeof ctx.kop === 'function' ? ctx.kop(sch) : '';
     var sigHtml = ctx && typeof ctx.sigBlock === 'function'
       ? ctx.sigBlock({
-          rightLabel: 'Guru Mata Pelajaran Bahasa Indonesia',
+          rightLabel: 'Guru Mata Pelajaran ' + sig.mapel,
           name: sig.guruName,
           nip: sig.guruNip,
           sch: sch
@@ -582,6 +610,7 @@
     var metaHtml = '<div class="bindl-doc-meta">' +
       '<div class="bindl-doc-title">' + escHtml(doc.judul) + '</div>' +
       '<div class="bindl-doc-grid">' +
+      '<div><strong>Mata Pelajaran:</strong> ' + escHtml(sig.mapel) + '</div>' +
       '<div><strong>Kode:</strong> ' + escHtml(doc.kodeDokumen) + '</div>' +
       '<div><strong>Kelas / Fase:</strong> ' + escHtml(doc.kelas) + ' / ' + escHtml(doc.fase || 'Fase D') + '</div>' +
       '<div><strong>Jenis:</strong> ' + escHtml(doc.jenisDokumen) + '</div>' +
@@ -697,7 +726,7 @@
       body += '<table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:26px;font-size:10.5pt"><tr>';
       body += '<td style="width:18%;vertical-align:top;padding:6px">&nbsp;</td>';
       body += '<td style="width:44%;vertical-align:top;padding:6px">Mengetahui,<br>Kepala Sekolah<br><br><br><br><br><strong>' + escHtml(ksName) + '</strong><br>NIP. ' + escHtml(ksNip) + '</td>';
-      body += '<td style="width:38%;vertical-align:top;padding:6px 6px 6px 14px">' + escHtml(city) + ', ' + escHtml(formatIndoDate(new Date())) + '<br>Guru Mata Pelajaran Bahasa Indonesia<br><br><br><br><br><strong>' + escHtml(sig.guruName) + '</strong><br>NIP. ' + escHtml(sig.guruNip) + '</td>';
+      body += '<td style="width:38%;vertical-align:top;padding:6px 6px 6px 14px">' + escHtml(city) + ', ' + escHtml(formatIndoDate(new Date())) + '<br>Guru Mata Pelajaran ' + escHtml(sig.mapel) + '<br><br><br><br><br><strong>' + escHtml(sig.guruName) + '</strong><br>NIP. ' + escHtml(sig.guruNip) + '</td>';
       body += '</tr></table>';
 
       var land = isDocLandscape(doc);
@@ -928,6 +957,7 @@
 
     var state = {
       search: '',
+      mapel: 'ALL',
       kelas: 'ALL',
       jenis: 'ALL',
       page: 1,
@@ -941,8 +971,8 @@
       '<div class="bindl-wrap" id="bindl_root">' +
       '<div class="bindl-banner">' +
       '<div class="bindl-banner-copy">' +
-      '<h3><i class="fa-solid fa-book-open"></i> Bank Modul Ajar Bahasa Indonesia Deep Learning (Fase D: Kelas VII–IX)</h3>' +
-      '<p>33 perangkat kurikulum nyata meliputi <strong>CP (BSKAP 046/H/KR/2025)</strong>, <strong>ATP</strong>, <strong>Prota</strong>, <strong>Promes</strong>, <strong>KKTP</strong>, dan <strong>Modul Ajar Bab 1–6</strong>. Kop surat, NIP, &amp; tanda tangan ruang stempel otomatis memakai Profil Sekolah aktif (<strong id="bindl_sch_lbl">' + escHtml(sch.school_name || 'SMP NEGERI 1 GONDANG') + '</strong>).</p>' +
+      '<h3><i class="fa-solid fa-book-open"></i> Bank Modul Ajar &amp; ATP Deep Learning Lintas Mapel (Fase D: VII–IX)</h3>' +
+      '<p>Pustaka lengkap <strong>Bahasa Indonesia (33 perangkat)</strong> plus <strong>Matematika, IPA, IPS, Pendidikan Pancasila, Bahasa Inggris &amp; Koding/AI (KKA 127/P/2025)</strong> — meliputi <strong>CP (BSKAP 046/2025)</strong>, <strong>ATP</strong>, <strong>Prota</strong>, <strong>Promes</strong>, <strong>KKTP</strong>, dan <strong>Modul Ajar</strong>. Kop 2 Logo &amp; pengesahan otomatis memakai Profil Sekolah (<strong id="bindl_sch_lbl">' + escHtml(sch.school_name || 'SMP NEGERI 1 GONDANG') + '</strong>).</p>' +
       '</div>' +
       (ro ? '<span class="badge b-blue">Mode Kepala Sekolah / Arsip (Hanya Baca &amp; Cetak)</span>' : (isOfflineMode ? '<span class="badge b-teal">Mode Portal Mandiri Tanpa Login GAS</span>' : '')) +
       '</div>' +
@@ -969,9 +999,10 @@
       '<div class="card">' +
       '<div class="bindl-toolbar">' +
       '<div class="bindl-search-box">' +
-      '<input type="text" class="inp" id="bindl_q" placeholder="Cari judul, bab, atau kode modul (mis. Jelajah Nusantara, Promes, MOD-)...">' +
+      '<input type="text" class="inp" id="bindl_q" placeholder="Cari judul, mapel, bab, atau kode modul (mis. Pythagoras, IPA, KKA, Promes, MTK-)...">' +
       '</div>' +
       '<div class="bindl-filters">' +
+      '<select class="inp" id="bindl_mapel"><option value="ALL">Semua Mapel</option></select>' +
       '<select class="inp" id="bindl_cls">' +
       '<option value="ALL">Semua Kelas</option>' +
       '<option value="VII">Kelas VII</option>' +
@@ -997,6 +1028,7 @@
       '<input type="file" id="bindl_import_file" accept=".json,application/json" style="display:none">' +
       '</div>' +
       '</div>' +
+      '<div class="row-wrap" id="bindl_mapel_pills" style="margin-top:8px;gap:6px;"></div>' +
       '<div class="hint" id="bindl_meta" style="margin-top:8px"></div>' +
       '</div>' +
       '<div class="bindl-grid" id="bindl_grid"></div>' +
@@ -1006,6 +1038,8 @@
     hydrate(container);
 
     var qInp = container.querySelector('#bindl_q');
+    var mapelSel = container.querySelector('#bindl_mapel');
+    var mapelPills = container.querySelector('#bindl_mapel_pills');
     var clsSel = container.querySelector('#bindl_cls');
     var kindSel = container.querySelector('#bindl_kind');
     var kpiEl = container.querySelector('#bindl_kpi');
@@ -1018,6 +1052,7 @@
       var res = queryDocuments({
         scope: scope,
         search: state.search,
+        mapel: state.mapel,
         kelas: state.kelas,
         jenis: state.jenis,
         page: state.page,
@@ -1025,12 +1060,27 @@
       });
       state.page = res.page;
 
+      var mapelsList = res.stats.mapels || [];
+      if (mapelSel) {
+        mapelSel.innerHTML = '<option value="ALL">Semua Mapel (' + res.stats.totalAll + ')</option>' +
+          mapelsList.map(function (m) {
+            return '<option value="' + escHtml(m) + '"' + (state.mapel === m ? ' selected' : '') + '>' + escHtml(m) + ' (' + (res.stats.byMapel[m] || 0) + ')</option>';
+          }).join('');
+      }
+      if (mapelPills) {
+        mapelPills.innerHTML = ['ALL'].concat(mapelsList).map(function (m) {
+          var isAct = state.mapel === m;
+          var lbl = m === 'ALL' ? ('Semua (' + res.stats.totalAll + ')') : (m + ' (' + (res.stats.byMapel[m] || 0) + ')');
+          return '<button type="button" class="btn sm ' + (isAct ? 'btn-p' : '') + '" data-bmapel="' + escHtml(m) + '">' + escHtml(lbl) + '</button>';
+        }).join('');
+      }
+
       kpiEl.innerHTML =
-        '<div class="sc"><div class="sl">Total Perangkat BIN</div><div class="sv">' + res.stats.totalAll + '</div><div class="sh">33 Dokumen Asli + Kustom (' + escHtml(sch.academic_year || 'TP Aktif') + ')</div></div>' +
+        '<div class="sc"><div class="sl">Total Perangkat DL</div><div class="sv">' + res.stats.totalAll + '</div><div class="sh">' + mapelsList.length + ' Mapel Fase D (' + escHtml(sch.academic_year || 'TP Aktif') + ')</div></div>' +
         '<div class="sc"><div class="sl">Sebaran Kelas</div><div class="sv">' + res.stats.vii + ' · ' + res.stats.viii + ' · ' + res.stats.ix + '</div><div class="sh">Kelas VII · VIII · IX</div></div>' +
         '<div class="sc"><div class="sl">Status Penyesuaian</div><div class="sv">' + res.stats.modified + '</div><div class="sh">Dokumen disunting / ditambahkan guru</div></div>';
 
-      metaEl.textContent = 'Menampilkan ' + res.items.length + ' dari ' + res.totalItems + ' perangkat cocok (Total bank: ' + res.stats.totalAll + ' dokumen).';
+      metaEl.textContent = 'Menampilkan ' + res.items.length + ' dari ' + res.totalItems + ' perangkat cocok' + (state.mapel !== 'ALL' ? (' [' + state.mapel + ']') : '') + ' (Total bank: ' + res.stats.totalAll + ' dokumen).';
 
       if (res.items.length === 0) {
         gridEl.innerHTML = '<div class="card" style="grid-column:1/-1;text-align:center;padding:28px"><p class="hint" style="margin:0">Tidak ada perangkat yang cocok dengan kata kunci atau filter saat ini.</p></div>';
@@ -1038,6 +1088,7 @@
         var cards = '';
         for (var i = 0; i < res.items.length; i++) {
           var d = res.items[i];
+          var dMapel = d.mapel || 'Bahasa Indonesia';
           var statusBadge = d._status === 'custom'
             ? '<span class="badge b-green">Kustom</span>'
             : (d._status === 'edited' ? '<span class="badge b-amber">Disunting</span>' : '');
@@ -1045,6 +1096,7 @@
             '<div class="bindl-card card" data-kode="' + escHtml(d.kodeDokumen) + '">' +
             '<div class="bindl-card-top">' +
             '<div class="row-wrap" style="gap:5px">' +
+            '<span class="badge b-teal">' + escHtml(dMapel) + '</span>' +
             '<span class="badge b-blue">Kelas ' + escHtml(d.kelas) + '</span>' +
             '<span class="badge b-gray">' + escHtml(d.jenisDokumen) + '</span>' +
             statusBadge +
@@ -1149,6 +1201,7 @@
         ? cloneJson(existingDoc)
         : {
             kodeDokumen: '',
+            mapel: state.mapel !== 'ALL' ? state.mapel : 'Bahasa Indonesia',
             kelas: 'VII',
             jenisDokumen: 'Modul Ajar',
             bab: 'Bab Baru',
@@ -1162,6 +1215,8 @@
       var suggestedCode = isEdit ? draft.kodeDokumen : generateNextModCode(scope);
       var initialText = isEdit ? extractNonTableText(draft.blocks) : '';
       var tablesState = extractEditableTables(draft.blocks);
+      var mapelChoices = ['Bahasa Indonesia', 'Matematika', 'IPA', 'IPS', 'Pendidikan Pancasila', 'Bahasa Inggris', 'Koding & AI (KKA)', 'PAIBP', 'PJOK', 'Seni Budaya', 'Prakarya'];
+      if (draft.mapel && mapelChoices.indexOf(draft.mapel) === -1) mapelChoices.push(draft.mapel);
 
       function selOpt(vals, curVal) {
         return vals.map(function (v) {
@@ -1175,11 +1230,12 @@
         '</div>' +
         '<div class="bindl-form-grid">' +
         '<div style="grid-column:1/-1"><label>Judul Dokumen / Modul *</label><input type="text" class="inp" id="bf_judul" value="' + escHtml(draft.judul) + '" placeholder="Mis. Modul Ajar Deep Learning — Bab 1"></div>' +
+        '<div><label>Mata Pelajaran</label><select class="inp" id="bf_mapel">' + selOpt(mapelChoices, draft.mapel || 'Bahasa Indonesia') + '</select></div>' +
         '<div><label>Kelas</label><select class="inp" id="bf_kelas">' + selOpt(['VII', 'VIII', 'IX'], draft.kelas || 'VII') + '</select></div>' +
         '<div><label>Jenis Dokumen</label><select class="inp" id="bf_jenis">' + selOpt(['Modul Ajar', 'ATP', 'CP', 'Prota', 'Promes', 'KKTP'], draft.jenisDokumen || 'Modul Ajar') + '</select></div>' +
         '<div><label>Bab / Materi</label><input type="text" class="inp" id="bf_bab" value="' + escHtml(draft.bab || '') + '"></div>' +
         '<div><label>Semester</label><input type="text" class="inp" id="bf_sem" value="' + escHtml(draft.semester || '') + '"></div>' +
-        '<div style="grid-column:1/-1"><label>Alokasi Waktu</label><input type="text" class="inp" id="bf_jp" value="' + escHtml(draft.alokasiWaktu || '') + '"></div>' +
+        '<div><label>Alokasi Waktu</label><input type="text" class="inp" id="bf_jp" value="' + escHtml(draft.alokasiWaktu || '') + '"></div>' +
         '<div style="grid-column:1/-1"><label>Ringkasan Singkat</label><textarea class="inp" id="bf_ring" rows="2">' + escHtml(draft.ringkasan || '') + '</textarea></div>' +
         '<div style="grid-column:1/-1"><label>Konten Teks Non-Tabel (awalan <code># </code> untuk Judul Bagian, <code>- </code> untuk poin daftar)</label>' +
         '<textarea class="inp" id="bf_text" rows="7" placeholder="# A. IDENTITAS MODUL&#10;Mata Pelajaran: Bahasa Indonesia&#10;- Tujuan pembelajaran pertama">' + escHtml(initialText) + '</textarea></div>' +
@@ -1188,7 +1244,7 @@
         '<div id="bf_tables">' + renderEditableTablesHtml(tablesState) + '</div></div>';
 
       ctx.modal({
-        title: isEdit ? ('Edit Perangkat: ' + draft.kodeDokumen) : 'Tambah Modul Ajar BIN Baru',
+        title: isEdit ? ('Edit Perangkat: ' + draft.kodeDokumen) : 'Tambah Modul Ajar Deep Learning Baru',
         wide: true,
         okText: 'Simpan Dokumen',
         body: formHtml,
@@ -1275,6 +1331,7 @@
 
           var payload = {
             kodeDokumen: isEdit ? draft.kodeDokumen : '',
+            mapel: (root.querySelector('#bf_mapel') || {}).value || 'Bahasa Indonesia',
             judul: judul,
             kelas: (root.querySelector('#bf_kelas') || {}).value || 'VII',
             jenisDokumen: (root.querySelector('#bf_jenis') || {}).value || 'Modul Ajar',
@@ -1307,6 +1364,22 @@
         redraw();
       }, 150);
     });
+    if (mapelSel) {
+      mapelSel.addEventListener('change', function () {
+        state.mapel = mapelSel.value;
+        state.page = 1;
+        redraw();
+      });
+    }
+    if (mapelPills) {
+      mapelPills.addEventListener('click', function (ev) {
+        var b = ev.target.closest('[data-bmapel]');
+        if (!b) return;
+        state.mapel = b.getAttribute('data-bmapel') || 'ALL';
+        state.page = 1;
+        redraw();
+      });
+    }
     clsSel.addEventListener('change', function () {
       state.kelas = clsSel.value;
       state.page = 1;
@@ -1423,11 +1496,11 @@
     var rstBtn = container.querySelector('#bindl_reset');
     if (rstBtn) {
       rstBtn.onclick = function () {
-        ctx.confirmBox('Kembalikan seluruh Bank Modul BIN pada akun &amp; periode ini ke 33 perangkat bawaan asli?', function () {
+        ctx.confirmBox('Kembalikan seluruh Bank Modul Deep Learning pada akun &amp; periode ini ke perangkat bawaan asli?', function () {
           resetScopeOverrides(scope);
           state.page = 1;
           redraw();
-          ctx.toast('Bank Modul BIN dipulihkan ke 33 perangkat bawaan asli.', 'ok');
+          ctx.toast('Bank Modul Deep Learning dipulihkan ke perangkat bawaan asli.', 'ok');
         }, 'Reset Bawaan');
       };
     }

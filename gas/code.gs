@@ -27,6 +27,7 @@ var ARCHIVE_WRITE_ACTIONS_ = {
   pkgSave: 1, pkgDelete: 1, pkgPick: 1, pkgStatus: 1,
   examStart: 1, examSync: 1, examSubmit: 1, proctorAction: 1, essayScore: 1, analysisSave: 1, remedialBuild: 1, remedialStatus: 1, remedialSave: 1, remedialPackage: 1,
   ljkSync: 1, ljkSavePhoto: 1, ljkDeletePhoto: 1, ljkPushToGrades: 1, ljkSetPin: 1, ljkCopyKeys: 1,
+  simSnapshotSave: 1,
   settingsSave: 1
 };
 
@@ -153,6 +154,7 @@ function routes_() {
     ljkPushToGrades: [AG, ljkPushToGrades_], ljkListScores: [AG, ljkListScores_],
     ljkPinUsers: [null, ljkPinUsers_], ljkPinLogin: [null, ljkPinLogin_], ljkSetPin: [AG, ljkSetPin_],
     ljkKepsekRekap: [AGS, ljkKepsekRekap_],
+    simSnapshotGet: [AGS, simSnapshotGet_], simSnapshotSave: [AG, simSnapshotSave_],
     settingsGet: [AGS, settingsGet_], settingsSave: [A, settingsSave_], logsList: [A, logsList_]
   };
 }
@@ -4373,4 +4375,112 @@ function homeroomAssign_(p, ctx) {
   var saved = dbUpdate_('classes', cls.id, patch);
   log_(ctx, 'ATUR_WALI_KELAS', cls.name + ' -> ' + (patch.homeroom_teacher || '(dikosongkan)'));
   return pub_(saved);
+}
+
+/* ------------------------------------------------------------------ */
+/*  32. SINKRON OTOMATIS SNAPSHOT SIM SEKOLAH PRO (v3.1.0)             */
+/* ------------------------------------------------------------------ */
+var SIM_SNAPSHOT_COLS_ = ['id', 'scope', 'chunk_index', 'json_chunk', 'updated_at', 'updated_by', 'meta_json'];
+var SIM_CHUNK_SIZE_ = 40000;
+
+/** Menyimpan snapshot penuh SimStore JSON + logo + modul kustom secara terpecah agar aman batas 50rb karakter Sheets. */
+function simSnapshotSave_(p, ctx) {
+  requireNotKepsek_(ctx);
+  var scope = String((p && p.scope) || 'simpro_default').trim() || 'simpro_default';
+  var rawJson = typeof p.snapshotJson === 'string'
+    ? p.snapshotJson
+    : (p && p.snapshot !== undefined ? JSON.stringify(p.snapshot) : '');
+  if (!rawJson) throw new Error('Data snapshot SIM Sekolah Pro kosong.');
+  var parsed;
+  try {
+    parsed = JSON.parse(rawJson);
+  } catch (e) {
+    throw new Error('Format JSON snapshot tidak valid.');
+  }
+  if (!parsed || typeof parsed !== 'object' || (!parsed.data && !parsed.state && !parsed.school)) {
+    throw new Error('Struktur snapshot SIM Sekolah Pro tidak dikenali.');
+  }
+  var metaObj = (p && p.meta && typeof p.meta === 'object') ? p.meta : {};
+  var metaStr = clip_(JSON.stringify(metaObj));
+  var stamp = now_();
+  var by = String((ctx && ctx.name) || 'GTK') + ' (' + String((ctx && ctx.role) || 'GURU') + ')';
+
+  return withLock_(function () {
+    var sh = ensureSheet_(ss_(), 'SimProSnapshots', SIM_SNAPSHOT_COLS_);
+    var keepRows = [];
+    if (sh.getLastRow() > 1) {
+      var vals = sh.getRange(2, 1, sh.getLastRow() - 1, SIM_SNAPSHOT_COLS_.length).getValues();
+      vals.forEach(function (r) {
+        if (!r[0]) return;
+        if (String(r[1] || '') !== scope) {
+          keepRows.push(r.slice(0, SIM_SNAPSHOT_COLS_.length));
+        }
+      });
+    }
+    var chunks = [];
+    for (var i = 0; i < rawJson.length; i += SIM_CHUNK_SIZE_) {
+      var idx = Math.floor(i / SIM_CHUNK_SIZE_);
+      chunks.push([
+        uid_(),
+        scope,
+        String(idx),
+        rawJson.substr(i, SIM_CHUNK_SIZE_),
+        stamp,
+        by,
+        idx === 0 ? metaStr : ''
+      ]);
+    }
+    var allOut = keepRows.concat(chunks);
+    if (sh.getLastRow() > 1) {
+      sh.getRange(2, 1, sh.getLastRow() - 1, SIM_SNAPSHOT_COLS_.length).clearContent();
+    }
+    if (allOut.length) {
+      if (allOut.length + 1 > sh.getMaxRows()) {
+        sh.insertRowsAfter(sh.getMaxRows(), allOut.length + 1 - sh.getMaxRows() + 50);
+      }
+      var rng = sh.getRange(2, 1, allOut.length, SIM_SNAPSHOT_COLS_.length);
+      rng.setNumberFormat('@');
+      rng.setValues(allOut);
+    }
+    log_(ctx, 'SIM_SNAPSHOT_SYNC', scope + ' (' + chunks.length + ' chunk, ' + rawJson.length + 'B)');
+    return {
+      ok: true,
+      scope: scope,
+      chunks: chunks.length,
+      bytes: rawJson.length,
+      updated_at: stamp,
+      updated_by: by,
+      meta: metaObj
+    };
+  });
+}
+
+/** Mengambil dan menggabungkan snapshot SIM Sekolah Pro terbaru dari Google Sheets. */
+function simSnapshotGet_(p, ctx) {
+  var scope = String((p && p.scope) || 'simpro_default').trim() || 'simpro_default';
+  var sh = ss_().getSheetByName('SimProSnapshots');
+  if (!sh || sh.getLastRow() < 2) {
+    return { exists: false, scope: scope, snapshotJson: '', updated_at: '', updated_by: '', meta: null };
+  }
+  var vals = sh.getRange(2, 1, sh.getLastRow() - 1, SIM_SNAPSHOT_COLS_.length).getValues();
+  var rows = vals.filter(function (r) {
+    return String(r[0] || '') !== '' && String(r[1] || '') === scope;
+  }).sort(function (a, b) {
+    return Number(a[2] || 0) - Number(b[2] || 0);
+  });
+  if (!rows.length) {
+    return { exists: false, scope: scope, snapshotJson: '', updated_at: '', updated_by: '', meta: null };
+  }
+  var jsonStr = rows.map(function (r) { return String(r[3] || ''); }).join('');
+  var metaObj = null;
+  try { metaObj = rows[0][6] ? JSON.parse(String(rows[0][6])) : null; } catch (e) {}
+  return {
+    exists: Boolean(jsonStr),
+    scope: scope,
+    snapshotJson: jsonStr,
+    chunks: rows.length,
+    updated_at: String(rows[0][4] || ''),
+    updated_by: String(rows[0][5] || ''),
+    meta: metaObj
+  };
 }

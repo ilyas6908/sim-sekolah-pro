@@ -1799,10 +1799,15 @@
       var curGasUrl = global.SEApi ? global.SEApi.getGasUrl() : "";
       var gasHosted = global.SEApi ? global.SEApi.isGasHosted() : false;
       var gasConnected = global.SEApi ? global.SEApi.hasServer() : false;
+      var ub = global.UnifiedBridge;
+      var cloudSess = ub && ub.getCloudSession ? ub.getCloudSession() : null;
+      var syncCfg = ub && ub.getAutoSyncConfig ? ub.getAutoSyncConfig() : { enabled: false, pending: false, lastSyncAt: "", lastSyncStatus: "", lastRestoreAt: "", lastError: "" };
+      var sessUserName = (cloudSess && cloudSess.user && cloudSess.user.name) || "Pengguna GAS";
+      var sessUserRole = (cloudSess && cloudSess.user && cloudSess.user.role) || "GTK";
       html += '<div class="grid-2">' +
         '<form id="gasUrlForm" class="panel-card">' +
-        '<h4>Koneksi Google Apps Script (Web App /exec)</h4>' +
-        '<p class="muted-note" style="margin-bottom:8px;">Hubungkan SIM Sekolah Pro dengan deployment Google Apps Script (lihat folder <code>gas/</code>) untuk sinkronisasi Google Sheets &amp; Gemini AI.</p>' +
+        '<h4>1. Koneksi Google Apps Script (Web App /exec)</h4>' +
+        '<p class="muted-note" style="margin-bottom:8px;">Hubungkan SIM Sekolah Pro dengan deployment Google Apps Script (<code>gas/</code>) untuk sinkronisasi Google Sheets &amp; Gemini AI.</p>' +
         '<div style="margin-bottom:10px;"><span class="badge ' + (gasConnected ? "badge-ok" : "badge-warn") + '">' + (gasHosted ? "Mode GAS Terhost" : (gasConnected ? "URL Web App Tersimpan" : "Mode Offline Lokal")) + '</span></div>' +
         '<div class="field-group"><label class="field-label">URL Web App Google Apps Script (/exec)</label>' +
         '<input id="gasUrlInput" class="input" type="url" value="' + S.esc(curGasUrl) + '" placeholder="https://script.google.com/macros/s/.../exec" /></div>' +
@@ -1812,13 +1817,35 @@
         '<button type="button" class="btn-outline btn-sm" id="btnClearGasUrl">Putuskan (Offline)</button>' +
         '</div><div id="gasStatusBox" style="margin-top:10px;font-size:0.8rem;"></div></form>' +
         '<div class="panel-card">' +
-        '<h4>Mode Cloud SmartEdu One &amp; Sinkron LJK</h4>' +
-        '<p class="muted-note" style="margin-bottom:10px;">Gunakan portal SmartEdu Cloud (<code>cloud.html</code>) untuk login Admin / Kepala Sekolah / Guru berbasis Spreadsheet &amp; generator modul AI Gemini, atau sinkronkan hasil OMR ke Google Sheets.</p>' +
+        '<h4>2. Sesi Cloud GAS &amp; Sinkron Otomatis SimStore</h4>' +
+        '<p class="muted-note" style="margin-bottom:10px;">Masuk dengan akun GAS untuk mengaktifkan <strong>Sinkron Otomatis</strong> (SimStore &rarr; Sheet <code>SimProSnapshots</code>) atau pulihkan snapshot antar perangkat.</p>' +
+        (cloudSess && cloudSess.token
+          ? ('<div class="sub-card" style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+             '<div><span class="badge badge-ok">Sesi Aktif</span> <strong>' + S.esc(sessUserName) + '</strong> <small>(' + S.esc(sessUserRole) + ')</small></div>' +
+             '<button type="button" class="btn-outline btn-sm" id="btnGasLogout">Keluar Sesi</button></div>')
+          : ('<form id="gasLoginForm" style="margin-bottom:10px;">' +
+             '<div class="grid-2" style="margin-bottom:8px;">' +
+             '<input id="gasLoginUser" class="input" required placeholder="Username / NIP GAS" />' +
+             '<input id="gasLoginPass" type="password" class="input" required placeholder="Kata Sandi GAS" />' +
+             '</div><button type="submit" class="btn-primary btn-sm">Masuk Sesi Cloud GAS</button></form>')) +
+        '<label style="display:flex;align-items:center;gap:8px;font-size:0.84rem;font-weight:700;margin:8px 0;cursor:pointer;">' +
+        '<input type="checkbox" id="chkAutoCloudSync" ' + (syncCfg.enabled ? "checked" : "") + ' /> Aktifkan Sinkron Otomatis setiap perubahan data</label>' +
+        '<div id="cloudSyncMeta" style="font-size:0.78rem;color:var(--text-muted);margin-bottom:10px;">' +
+        'Status: <strong>' + S.esc(syncCfg.lastSyncStatus || (syncCfg.pending ? "Menunggu sinkron..." : "Siap")) + '</strong>' +
+        (syncCfg.lastSyncAt ? (' &bull; Terakhir: ' + S.esc(syncCfg.lastSyncAt.slice(0, 19).replace("T", " "))) : "") +
+        (syncCfg.lastError ? ('<div style="color:var(--danger);margin-top:4px;">Catatan: ' + S.esc(syncCfg.lastError) + '</div>') : "") +
+        '</div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">' +
+        '<button type="button" class="btn-primary btn-sm" id="btnPushCloudSnapshot">Simpan Snapshot ke Cloud GAS</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnPullCloudSnapshot">Pulihkan dari Cloud GAS</button>' +
+        '</div>' +
+        '<hr style="border:0;border-top:1px solid var(--border);margin:10px 0;" />' +
         '<div style="display:flex;flex-direction:column;gap:8px;">' +
-        '<a href="cloud.html" class="btn-primary btn-sm" target="_blank" rel="noopener" style="text-align:center;">Buka SmartEdu Cloud &amp; Portal AI (cloud.html)</a>' +
-        '<button type="button" class="btn-outline btn-sm" id="btnSyncLjkPull">Tarik Data LJK &amp; Kunci dari Cloud GAS</button>' +
-        '<button type="button" class="btn-outline btn-sm" id="btnSyncLjkPush">Kirim Antrean LJK Lokal ke Cloud GAS</button>' +
-        '</div></div></div>';
+        '<a href="cloud.html" class="btn-outline btn-sm" target="_blank" rel="noopener" style="text-align:center;">Buka Portal SmartEdu Cloud &amp; Gemini AI (cloud.html)</a>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
+        '<button type="button" class="btn-outline btn-sm" id="btnSyncLjkPull">Tarik LJK dari GAS</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnSyncLjkPush">Kirim LJK ke GAS</button>' +
+        '</div></div></div></div>';
     } else if (sub === "ortu") {
       html += '<div class="grid-2">' +
         '<form id="webParentForm" class="panel-card"><h4>Masuk Portal Siswa / Orang Tua (NIS + Tanggal Lahir)</h4>' +
@@ -1955,6 +1982,62 @@
         global.SimUI.toast("LJK Terkirim", "Antrean LJK lokal berhasil dikirim ke Cloud GAS.", "CLOUD");
       }).catch(function (err) { global.SimUI.toast("Gagal Kirim Cloud", err.message, "ERROR"); });
     });
+
+    var gasLoginForm = root.querySelector("#gasLoginForm");
+    if (gasLoginForm && global.UnifiedBridge) {
+      gasLoginForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var uVal = root.querySelector("#gasLoginUser").value;
+        var pVal = root.querySelector("#gasLoginPass").value;
+        global.UnifiedBridge.loginCloudGas(uVal, pVal).then(function (sess) {
+          global.SimUI.toast("Login Cloud Berhasil", "Masuk sebagai " + ((sess.user && sess.user.name) || uVal) + ".", "CLOUD");
+          ctx.render();
+        }).catch(function (err) { global.SimUI.toast("Gagal Login GAS", err.message, "ERROR"); });
+      });
+    }
+    var btnGasLogout = root.querySelector("#btnGasLogout");
+    if (btnGasLogout && global.UnifiedBridge) {
+      btnGasLogout.addEventListener("click", function () {
+        global.UnifiedBridge.logoutCloudGas().then(function () {
+          global.SimUI.toast("Keluar Sesi Cloud", "Token sesi Cloud GAS telah dihapus dari perangkat ini.", "CLOUD");
+          ctx.render();
+        });
+      });
+    }
+    var chkAutoSync = root.querySelector("#chkAutoCloudSync");
+    if (chkAutoSync && global.UnifiedBridge) {
+      chkAutoSync.addEventListener("change", function () {
+        global.UnifiedBridge.setAutoSyncEnabled(chkAutoSync.checked);
+        global.SimUI.toast("Sinkron Otomatis", chkAutoSync.checked ? "Sinkron otomatis ke Google Sheets (SimProSnapshots) diaktifkan." : "Sinkron otomatis dinonaktifkan.", "CLOUD");
+      });
+    }
+    var btnPushSnap = root.querySelector("#btnPushCloudSnapshot");
+    if (btnPushSnap && global.UnifiedBridge) {
+      btnPushSnap.addEventListener("click", function () {
+        global.UnifiedBridge.pushCloudSnapshot({ silent: false }).then(function (res) {
+          global.SimUI.toast("Snapshot Tersimpan", "Database penuh berhasil disimpan ke Cloud GAS (" + ((res && res.chunks) || 1) + " chunk).", "CLOUD");
+          ctx.render();
+        }).catch(function (err) { global.SimUI.toast("Gagal Simpan Snapshot", err.message, "ERROR"); });
+      });
+    }
+    var btnPullSnap = root.querySelector("#btnPullCloudSnapshot");
+    if (btnPullSnap && global.UnifiedBridge) {
+      btnPullSnap.addEventListener("click", function () {
+        global.UnifiedBridge.pullCloudSnapshot().then(function (res) {
+          if (!res || !res.exists || !res.snapshot) {
+            return global.SimUI.toast("Snapshot Kosong", "Belum ada snapshot tersimpan di Cloud GAS untuk sekolah ini.", "INFO");
+          }
+          var sm = res.meta || {};
+          var msg = "Pulihkan database dari Cloud GAS (" + (sm.schoolName || "Sekolah") + " • " +
+            (sm.students || 0) + " siswa, " + (sm.staff || 0) + " GTK, " + (sm.schedule || 0) + " jadwal)? Data lokal saat ini akan ditimpa.";
+          global.SimUI.confirm("Pulihkan Snapshot Cloud GAS", msg, function () {
+            global.UnifiedBridge.applyUnifiedSnapshot(res.snapshot);
+            global.SimUI.toast("Snapshot Dipulihkan", "Data aplikasi diselaraskan dari Cloud GAS.", "CLOUD");
+            ctx.render();
+          }, "Ya, Pulihkan Data");
+        }).catch(function (err) { global.SimUI.toast("Gagal Tarik Snapshot", err.message, "ERROR"); });
+      });
+    }
 
     root.querySelectorAll("[data-accent-pick]").forEach(function (b) {
       b.addEventListener("click", function () {
@@ -2128,7 +2211,7 @@
   // 48 COMPLETE CATALOG MENUS (100% WIRED TO LIVE WORKSPACES)
   // =========================================================================
   var ALL_MENUS = [
-    { ico: "globe", name: "Multi-Bahasa & Kesehatan Data v3.0", cat: "Portal & Tata Kelola", badge: "PRO", isNew: true, desc: "Audit duplikat NIS/NISN/NIP, kontak kosong, bentrok jadwal, serta cetak laporan kesehatan data PDF.", ws: "governance", sub: "exec" },
+    { ico: "globe", name: "Multi-Bahasa & Kesehatan Data v3.1", cat: "Portal & Tata Kelola", badge: "PRO", isNew: true, desc: "Audit duplikat NIS/NISN/NIP, kontak kosong, bentrok jadwal, serta cetak laporan kesehatan data PDF.", ws: "governance", sub: "exec" },
     { ico: "palette", name: "Tema Sekolah & Eksekutif KPI", cat: "Portal & Tata Kelola", badge: "PRO", isNew: true, desc: "6 pilihan tema warna aksen sekolah yang sinkron dengan tampilan aplikasi & dokumen cetak.", ws: "governance", sub: "exec" },
     { ico: "shield", name: "Laporan Pimpinan & Audit Log", cat: "Portal & Tata Kelola", badge: "PRO", isNew: true, desc: "Rekap KPI lembaga, riwayat aktivitas Audit Log & tutup tahun pelajaran berkode verifikasi QR.", ws: "governance", sub: "pengumuman" },
     { ico: "clock", name: "Preset Bel Per Hari (Sen-Kam / Jumat / Sabtu)", cat: "Portal & Tata Kelola", badge: "PRO", isNew: true, desc: "Pisahkan tabel jam Senin–Kamis, Jumat pendek, Sabtu, Mode Ramadan & sekolah 5/6 hari.", ws: "waka", sub: "bel" },
@@ -2172,10 +2255,10 @@
     { ico: "zap", name: "Alat Kelas (Spin Wheel, Kelompok & Timer)", cat: "Kesiswaan & Wali", badge: "Interaktif", isNew: false, desc: "Roda undian siswa tanpa pengulangan, pembagi kelompok nilai berimbang & timer kelas.", ws: "toolkit", sub: "wheel" },
     { ico: "briefcase", name: "Data GTK, Wali Kelas & Sarpras", cat: "Operasional & TU", badge: "GTK & TU", isNew: false, desc: "Direktori guru/tendik, penetapan wali kelas aktif & inventaris sarpras sekolah.", ws: "tu_ops", sub: "gtk" },
     { ico: "wallet", name: "Keuangan Kas BOS, Kuitansi & Surat Resmi", cat: "Operasional & TU", badge: "BOS/BKU", isNew: false, desc: "Buku Kas Umum BOS, cetak kuitansi terbilang otomatis & 4 template surat resmi PDF.", ws: "tu_ops", sub: "bos" },
-    { ico: "book", name: "Pustaka BIN Deep Learning (VII–IX • 33 File)", cat: "Pembelajaran & AI", badge: "BARU", isNew: true, desc: "Bank 33 Modul Ajar & ATP Bahasa Indonesia Fase D kelas VII–IX siap pratinjau, cetak PDF & Word.", ws: "rpp", sub: "bin" },
+    { ico: "book", name: "Pustaka BIN & Lintas Mapel DL (57 File)", cat: "Pembelajaran & AI", badge: "BARU", isNew: true, desc: "Bank 57 Modul Ajar & ATP Deep Learning: Bahasa Indonesia (33), Matematika, IPA, IPS, Pancasila, B. Inggris & KKA.", ws: "rpp", sub: "bin" },
     { ico: "camera", name: "Scanner LJK OMR Kamera & Analisis KR-20", cat: "Asesmen, LJK & CBT", badge: "BARU", isNew: true, desc: "Pindai LJK via kamera (warp 1132x1600 Otsu), analisis KR-20/TK/DP & sinkron ke nilai SAS.", ws: "gradebook", sub: "omr" },
     { ico: "printer", name: "Cetak Label (18/Hal) & Tanda Terima Rapor", cat: "Kesiswaan & Wali", badge: "BARU", isNew: true, desc: "Cetak label sampul rapor F4/A4 & daftar tanda terima rapor zig-zag L/P langsung dari Buku Induk.", ws: "habits_wali", sub: "labelrapor" },
-    { ico: "cloud", name: "Cloud Google Apps Script & Gemini AI", cat: "Portal & Tata Kelola", badge: "BARU", isNew: true, desc: "Hubungkan Web App GAS (/exec) untuk sync Google Sheets, rekap kepsek & generator AI Gemini.", ws: "governance", sub: "cloud" }
+    { ico: "cloud", name: "Cloud Google Apps Script & Sinkron Otomatis", cat: "Portal & Tata Kelola", badge: "BARU", isNew: true, desc: "Sinkron otomatis SimStore <-> Cloud GAS (SimProSnapshots), sync LJK OMR, rekap kepsek & AI Gemini.", ws: "governance", sub: "cloud" }
   ];
 
   OpsModules.ALL_MENUS = ALL_MENUS;

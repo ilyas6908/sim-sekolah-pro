@@ -1,14 +1,14 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
-## v3.0.0 • Build 29
-**Integrasi Penuh SIM Sekolah AjarMerdeka + SmartEdu One × PustakaAjar BIN Deep Learning**
+## v3.1.0 • Build 30
+**Ekspansi Pustaka Deep Learning Lintas Mapel & Sinkron Otomatis SimStore ↔ Cloud GAS**
 
 ### Ringkasan Perubahan
-- **Skema Unified Bridge (`assets/unified-bridge.js`)**: Menghubungkan `SimStore` ke `BinDeepLearningModule`, `LjkModule`, dan `SEApi` secara langsung tanpa perlu input ulang profil sekolah atau daftar siswa.
-- **Pustaka BIN Deep Learning (`33 Dokumen Fase D VII–IX`)**: Terpasang pada tab baru di modul *RPP+ & Perangkat* (`sub: "bin"`), lengkap dengan pencarian, pratinjau dokumen tabel penuh, editor interaktif, cetak PDF 2-logo, dan ekspor Word.
-- **Scanner LJK OMR Kamera + Psikometri KR-20**: Terpasang pada tab baru di modul *Nilai, Katrol & LJK* (`sub: "omr"`), dilengkapi tarik roster otomatis dan sinkron nilai LJK OMR ke kolom `SAS` Buku Nilai KKTP.
-- **Cetak Label Rapor (18/Hal) & Tanda Terima Rapor (`src/modules/rapor-prints.js`)**: Terpasang di modul *7 Kebiasaan, BK & Wali* (`sub: "labelrapor"` & `sub: "tandaterima"`), mengambil data siswa dan Wali Kelas + NIP langsung dari `SimStore`.
-- **Cloud GAS & AI Gemini (`cloud.html` & `gas/`)**: Terpasang di modul *Tata Kelola & Backup* (`sub: "cloud"`) untuk konfigurasi Web App Google Apps Script `/exec` dan akses penuh SmartEdu Cloud.
-- **Identitas & Branding Dinamis**: Judul, header, laporan PDF, halaman `ujian.html`, dan `cek.html` menampilkan pola `SIM [Nama Sekolah] Pro by Ilyas Auliya Alqarany @<Tahun>` dengan dukungan Logo Daerah (`assets/logo-kab.png`), Logo Sekolah (`assets/logo-sekolah.png`), dan kota TTD.
-- **Service Worker (`sw.js`) & Katalog (`48 Menu`)**: Memperbarui cache PWA multi-halaman (`index.html`, `cloud.html`, `ujian.html`, `cek.html`) serta perbaikan caching navigasi per-rute.
-- **Template Siswa 7A–9H**: Tombol unduh cepat `Contoh 7A–9H` pada workspace Daftar Siswa.
+- **Pustaka Modul Deep Learning Lintas Mapel (`src/modules/kurikulum-lintas-mapel-dl.js`)**: Menambahkan 24 perangkat kurikulum & Modul Ajar Deep Learning Fase D (Kelas VII–IX) untuk **Matematika, IPA, IPS, Pendidikan Pancasila, Bahasa Inggris, dan Koding & AI (KKA 127/P/2025)** sehingga total bank pustaka berjumlah **57 dokumen** (`33 BIN + 24 Lintas Mapel`).
+- **Filter Mapel & Pengesahan Dinamis (`src/modules/bin-deeplearning.js`)**: Menambahkan filter dropdown + pill mata pelajaran, input `Mata Pelajaran` pada form edit/tambah modul, badge mata pelajaran pada kartu, dan label tanda tangan PDF/Word dinamis sesuai mapel dokumen.
+- **Backend Snapshot GAS Chunked (`gas/code.gs`)**: Menambahkan route `simSnapshotSave` & `simSnapshotGet` yang menyimpan snapshot JSON ke tab Sheets `SimProSnapshots` dengan pemecahan 40.000 karakter/sel dan validasi arsip/peran (`ADMIN`, `GURU`, baca oleh `KEPSEK`).
+- **Sinkron Otomatis Client (`assets/unified-bridge.js`, `assets/modules_ops.js`)**: Menambahkan manajemen sesi login GAS, toggle **Sinkron Otomatis** (`SimStore.subscribe` debounce + auto-retry saat `online`), serta aksi *Simpan Snapshot* & *Pulihkan Snapshot* ke UI *Tata Kelola & Backup → Cloud GAS & AI Gemini*.
+- **Penyelarasan Versi & Cache PWA**: Memperbarui `version.json`, `index.html`, `cloud.html`, `ujian.html`, `cek.html`, `sw.js` (`APP_SHELL` menyertakan `kurikulum-lintas-mapel-dl.js`), `store.js`, `app.js`, dan `app/build.gradle.kts` ke **`3.1.0 • Build 30`**.
+
+## v3.0.0 • Build 29
+- Penyatuan awal **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar BIN Deep Learning**, Scanner LJK OMR Kamera + KR-20, Label & Tanda Terima Rapor, serta Mode Cloud GAS.

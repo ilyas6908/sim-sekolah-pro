@@ -1,28 +1,27 @@
 {
-  "version": "3.0.0",
-  "build": 29,
-  "codename": "SIM Sekolah Pro — Unified Deep Learning, OMR LJK & Manajemen Sekolah",
+  "version": "3.1.0",
+  "build": 30,
+  "codename": "SIM Sekolah Pro — Cross-Mapel Deep Learning & Cloud GAS Auto-Sync",
   "releasedAt": "2026-12-25",
   "releaseDate": "2026-12-25",
   "highlights": [
-    "Penyatuan penuh SIM Sekolah AjarMerdeka dengan SmartEdu One × PustakaAjar BIN Deep Learning (Fase D: VII–IX).",
-    "Bank Modul BIN Deep Learning (33 dokumen asli CP 046/2025, ATP, Prota, Promes 32 kolom, KKTP, Modul Ajar Bab 1–6) dengan Kop 2 Logo & ekspor Word/PDF.",
-    "Scanner LJK OMR Kamera (deteksi sudut Otsu, warp 1132x1600, multi-paket) + Analisis Psikometri KR-20 & Excel 4-sheet berformula yang terhubung ke Buku Nilai KKTP.",
-    "Cetak Label Rapor (18 label/hal F4/A4) & Tanda Terima Rapor Resmi zig-zag menarik data langsung dari Daftar Siswa & GTK.",
-    "Waka Akademik Pro (Auto-Solver, Bel 4 preset, Excel .xlsx, SK JTM ber-QR), TU/BOS, 7 Kebiasaan, BK, CBT, Verifikasi QR & Bridge Cloud GAS opsional."
+    "Ekspansi Pustaka Deep Learning menjadi 57 perangkat kurikulum lengkap lintas 7 mata pelajaran Fase D: Bahasa Indonesia (33), Matematika, IPA, IPS, Pendidikan Pancasila, Bahasa Inggris & Koding/AI (KKA 127/P/2025).",
+    "Sinkron Otomatis SimStore <-> Cloud GAS: login sesi aman GAS, chunking 40.000 karakter aman batas Google Sheets di tab SimProSnapshots, auto-sync debounce pada mutasi + auto-retry saat perangkat kembali online, serta tombol Simpan & Pulihkan Snapshot 1-klik.",
+    "Penyempurnaan filter & pill per Mata Pelajaran serta penyesuaian label pengesahan PDF/Word sesuai mapel dokumen.",
+    "Penyatuan penuh SIM Sekolah AjarMerdeka + Scanner LJK OMR Kamera (Warp 1132x1600 Otsu) + Analisis KR-20 + Cetak Label & Tanda Terima Rapor + Waka Auto-Solver .xlsx."
   ],
   "history": [
+    {
+      "version": "3.1.0",
+      "build": 30,
+      "releasedAt": "2026-12-25",
+      "notes": "Cross-Subject Deep Learning Bank (57 dokumen VII-IX across 7 mapel) & Sinkron Otomatis SimStore <-> Cloud GAS (simSnapshotSave/simSnapshotGet chunked Google Sheets)."
+    },
     {
       "version": "3.0.0",
       "build": 29,
       "releasedAt": "2026-12-25",
-      "notes": "Unified Release: Penyatuan penuh SIM Sekolah Pro + Bank Modul BIN Deep Learning (33 perangkat VII-IX) + Scanner LJK OMR Kamera + Analisis KR-20 & Excel 4-Sheet + Cetak Label & Tanda Terima Rapor + Storage Hybrid IndexedDB + Bridge Cloud GAS."
-    },
-    {
-      "version": "2.12.0",
-      "build": 28,
-      "releasedAt": "2026-12-25",
-      "notes": "Web Modal Edit Universal, konfirmasi modal non-blocking, perbaikan parser CSV/XLSX anti-geser kolom, dan Network-First Service Worker."
+      "notes": "Unified Release: Penyatuan penuh SIM Sekolah Pro + Bank Modul BIN Deep Learning (33 perangkat VII-IX) + Scanner LJK OMR Kamera + Analisis KR-20 & Excel 4-Sheet + Cetak Label & Tanda Terima Rapor."
     }
   ]
 }

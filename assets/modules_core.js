@@ -23,15 +23,16 @@
     var editingId = ctx.editingId || null;
     var activeDoc = st.documents.find(function (d) { return d.id === editingId; }) || null;
 
+    var totalDlCount = ((global.BIN_DL_SEED && global.BIN_DL_SEED.length) || 33) + ((global.CROSS_MAPEL_DL_SEED && global.CROSS_MAPEL_DL_SEED.length) || 0);
     var html = '<div class="ws-subtabs">' +
       '<button type="button" class="ws-subtab ' + (sub === "editor" ? "is-active" : "") + '" data-sub="editor">Studio RPP+ / LKPD / KKA</button>' +
-      '<button type="button" class="ws-subtab ' + (sub === "bin" ? "is-active" : "") + '" data-sub="bin">Bank Modul BIN VII–IX (' + ((global.BIN_DL_SEED && global.BIN_DL_SEED.length) || 33) + ')</button>' +
+      '<button type="button" class="ws-subtab ' + (sub === "bin" ? "is-active" : "") + '" data-sub="bin">Bank Modul Deep Learning (' + totalDlCount + ')</button>' +
       '<button type="button" class="ws-subtab ' + (sub === "cpbank" ? "is-active" : "") + '" data-sub="cpbank">Bank CP BSKAP 046/2025 (' + S.CP_BANK.length + ')</button>' +
       '<button type="button" class="ws-subtab ' + (sub === "koleksi" ? "is-active" : "") + '" data-sub="koleksi">Koleksi &amp; Supervisi (' + st.documents.length + ')</button>' +
       '</div>';
 
     if (sub === "bin") {
-      html += '<div id="binDlMountHost"><div class="sub-card">Menyiapkan Pustaka Modul Ajar &amp; ATP Bahasa Indonesia Deep Learning...</div></div>';
+      html += '<div id="binDlMountHost"><div class="sub-card">Menyiapkan Pustaka Modul Ajar &amp; ATP Deep Learning Lintas Mapel...</div></div>';
     } else if (sub === "cpbank") {
       html += '<div class="sub-card" style="margin-bottom:12px;">' +
         '<strong>Bank Capaian Pembelajaran Resmi (BSKAP No. 046/H/KR/2025 &amp; KKA 127/P/2025)</strong>' +
