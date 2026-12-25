@@ -285,6 +285,61 @@ body {
 html[data-theme="light"] .icon-sun { display: block; }
 html[data-theme="light"] .icon-moon { display: none; }
 
+.topbar-role-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--border-strong));
+  background: var(--pill-bg);
+  color: var(--accent);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+.topbar-role-pill:hover,
+.topbar-role-pill:focus-visible {
+  transform: translateY(-1px);
+  border-color: var(--accent);
+  outline: none;
+}
+.topbar-role-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+.topbar-role-pill[data-role="tas"] {
+  color: #0284c7;
+  background: rgba(2, 132, 199, 0.11);
+  border-color: rgba(2, 132, 199, 0.36);
+}
+.topbar-role-pill[data-role="siswa"] {
+  color: #b45309;
+  background: rgba(217, 119, 6, 0.13);
+  border-color: rgba(217, 119, 6, 0.36);
+}
+.topbar-role-pill[data-role="admin"] {
+  color: #4f46e5;
+  background: rgba(79, 70, 229, 0.12);
+  border-color: rgba(79, 70, 229, 0.36);
+}
+.topbar-role-pill[data-role="kepsek"] {
+  color: #059669;
+  background: rgba(5, 150, 105, 0.12);
+  border-color: rgba(5, 150, 105, 0.36);
+}
+html[data-theme="dark"] .topbar-role-pill[data-role="tas"] { color: #38bdf8; }
+html[data-theme="dark"] .topbar-role-pill[data-role="siswa"] { color: #fbbf24; }
+html[data-theme="dark"] .topbar-role-pill[data-role="admin"] { color: #a5b4fc; }
+html[data-theme="dark"] .topbar-role-pill[data-role="kepsek"] { color: #34d399; }
+
 /* Hero */
 .hero-section { padding: 26px 0 18px; }
 
@@ -1033,7 +1088,11 @@ footer { margin-top: 24px; border-top: 1px solid var(--border); padding: 24px 0 
   .brand-title { font-size: 0.88rem; }
   .brand-sub { font-size: 0.66rem; max-width: 100%; }
   .topbar-nav-wrap { gap: 5px; flex-shrink: 0; }
-  .theme-toggle, .nav-overflow-btn { padding: 6px 9px; font-size: 0.74rem; gap: 5px; white-space: nowrap; }
+  .theme-toggle, .nav-overflow-btn, .topbar-role-pill { padding: 6px 9px; font-size: 0.74rem; gap: 5px; white-space: nowrap; }
+  @media (max-width: 440px) {
+    #themeToggleLabel { display: none; }
+    .theme-toggle { padding: 6px 8px; }
+  }
   .nav-overflow-menu { width: min(290px, calc(100vw - 24px)); max-height: 75vh; overflow-y: auto; }
   .hero-section { padding: 14px 0 10px; }
   .hero-banner { padding: 22px 16px; border-radius: 20px; }

@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.4.0";
-  var APP_BUILD = 39;
+  var APP_VERSION = "3.4.1";
+  var APP_BUILD = 40;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -577,12 +577,41 @@
     return txt;
   }
 
+  var TOPBAR_ROLE_MAP = {
+    ADMIN: { label: "Admin", key: "admin" },
+    KEPALA_SEKOLAH: { label: "Kepsek", key: "kepsek" },
+    TAS: { label: "TAS", key: "tas" },
+    GURU: { label: "Guru", key: "guru" },
+    SISWA_ORTU: { label: "Siswa", key: "siswa" }
+  };
+
+  function updateTopbarRoleBadge() {
+    var btn = document.getElementById("topbarRoleBadge");
+    if (!btn) return;
+    var actId = portalState.activeRole || "GURU";
+    var actObj = PORTALS.find(function (p) { return p.id === actId; }) || PORTALS[3];
+    var meta = TOPBAR_ROLE_MAP[actObj.id] || { label: actObj.shortLabel || "Guru", key: "guru" };
+    var lbl = document.getElementById("topbarRoleLabel");
+    if (lbl) lbl.textContent = meta.label;
+    else btn.textContent = meta.label;
+    btn.setAttribute("data-role", meta.key);
+    btn.title = "Portal Aktif: " + actObj.title + " — Klik untuk ganti portal";
+    btn.setAttribute("aria-label", "Portal Aktif " + actObj.shortLabel);
+  }
+
+  document.getElementById("topbarRoleBadge")?.addEventListener("click", function () {
+    syncNavigationUi({ anchor: "#portal-akses", iconCls: "ph-shield-check" });
+    var sec = document.getElementById("portal-akses");
+    if (sec && typeof sec.scrollIntoView === "function") sec.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
   function renderPortals() {
     var grid = document.getElementById("portalCardsGrid");
     var badge = document.getElementById("activePortalBadgeText");
-    if (!grid) return;
     var actObj = PORTALS.find(function (p) { return p.id === portalState.activeRole; }) || PORTALS[3];
     if (badge) badge.textContent = "Portal Aktif: " + actObj.shortLabel;
+    updateTopbarRoleBadge();
+    if (!grid) return;
 
     grid.innerHTML = PORTALS.map(function (p) {
       var isAct = p.id === portalState.activeRole;

@@ -713,7 +713,7 @@
     var pubRole = (sess && sess.user && sess.user.role) || S.getActiveRole();
     return {
       format: 'SIM_SEKOLAH_PRO_CLOUD_V2',
-      version: '3.4.0',
+      version: '3.4.1',
       savedAt: new Date().toISOString(),
       rev: syncCfg.remoteRev || 0,
       data: baseBackup.data || st,

@@ -1,15 +1,21 @@
 {
-  "version": "3.4.0",
-  "build": 39,
-  "codename": "SIM Sekolah Pro — Real-Time Multi-Device Sync (Admin -> Guru & TU)",
+  "version": "3.4.1",
+  "build": 40,
+  "codename": "SIM Sekolah Pro — Active Role Pill in Topbar + Multi-Device Cloud Sync",
   "releasedAt": "2026-12-25",
   "releaseDate": "2026-12-25",
   "highlights": [
+    "Lencana peran aktif (Guru / TAS / Siswa / Admin / Kepsek) langsung tampil di bilah navigasi atas tepat di sebelah kiri tombol Lainnya (garis 3) di semua ukuran layar.",
     "Sinkronisasi Real-Time Multi-Device Admin ke Guru & TU: Tautan & QR Undangan 1-Klik (?gas=&sync=&role=GURU|TAS) tanpa isi ulang data sekolah, siswa, GTK, maupun jadwal.",
-    "Auto-Push Admin & Auto-Pull Guru/TU otomatis berbasis revisi ringan (simSyncStatus_), Smart Merge anti-kehilangan Jurnal/Nilai lokal, Kunci Master Read-Only, & Pemilih Identitas GTK.",
-    "Live auto-refresh di cloud.html (26. SmartEdu One) saat Admin memperbarui master data serta opsi sinkronisasi ke tabel Google Sheets native."
+    "Auto-Push Admin & Auto-Pull Guru/TU otomatis berbasis revisi ringan (simSyncStatus_), Smart Merge anti-kehilangan Jurnal/Nilai lokal, Kunci Master Read-Only, & Pemilih Identitas GTK."
   ],
   "history": [
+    {
+      "version": "3.4.1",
+      "build": 40,
+      "releasedAt": "2026-12-25",
+      "notes": "Menambahkan indikator peran aktif (Guru / TAS / Siswa / Admin / Kepsek) pada navigasi atas tepat di sebelah kiri tombol 'Lainnya' (garis 3) yang otomatis berubah saat perpindahan portal atau sinkronisasi."
+    },
     {
       "version": "3.4.0",
       "build": 39,

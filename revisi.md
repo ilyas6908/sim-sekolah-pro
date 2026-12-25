@@ -1,5 +1,10 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.4.1 • Build 40
+**Indikator Peran Portal Aktif di Bilah Navigasi Atas (`Guru / TAS / Siswa / Admin / Kepsek`)**
+- Menambahkan lencana interaktif `#topbarRoleBadge` (`#topbarRoleLabel`) tepat di sebelah kiri tombol **Lainnya** (`☰` garis 3) pada bilah navigasi atas [index.html](index.html), responsif dari layar Desktop hingga ponsel sempit.
+- Lencana langsung menyelaraskan label & warnanya saat portal diganti melalui kartu portal maupun lewat Tautan Undangan / sinkronisasi Cloud.
+
 ## v3.4.0 • Build 39
 **Sinkronisasi Real-Time Multi-Device (`Admin → Guru & TU`) Tanpa Isi Ulang Data (`gas/code.gs`, `unified-bridge.js`, `modules_ops.js`, `app.js`, `main.js`, `bin-deeplearning.js`)**
 - Menambahkan **Link & QR Undangan Guru / TU 1-Klik** (`?gas=...&sync=...&role=GURU|TAS`) berbasis Kunci Sinkron Sekolah (`sync_key` + tombol Putar Ulang Kunci oleh Admin). Guru/TU cukup membuka tautan atau scan QR sekali saja, semua Identitas Sekolah, Logo Kop & Daerah, GTK, Siswa, Kelas, Jadwal Waka, Kalender, Pengumuman, Hash PIN Portal, dan Perangkat Ajar langsung tersinkron otomatis.
