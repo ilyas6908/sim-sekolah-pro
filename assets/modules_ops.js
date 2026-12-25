@@ -11,6 +11,32 @@
     };
   }
 
+  function lockControls(root, selectors) {
+    if (!root || !Array.isArray(selectors)) return;
+    selectors.forEach(function (sel) {
+      root.querySelectorAll(sel).forEach(function (el) {
+        if (!el) return;
+        el.disabled = true;
+        if (el.tagName === "A" || el.tagName === "LABEL") {
+          el.style.pointerEvents = "none";
+          el.style.opacity = "0.55";
+        } else {
+          el.style.opacity = "0.62";
+          if (el.type === "file" && el.parentElement && el.parentElement.tagName === "LABEL") {
+            el.parentElement.style.pointerEvents = "none";
+            el.parentElement.style.opacity = "0.55";
+          }
+        }
+      });
+    });
+  }
+
+  function authorityBannerHtml(roleLabel, msg) {
+    return '<div class="sub-card" data-authority-banner="1" style="margin-bottom:12px;border-color:var(--warn);background:rgba(245,158,11,0.08);">' +
+      '<strong>Mode Otoritas Terbatas (' + getStore().esc(roleLabel) + '):</strong> ' + msg +
+      '</div>';
+  }
+
   var SEVEN_HABITS = [
     "Bangun Pagi",
     "Beribadah",
@@ -399,6 +425,8 @@
     var activeDays = S.activeWakaDays(wb);
     var conflicts = S.detectScheduleConflicts(st.wakaSchedule);
     var jtmSummaries = S.buildJtmSummaries();
+    var canEditWaka = S.canRole("editWakaSchedule");
+    var skAppr = S.getApprovalStatus("sk_jtm");
 
     var html = '<div class="ws-subtabs">' +
       '<button type="button" class="ws-subtab ' + (sub === "bel" ? "is-active" : "") + '" data-sub="bel">1. Preset Bel (Sen-Kam / Jumat / Sabtu / Ramadan)</button>' +
@@ -406,7 +434,9 @@
       '<button type="button" class="ws-subtab ' + (sub === "solver" ? "is-active" : "") + '" data-sub="solver">3. Auto-Solver Otomatis (' + (st.wakaLoads || []).length + ')</button>' +
       '<button type="button" class="ws-subtab ' + (sub === "jtm" ? "is-active" : "") + '" data-sub="jtm">4. Validasi JTM &amp; Guru Izin</button>' +
       '<button type="button" class="ws-subtab ' + (sub === "ekspor" ? "is-active" : "") + '" data-sub="ekspor">5. Excel .xlsx &amp; SK JTM PDF</button>' +
-      '</div>';
+      '</div>' +
+      (!canEditWaka ? authorityBannerHtml(S.roleDisplayLabel(), "Pengaturan Preset Bel, Jadwal Pelajaran, Auto-Solver &amp; Guru Pengganti hanya dapat diubah oleh <strong>Admin Lembaga</strong> (kecuali diizinkan di Pengaturan Otoritas). Anda tetap bisa memfilter, mencetak PDF/Excel &amp; kirim WA.") : "") +
+      (sub === "ekspor" && skAppr && skAppr.approved ? '<div class="sub-card" style="margin-bottom:10px;border-color:var(--ok);"><strong>SK JTM Disahkan Kepala Sekolah:</strong> ' + S.esc(skAppr.by || "Kepala Sekolah") + ' (' + S.esc(skAppr.date || "-") + ') &bull; Kode <code>' + S.esc(skAppr.code || "-") + '</code></div>' : "");
 
     if (sub === "bel") {
       var previewPreset = ctx.wakaBellPreview || "normal";
@@ -627,6 +657,19 @@
 
     root.innerHTML = html;
 
+    if (!canEditWaka) {
+      lockControls(root, [
+        "#wakaBellForm input, #wakaBellForm select, #wakaBellForm button",
+        "#wakaForm input, #wakaForm select, #wakaForm button",
+        "#wkImportFile",
+        "#loadForm input, #loadForm select, #loadForm button",
+        "#uaForm input, #uaForm select, #uaForm button",
+        "#btnRunAutoSolver, #chkKeepLocked",
+        "#jtmLimitForm input, #jtmLimitForm button",
+        "[data-edit-wk], [data-lock-wk], [data-del-wk], [data-edit-load], [data-del-load], [data-del-ua], [data-assign-sub-slot], [data-edit-sub], [data-del-sub]"
+      ]);
+    }
+
     root.querySelectorAll("[data-sub]").forEach(function (b) {
       b.addEventListener("click", function () { ctx.setSubTab(b.getAttribute("data-sub")); });
     });
@@ -637,6 +680,7 @@
     var bellForm = root.querySelector("#wakaBellForm");
     if (bellForm) bellForm.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (!canEditWaka) { ui().toast("Akses Dibatasi", "Preset bel hanya dapat diubah oleh Admin Lembaga.", "OTORITAS"); return; }
       var classes = root.querySelector("#wbClasses").value.split(",").map(function (c) { return c.trim(); }).filter(Boolean);
       S.mutate(function (s) {
         s.wakaBell = {
@@ -676,6 +720,7 @@
     var wkForm = root.querySelector("#wakaForm");
     if (wkForm) wkForm.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (!canEditWaka) { ui().toast("Akses Dibatasi", "Jadwal Waka hanya dapat diubah oleh Admin Lembaga.", "OTORITAS"); return; }
       var editId = ctx.editWakaId;
       var item = {
         id: editId || S.uid("wk"),
@@ -706,6 +751,7 @@
 
     root.querySelectorAll("[data-edit-wk]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canEditWaka) return;
         var id = b.getAttribute("data-edit-wk");
         var w = st.wakaSchedule.find(function (x) { return x.id === id; });
         var u = ui();
@@ -760,6 +806,7 @@
     });
     root.querySelectorAll("[data-lock-wk]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canEditWaka) return;
         var id = b.getAttribute("data-lock-wk");
         S.mutate(function (s) {
           var it = s.wakaSchedule.find(function (x) { return x.id === id; });
@@ -769,6 +816,7 @@
     });
     root.querySelectorAll("[data-del-wk]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canEditWaka) return;
         var id = b.getAttribute("data-del-wk");
         var w = st.wakaSchedule.find(function (x) { return x.id === id; });
         ui().confirm("Hapus Slot Jadwal", "Hapus slot " + (w ? (w.day + " JP " + w.period + " (" + w.subject + " • " + w.className + ")") : id) + "?", function () {
@@ -793,6 +841,7 @@
 
     var impInp = root.querySelector("#wkImportFile");
     if (impInp) impInp.addEventListener("change", function (e) {
+      if (!canEditWaka) return;
       var f = e.target.files && e.target.files[0];
       if (!f) return;
       var isXlsx = /\.xlsx$/i.test(f.name);
@@ -824,6 +873,7 @@
     var loadForm = root.querySelector("#loadForm");
     if (loadForm) loadForm.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (!canEditWaka) return;
       var editId = ctx.editLoadId;
       ctx.editLoadId = null;
       S.mutate(function (s) {
@@ -844,6 +894,7 @@
 
     root.querySelectorAll("[data-edit-load]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canEditWaka) return;
         var id = b.getAttribute("data-edit-load");
         var ld = (st.wakaLoads || []).find(function (x) { return x.id === id; });
         var u = ui();
@@ -880,6 +931,7 @@
     });
     root.querySelectorAll("[data-del-load]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canEditWaka) return;
         var id = b.getAttribute("data-del-load");
         var ld = (st.wakaLoads || []).find(function (x) { return x.id === id; });
         ui().confirm("Hapus Beban Mengajar", "Hapus beban ajar \"" + (ld ? ld.teacher + " — " + ld.subject + " (" + ld.className + ")" : id) + "\"?", function () {
@@ -891,6 +943,7 @@
 
     var btnPullLoads = root.querySelector("#btnPullLoads");
     if (btnPullLoads) btnPullLoads.addEventListener("click", function () {
+      if (!canEditWaka) return;
       if (!st.wakaSchedule.length) { ui().toast("Jadwal Kosong", "Belum ada jadwal untuk ditarik menjadi daftar beban.", "INFO"); return; }
       var grp = {};
       st.wakaSchedule.forEach(function (w) {
@@ -906,6 +959,7 @@
     var uaForm = root.querySelector("#uaForm");
     if (uaForm) uaForm.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (!canEditWaka) return;
       var tc = root.querySelector("#uaTeacher").value.trim();
       if (!tc) return;
       S.mutate(function (s) {
@@ -915,6 +969,7 @@
     });
     root.querySelectorAll("[data-del-ua]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canEditWaka) return;
         var id = b.getAttribute("data-del-ua");
         ui().confirm("Hapus Batasan Guru", "Hapus aturan jam tidak tersedia ini?", function () {
           S.mutate(function (s) { s.wakaUnavailabilities = (s.wakaUnavailabilities || []).filter(function (x) { return x.id !== id; }); });
@@ -924,6 +979,7 @@
 
     var btnRunSolver = root.querySelector("#btnRunAutoSolver");
     if (btnRunSolver) btnRunSolver.addEventListener("click", function () {
+      if (!canEditWaka) return;
       var loads = st.wakaLoads || [];
       if (!loads.length) { ui().toast("Daftar Beban Kosong", "Tambahkan beban mengajar atau klik Tarik Beban dari Jadwal terlebih dahulu.", "INFO"); return; }
       var keepLocked = !!root.querySelector("#chkKeepLocked").checked;
@@ -942,6 +998,7 @@
     var jtmLimitForm = root.querySelector("#jtmLimitForm");
     if (jtmLimitForm) jtmLimitForm.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (!canEditWaka) return;
       var minV = Math.min(48, Math.max(1, Number(root.querySelector("#jtmMinInp").value) || 24));
       var maxV = Math.max(minV, Number(root.querySelector("#jtmMaxInp").value) || 40);
       S.mutate(function (s) { s.wakaConfig = Object.assign({}, s.wakaConfig, { minJtm: minV, maxJtm: maxV }); }, "Ubah Ambang JTM", minV + "-" + maxV + " JP");
@@ -968,6 +1025,7 @@
 
     root.querySelectorAll("[data-assign-sub-slot]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canEditWaka) return;
         var sl = st.wakaSchedule.find(function (x) { return x.id === b.getAttribute("data-assign-sub-slot"); });
         var subT = b.getAttribute("data-sub-teacher");
         if (!sl || !subT) return;
@@ -1003,6 +1061,7 @@
     });
     root.querySelectorAll("[data-edit-sub]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canEditWaka) return;
         var id = b.getAttribute("data-edit-sub");
         var sb = (st.substitutes || []).find(function (x) { return x.id === id; });
         var u = ui();
@@ -1038,6 +1097,7 @@
     });
     root.querySelectorAll("[data-del-sub]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canEditWaka) return;
         var id = b.getAttribute("data-del-sub");
         ui().confirm("Hapus Guru Pengganti", "Hapus catatan penugasan guru pengganti ini?", function () {
           S.mutate(function (s) { s.substitutes = (s.substitutes || []).filter(function (x) { return x.id !== id; }); });
@@ -1063,7 +1123,7 @@
       e.preventDefault();
       var skNo = root.querySelector("#skNumInp").value.trim() || "421.3/001/SK-JTM/2026";
       var skDt = root.querySelector("#skDateInp").value || S.todayIso();
-      S.mutate(function (s) { s.wakaConfig = Object.assign({}, s.wakaConfig, { skNumber: skNo }); }, "Cetak SK JTM PDF", skNo);
+      if (canEditWaka) S.mutate(function (s) { s.wakaConfig = Object.assign({}, s.wakaConfig, { skNumber: skNo }); }, "Cetak SK JTM PDF", skNo);
       var minJ = Number(cfg.minJtm) || 24, maxJ = Number(cfg.maxJtm) || 40;
       var body = '<p style="text-align:center;"><strong>Nomor: ' + S.esc(skNo) + '</strong></p>' +
         '<p><strong>MENIMBANG:</strong> Bahwa dalam rangka kelancaran proses pembelajaran di ' + S.esc(st.school.schoolName || "Satuan Pendidikan") + ' Tahun Pelajaran ' + S.esc(st.school.academicYear || "2026/2027") + ', perlu menetapkan Pembagian Tugas Mengajar Guru.<br>' +
@@ -1076,7 +1136,7 @@
         }).join("") +
         '<tr><td colspan="5"><strong>TOTAL JTM KESELURUHAN</strong></td><td><strong>' + jtmSummaries.reduce(function (a, b) { return a + b.totalJp; }, 0) + ' JP</strong></td><td><strong>' + jtmSummaries.length + ' Guru</strong></td></tr>' +
         '</tbody></table>';
-      S.openPrintReport({ title: "Surat Keputusan Pembagian Tugas Mengajar (SK JTM)", docType: "SK KEPALA SEKOLAH", qrPayload: "SIMSEKOLAH|ARSIP:SK_JTM|NO:" + skNo + "|NPSN:" + (st.school.npsn || "-"), bodyHtml: body });
+      S.openPrintReport({ title: "Surat Keputusan Pembagian Tugas Mengajar (SK JTM)", docType: "SK KEPALA SEKOLAH", approvalKey: "sk_jtm", qrPayload: "SIMSEKOLAH|ARSIP:SK_JTM|NO:" + skNo + "|NPSN:" + (st.school.npsn || "-"), bodyHtml: body });
     });
   };
 
@@ -1087,13 +1147,19 @@
     var S = getStore();
     var st = S.getState();
     var sub = ctx.subTab || "gtk";
+    var canManageGtk = S.canRole("manageGtk");
+    var canManageTuOps = S.canRole("manageTuOps");
+    var bosAppr = S.getApprovalStatus("bos");
 
     var html = '<div class="ws-subtabs">' +
       '<button type="button" class="ws-subtab ' + (sub === "gtk" ? "is-active" : "") + '" data-sub="gtk">Direktori GTK &amp; Tendik</button>' +
       '<button type="button" class="ws-subtab ' + (sub === "surat" ? "is-active" : "") + '" data-sub="surat">E-Disposisi &amp; Surat Resmi</button>' +
       '<button type="button" class="ws-subtab ' + (sub === "bos" ? "is-active" : "") + '" data-sub="bos">Keuangan Kas BOS &amp; Kuitansi</button>' +
       '<button type="button" class="ws-subtab ' + (sub === "sarpras" ? "is-active" : "") + '" data-sub="sarpras">Sarpras &amp; Inventaris</button>' +
-      '</div>';
+      '</div>' +
+      (sub === "gtk" && !canManageGtk ? authorityBannerHtml(S.roleDisplayLabel(), "Penambahan, impor, edit &amp; hapus <strong>Direktori GTK</strong> hanya dapat dilakukan oleh <strong>Admin Lembaga</strong>. Guru masih dapat menekan <em>Jadikan Aktif</em> pada nama sendiri untuk tanda tangan perangkat.") : "") +
+      (sub !== "gtk" && !canManageTuOps ? authorityBannerHtml(S.roleDisplayLabel(), "Pengelolaan surat, transaksi BKU BOS &amp; inventaris Sarpras dilakukan oleh <strong>Admin Lembaga</strong> atau <strong>TAS / Tata Usaha</strong>. Anda tetap dapat mencetak PDF &amp; ekspor CSV.") : "") +
+      (sub === "bos" && bosAppr && bosAppr.approved ? '<div class="sub-card" style="margin-bottom:10px;border-color:var(--ok);"><strong>BKU BOS Disahkan Kepala Sekolah:</strong> ' + S.esc(bosAppr.by || "Kepala Sekolah") + ' (' + S.esc(bosAppr.date || "-") + ') &bull; Kode <code>' + S.esc(bosAppr.code || "-") + '</code></div>' : "");
 
     if (sub === "surat") {
       var editDisp = ctx.editDispId ? st.dispositions.find(function (x) { return x.id === ctx.editDispId; }) : null;
@@ -1214,6 +1280,25 @@
 
     root.innerHTML = html;
 
+    if (sub === "gtk" && !canManageGtk) {
+      lockControls(root, [
+        "#gtkForm input, #gtkForm select, #gtkForm button[type='submit']",
+        "#gtkCsvInput",
+        "[data-edit-gtk], [data-del-gtk]"
+      ]);
+    }
+    if (sub !== "gtk" && !canManageTuOps) {
+      lockControls(root, [
+        "#btnNextMailNo",
+        "#dispForm input, #dispForm select, #dispForm button[type='submit']",
+        "[data-adv-disp], [data-edit-disp], [data-del-disp]",
+        "#finForm input, #finForm select, #finForm button[type='submit']",
+        "[data-edit-fin], [data-del-fin]",
+        "#sarForm input, #sarForm select, #sarForm button[type='submit']",
+        "[data-edit-sr], [data-del-sr]"
+      ]);
+    }
+
     root.querySelectorAll("[data-sub]").forEach(function (b) {
       b.addEventListener("click", function () { ctx.setSubTab(b.getAttribute("data-sub")); });
     });
@@ -1224,6 +1309,7 @@
     var gtkForm = root.querySelector("#gtkForm");
     if (gtkForm) gtkForm.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (!canManageGtk) { ui().toast("Akses Dibatasi", "Data GTK hanya dapat dikelola oleh Admin Lembaga.", "OTORITAS"); return; }
       var gId = ctx.editGtkId;
       var oldRec = gId ? st.staff.find(function (x) { return x.id === gId; }) : null;
       ctx.editGtkId = null;
@@ -1251,6 +1337,7 @@
 
     var gtkCsvInp = root.querySelector("#gtkCsvInput");
     if (gtkCsvInp) gtkCsvInp.addEventListener("change", function (e) {
+      if (!canManageGtk) return;
       var file = e.target.files && e.target.files[0];
       if (!file) return;
       var mode = (root.querySelector("#gtkImportMode") && root.querySelector("#gtkImportMode").value) || "append";
@@ -1278,6 +1365,7 @@
 
     root.querySelectorAll("[data-edit-gtk]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canManageGtk) return;
         var id = b.getAttribute("data-edit-gtk");
         var g = st.staff.find(function (x) { return x.id === id; });
         var u = ui();
@@ -1317,6 +1405,17 @@
       b.addEventListener("click", function () {
         var g = st.staff.find(function (x) { return x.id === b.getAttribute("data-activate-gtk"); });
         if (!g) return;
+        if (!canManageGtk) {
+          if (g.role === "Kepala Sekolah") {
+            ui().toast("Akses Dibatasi", "Identitas Kepala Sekolah resmi hanya dapat ditetapkan oleh Admin Lembaga.", "OTORITAS");
+            return;
+          }
+          if (global.UnifiedBridge && typeof global.UnifiedBridge.setMyTeacherIdentity === "function") {
+            global.UnifiedBridge.setMyTeacherIdentity(g);
+            ui().toast("Identitas Perangkat Diperbarui", g.name + " ditetapkan sebagai tanda tangan guru pada perangkat ini.", "OK");
+          }
+          return;
+        }
         S.mutate(function (s) {
           if (g.role === "Kepala Sekolah") { s.school.principalName = g.name; s.school.principalNip = g.nip || s.school.principalNip; }
           else { s.school.teacherName = g.name; s.school.teacherNip = g.nip || s.school.teacherNip; }
@@ -1328,6 +1427,7 @@
 
     root.querySelectorAll("[data-del-gtk]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canManageGtk) return;
         var id = b.getAttribute("data-del-gtk");
         var g = st.staff.find(function (x) { return x.id === id; });
         ui().confirm("Hapus Data GTK", "Hapus \"" + (g ? g.name : id) + "\" dari direktori GTK?", function () {
@@ -1353,6 +1453,7 @@
 
     var btnMail = root.querySelector("#btnNextMailNo");
     if (btnMail) btnMail.addEventListener("click", function () {
+      if (!canManageTuOps) return;
       S.mutate(function (s) { s.outgoingMailSeq = (s.outgoingMailSeq || 1) + 1; }, "Ambil Nomor Surat Keluar");
     });
 
@@ -1373,6 +1474,7 @@
     var dForm = root.querySelector("#dispForm");
     if (dForm) dForm.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (!canManageTuOps) return;
       var dId = ctx.editDispId;
       ctx.editDispId = null;
       S.mutate(function (s) {
@@ -1390,6 +1492,7 @@
 
     root.querySelectorAll("[data-edit-disp]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canManageTuOps) return;
         var id = b.getAttribute("data-edit-disp");
         var d = st.dispositions.find(function (x) { return x.id === id; });
         var u = ui();
@@ -1421,6 +1524,7 @@
     });
     root.querySelectorAll("[data-del-disp]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canManageTuOps) return;
         var id = b.getAttribute("data-del-disp");
         var d = st.dispositions.find(function (x) { return x.id === id; });
         ui().confirm("Hapus Disposisi Surat", "Hapus agenda surat \"" + (d ? d.subject : id) + "\"?", function () {
@@ -1432,6 +1536,7 @@
 
     root.querySelectorAll("[data-adv-disp]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canManageTuOps) return;
         var seq = ["Baru", "Didisposisi", "Ditindaklanjuti", "Selesai"];
         S.mutate(function (s) {
           var d = s.dispositions.find(function (x) { return x.id === b.getAttribute("data-adv-disp"); });
@@ -1446,6 +1551,7 @@
     var fForm = root.querySelector("#finForm");
     if (fForm) fForm.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (!canManageTuOps) return;
       var fId = ctx.editFinId;
       ctx.editFinId = null;
       S.mutate(function (s) {
@@ -1462,6 +1568,7 @@
 
     root.querySelectorAll("[data-edit-fin]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canManageTuOps) return;
         var id = b.getAttribute("data-edit-fin");
         var f = st.financeEntries.find(function (x) { return x.id === id; });
         var u = ui();
@@ -1493,6 +1600,7 @@
     });
     root.querySelectorAll("[data-del-fin]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canManageTuOps) return;
         var id = b.getAttribute("data-del-fin");
         var f = st.financeEntries.find(function (x) { return x.id === id; });
         ui().confirm("Hapus Transaksi BKU", "Hapus transaksi \"" + (f ? f.desc : id) + "\"?", function () {
@@ -1518,7 +1626,7 @@
     if (btnBku) btnBku.addEventListener("click", function () {
       var tbl = '<table class="rpt"><thead><tr><th>Tanggal</th><th>Jenis</th><th>Uraian</th><th>Nominal</th></tr></thead><tbody>' +
         st.financeEntries.map(function (f) { return '<tr><td>' + S.esc(f.date) + '</td><td>' + S.esc(f.type) + '</td><td>' + S.esc(f.desc) + '</td><td>' + S.formatRupiah(f.amount) + '</td></tr>'; }).join("") + '</tbody></table>';
-      S.openPrintReport({ title: "Buku Kas Umum (BKU) Sekolah", docType: "KEUANGAN BOS", bodyHtml: tbl });
+      S.openPrintReport({ title: "Buku Kas Umum (BKU) Sekolah", docType: "KEUANGAN BOS", approvalKey: "bos", bodyHtml: tbl });
     });
 
     var btnBkuCsv = root.querySelector("#btnExportBkuCsv");
@@ -1534,6 +1642,7 @@
     var srForm = root.querySelector("#sarForm");
     if (srForm) srForm.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (!canManageTuOps) return;
       var srId = ctx.editSrId;
       ctx.editSrId = null;
       S.mutate(function (s) {
@@ -1545,6 +1654,7 @@
 
     root.querySelectorAll("[data-edit-sr]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canManageTuOps) return;
         var id = b.getAttribute("data-edit-sr");
         var sr = st.sarpras.find(function (x) { return x.id === id; });
         var u = ui();
@@ -1575,6 +1685,7 @@
 
     root.querySelectorAll("[data-del-sr]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canManageTuOps) return;
         var id = b.getAttribute("data-del-sr");
         var sr = st.sarpras.find(function (x) { return x.id === id; });
         ui().confirm("Hapus Sarpras", "Hapus item \"" + (sr ? sr.name : id) + "\" dari inventaris?", function () {
@@ -1796,18 +1907,95 @@
     var S = getStore();
     var st = S.getState();
     var sub = ctx.subTab || "exec";
+    if (["exec", "otoritas", "cloud", "ortu", "pengumuman", "backup"].indexOf(sub) < 0) sub = "exec";
     var health = S.computeDataHealth();
     var snps = S.computeAccreditation8Snp();
+    var pol = S.getAuthorityPolicy();
+    var canAuthority = S.canRole("manageAuthority");
+    var canPuk = S.canRole("manageRecoveryPuk");
+    var canApprove = S.canRole("approveDocuments");
+    var canCloud = S.canRole("manageCloudSync");
+    var canBackup = S.canRole("manageArchiveCloseYear");
+    var snp8Appr = S.getApprovalStatus("snp8");
+    var curGasConnected = global.SEApi ? global.SEApi.hasServer() : false;
+    var curSyncMeta = (global.UnifiedBridge && global.UnifiedBridge.getSyncConfig) ? global.UnifiedBridge.getSyncConfig() : {};
 
     var html = '<div class="ws-subtabs">' +
       '<button type="button" class="ws-subtab ' + (sub === "exec" ? "is-active" : "") + '" data-sub="exec">Eksekutif, Kesehatan Data &amp; 8 SNP</button>' +
+      '<button type="button" class="ws-subtab ' + (sub === "otoritas" ? "is-active" : "") + '" data-sub="otoritas">Otoritas &amp; Approval Kepsek</button>' +
       '<button type="button" class="ws-subtab ' + (sub === "cloud" ? "is-active" : "") + '" data-sub="cloud">Cloud GAS &amp; AI Gemini</button>' +
       '<button type="button" class="ws-subtab ' + (sub === "ortu" ? "is-active" : "") + '" data-sub="ortu">Portal Siswa &amp; Orang Tua</button>' +
       '<button type="button" class="ws-subtab ' + (sub === "pengumuman" ? "is-active" : "") + '" data-sub="pengumuman">Pengumuman &amp; Audit Log</button>' +
       '<button type="button" class="ws-subtab ' + (sub === "backup" ? "is-active" : "") + '" data-sub="backup">Backup AES-256 &amp; Tutup Tahun</button>' +
       '</div>';
 
-    if (sub === "cloud") {
+    if (sub === "otoritas") {
+      var enforced = S.isAuthorityEnforced();
+      var docs = [
+        { key: "sk_jtm", title: "SK Pembagian Tugas Mengajar (SK JTM)", owner: "Waka Kurikulum / Admin", summary: st.wakaSchedule.length + " sesi jadwal • " + ((st.wakaConfig && st.wakaConfig.skNumber) || "Draft SK") },
+        { key: "supervisi", title: "Bundel Supervisi Akademik & Perangkat", owner: "Guru Mapel", summary: st.documents.length + " modul/perangkat • " + st.grades.length + " nilai" },
+        { key: "leger", title: "Leger Nilai Akhir & Ketuntasan KKTP", owner: "Guru / Wali Kelas", summary: st.grades.length + " siswa dinilai (KKTP " + (st.kktpThreshold || 75) + ")" },
+        { key: "snp8", title: "Laporan Kesiapan Akreditasi 8 SNP", owner: "Tim Mutu Sekolah", summary: "Skor kesehatan data " + health.score + "%" },
+        { key: "bos", title: "Buku Kas Umum (BKU) & Keuangan BOS", owner: "TAS / Bendahara", summary: st.financeEntries.length + " transaksi tercatat" }
+      ];
+      html += (!canCloud ? authorityBannerHtml(S.roleDisplayLabel(), "Konfigurasi URL Cloud Sekolah, Kunci Master &amp; Pengiriman Snapshot Master dikelola oleh <strong>Admin Lembaga</strong>. Guru &amp; TU tetap dapat memilih Identitas Perangkat, Menguji Koneksi &amp; Tarik Update Terbaru.") : "") +
+        '<div class="panel-card" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">' +
+        '<div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">' +
+        '<span class="badge badge-ok">Peran Aktif: ' + S.esc(S.roleDisplayLabel()) + '</span>' +
+        '<span class="badge ' + (enforced ? "badge-ok" : "badge-warn") + '">' + (enforced ? "Penegakan Otoritas AKTIF" : "Mode Lokal Default") + '</span>' +
+        '</div><p style="margin:0;font-size:0.8rem;color:var(--text-muted);">Aturan otoritas &amp; status pengesahan Kepala Sekolah otomatis tersinkron ke seluruh HP/laptop Guru &amp; TU saat terhubung Cloud GAS.</p></div>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnAuthOpenPortal">' + ico("shield", 14) + ' Pindah / Atur PIN Portal</button></div>' +
+        '<div class="grid-2" style="margin-bottom:14px;">' +
+        '<form id="authorityPolicyForm" class="panel-card">' +
+        '<h4>1. Kebijakan Kewenangan (Admin Lembaga)</h4>' +
+        (!canAuthority ? '<div class="sub-card" style="margin-bottom:8px;border-color:var(--warn);font-size:0.78rem;">Hanya <strong>Admin Lembaga</strong> yang dapat mengubah kebijakan otoritas ini.</div>' : '') +
+        '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin:6px 0;"><input type="checkbox" id="polStrict" ' + (pol.strictConfigured ? "checked" : "") + ' /> Aktifkan penegakan otoritas ketat untuk semua peran</label>' +
+        '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin:6px 0;"><input type="checkbox" id="polTuStu" ' + (pol.allowTuEditStudents !== false ? "checked" : "") + ' /> Izinkan <strong>TAS / TU</strong> tambah, edit &amp; hapus Data Siswa</label>' +
+        '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin:6px 0;"><input type="checkbox" id="polGuruStu" ' + (pol.allowTeacherEditStudents ? "checked" : "") + ' /> Izinkan <strong>Guru / Wali</strong> tambah &amp; edit Data Siswa</label>' +
+        '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin:6px 0;"><input type="checkbox" id="polGuruWaka" ' + (pol.allowTeacherEditSchedule ? "checked" : "") + ' /> Izinkan <strong>Guru</strong> mengedit Jadwal Waka &amp; Preset Bel</label>' +
+        '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin:6px 0;"><input type="checkbox" id="polGuruWeight" ' + (pol.allowTeacherEditWeights ? "checked" : "") + ' /> Izinkan <strong>Guru</strong> mengubah bobot penilaian &amp; KKTP</label>' +
+        '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin:6px 0 10px;"><input type="checkbox" id="polKepsekApp" ' + (pol.kepsekApprovalRequired !== false ? "checked" : "") + ' /> Wajibkan pengesahan resmi oleh <strong>Kepala Sekolah</strong></label>' +
+        '<button type="submit" class="btn-primary btn-sm" id="btnSaveAuthorityPolicy">Simpan &amp; Terapkan Otoritas</button></form>' +
+        '<form id="recoveryPukForm" class="panel-card">' +
+        '<h4>2. Kode Pemulihan Darurat / PUK (Admin &amp; Kepsek)</h4>' +
+        '<p class="muted-note" style="margin-bottom:8px;">Status PUK: <strong id="pukStatusLbl">' + (pol.recoveryPukHash ? "Aktif (Terenkripsi SHA-256)" : "Belum Diatur") + '</strong>. PUK digunakan untuk mereset PIN portal jika Admin/Kepsek/TU lupa PIN.</p>' +
+        (!canPuk ? '<div class="sub-card" style="margin-bottom:8px;border-color:var(--warn);font-size:0.78rem;">Hanya <strong>Admin Lembaga</strong> atau <strong>Kepala Sekolah</strong> yang dapat mengatur PUK darurat.</div>' : '') +
+        '<div class="field-group"><label class="field-label">Kode PUK Baru (min. 6 karakter)</label>' +
+        '<input id="pukInput" class="input" placeholder="Klik Buat Acak PUK atau ketik manual" /></div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
+        '<button type="button" class="btn-outline btn-sm" id="btnGenRandomPuk">Buat Acak PUK</button>' +
+        '<button type="submit" class="btn-primary btn-sm" id="btnSaveRecoveryPuk">Simpan Hash PUK Darurat</button>' +
+        '</div></form></div>' +
+        '<div class="panel-card" style="margin-bottom:14px;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">' +
+        '<h4>3. Meja Pengesahan Digital Kepala Sekolah (5 Dokumen Utama)</h4>' +
+        '<span class="badge ' + (canApprove ? "badge-ok" : "badge-warn") + '">' + (canApprove ? "Hak Sah Aktif" : "Eksklusif Portal Kepala Sekolah") + '</span>' +
+        '</div><div class="grid-2">' +
+        docs.map(function (d) {
+          var ap = S.getApprovalStatus(d.key);
+          return '<div class="sub-card" style="' + (ap && ap.approved ? 'border-color:var(--ok);' : '') + '">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">' +
+            '<strong>' + S.esc(d.title) + '</strong>' +
+            (ap && ap.approved ? '<span class="badge badge-ok">&#10003; SAH • ' + S.esc(ap.code) + '</span>' : '<span class="badge badge-warn">Menunggu Pengesahan</span>') +
+            '</div><div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:8px;">Penyusun: ' + S.esc(d.owner) + ' &bull; ' + S.esc(d.summary) + '</div>' +
+            (ap && ap.approved ? '<div style="font-size:0.77rem;margin-bottom:8px;color:var(--ok);">Disahkan oleh <strong>' + S.esc(ap.by || "Kepala Sekolah") + '</strong> (' + S.esc(ap.date || "-") + ')' + (ap.note ? ' &mdash; "' + S.esc(ap.note) + '"' : '') + '</div>' : '') +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+            '<input class="input" data-app-note="' + S.esc(d.key) + '" placeholder="Catatan pengesahan..." value="' + S.esc((ap && ap.note) || "") + '" style="flex:1 1 150px;" />' +
+            '<button type="button" class="btn-primary btn-sm" data-approve-doc="' + S.esc(d.key) + '">Sahkan PDF &amp; QR</button>' +
+            (ap && ap.approved ? '<button type="button" class="btn-outline btn-sm" data-unapprove-doc="' + S.esc(d.key) + '">Cabut</button>' : '') +
+            '</div></div>';
+        }).join("") +
+        '</div></div>' +
+        '<div class="panel-card"><h4>4. Referensi Matriks Kewenangan 5 Peran</h4>' +
+        '<div class="table-wrap"><table class="data-table"><thead><tr><th>Area Kewenangan</th><th>Admin Lembaga</th><th>Kepala Sekolah</th><th>TAS / TU</th><th>Guru / Wali</th><th>Siswa / Ortu</th></tr></thead><tbody>' +
+        '<tr><td><strong>Identitas Sekolah, Otoritas, PUK, GTK, Cloud &amp; Tutup Tahun</strong></td><td>Penuh</td><td>PUK &amp; Pantau</td><td>Lihat Saja</td><td>TTD Sendiri</td><td>Lihat Kop</td></tr>' +
+        '<tr><td><strong>Pengesahan Resmi Dokumen &amp; QR (<code>|SAH:</code>)</strong></td><td>' + (pol.kepsekApprovalRequired !== false ? 'Diatur Kepsek' : 'Opsional') + '</td><td><strong>Eksklusif Penuh</strong></td><td>Tidak</td><td>Tidak</td><td>Verifikasi QR</td></tr>' +
+        '<tr><td><strong>Data Siswa &amp; Buku Induk</strong></td><td>Penuh</td><td>Supervisi</td><td>' + (pol.allowTuEditStudents !== false ? 'Tambah/Edit/Hapus' : 'Dikunci Admin') + '</td><td>' + (pol.allowTeacherEditStudents ? 'Tambah &amp; Edit' : 'Lihat/Cetak QR') + '</td><td>Portal NIS</td></tr>' +
+        '<tr><td><strong>Jadwal Waka, Preset Bel &amp; Auto-Solver</strong></td><td>Penuh</td><td>Lihat/Cetak SK</td><td>Lihat</td><td>' + (pol.allowTeacherEditSchedule ? 'Edit Jadwal' : 'Lihat/Cetak/WA') + '</td><td>-</td></tr>' +
+        '<tr><td><strong>Administrasi TU (Surat, BOS, Sarpras)</strong></td><td>Penuh</td><td>Audit &amp; Sah BOS</td><td>Penuh</td><td>Lihat</td><td>-</td></tr>' +
+        '<tr><td><strong>RPP+, Bank Soal, Absensi, Nilai, LJK &amp; Wali Kelas</strong></td><td>Penuh</td><td>Supervisi</td><td>Baca Saja</td><td>Penuh</td><td>Izin &amp; Rapor</td></tr>' +
+        '</tbody></table></div></div>';
+    } else if (sub === "cloud") {
       var curGasUrl = global.SEApi ? global.SEApi.getGasUrl() : "";
       var gasHosted = global.SEApi ? global.SEApi.isGasHosted() : false;
       var gasConnected = global.SEApi ? global.SEApi.hasServer() : false;
@@ -1826,7 +2014,8 @@
         ? "Mode Admin (Penerbit Data Sekolah)"
         : ((cloudSess && cloudSess.token) ? ("Mode " + sessUserRole + " (Sesi GAS)") : (syncMeta.syncKey ? "Mode Guru / TU (Ikut Otomatis dari Admin)" : "Mode Lokal (Belum Terhubung)"));
 
-      html += '<div class="panel-card" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">' +
+      html += (!canCloud ? authorityBannerHtml(S.roleDisplayLabel(), "Konfigurasi URL Cloud Sekolah, Kunci Master &amp; Pengiriman Snapshot Master dikelola oleh <strong>Admin Lembaga</strong>. Guru &amp; TU tetap dapat memilih Identitas Perangkat, Menguji Koneksi &amp; Tarik Update Terbaru.") : "") +
+        '<div class="panel-card" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">' +
         '<div>' +
         '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">' +
         '<span class="badge ' + ((gasConnected && (cloudSess || syncMeta.syncKey)) ? "badge-ok" : "badge-warn") + '">' + S.esc(modeBadgeText) + '</span>' +
@@ -1959,7 +2148,8 @@
         }).join("") : '<div class="sub-card">Belum ada aktivitas tercatat.</div>') +
         '</div></div></div>';
     } else if (sub === "backup") {
-      html += '<div class="grid-2">' +
+      html += (!canBackup ? authorityBannerHtml(S.roleDisplayLabel(), "Pemulihan Backup (Restore Timpa Database) dan <strong>Tutup Tahun Pelajaran</strong> hanya dapat dijalankan oleh <strong>Admin Lembaga</strong>. Unduh cadangan tetap tersedia.") : "") +
+        '<div class="grid-2">' +
         '<div class="panel-card"><h4>Backup &amp; Restore Data (JSON &amp; AES-256-GCM)</h4>' +
         '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;">' +
         '<button type="button" class="btn-primary btn-sm" id="btnDlBackupJson">' + ico("download", 14) + ' Unduh Backup .json</button>' +
@@ -1998,6 +2188,7 @@
         '</div>' +
         '<div class="panel-card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><h4>Kesiapan Akreditasi 8 SNP</h4>' +
         '<button type="button" class="btn-outline btn-sm" id="btnPrint8Snp">Cetak 8 SNP PDF</button></div>' +
+        (snp8Appr && snp8Appr.approved ? '<div class="sub-card" style="margin-bottom:8px;border-color:var(--ok);font-size:0.78rem;"><strong>Disahkan Kepala Sekolah:</strong> ' + S.esc(snp8Appr.by || "Kepala Sekolah") + ' &bull; Kode <code>' + S.esc(snp8Appr.code || "-") + '</code></div>' : '') +
         snps.map(function (s8) {
           var pct = Math.min(100, Math.round((s8.ready / s8.target) * 100));
           return '<div style="margin-bottom:6px;font-size:0.78rem;"><div style="display:flex;justify-content:space-between;"><span><strong>' + s8.code + " " + S.esc(s8.name) + '</strong></span><span>' + pct + '%</span></div>' +
@@ -2008,8 +2199,109 @@
 
     root.innerHTML = html;
 
+    if (sub === "otoritas") {
+      if (!canAuthority) lockControls(root, ["#authorityPolicyForm input, #authorityPolicyForm button"]);
+      if (!canPuk) lockControls(root, ["#recoveryPukForm input, #recoveryPukForm button"]);
+      if (!canApprove) lockControls(root, ["[data-app-note], [data-approve-doc], [data-unapprove-doc]"]);
+    }
+    if (sub === "cloud" && !canCloud) {
+      var cloudLockList = [
+        "#chkAutoCloudSync", "#chkMasterLockSync", "#chkSyncNativeSheets",
+        "#btnPushCloudSnapshot", "#btnPushMasterNative", "#btnRotateSyncKey", "#btnFetchSyncKey"
+      ];
+      if (curGasConnected && curSyncMeta.syncKey) {
+        cloudLockList.push("#gasUrlInput, #syncKeyInput, #gasUrlForm button[type='submit'], #btnClearGasUrl");
+      }
+      lockControls(root, cloudLockList);
+    }
+    if (sub === "backup" && !canBackup) {
+      lockControls(root, ["#inpRestoreJson, #inpRestoreAes, #btnCloseYear"]);
+    }
+
     root.querySelectorAll("[data-sub]").forEach(function (b) {
       b.addEventListener("click", function () { ctx.setSubTab(b.getAttribute("data-sub")); });
+    });
+
+    var btnAuthOpenPortal = root.querySelector("#btnAuthOpenPortal");
+    if (btnAuthOpenPortal) btnAuthOpenPortal.addEventListener("click", function () {
+      var pBtn = document.getElementById("btnPortalModal");
+      if (pBtn) pBtn.click();
+    });
+
+    var authPolForm = root.querySelector("#authorityPolicyForm");
+    if (authPolForm) authPolForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (!canAuthority) { ui().toast("Akses Dibatasi", "Login sebagai Admin Lembaga untuk mengubah kebijakan otoritas.", "OTORITAS"); return; }
+      S.mutate(function (s) {
+        s.authorityPolicy = Object.assign({}, s.authorityPolicy || {}, {
+          strictConfigured: !!root.querySelector("#polStrict").checked,
+          allowTuEditStudents: !!root.querySelector("#polTuStu").checked,
+          allowTeacherEditStudents: !!root.querySelector("#polGuruStu").checked,
+          allowTeacherEditSchedule: !!root.querySelector("#polGuruWaka").checked,
+          allowTeacherEditWeights: !!root.querySelector("#polGuruWeight").checked,
+          kepsekApprovalRequired: !!root.querySelector("#polKepsekApp").checked
+        });
+      }, "Perbarui Kebijakan Otoritas", S.roleDisplayLabel());
+      if (global.UnifiedBridge && global.UnifiedBridge.notifyExternalChange) global.UnifiedBridge.notifyExternalChange("authority");
+      ui().toast("Otoritas Disimpan", "Kebijakan otoritas peran aktif dan siap disinkronkan ke perangkat Guru & TU.", "OTORITAS");
+    });
+
+    var btnGenPuk = root.querySelector("#btnGenRandomPuk");
+    if (btnGenPuk) btnGenPuk.addEventListener("click", function () {
+      if (!canPuk) return;
+      var rnd = Math.random().toString(36).slice(2, 6).toUpperCase() + "-" + Math.random().toString(36).slice(2, 6).toUpperCase();
+      var inp = root.querySelector("#pukInput");
+      if (inp) inp.value = "PUK-" + rnd;
+    });
+
+    var pukForm = root.querySelector("#recoveryPukForm");
+    if (pukForm) pukForm.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (!canPuk) { ui().toast("Akses Dibatasi", "Hanya Admin atau Kepala Sekolah yang dapat mengatur PUK darurat.", "OTORITAS"); return; }
+      var rawPuk = String((root.querySelector("#pukInput") && root.querySelector("#pukInput").value) || "").trim().toUpperCase();
+      if (rawPuk.length < 6) { ui().toast("PUK Terlalu Pendek", "Masukkan kode PUK darurat minimal 6 karakter.", "INFO"); return; }
+      var h = typeof global.SimHashSha256Hex === "function" ? await global.SimHashSha256Hex("SIM:PUK:" + rawPuk) : ("SIM:PUK:" + rawPuk);
+      S.mutate(function (s) {
+        s.authorityPolicy = Object.assign({}, s.authorityPolicy || {}, { recoveryPukHash: h, strictConfigured: true });
+      }, "Atur Hash PUK Darurat", S.roleDisplayLabel());
+      if (global.UnifiedBridge && global.UnifiedBridge.notifyExternalChange) global.UnifiedBridge.notifyExternalChange("authority");
+      ui().toast("PUK Darurat Aktif", "Catat kode PUK Anda: " + rawPuk + " (tidak disimpan terbuka di browser).", "PUK");
+    });
+
+    root.querySelectorAll("[data-approve-doc]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (!canApprove) { ui().toast("Akses Dibatasi", "Pengesahan dokumen hanya dapat dilakukan di Portal Kepala Sekolah.", "OTORITAS"); return; }
+        var key = b.getAttribute("data-approve-doc");
+        var noteEl = root.querySelector('[data-app-note="' + key + '"]');
+        var note = noteEl ? noteEl.value.trim() : "";
+        var sc = st.school || {};
+        var code = "KEP-" + S.todayIso().replace(/-/g, "").slice(2) + "-" + Math.random().toString(36).slice(2, 6).toUpperCase();
+        S.mutate(function (s) {
+          if (!s.kepsekApprovals || typeof s.kepsekApprovals !== "object") s.kepsekApprovals = {};
+          s.kepsekApprovals[key] = {
+            approved: true,
+            by: sc.principalName || "Kepala Sekolah",
+            nip: sc.principalNip || "-",
+            date: S.todayIso(),
+            code: code,
+            note: note
+          };
+        }, "Pengesahan Kepala Sekolah", key + " • " + code);
+        if (global.UnifiedBridge && global.UnifiedBridge.notifyExternalChange) global.UnifiedBridge.notifyExternalChange("authority");
+        ui().toast("Dokumen Disahkan", "Kode verifikasi QR " + code + " tersemat di cetakan PDF resmi.", "DISAHKAN");
+      });
+    });
+
+    root.querySelectorAll("[data-unapprove-doc]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (!canApprove) return;
+        var key = b.getAttribute("data-unapprove-doc");
+        S.mutate(function (s) {
+          if (s.kepsekApprovals) delete s.kepsekApprovals[key];
+        }, "Cabut Pengesahan Kepsek", key);
+        if (global.UnifiedBridge && global.UnifiedBridge.notifyExternalChange) global.UnifiedBridge.notifyExternalChange("authority");
+        ui().toast("Pengesahan Dicabut", "Status dokumen dikembalikan ke Menunggu Pengesahan.", "INFO");
+      });
     });
 
     var gasForm = root.querySelector("#gasUrlForm");
@@ -2060,6 +2352,10 @@
       });
       var btnClearGas = root.querySelector("#btnClearGasUrl");
       if (btnClearGas) btnClearGas.addEventListener("click", function () {
+        if (!canCloud && curGasConnected && curSyncMeta.syncKey) {
+          global.SimUI.toast("Akses Dibatasi", "Koneksi Cloud sekolah yang sudah tersinkron hanya dapat diputuskan oleh Admin.", "OTORITAS");
+          return;
+        }
         global.SEApi.setGasUrl("");
         if (global.UnifiedBridge) global.UnifiedBridge.setSyncKey("", { resetRev: true });
         global.SimUI.toast("Mode Offline Aktif", "URL Cloud GAS & kunci sinkron dihapus.", "OFFLINE");
@@ -2158,6 +2454,7 @@
     var chkAutoSync = root.querySelector("#chkAutoCloudSync");
     if (chkAutoSync && global.UnifiedBridge) {
       chkAutoSync.addEventListener("change", function () {
+        if (!canCloud) return;
         global.UnifiedBridge.setAutoSyncEnabled(chkAutoSync.checked, { explicit: true });
         global.SimUI.toast("Sinkron Otomatis", chkAutoSync.checked ? "Auto-Push ke Google Sheets (SimProSnapshots) diaktifkan." : "Auto-Push dinonaktifkan.", "CLOUD");
       });
@@ -2165,6 +2462,7 @@
     var chkMasterLock = root.querySelector("#chkMasterLockSync");
     if (chkMasterLock && global.UnifiedBridge) {
       chkMasterLock.addEventListener("change", function () {
+        if (!canCloud) return;
         global.UnifiedBridge.updateSyncConfig({ masterLocked: chkMasterLock.checked });
         global.UnifiedBridge.notifyExternalChange("master_lock");
         global.SimUI.toast("Kunci Master Diperbarui", chkMasterLock.checked ? "Identitas Sekolah di perangkat Guru/TU akan bersifat Read-Only." : "Kunci Master dilepas.", "CLOUD");
@@ -2173,6 +2471,7 @@
     var chkSyncNative = root.querySelector("#chkSyncNativeSheets");
     if (chkSyncNative && global.UnifiedBridge) {
       chkSyncNative.addEventListener("change", function () {
+        if (!canCloud) return;
         global.UnifiedBridge.updateAutoSyncConfig({ syncNative: chkSyncNative.checked });
         global.SimUI.toast("Selaras Tabel 26. SmartEdu One", chkSyncNative.checked ? "Update Admin akan ikut memperbarui tabel Google Sheets." : "Hanya simpan ke SimProSnapshots.", "CLOUD");
       });
@@ -2180,6 +2479,7 @@
     var btnPushSnap = root.querySelector("#btnPushCloudSnapshot");
     if (btnPushSnap && global.UnifiedBridge) {
       btnPushSnap.addEventListener("click", function () {
+        if (!canCloud) return;
         global.UnifiedBridge.pushCloudSnapshot({ silent: false }).then(function (res) {
           global.SimUI.toast("Update Terkirim (Rev #" + ((res && res.rev) || 1) + ")", "Database tersimpan ke Cloud (" + ((res && res.chunks) || 1) + " chunk) & siap diikuti HP Guru/TU.", "CLOUD");
           ctx.render();
@@ -2189,6 +2489,7 @@
     var btnPushNative = root.querySelector("#btnPushMasterNative");
     if (btnPushNative && global.UnifiedBridge) {
       btnPushNative.addEventListener("click", function () {
+        if (!canCloud) return;
         global.UnifiedBridge.pushMasterToNativeSheets().then(function (res) {
           global.SimUI.toast("Tabel Sheets Selaras", "Kelas +" + ((res && res.classesAdded) || 0) + ", Siswa +" + ((res && res.studentsAdded) || 0) + " / upd " + ((res && res.studentsUpdated) || 0) + ".", "CLOUD");
         }).catch(function (err) { global.SimUI.toast("Gagal Selaras Sheets", err.message, "ERROR"); });
@@ -2249,6 +2550,7 @@
     });
     var btnFetchKey = root.querySelector("#btnFetchSyncKey");
     if (btnFetchKey && global.UnifiedBridge) btnFetchKey.addEventListener("click", function () {
+      if (!canCloud) return;
       global.UnifiedBridge.fetchAdminSyncKeyInfo().then(function () {
         global.SimUI.toast("Link Undangan Siap", "QR Code & Tautan Undangan Guru/TU berhasil diterbitkan.", "CLOUD");
         ctx.render();
@@ -2256,6 +2558,7 @@
     });
     var btnRotateKey = root.querySelector("#btnRotateSyncKey");
     if (btnRotateKey && global.UnifiedBridge) btnRotateKey.addEventListener("click", function () {
+      if (!canCloud) return;
       global.SimUI.confirm("Putar Ulang Kunci Undangan?", "Tautan undangan Guru/TU lama tidak akan bisa menarik data baru setelah kunci diputar ulang. Lanjutkan?", function () {
         global.UnifiedBridge.rotateAdminSyncKey().then(function () {
           global.SimUI.toast("Kunci Diperbarui", "Silakan bagikan tautan/QR undangan yang baru ke Guru & TU.", "CLOUD");
@@ -2283,7 +2586,7 @@
     if (btnSnp) btnSnp.addEventListener("click", function () {
       var tbl = '<table class="rpt"><thead><tr><th>Kode</th><th>Standar</th><th>Bukti</th><th>Kesiapan</th></tr></thead><tbody>' +
         snps.map(function (s8) { return '<tr><td>' + s8.code + '</td><td>' + S.esc(s8.name) + '</td><td>' + S.esc(s8.evidence) + '</td><td>' + Math.round((s8.ready / s8.target) * 100) + '%</td></tr>'; }).join("") + '</tbody></table>';
-      S.openPrintReport({ title: "Dasbor Kesiapan Akreditasi 8 Standar Nasional Pendidikan", docType: "AKREDITASI 8 SNP", bodyHtml: tbl });
+      S.openPrintReport({ title: "Dasbor Kesiapan Akreditasi 8 Standar Nasional Pendidikan", docType: "AKREDITASI 8 SNP", approvalKey: "snp8", bodyHtml: tbl });
     });
 
     var wpForm = root.querySelector("#webParentForm");
@@ -2381,6 +2684,7 @@
 
     var inpRJ = root.querySelector("#inpRestoreJson");
     if (inpRJ) inpRJ.addEventListener("change", function (e) {
+      if (!canBackup) return;
       var f = e.target.files && e.target.files[0];
       if (!f) return;
       var r = new FileReader();
@@ -2402,6 +2706,7 @@
 
     var inpRAes = root.querySelector("#inpRestoreAes");
     if (inpRAes) inpRAes.addEventListener("change", function (e) {
+      if (!canBackup) return;
       var f = e.target.files && e.target.files[0];
       if (!f) return;
       var pass = (root.querySelector("#aesPass").value || "").trim();
@@ -2419,6 +2724,7 @@
 
     var btnCloseYr = root.querySelector("#btnCloseYear");
     if (btnCloseYr) btnCloseYr.addEventListener("click", function () {
+      if (!canBackup) return;
       var code = "SIM-" + Math.random().toString(36).slice(2, 6).toUpperCase() + "-" + Math.random().toString(36).slice(2, 6).toUpperCase();
       S.mutate(function (s) {
         s.archives.unshift({ id: S.uid("arc"), year: s.school.academicYear || "2026/2027", code: code, date: S.todayIso() });

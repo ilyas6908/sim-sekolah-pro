@@ -332,7 +332,7 @@
             return '<tr><td>' + (i + 1) + '</td><td>' + S.esc(d.jenis) + '</td><td>' + S.esc(d.judul) + '</td><td>' + S.esc(d.mapelKelas) + '</td><td>' + S.esc(d.tgl) + '</td></tr>';
           }).join("") : '<tr><td colspan="5">Belum ada dokumen tersimpan.</td></tr>') +
           '</tbody></table><p style="margin-top:10px;">Data Nilai Siswa Tercatat: <strong>' + st.grades.length + '</strong> • Catatan Kehadiran: <strong>' + st.attendance.length + '</strong> • Jurnal 7 Kebiasaan: <strong>' + st.habits.length + '</strong></p>';
-        S.openPrintReport({ title: "Bundel Supervisi Akademik & Bukti Dukung", docType: "SUPERVISI AKADEMIK", bodyHtml: body });
+        S.openPrintReport({ title: "Bundel Supervisi Akademik & Bukti Dukung", docType: "SUPERVISI AKADEMIK", approvalKey: "supervisi", bodyHtml: body });
       });
     }
 
@@ -397,8 +397,10 @@
   CoreModules.students = function (root, ctx) {
     var S = getStore();
     var st = S.getState();
-    var editStu = ctx.editStudentId ? st.students.find(function (x) { return x.id === ctx.editStudentId; }) : null;
-    if (ctx.editStudentId && !editStu) ctx.editStudentId = null;
+    var canEditStu = typeof S.canRole === "function" ? S.canRole("editStudents") : true;
+    var canDelStu = typeof S.canRole === "function" ? S.canRole("deleteStudents") : true;
+    var editStu = canEditStu && ctx.editStudentId ? st.students.find(function (x) { return x.id === ctx.editStudentId; }) : null;
+    if (!canEditStu || (ctx.editStudentId && !editStu)) ctx.editStudentId = null;
 
     var q = String(ctx.stuQuery || "").trim().toLowerCase();
     var clsFilter = String(ctx.stuClass || "ALL");
@@ -408,14 +410,17 @@
       var matchQ = !q || [s.name, s.nis, s.nisn, s.className, s.parentPhone].join(" ").toLowerCase().indexOf(q) >= 0;
       return matchCls && matchQ;
     });
-    var malformedCount = typeof S.countMalformedStudents === "function" ? S.countMalformedStudents() : 0;
+    var malformedCount = canEditStu && typeof S.countMalformedStudents === "function" ? S.countMalformedStudents() : 0;
 
     var ub = global.UnifiedBridge;
     var hasSrv = Boolean(global.SEApi && global.SEApi.hasServer && global.SEApi.hasServer());
     var cloudSess = (ub && ub.getCloudSession) ? ub.getCloudSession() : null;
     var syncMeta = (ub && ub.getSyncConfig) ? ub.getSyncConfig() : { syncKey: "", remoteRev: 0, lastPullError: "" };
     var syncOk = hasSrv && Boolean((cloudSess && cloudSess.token) || syncMeta.syncKey);
-    var syncBarHtml = '<div class="sub-card" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">' +
+    var stuAuthBanner = !canEditStu
+      ? '<div id="stuAuthorityBanner" class="sub-card" style="margin-bottom:12px;border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent);font-size:0.82rem;"><strong>Mode Baca Otoritas (' + S.esc(S.roleDisplayLabel ? S.roleDisplayLabel() : "Non-Admin") + '):</strong> Tambah, edit &amp; hapus Buku Induk Siswa dikelola oleh Admin Lembaga' + (S.getAuthorityPolicy && S.getAuthorityPolicy().allowTuEditStudents !== false ? ' / TAS TU' : '') + '. Cetak Kartu QR, Buku Induk PDF &amp; Ekspor CSV tetap aktif.</div>'
+      : '';
+    var syncBarHtml = stuAuthBanner + '<div class="sub-card" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">' +
       '<div style="font-size:0.82rem;">' +
       (syncOk
         ? ('<span class="badge badge-ok">Sinkron Siswa Aktif' + (syncMeta.remoteRev ? ' • Rev #' + syncMeta.remoteRev : '') + '</span> ' +
@@ -441,31 +446,30 @@
           '<button type="button" class="btn-primary btn-sm" id="btnFixCsvStudents">' + ico("refresh", 14) + ' Perbaiki Otomatis (' + malformedCount + ' Data)</button>' +
           '</div>'
         : "") +
-      '<form id="studentForm" class="sub-card ' + (editStu ? "edit-form-active" : "") + '" style="margin-bottom:14px;">' +
-      (editStu ? '<div class="edit-banner"><span>Sedang Mengedit Siswa: ' + S.esc(editStu.name) + '</span><button type="button" class="btn-outline btn-sm" id="btnCancelEditStu">Batal Edit</button></div>' : "") +
-      '<h4 style="margin-bottom:8px;">' + (editStu ? "Edit Data Siswa (Sinkron Otomatis ke Nilai, Presensi &amp; 7 Kebiasaan)" : "Tambah Siswa / Buku Induk (Otomatis Sinkron ke Nilai, Presensi &amp; 7 Kebiasaan)") + '</h4>' +
-      '<div class="grid-3">' +
-      '<div class="field-group"><label class="field-label">Nama Lengkap Siswa</label><input id="stuName" class="input" required value="' + S.esc(editStu ? editStu.name : "") + '" placeholder="Contoh: Aisyah Rahmawati" /></div>' +
-      '<div class="field-group"><label class="field-label">NIS</label><input id="stuNis" class="input" required value="' + S.esc(editStu ? editStu.nis : "") + '" placeholder="2401001" /></div>' +
-      '<div class="field-group"><label class="field-label">NISN</label><input id="stuNisn" class="input" value="' + S.esc(editStu ? editStu.nisn : "") + '" placeholder="0091200001" /></div>' +
-      '<div class="field-group"><label class="field-label">Kelas / Rombel</label><input id="stuClass" class="input" value="' + S.esc(editStu ? editStu.className : "VII-A") + '" required /></div>' +
-      '<div class="field-group"><label class="field-label">Tgl Lahir (Login Ortu)</label><input id="stuDob" class="input" value="' + S.esc(editStu ? editStu.birthDate : "") + '" placeholder="15-08-2013" /></div>' +
-      '<div class="field-group"><label class="field-label">No. WA Orang Tua</label><input id="stuWa" class="input" value="' + S.esc(editStu ? editStu.parentPhone : "") + '" placeholder="08xxxxxxxxxx" /></div>' +
-      '</div>' +
-      '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
-      '<select id="stuGender" class="select" style="width:90px;"><option value="L" ' + (editStu && editStu.gender === "L" ? "selected" : "") + '>L</option><option value="P" ' + (editStu && editStu.gender === "P" ? "selected" : "") + '>P</option></select>' +
-      '<select id="stuStatus" class="select" style="width:140px;">' +
-      ["Aktif", "PPDB Baru", "Pindah/Lulus"].map(function (opt) { return '<option value="' + opt + '" ' + (editStu && editStu.status === opt ? "selected" : "") + '>' + opt + '</option>'; }).join("") +
-      '</select>' +
-      '<button type="submit" class="btn-primary btn-sm">' + ico(editStu ? "checkCircle" : "plus", 14) + (editStu ? " Simpan Perubahan" : " Simpan Siswa") + '</button>' +
-      '<select id="stuImportMode" class="select" style="width:155px;" title="Mode impor CSV/Excel"><option value="append">Impor: Tambah Baru</option><option value="replace">Impor: Ganti Semua</option></select>' +
-      '<label class="btn-outline btn-sm" style="cursor:pointer;">' + ico("download", 14) + ' Impor CSV/XLSX<input type="file" id="stuCsvInput" accept=".csv,.tsv,.txt,.xlsx" style="display:none;" /></label>' +
-      '<button type="button" class="btn-outline btn-sm" id="btnDlStuTpl">Template CSV</button>' +
-      '<a class="btn-outline btn-sm" href="data/template-daftar-siswa-7A-9H.csv" download="template-daftar-siswa-7A-9H.csv">' + ico("fileText", 14) + ' Contoh 7A–9H</a>' +
-      '<button type="button" class="btn-outline btn-sm" id="btnExportStuCsv">Ekspor CSV</button>' +
-      '<button type="button" class="btn-outline btn-sm" id="btnPrintCardsQr">' + ico("idCard", 14) + ' Cetak Kartu QR 2x4 PDF</button>' +
-      '<button type="button" class="btn-outline btn-sm" id="btnPrintBukuInduk">' + ico("printer", 14) + ' Cetak Buku Induk PDF</button>' +
-      '</div></form>' +
+      (canEditStu ? (
+        '<form id="studentForm" class="sub-card ' + (editStu ? "edit-form-active" : "") + '" style="margin-bottom:14px;">' +
+        (editStu ? '<div class="edit-banner"><span>Sedang Mengedit Siswa: ' + S.esc(editStu.name) + '</span><button type="button" class="btn-outline btn-sm" id="btnCancelEditStu">Batal Edit</button></div>' : "") +
+        '<h4 style="margin-bottom:8px;">' + (editStu ? "Edit Data Siswa (Sinkron Otomatis ke Nilai, Presensi &amp; 7 Kebiasaan)" : "Tambah Siswa / Buku Induk (Otomatis Sinkron ke Nilai, Presensi &amp; 7 Kebiasaan)") + '</h4>' +
+        '<div class="grid-3">' +
+        '<div class="field-group"><label class="field-label">Nama Lengkap Siswa</label><input id="stuName" class="input" required value="' + S.esc(editStu ? editStu.name : "") + '" placeholder="Contoh: Aisyah Rahmawati" /></div>' +
+        '<div class="field-group"><label class="field-label">NIS</label><input id="stuNis" class="input" required value="' + S.esc(editStu ? editStu.nis : "") + '" placeholder="2401001" /></div>' +
+        '<div class="field-group"><label class="field-label">NISN</label><input id="stuNisn" class="input" value="' + S.esc(editStu ? editStu.nisn : "") + '" placeholder="0091200001" /></div>' +
+        '<div class="field-group"><label class="field-label">Kelas / Rombel</label><input id="stuClass" class="input" value="' + S.esc(editStu ? editStu.className : "VII-A") + '" required /></div>' +
+        '<div class="field-group"><label class="field-label">Tgl Lahir (Login Ortu)</label><input id="stuDob" class="input" value="' + S.esc(editStu ? editStu.birthDate : "") + '" placeholder="15-08-2013" /></div>' +
+        '<div class="field-group"><label class="field-label">No. WA Orang Tua</label><input id="stuWa" class="input" value="' + S.esc(editStu ? editStu.parentPhone : "") + '" placeholder="08xxxxxxxxxx" /></div>' +
+        '</div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
+        '<select id="stuGender" class="select" style="width:90px;"><option value="L" ' + (editStu && editStu.gender === "L" ? "selected" : "") + '>L</option><option value="P" ' + (editStu && editStu.gender === "P" ? "selected" : "") + '>P</option></select>' +
+        '<select id="stuStatus" class="select" style="width:140px;">' +
+        ["Aktif", "PPDB Baru", "Pindah/Lulus"].map(function (opt) { return '<option value="' + opt + '" ' + (editStu && editStu.status === opt ? "selected" : "") + '>' + opt + '</option>'; }).join("") +
+        '</select>' +
+        '<button type="submit" class="btn-primary btn-sm">' + ico(editStu ? "checkCircle" : "plus", 14) + (editStu ? " Simpan Perubahan" : " Simpan Siswa") + '</button>' +
+        '<select id="stuImportMode" class="select" style="width:155px;" title="Mode impor CSV/Excel"><option value="append">Impor: Tambah Baru</option><option value="replace">Impor: Ganti Semua</option></select>' +
+        '<label class="btn-outline btn-sm" style="cursor:pointer;">' + ico("download", 14) + ' Impor CSV/XLSX<input type="file" id="stuCsvInput" accept=".csv,.tsv,.txt,.xlsx" style="display:none;" /></label>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnDlStuTpl">Template CSV</button>' +
+        '<a class="btn-outline btn-sm" href="data/template-daftar-siswa-7A-9H.csv" download="template-daftar-siswa-7A-9H.csv">' + ico("fileText", 14) + ' Contoh 7A–9H</a>' +
+        '</div></form>'
+      ) : "") +
       '<div class="sub-card" style="margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">' +
       '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1;">' +
       '<input id="stuSearchInp" class="input" style="max-width:260px;" value="' + S.esc(ctx.stuQuery || "") + '" placeholder="Cari nama, NIS, NISN, atau kelas..." />' +
@@ -474,8 +478,12 @@
       '</select>' +
       '<span style="font-size:0.8rem;color:var(--text-muted);">Menampilkan <strong>' + filtered.length + '</strong> dari ' + st.students.length + ' siswa</span>' +
       '</div>' +
-      (st.students.length ? '<button type="button" class="btn-danger btn-sm" id="btnClearStuAll">' + ico("trash", 13) + ' Kosongkan Daftar</button>' : "") +
-      '</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
+      '<button type="button" class="btn-outline btn-sm" id="btnExportStuCsv">Ekspor CSV</button>' +
+      '<button type="button" class="btn-outline btn-sm" id="btnPrintCardsQr">' + ico("idCard", 14) + ' Cetak Kartu QR 2x4 PDF</button>' +
+      '<button type="button" class="btn-outline btn-sm" id="btnPrintBukuInduk">' + ico("printer", 14) + ' Cetak Buku Induk PDF</button>' +
+      (canDelStu && st.students.length ? '<button type="button" class="btn-danger btn-sm" id="btnClearStuAll">' + ico("trash", 13) + ' Kosongkan Daftar</button>' : "") +
+      '</div></div>' +
       '<div class="table-wrap"><table class="data-table"><thead><tr><th>NIS / NISN</th><th>Nama Siswa</th><th>L/P</th><th>Kelas</th><th>Tgl Lahir</th><th>WA Ortu</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
       (filtered.length ? filtered.map(function (s) {
         return '<tr><td><strong>' + S.esc(s.nis || "-") + '</strong><br><span style="color:var(--text-muted)">' + S.esc(s.nisn || "-") + '</span></td>' +
@@ -483,11 +491,11 @@
           '<td>' + S.esc(s.birthDate || "-") + '</td><td>' + S.esc(s.parentPhone || "-") + '</td>' +
           '<td><span class="badge">' + S.esc(s.status || "Aktif") + '</span></td>' +
           '<td><div class="action-row">' +
-          '<button type="button" class="btn-outline btn-sm" data-edit-stu="' + S.esc(s.id) + '">' + ico("edit", 13) + ' Edit</button>' +
+          (canEditStu ? '<button type="button" class="btn-outline btn-sm" data-edit-stu="' + S.esc(s.id) + '">' + ico("edit", 13) + ' Edit</button>' : '') +
           '<button type="button" class="btn-outline btn-sm" data-mutasi-stu="' + S.esc(s.id) + '">Mutasi PDF</button>' +
-          '<button type="button" class="btn-danger btn-sm" data-del-stu="' + S.esc(s.id) + '">' + ico("trash", 13) + ' Hapus</button>' +
+          (canDelStu ? '<button type="button" class="btn-danger btn-sm" data-del-stu="' + S.esc(s.id) + '">' + ico("trash", 13) + ' Hapus</button>' : '') +
           '</div></td></tr>';
-      }).join("") : '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:18px;">Belum ada data siswa yang cocok. Tambah manual atau impor CSV/XLSX di atas.</td></tr>') +
+      }).join("") : '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:18px;">Belum ada data siswa yang cocok.</td></tr>') +
       '</tbody></table></div>';
 
     root.innerHTML = html;
@@ -581,8 +589,10 @@
     var btnCancelStu = root.querySelector("#btnCancelEditStu");
     if (btnCancelStu) btnCancelStu.addEventListener("click", function () { ctx.editStudentId = null; ctx.render(); });
 
-    root.querySelector("#studentForm").addEventListener("submit", function (e) {
+    var stuFormEl = root.querySelector("#studentForm");
+    if (stuFormEl) stuFormEl.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (!canEditStu) { ui().toast("Otoritas Ditolak", "Hanya Admin/TU yang berhak mengubah data siswa.", "PERINGATAN"); return; }
       var rec = {
         id: editStu ? editStu.id : S.uid("stu"),
         name: root.querySelector("#stuName").value.trim(),
@@ -607,7 +617,9 @@
       ui().toast(editStu ? "Data Siswa Diperbarui" : "Siswa Ditambahkan", rec.name + " (" + rec.className + ") disinkronkan ke Nilai & Presensi.", "SUKSES");
     });
 
-    root.querySelector("#stuCsvInput").addEventListener("change", function (e) {
+    var stuCsvEl = root.querySelector("#stuCsvInput");
+    if (stuCsvEl) stuCsvEl.addEventListener("change", function (e) {
+      if (!canEditStu) return;
       var file = e.target.files && e.target.files[0];
       if (!file) return;
       var mode = (root.querySelector("#stuImportMode") && root.querySelector("#stuImportMode").value) || "append";
@@ -1012,6 +1024,8 @@
     var S = getStore();
     var st = S.getState();
     var sub = ctx.subTab || "rekap";
+    var canTeach = typeof S.canRole === "function" ? S.canRole("manageTeachingWork") : true;
+    var canEditWeights = typeof S.canRole === "function" ? S.canRole("editGradingPolicy") : true;
 
     var html = '<div class="ws-subtabs">' +
       '<button type="button" class="ws-subtab ' + (sub === "rekap" ? "is-active" : "") + '" data-sub="rekap">Rekap KKTP &amp; Multi-Kolom</button>' +
@@ -1019,7 +1033,8 @@
       '<button type="button" class="ws-subtab ' + (sub === "katrol" ? "is-active" : "") + '" data-sub="katrol">Katrol Nilai (5 Metode)</button>' +
       '<button type="button" class="ws-subtab ' + (sub === "ljk" ? "is-active" : "") + '" data-sub="ljk">Koreksi LJK &amp; Analisis Remedial</button>' +
       '<button type="button" class="ws-subtab ' + (sub === "omr" ? "is-active" : "") + '" data-sub="omr">Scanner LJK OMR Kamera + KR-20</button>' +
-      '</div>';
+      '</div>' +
+      (!canTeach ? '<div class="sub-card" style="margin-bottom:12px;border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent);font-size:0.82rem;"><strong>Mode Supervisi / Baca (' + S.esc(S.roleDisplayLabel ? S.roleDisplayLabel() : "Supervisi") + '):</strong> Anda dapat meninjau nilai &amp; mencetak Leger; penginputan nilai dikelola Guru pengampu.</div>' : '');
 
     if (sub === "omr") {
       html += '<div id="omrScannerHost"><div class="sub-card">Menyiapkan Scanner LJK OMR Kamera...</div></div>';
@@ -1115,28 +1130,31 @@
         '</div>' +
         '<div class="sub-card" style="margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">' +
         '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
-        '<label class="field-label">Batas KKTP:</label><input id="kktpInput" type="number" class="input" style="width:76px;" value="' + st.kktpThreshold + '" />' +
-        '<button type="button" class="btn-outline btn-sm" id="btnSyncStuGrades">Tarik dari Daftar Siswa</button>' +
+        '<label class="field-label">Batas KKTP:</label><input id="kktpInput" type="number" class="input" style="width:76px;" value="' + st.kktpThreshold + '" ' + (canEditWeights ? '' : 'disabled title="Batas KKTP dikelola oleh Admin"') + ' />' +
+        (canTeach ? '<button type="button" class="btn-outline btn-sm" id="btnSyncStuGrades">Tarik dari Daftar Siswa</button>' : '') +
         '</div>' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
         '<button type="button" class="btn-outline btn-sm" id="btnExportGradeCsv">Ekspor CSV e-Rapor</button>' +
         '<button type="button" class="btn-primary btn-sm" id="btnPrintGradePdf">' + ico("printer", 14) + ' Cetak Leger Nilai PDF</button>' +
         '</div></div>' +
         '<div class="table-wrap"><table class="data-table"><thead><tr><th>Siswa</th><th>Kls</th><th>Fmt</th><th>Tgs</th><th>Prk</th><th>STS</th><th>SAS</th><th>Pry</th><th>Akhir</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
-        (st.grades.length ? st.grades.map(function (g) {
+        st.grades.map(function (g, i) {
           var fin = S.computeWeightedFinal(g);
-          var pass = fin >= st.kktpThreshold;
           var cols = ["formatif", "tugas", "praktik", "sts", "sas", "proyek"].map(function (k) {
-            return '<td><input type="number" min="0" max="100" class="input" style="width:58px;padding:4px 6px;" data-grd-id="' + S.esc(g.id) + '" data-grd-col="' + k + '" value="' + S.esc(g[k] || 0) + '" /></td>';
+            return '<td><input type="number" min="0" max="100" class="input" style="width:58px;padding:4px 6px;" data-grd-id="' + S.esc(g.id) + '" data-grd-col="' + k + '" value="' + S.esc(g[k] || 0) + '" ' + (canTeach ? '' : 'disabled') + ' /></td>';
           }).join("");
           return '<tr><td><strong>' + S.esc(g.name) + '</strong></td><td>' + S.esc(g.className) + '</td>' + cols +
-            '<td><strong>' + fin + '</strong></td><td><span class="badge ' + (pass ? "badge-ok" : "badge-danger") + '">' + (pass ? "Tuntas" : "Remedial") + '</span></td>' +
-            '<td><div class="action-row"><button type="button" class="btn-outline btn-sm" data-edit-grd="' + S.esc(g.id) + '">' + ico("edit", 13) + ' Edit</button><button type="button" class="btn-danger btn-sm" data-del-grd="' + S.esc(g.id) + '">' + ico("trash", 13) + ' Hapus</button></div></td></tr>';
-        }).join("") : '<tr><td colspan="11" style="text-align:center;padding:16px;color:var(--text-muted);">Belum ada data nilai.</td></tr>') +
-        '</tbody></table></div>';
+            '<td><strong>' + fin + '</strong></td><td><span class="badge ' + (fin >= st.kktpThreshold ? "badge-ok" : "badge-danger") + '">' + (fin >= st.kktpThreshold ? "Tuntas" : "Remedial") + '</span></td>' +
+            '<td><div class="action-row">' + (canTeach ? ('<button type="button" class="btn-outline btn-sm" data-edit-grd="' + S.esc(g.id) + '">' + ico("edit", 13) + ' Edit</button><button type="button" class="btn-danger btn-sm" data-del-grd="' + S.esc(g.id) + '">' + ico("trash", 13) + ' Hapus</button>') : '<span class="badge">Baca</span>') + '</div></td></tr>';
+        }).join("") + '</tbody></table></div>';
     }
 
     root.innerHTML = html;
+
+    if (!canTeach) {
+      root.querySelectorAll("#fmtForm, #ljkForm").forEach(function (f) { f.style.display = "none"; });
+      root.querySelectorAll("[data-curve], #btnResetCurve, [data-edit-fmt], [data-del-fmt], [data-edit-ljk], [data-del-ljk], [data-fmt-sid]").forEach(function (el) { el.disabled = true; });
+    }
 
     root.querySelectorAll("[data-sub]").forEach(function (b) {
       b.addEventListener("click", function () { ctx.setSubTab(b.getAttribute("data-sub")); });
@@ -1162,6 +1180,7 @@
 
     var kktpInp = root.querySelector("#kktpInput");
     if (kktpInp) kktpInp.addEventListener("change", function () {
+      if (!canEditWeights) return;
       S.mutate(function (s) { s.kktpThreshold = Math.min(100, Math.max(1, Number(kktpInp.value) || 75)); }, "Ubah KKTP", "Batas KKTP: " + kktpInp.value);
     });
 
@@ -1185,7 +1204,7 @@
           var fin = S.computeWeightedFinal(g);
           return '<tr><td>' + (i + 1) + '</td><td>' + S.esc(g.name) + '</td><td>' + S.esc(g.className) + '</td><td>' + g.formatif + '</td><td>' + g.tugas + '</td><td>' + g.sts + '</td><td>' + g.sas + '</td><td><strong>' + fin + '</strong></td><td>' + (fin >= st.kktpThreshold ? "Tuntas" : "Remedial") + '</td></tr>';
         }).join("") + '</tbody></table>';
-      S.openPrintReport({ title: "Rekap Daftar Nilai & Ketuntasan KKTP", docType: "BUKU NILAI PRO", landscape: true, bodyHtml: tbl });
+      S.openPrintReport({ title: "Rekap Daftar Nilai & Ketuntasan KKTP", docType: "BUKU NILAI PRO", approvalKey: "leger", landscape: true, bodyHtml: tbl });
     });
 
     var btnCancelFmt = root.querySelector("#btnCancelEditFmt");

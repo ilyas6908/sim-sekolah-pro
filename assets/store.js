@@ -80,8 +80,8 @@
 
   function defaultState() {
     return {
-      version: "3.4.2",
-      build: 41,
+      version: "3.5.0",
+      build: 42,
       accentTheme: "teal",
       kktpThreshold: 75,
       weights: { formatif: 25, tugas: 15, praktik: 15, sts: 20, sas: 20, proyek: 5 },
@@ -124,7 +124,17 @@
       announcements: [],
       archives: [],
       auditLogs: [],
-      effectiveWeeks: { totalWeeks: 20, holidayWeeks: 3, jpPerWeek: 4 }
+      effectiveWeeks: { totalWeeks: 20, holidayWeeks: 3, jpPerWeek: 4 },
+      authorityPolicy: {
+        strictConfigured: false,
+        allowTuEditStudents: true,
+        allowTeacherEditStudents: false,
+        allowTeacherEditSchedule: false,
+        allowTeacherEditWeights: false,
+        kepsekApprovalRequired: true,
+        recoveryPukHash: ""
+      },
+      kepsekApprovals: {}
     };
   }
 
@@ -152,14 +162,18 @@
             base.wakaBell = Object.assign(defaultWakaBell(), saved[k]);
           } else if (k === "wakaConfig" && saved[k] && typeof saved[k] === "object") {
             base.wakaConfig = Object.assign({ minJtm: 24, maxJtm: 40, skNumber: "" }, saved[k]);
+          } else if (k === "authorityPolicy" && saved[k] && typeof saved[k] === "object") {
+            base.authorityPolicy = Object.assign(defaultState().authorityPolicy, saved[k]);
+          } else if (k === "kepsekApprovals" && saved[k] && typeof saved[k] === "object") {
+            base.kepsekApprovals = Object.assign({}, saved[k]);
           } else {
             base[k] = saved[k];
           }
         }
       });
     }
-    base.version = "3.4.2";
-    base.build = 41;
+    base.version = "3.5.0";
+    base.build = 42;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements"].forEach(function (colKey) {
       if (!Array.isArray(base[colKey])) base[colKey] = [];
@@ -234,6 +248,79 @@
   function getActiveRole() {
     var p = safeParse(PORTAL_KEY, { activeRole: "GURU" });
     return p.activeRole || "GURU";
+  }
+
+  function getAuthorityPolicy() {
+    return Object.assign({
+      strictConfigured: false,
+      allowTuEditStudents: true,
+      allowTeacherEditStudents: false,
+      allowTeacherEditSchedule: false,
+      allowTeacherEditWeights: false,
+      kepsekApprovalRequired: true,
+      recoveryPukHash: ""
+    }, state.authorityPolicy || {});
+  }
+
+  function isAuthorityEnforced() {
+    var pol = getAuthorityPolicy();
+    if (pol.strictConfigured || pol.recoveryPukHash) return true;
+    var p = safeParse(PORTAL_KEY, { activeRole: "GURU", pins: {} }) || {};
+    if (p.pins && p.pins.ADMIN) return true;
+    var syncCfg = safeParse("se26_pro_sync_cfg_v1", {}) || {};
+    if (syncCfg.masterLocked || syncCfg.syncKey) return true;
+    var role = p.activeRole || "GURU";
+    return role === "KEPALA_SEKOLAH" || role === "TAS" || role === "SISWA_ORTU";
+  }
+
+  function canRole(permKey, roleOverride) {
+    var role = roleOverride || getActiveRole();
+    var pol = getAuthorityPolicy();
+    if (!isAuthorityEnforced() && role === "GURU") {
+      return permKey !== "approveDocuments";
+    }
+    switch (permKey) {
+      case "manageSchoolIdentity":
+      case "manageAuthority":
+      case "manageCloudSync":
+      case "manageGtk":
+      case "manageArchiveCloseYear":
+        return role === "ADMIN";
+      case "manageRecoveryPuk":
+        return role === "ADMIN" || role === "KEPALA_SEKOLAH";
+      case "editStudents":
+        return role === "ADMIN" || (role === "TAS" && pol.allowTuEditStudents !== false) || (role === "GURU" && Boolean(pol.allowTeacherEditStudents));
+      case "deleteStudents":
+        return role === "ADMIN" || (role === "TAS" && pol.allowTuEditStudents !== false);
+      case "editWakaSchedule":
+        return role === "ADMIN" || (role === "GURU" && Boolean(pol.allowTeacherEditSchedule));
+      case "editGradingPolicy":
+        return role === "ADMIN" || (role === "GURU" && Boolean(pol.allowTeacherEditWeights));
+      case "manageTuOps":
+        return role === "ADMIN" || role === "TAS";
+      case "approveDocuments":
+        return role === "KEPALA_SEKOLAH" || (role === "ADMIN" && !pol.kepsekApprovalRequired);
+      case "manageTeachingWork":
+        return role === "ADMIN" || role === "GURU";
+      default:
+        return role === "ADMIN";
+    }
+  }
+
+  function getApprovalStatus(docKey) {
+    var map = state.kepsekApprovals || {};
+    return (docKey && map[docKey]) ? map[docKey] : null;
+  }
+
+  function roleDisplayLabel(role) {
+    var r = role || getActiveRole();
+    return {
+      ADMIN: "Admin Lembaga",
+      KEPALA_SEKOLAH: "Kepala Sekolah",
+      TAS: "TAS / Tata Usaha",
+      GURU: "Guru / Wali Kelas",
+      SISWA_ORTU: "Siswa / Orang Tua"
+    }[r] || r;
   }
 
   function computeWeightedFinal(entry) {
@@ -1381,7 +1468,11 @@
     try { kabLogoData = localStorage.getItem(SCHOOL_KAB_LOGO_KEY); } catch (e) {}
     var appCreditTitle = sc.schoolName ? ("SIM " + sc.schoolName + " Pro") : "SIM Sekolah Pro";
     var year = new Date().getFullYear();
-    var qrPayload = opts.qrPayload || ("SIMSEKOLAH|DOK:" + (opts.docType || "RESMI") + "|NPSN:" + npsn + "|TA:" + (sc.academicYear || "2026/2027"));
+    var apprRec = opts.approvalKey ? getApprovalStatus(opts.approvalKey) : null;
+    var apprLine = (apprRec && apprRec.approved)
+      ? ('<br><strong style="color:#0d6e66;">&#10003; Disahkan Kepala Sekolah:</strong> ' + esc(apprRec.by || pName) + ' (' + esc(apprRec.date || '') + ') &bull; Kode: <code>' + esc(apprRec.code || '-') + '</code>')
+      : '';
+    var qrPayload = opts.qrPayload || ("SIMSEKOLAH|DOK:" + (opts.docType || "RESMI") + "|NPSN:" + npsn + "|TA:" + (sc.academicYear || "2026/2027") + (apprRec && apprRec.code ? ("|SAH:" + apprRec.code) : ""));
     var wm = opts.watermarkText || schoolName;
     var metaHtml = "";
     if (Array.isArray(opts.metaRows) && opts.metaRows.length) {
@@ -1451,7 +1542,7 @@
       '<div class="sig-box"><p>' + esc(cityLabel + dateDisplay) + '</p><p>' + esc(opts.signerRole || "Guru / Petugas Penyusun") + '</p><div class="sig-space"></div><p><strong><u>' + esc(tName) + '</u></strong></p><p>NIP. ' + esc(tNip) + '</p></div>' +
       '</div>' +
       '<div class="qr-strip">' + buildQrMatrixSvg(qrPayload, 64) +
-      '<div style="font-size:8.5pt"><strong>Verifikasi Keaslian Dokumen (QR)</strong><br><code style="font-size:8pt">' + esc(qrPayload) + '</code><br>Cek validitas melalui halaman <em>cek.html</em> ' + esc(appCreditTitle) + '.</div></div>' +
+      '<div style="font-size:8.5pt"><strong>Verifikasi Keaslian Dokumen (QR)</strong>' + apprLine + '<br><code style="font-size:8pt">' + esc(qrPayload) + '</code><br>Cek validitas melalui halaman <em>cek.html</em> ' + esc(appCreditTitle) + '.</div></div>' +
       '<div class="foot"><strong>' + esc(appCreditTitle) + ' by Ilyas Auliya Alqarany @' + year + '</strong> • v' + state.version + '</div>' +
       '</div></body></html>';
     win.document.open();
@@ -1575,6 +1666,11 @@
     mutate: mutate,
     subscribe: subscribe,
     getActiveRole: getActiveRole,
+    getAuthorityPolicy: getAuthorityPolicy,
+    isAuthorityEnforced: isAuthorityEnforced,
+    canRole: canRole,
+    getApprovalStatus: getApprovalStatus,
+    roleDisplayLabel: roleDisplayLabel,
     computeRawFinal: computeRawFinal,
     computeWeightedFinal: computeWeightedFinal,
     syncStudentsToModules: syncStudentsToModules,

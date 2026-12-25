@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.4.2";
-  var APP_BUILD = 41;
+  var APP_VERSION = "3.5.0";
+  var APP_BUILD = 42;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -409,7 +409,10 @@
     var sc = S.getState().school || {};
     var staffList = S.getState().staff || [];
     var ub = global.UnifiedBridge;
-    var isLocked = Boolean(ub && typeof ub.isMasterLockedOnThisDevice === "function" && ub.isMasterLockedOnThisDevice());
+    var isLocked = Boolean(
+      (ub && typeof ub.isMasterLockedOnThisDevice === "function" && ub.isMasterLockedOnThisDevice()) ||
+      (typeof S.canRole === "function" && !S.canRole("manageSchoolIdentity"))
+    );
     var inpSchool = document.getElementById("inputSchoolName");
     var inpNpsn = document.getElementById("inputSchoolNpsn");
     var inpAddr = document.getElementById("inputSchoolAddress");
@@ -432,7 +435,7 @@
     if (lockBanner) {
       if (isLocked) {
         lockBanner.style.display = "block";
-        lockBanner.innerHTML = "<strong>Mode Sinkron Guru/TU Aktif:</strong> Nama Sekolah, NPSN, Alamat &amp; Kepala Sekolah otomatis mengikuti pembaruan Admin. Anda tetap dapat memilih nama &amp; NIP Anda sendiri di bawah.";
+        lockBanner.innerHTML = "<strong>Otoritas Terkunci (" + S.esc(S.roleDisplayLabel ? S.roleDisplayLabel() : "Non-Admin") + "):</strong> Nama Sekolah, NPSN, Alamat, Logo &amp; Kepala Sekolah hanya dapat diubah oleh Admin Lembaga. Anda tetap dapat memilih nama &amp; NIP Anda sendiri di bawah.";
       } else {
         lockBanner.style.display = "none";
       }
@@ -484,7 +487,10 @@
   document.getElementById("schoolIdentityForm")?.addEventListener("submit", function (e) {
     e.preventDefault();
     var ub = global.UnifiedBridge;
-    var isLocked = Boolean(ub && typeof ub.isMasterLockedOnThisDevice === "function" && ub.isMasterLockedOnThisDevice());
+    var isLocked = Boolean(
+      (ub && typeof ub.isMasterLockedOnThisDevice === "function" && ub.isMasterLockedOnThisDevice()) ||
+      (typeof S.canRole === "function" && !S.canRole("manageSchoolIdentity"))
+    );
     var tName = document.getElementById("inputTeacherName").value.trim();
     var tNip = document.getElementById("inputTeacherNip").value.trim();
     if (isLocked && ub && typeof ub.setMyTeacherIdentity === "function") {
@@ -506,8 +512,8 @@
     closeSchoolModal();
   });
   document.getElementById("resetSchoolBtn")?.addEventListener("click", function () {
-    if (global.UnifiedBridge && global.UnifiedBridge.isMasterLockedOnThisDevice && global.UnifiedBridge.isMasterLockedOnThisDevice()) {
-      return SimUI.toast("Master Terkunci", "Identitas sekolah dikelola Admin dan tidak dapat direset dari perangkat Guru/TU.");
+    if ((global.UnifiedBridge && global.UnifiedBridge.isMasterLockedOnThisDevice && global.UnifiedBridge.isMasterLockedOnThisDevice()) || (typeof S.canRole === "function" && !S.canRole("manageSchoolIdentity"))) {
+      return SimUI.toast("Master Terkunci", "Identitas sekolah dikelola Admin dan tidak dapat direset dari peran non-Admin.");
     }
     try {
       localStorage.removeItem(S.SCHOOL_LOGO_KEY);
@@ -556,8 +562,8 @@
   // 5-ROLE PORTAL HUB & 49 COMPLETE INTERACTIVE MENU CATALOG
   // =========================================================================
   var PORTALS = [
-    { id: "ADMIN", ico: "shield", title: "Portal Admin Lembaga", shortLabel: "Admin", desc: "Kelola PIN 5 portal, Kode Pemulihan, Audit Log, Kesehatan Data, 8 SNP & Tutup Tahun.", requiresPin: true, filterCat: "Portal & Tata Kelola", ws: "governance", sub: "exec" },
-    { id: "KEPALA_SEKOLAH", ico: "graduation", title: "Portal Kepala Sekolah", shortLabel: "Kepsek", desc: "Dasbor eksekutif GTK, siswa, kas BOS, supervisi PDF, akreditasi 8 SNP & arsip QR.", requiresPin: true, filterCat: "Portal & Tata Kelola", ws: "governance", sub: "exec" },
+    { id: "ADMIN", ico: "shield", title: "Portal Admin Lembaga", shortLabel: "Admin", desc: "Kelola PIN 5 portal, Otoritas Peran, Kode Pemulihan, Audit Log, Kesehatan Data & Tutup Tahun.", requiresPin: true, filterCat: "Portal & Tata Kelola", ws: "governance", sub: "otoritas" },
+    { id: "KEPALA_SEKOLAH", ico: "graduation", title: "Portal Kepala Sekolah", shortLabel: "Kepsek", desc: "Otoritas pengesahan SK/Supervisi/8 SNP, PUK darurat, dan dasbor supervisi eksekutif (Baca).", requiresPin: true, filterCat: "Portal & Tata Kelola", ws: "governance", sub: "otoritas" },
     { id: "TAS", ico: "briefcase", title: "Portal TAS / Tata Usaha", shortLabel: "TAS / TU", desc: "Direktori GTK, Buku Induk, surat resmi/disposisi, sarpras, kas BOS & kartu QR.", requiresPin: true, filterCat: "Operasional & TU", ws: "tu_ops", sub: "gtk" },
     { id: "GURU", ico: "book", title: "Portal Guru & Wali Kelas", shortLabel: "Guru", desc: "RPP+, LKPD, buku nilai, katrol, koreksi LJK, CBT, presensi QR & 7 Kebiasaan.", requiresPin: false, filterCat: "Pembelajaran & AI", ws: "rpp", sub: "editor" },
     { id: "SISWA_ORTU", ico: "users", title: "Portal Siswa & Orang Tua", shortLabel: "Siswa / Ortu", desc: "Cek nilai, kehadiran, 7 Kebiasaan & kirim izin/sakit online (NIS + Tgl Lahir).", requiresPin: false, studentLogin: true, filterCat: "Absensi Wajah & QR", ws: "governance", sub: "ortu" }
@@ -576,6 +582,7 @@
     }
     return txt;
   }
+  global.SimHashSha256Hex = sha256Hex;
 
   var TOPBAR_ROLE_MAP = {
     ADMIN: { label: "Admin", key: "admin" },
@@ -694,7 +701,23 @@
   var portalPinPad = document.getElementById("portalPinPad");
   var portalStudentForm = document.getElementById("portalStudentForm");
 
-  function closePortalModal() { portalBackdrop?.classList.remove("is-open"); modalRole = null; pinBuf = ""; }
+  var pinResetAuthBox = document.getElementById("pinResetAuthBox");
+  var pinResetAuthHint = document.getElementById("pinResetAuthHint");
+  var pinResetAuthInp = document.getElementById("pinResetAuthInput");
+  var pinResetAuthVerifyBtn = document.getElementById("pinResetAuthVerifyBtn");
+  var pinResetAuthCancelBtn = document.getElementById("pinResetAuthCancelBtn");
+
+  function hidePinResetAuth() {
+    if (pinResetAuthBox) pinResetAuthBox.style.display = "none";
+    if (pinResetAuthInp) pinResetAuthInp.value = "";
+  }
+
+  function closePortalModal() {
+    portalBackdrop?.classList.remove("is-open");
+    hidePinResetAuth();
+    modalRole = null;
+    pinBuf = "";
+  }
   function updatePinDots() {
     if (!portalPinDots) return;
     var h = "";
@@ -717,6 +740,7 @@
     var p = PORTALS.find(function (x) { return x.id === roleId; });
     if (!p || !portalBackdrop) return;
     modalRole = p; pinBuf = "";
+    hidePinResetAuth();
     document.getElementById("portalModalTitle").textContent = p.title;
     if (portalPinErr) portalPinErr.textContent = "";
     if (p.studentLogin) {
@@ -732,6 +756,8 @@
         : "Masukkan 6 digit PIN untuk masuk ke " + p.title + ".";
       portalStudentForm.style.display = "none";
       portalPinArea.style.display = "block";
+      var resetBtnEl = document.getElementById("portalPinResetBtn");
+      if (resetBtnEl) resetBtnEl.style.display = isPinSetup ? "none" : "block";
       updatePinDots();
     }
     portalBackdrop.classList.add("is-open");
@@ -752,6 +778,12 @@
           if (isPinSetup) {
             portalState.pins[modalRole.id] = hashed;
             var target = modalRole;
+            if (target.id === "ADMIN" && typeof S.getAuthorityPolicy === "function") {
+              S.mutate(function (s) {
+                if (!s.authorityPolicy) s.authorityPolicy = S.getAuthorityPolicy();
+                s.authorityPolicy.strictConfigured = true;
+              }, "Aktifkan PIN & Otoritas Admin");
+            }
             closePortalModal();
             activatePortalRole(target);
             if (global.UnifiedBridge && typeof global.UnifiedBridge.notifyExternalChange === "function") global.UnifiedBridge.notifyExternalChange("portal_pins");
@@ -771,9 +803,62 @@
 
   document.getElementById("portalPinResetBtn")?.addEventListener("click", function () {
     if (!modalRole) return;
-    isPinSetup = true; pinBuf = "";
     if (portalPinErr) portalPinErr.textContent = "";
+    var hasAdminPin = Boolean(portalState.pins.ADMIN);
+    var pol = typeof S.getAuthorityPolicy === "function" ? S.getAuthorityPolicy() : {};
+    var pukHash = String(pol.recoveryPukHash || "");
+    var sess = (global.UnifiedBridge && global.UnifiedBridge.getCloudSession) ? global.UnifiedBridge.getCloudSession() : null;
+    var isAdminCloud = Boolean(sess && sess.token && sess.user && sess.user.role === "ADMIN");
+    var isSyncedLocked = Boolean(global.UnifiedBridge && global.UnifiedBridge.isMasterLockedOnThisDevice && global.UnifiedBridge.isMasterLockedOnThisDevice());
+
+    if (isAdminCloud) {
+      isPinSetup = true; pinBuf = "";
+      hidePinResetAuth();
+      document.getElementById("portalModalDesc").textContent = "Terverifikasi Sesi Admin GAS — masukkan 6 digit PIN baru untuk " + modalRole.shortLabel + ".";
+      updatePinDots();
+      return;
+    }
+
+    if (hasAdminPin || pukHash || isSyncedLocked) {
+      if (!hasAdminPin && !pukHash && isSyncedLocked) {
+        if (portalPinErr) portalPinErr.textContent = "Otoritas ditolak: reset PIN terkunci di perangkat Guru/TU. Minta Admin mengatur PIN/PUK.";
+        return;
+      }
+      if (pinResetAuthBox && pinResetAuthInp) {
+        if (pinResetAuthHint) {
+          pinResetAuthHint.textContent = "Reset PIN " + modalRole.shortLabel + " membutuhkan otoritas Admin / Kepala Sekolah. Masukkan PIN Admin saat ini atau Kode Pemulihan (PUK).";
+        }
+        pinResetAuthBox.style.display = "block";
+        pinResetAuthInp.value = "";
+        pinResetAuthInp.focus();
+      }
+      return;
+    }
+
+    isPinSetup = true; pinBuf = "";
     document.getElementById("portalModalDesc").textContent = "Masukkan 6 digit PIN baru untuk " + modalRole.shortLabel + ".";
+    updatePinDots();
+  });
+
+  pinResetAuthCancelBtn?.addEventListener("click", hidePinResetAuth);
+  pinResetAuthVerifyBtn?.addEventListener("click", async function () {
+    if (!modalRole || !pinResetAuthInp) return;
+    var val = String(pinResetAuthInp.value || "").trim();
+    if (!val) {
+      if (portalPinErr) portalPinErr.textContent = "Masukkan PIN Admin atau Kode Pemulihan (PUK).";
+      return;
+    }
+    var pol = typeof S.getAuthorityPolicy === "function" ? S.getAuthorityPolicy() : {};
+    var okAdminPin = Boolean(portalState.pins.ADMIN && (await sha256Hex("SIM:ADMIN:" + val)) === portalState.pins.ADMIN);
+    var okPuk = Boolean(pol.recoveryPukHash && (await sha256Hex("SIM:PUK:" + val.toUpperCase())) === pol.recoveryPukHash);
+    if (!okAdminPin && !okPuk) {
+      if (portalPinErr) portalPinErr.textContent = "Otoritas ditolak: PIN Admin atau Kode Pemulihan (PUK) salah.";
+      return;
+    }
+    hidePinResetAuth();
+    if (portalPinErr) portalPinErr.textContent = "";
+    isPinSetup = true; pinBuf = "";
+    document.getElementById("portalModalDesc").textContent = "Otoritas terverifikasi! Masukkan 6 digit PIN baru untuk " + modalRole.shortLabel + ".";
     updatePinDots();
   });
   document.getElementById("portalModalClose")?.addEventListener("click", closePortalModal);

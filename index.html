@@ -16,8 +16,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/app.css?v=3.4.2" />
-  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.4.2" />
+  <link rel="stylesheet" href="assets/app.css?v=3.5.0" />
+  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.5.0" />
 </head>
 <body>
   <header class="topbar">
@@ -142,7 +142,7 @@
     <!-- COMPLETE 50-MENU CATALOG (100% WIRED) -->
     <section id="semua-menu">
       <div class="section-head">
-        <div class="section-kicker">Katalog Lengkap • v3.4.2 Build 41</div>
+        <div class="section-kicker">Katalog Lengkap • v3.5.0 Build 42</div>
         <h2 class="section-title">Semua Menu &amp; Modul SIM Sekolah Pro</h2>
         <p class="section-sub">Klik tombol pada setiap kartu menu untuk langsung membuka workspace fungsionalnya.</p>
       </div>
@@ -374,6 +374,14 @@
         <div id="portalPinError" style="font-size:0.78rem;color:var(--danger);text-align:center;min-height:18px;"></div>
         <div id="portalPinPad" class="pin-pad-grid"></div>
         <button id="portalPinResetBtn" type="button" class="btn-outline btn-sm" style="width:100%;margin-top:8px;">Atur / Reset PIN Portal Ini</button>
+        <div id="pinResetAuthBox" style="display:none;margin-top:10px;padding:10px;border-radius:12px;background:var(--surface-soft);border:1px solid var(--border);">
+          <div id="pinResetAuthHint" style="font-size:0.78rem;color:var(--text-muted);margin-bottom:6px;line-height:1.45;"></div>
+          <input id="pinResetAuthInput" type="password" class="input" placeholder="PIN Admin (6 digit) atau Kode Pemulihan (PUK)" autocomplete="off" />
+          <div style="display:flex;gap:6px;margin-top:8px;">
+            <button id="pinResetAuthVerifyBtn" type="button" class="btn-primary btn-sm" style="flex:1;">Verifikasi &amp; Lanjut</button>
+            <button id="pinResetAuthCancelBtn" type="button" class="btn-outline btn-sm">Batal</button>
+          </div>
+        </div>
       </div>
       <form id="portalStudentForm" style="display:none;flex-direction:column;gap:10px;">
         <button type="submit" class="btn-primary">Buka Portal Siswa &amp; Orang Tua</button>
@@ -411,7 +419,7 @@
       <p><strong id="footerAttribution">SIM Sekolah Pro by Ilyas Auliya Alqarany @2026</strong></p>
       <p id="footerSchoolLine">Platform Multi-Sekolah • Permendikdasmen No. 10 &amp; 13/2025 • BSKAP No. 046/H/KR/2025</p>
       <p id="footerTeacherLine"></p>
-      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.4.2 • Build 41</span> • Cek Update</button></p>
+      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.5.0 • Build 42</span> • Cek Update</button></p>
     </div>
   </footer>
 
@@ -419,7 +427,7 @@
 
   <div id="updateToast" class="update-toast" role="status" aria-live="polite">
     <div class="update-toast-head">
-      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.4.2</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
+      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.5.0</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
       <button id="updateToastCloseBtn" class="wa-close-btn" type="button">&times;</button>
     </div>
     <div id="updateToastMsg" style="font-size:0.82rem;color:var(--text-muted);"></div>

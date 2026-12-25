@@ -1,15 +1,21 @@
 {
-  "version": "3.4.2",
-  "build": 41,
-  "codename": "SIM Sekolah Pro — Two-Way Student Sync & Cross-Page Session",
-  "releasedAt": "2026-12-25",
-  "releaseDate": "2026-12-25",
+  "version": "3.5.0",
+  "build": 42,
+  "codename": "SIM Sekolah Pro — Role Authority Governance & Kepsek Official Approval",
+  "releasedAt": "2026-12-26",
+  "releaseDate": "2026-12-26",
   "highlights": [
-    "Perbaikan menyeluruh sinkronisasi Daftar Nama Siswa 2-arah antara index.html (SimStore), cloud.html (tabel Google Sheets students), Buku Nilai, Presensi, 7 Kebiasaan & Scanner LJK OMR.",
-    "Berbagi sesi login Cloud GAS otomatis (se26_token_staff <-> se26_pro_cloud_session_v1) dan default syncNative aktif agar tambah/edit siswa di Admin langsung muncul di HP Guru/TU.",
-    "Indikator Status Sinkron Siswa + tombol 1-klik 'Sinkron Siswa Sekarang' dan 'Salin Link Guru' langsung di modul Siswa & Buku Induk."
+    "Tata kelola otoritas 5 peran berbasis Admin Lembaga & Kepala Sekolah (canRole + authorityPolicy + Recovery PUK terenkripsi SHA-256).",
+    "Proteksi Reset PIN Portal (#portalPinResetBtn wajib verifikasi PIN Admin / Recovery PUK / sesi Admin GAS) dan kunci otomatis tombol sensitif di Modul Siswa, GTK, Jadwal Waka, Nilai/KKTP, TU, Cloud & Tutup Tahun.",
+    "Meja Pengesahan Resmi Kepala Sekolah (5 dokumen utama: SK JTM, Supervisi, Leger Nilai, 8 SNP, Kas BOS) dengan stempel kode SAH + QR verifikasi yang otomatis sinkron lintas perangkat."
   ],
   "history": [
+    {
+      "version": "3.5.0",
+      "build": 42,
+      "releasedAt": "2026-12-26",
+      "notes": "Menerapkan Tata Kelola Otoritas Lembaga (Admin & Kepala Sekolah): matrix hak akses per peran, Recovery PUK darurat, pengamanan reset PIN Portal, Meja Pengesahan Kepala Sekolah ber-QR (|SAH:), serta sinkronisasi kebijakan otoritas & approval ke seluruh perangkat Guru/TU."
+    },
     {
       "version": "3.4.2",
       "build": 41,

@@ -1,5 +1,12 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.5.0 • Build 42
+**Tata Kelola Otoritas Lembaga (`Admin` & `Kepala Sekolah`) Lintas Perangkat (`store.js`, `app.js`, `modules_core.js`, `modules_ops.js`, `unified-bridge.js`)**
+- Menambahkan mesin hak akses berbasis peran (`authorityPolicy`, `kepsekApprovals`, `canRole()`, `isAuthorityEnforced()`, `getApprovalStatus()`) di [assets/store.js](assets/store.js) serta menyinkronkannya otomatis lewat [assets/unified-bridge.js](assets/unified-bridge.js).
+- Mengamankan `#portalPinResetBtn` pada modal **5 Portal PIN** ([assets/app.js](assets/app.js), [index.html](index.html)) agar reset PIN Admin/Kepsek/TU wajib memverifikasi PIN Admin aktif, Recovery PUK darurat, atau sesi Admin GAS aktif.
+- Menambahkan sub-tab **Otoritas & Approval Kepsek** (`ws: "governance", sub: "otoritas"`) dengan panel pengaturan izin TAS/Guru oleh Admin, generator & penyimpan hash **PUK Darurat** (SHA-256), serta **Meja Pengesahan Digital Kepala Sekolah** untuk 5 dokumen utama (`SK JTM`, `Supervisi`, `Leger Nilai`, `8 SNP`, `Kas BOS`) yang menyematkan kode `|SAH:` di QR verifikasi cetak PDF.
+- Menegakkan kontrol baca/edit di UI & handler untuk **Identitas Sekolah**, **Siswa & Buku Induk**, **Nilai & Bobot KKTP**, **Waka Akademik**, **TU & Direktori GTK**, **Cloud GAS**, dan **Restore / Tutup Tahun**.
+
 ## v3.4.2 • Build 41
 **Perbaikan Sinkronisasi Nama Siswa Lintas Perangkat (`index.html` ↔ `cloud.html` ↔ HP Guru/TU)**
 - Menyatukan sesi login GAS `se26_token_staff` (`cloud.html`) ke `se26_pro_cloud_session_v1` (`index.html`) agar Admin yang sudah login di `cloud.html` langsung otomatis mengirim update siswa saat mengedit di `index.html`.

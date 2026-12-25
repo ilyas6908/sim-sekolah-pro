@@ -1,4 +1,4 @@
-# PRD — SIM Sekolah Pro (`v3.4.2 • Build 41`)
+# PRD — SIM Sekolah Pro (`v3.5.0 • Build 42`)
 
 ## 1. Visi & Tujuan Produk
 Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep Learning** dalam satu platform **Single Source of Truth**, lengkap dengan importer perangkat ajar multi-format seluruh mata pelajaran standar Kemendikdasmen, navigasi sinkron lintas menu, pustaka modul lintas mata pelajaran, serta sinkronisasi snapshot otomatis ke Google Apps Script / Google Sheets.
@@ -27,5 +27,6 @@ Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep
 2. **Sinkron Otomatis Real-Time Multi-Device `Admin → Guru & TU` (`SimProSnapshots` & Tabel Sheets)**:
    - Backend `gas/code.gs` menyediakan endpoint `simSyncStatus_` (cek revisi hemat kuota), `simSyncKeyInfo_` & `simSyncRotateKey_` (kunci undangan `sync_key` Admin), `simSnapshotSave_` (dengan penomoran revisi monoton `rev` & opsi sinkron ke tabel native), `simSnapshotGet_` (dapat diakses sesi GAS `AGS` atau `sync_key` resmi dari Link Undangan), serta `simSyncMasterSheets_` (menyelaraskan Profil Sekolah, Kelas & Siswa ke tabel Google Sheets `26. SmartEdu One`).
    - Frontend `UnifiedBridge` & workspace *Tata Kelola & Backup → Cloud GAS & AI Gemini* mendukung 1-Klik Link & QR Undangan Guru/TU (`?gas=&sync=&role=GURU|TAS`), Auto-Push otomatis (termasuk Logo Kop, PIN Portal, Agenda Kalender, dan Perangkat Ajar PDF/DOCX/Excel), Auto-Pull berkala/saat fokus tab (`visibilitychange` & polling `25 detik`), **Smart Merge** (Master Data ikut 100% Admin sedangkan Jurnal/Nilai/LJK lokal Guru tetap aman), **Kunci Master Read-Only**, Pemilih Nama Saya dari daftar GTK Admin, dan live auto-refresh di `cloud.html`.
-3. **Arsitektur Terpadu Lainnya**:
+3. **Arsitektur Terpadu & Tata Kelola Otoritas (`v3.5.0`)**:
+   - **Otoritas Peran Terpusat (`SimStore.authorityPolicy`, `canRole()`, `kepsekApprovals`)**: Admin Lembaga memegang hak penuh atas Identitas Sekolah, Kebijakan Otoritas, Direktori GTK, Cloud GAS & Tutup Tahun; Kepala Sekolah memegang **Kode Pemulihan Darurat (PUK)** dan **Meja Pengesahan Digital 5 Dokumen** (`sk_jtm`, `supervisi`, `leger`, `snp8`, `bos`) yang menyematkan status sah & kode QR (`|SAH:<code>`) ke pratinjau cetak PDF. Kebijakan & pengesahan otomatis tersinkron ke perangkat Guru/TU via `SimProSnapshots`.
    - Scanner LJK OMR Kamera + KR-20 (`Gradebook → Scanner LJK OMR`), Label & Tanda Terima Rapor (`7 Kebiasaan & Wali`), Waka Auto-Solver + Excel `.xlsx`, Mode Cloud (`cloud.html`), Portal CBT (`ujian.html`), Cek QR (`cek.html`), dan Android Compose (`app/`).
