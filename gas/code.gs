@@ -966,6 +966,7 @@ function crudSave_(p, ctx) {
     saved = dbUpdate_(t, clean.id, clean);
   } else { delete clean.id; saved = dbInsert_(t, clean); }
   if (t === 'users' && o.password) setPassword_(saved.id, o.password);
+  if (t === 'classes' || t === 'students') bumpNativeMasterRev_();
   log_(ctx, 'SIMPAN_' + t.toUpperCase(), saved.name || saved.title || saved.id);
   var res = pub_(saved); delete res.password_hash; delete res.salt;
   return res;
@@ -990,6 +991,7 @@ function crudDelete_(p, ctx) {
   if (t === 'users' && id === ctx.uid) throw new Error('Tidak dapat menghapus akun yang sedang dipakai.');
   if (t === 'lesson_plans' && ctx.role === 'GURU' && (dbGet_(t, id) || {}).teacher_id !== ctx.uid) throw new Error('Hanya pemilik yang dapat menghapus.');
   dbDelete_(t, id);
+  if (t === 'classes' || t === 'students') bumpNativeMasterRev_();
   log_(ctx, 'HAPUS_' + t.toUpperCase(), id);
   return true;
 }
@@ -1010,6 +1012,7 @@ function schoolSave_(p, ctx) {
     else dbInsert_('academic_periods', { academic_year: newAy, semester: newSem, is_active: true, opened_at: now_(), closed_at: '', note: 'Via Profil Sekolah' });
   }
   var saved = cur ? dbUpdate_('school_profiles', cur.id, clean) : dbInsert_('school_profiles', clean);
+  bumpNativeMasterRev_();
   delete MEMO_.__periods; delete MEMO_.__schPer;
   log_(ctx, changedPeriod ? 'GANTI_PERIODE' : 'SIMPAN_PROFIL_SEKOLAH', changedPeriod ? (oldAy + ' ' + oldSem + ' -> ' + newAy + ' ' + newSem) : clean.school_name);
   return pub_(saved);
@@ -1088,6 +1091,7 @@ function studentsImport_(p, ctx) {
     } catch (e) { errors.push('Baris ' + (i + 1) + ': ' + e.message); }
   });
   log_(ctx, 'IMPORT_SISWA', added + ' baru, ' + updated + ' diperbarui');
+  bumpNativeMasterRev_();
   return { added: added, updated: updated, errors: errors };
 }
 
@@ -1136,6 +1140,7 @@ function classesImport_(p, ctx) {
       }
     });
     log_(ctx, 'IMPORT_WALI_KELAS', updated + ' kelas diperbarui, ' + added + ' baru, ' + matchedNip + ' NIP cocok otomatis');
+    bumpNativeMasterRev_();
     return { added: added, updated: updated, matched_nip: matchedNip, errors: errors };
   });
 }
@@ -4429,6 +4434,64 @@ function getSimSnapshotRev_(scope) {
   return Number(getSetting_('sim_snap_rev_' + (scope || 'simpro_default'), 0)) || 0;
 }
 
+function getNativeMasterRev_() {
+  return Number(getSetting_('sim_native_master_rev', 0)) || 0;
+}
+
+function getMergedNativeRev_() {
+  return Number(getSetting_('sim_snap_native_merged_rev', 0)) || 0;
+}
+
+function bumpNativeMasterRev_() {
+  try {
+    delete MEMO_.settings;
+    var next = getNativeMasterRev_() + 1;
+    setSetting_('sim_native_master_rev', next);
+    return next;
+  } catch (e) { return 0; }
+}
+
+function buildNativeMasterOverlay_() {
+  var schRow = dbAll_('school_profiles')[0] || {};
+  var per = schoolPeriod_();
+  var ay = normYear_(schRow.academic_year || per.academic_year) || '2026/2027';
+  var classes = classesInYear_(ay).sort(function (a, b) {
+    return String(a.name || '').localeCompare(String(b.name || ''), 'id', { numeric: true });
+  });
+  var clsNameById = {};
+  classes.forEach(function (c) { clsNameById[c.id] = c.name; });
+  var students = studentsInYear_(ay).sort(function (a, b) {
+    return String(clsNameById[a.class_id] || '').localeCompare(String(clsNameById[b.class_id] || ''), 'id', { numeric: true }) ||
+      String(a.name || '').localeCompare(String(b.name || ''), 'id');
+  }).map(function (s) {
+    return {
+      id: s.id,
+      nis: String(s.nis || ''),
+      nisn: String(s.nisn || ''),
+      name: String(s.name || ''),
+      gender: /^p/i.test(String(s.gender || '')) ? 'P' : 'L',
+      className: String(clsNameById[s.class_id] || 'VII-A'),
+      birthDate: '',
+      parentPhone: String(s.parent_phone || ''),
+      status: s.is_blocked ? 'Diblokir' : 'Aktif'
+    };
+  });
+  return {
+    school: {
+      schoolName: String(schRow.school_name || ''),
+      npsn: String(schRow.npsn || ''),
+      address: String(schRow.address || ''),
+      schoolCity: String(schRow.city || ''),
+      principalName: String(schRow.headmaster_name || ''),
+      principalNip: String(schRow.headmaster_nip || ''),
+      academicYear: ay,
+      semester: normSem_(schRow.semester || per.semester) || 'Ganjil'
+    },
+    classesList: classes.map(function (c) { return c.name; }).filter(Boolean),
+    students: students
+  };
+}
+
 /** Mengembalikan kunci sinkron undangan Guru/TU khusus Admin. */
 function simSyncKeyInfo_(p, ctx) {
   var scope = String((p && p.scope) || 'simpro_default').trim() || 'simpro_default';
@@ -4508,8 +4571,9 @@ function syncSimMasterToNative_(parsedSnap, ctx) {
   // 3) Siswa
   ensureCol_('students', 'academic_year');
   var curStudents = studentsInYear_(ay);
-  var byNis = {}, byNameCls = {};
+  var byId = {}, byNis = {}, byNameCls = {};
   curStudents.forEach(function (s) {
+    if (s.id) byId[String(s.id)] = s;
     var n = String(s.nis || '').trim();
     if (n) byNis[n] = s;
     byNameCls[String(s.name || '').trim().toLowerCase() + '|' + String(s.class_id || '')] = s;
@@ -4522,7 +4586,7 @@ function syncSimMasterToNative_(parsedSnap, ctx) {
     if (!cid) return;
     var nis = String(st.nis || '').trim();
     var nameClean = String(st.name).trim();
-    var matched = (nis && byNis[nis]) || byNameCls[nameClean.toLowerCase() + '|' + cid];
+    var matched = (st.id && byId[String(st.id)]) || (nis && byNis[nis]) || byNameCls[nameClean.toLowerCase() + '|' + cid];
     var gender = /^p/i.test(String(st.gender || '')) ? 'P' : 'L';
     if (matched) {
       var patch = {};
@@ -4536,7 +4600,7 @@ function syncSimMasterToNative_(parsedSnap, ctx) {
     } else {
       var creds = genCred_({ nis: nis, nisn: st.nisn, academic_year: ay });
       toInsert.push({
-        id: uid_(),
+        id: String(st.id || uid_()),
         user_id: '',
         class_id: cid,
         academic_year: ay,
@@ -4581,10 +4645,23 @@ function simSyncMasterSheets_(p, ctx) {
 function simSyncStatus_(p, ctx, token) {
   verifySimSyncAccess_(p, ctx, token);
   var scope = String((p && p.scope) || 'simpro_default').trim() || 'simpro_default';
-  var rev = getSimSnapshotRev_(scope);
+  var snapRev = getSimSnapshotRev_(scope);
+  var nativeRev = getNativeMasterRev_();
+  var mergedNativeRev = getMergedNativeRev_();
+  var nativeDelta = nativeRev > mergedNativeRev ? (nativeRev - mergedNativeRev) : 0;
   var sh = ss_().getSheetByName('SimProSnapshots');
   if (!sh || sh.getLastRow() < 2) {
-    return { exists: false, scope: scope, rev: rev, updated_at: '', updated_by: '', meta: null };
+    var hasNativeSeed = dbAll_('students').length > 0 || Boolean((dbAll_('school_profiles')[0] || {}).school_name);
+    var initRev = (snapRev + nativeDelta) || (hasNativeSeed ? 1 : 0);
+    return {
+      exists: hasNativeSeed,
+      scope: scope,
+      rev: initRev,
+      nativeMasterRev: nativeRev,
+      updated_at: hasNativeSeed ? now_() : '',
+      updated_by: hasNativeSeed ? 'Google Sheets SmartEdu' : '',
+      meta: null
+    };
   }
   var vals = sh.getRange(2, 1, sh.getLastRow() - 1, SIM_SNAPSHOT_COLS_.length).getValues();
   var headRow = null;
@@ -4597,15 +4674,25 @@ function simSyncStatus_(p, ctx, token) {
     }
   }
   if (!headRow) {
-    return { exists: false, scope: scope, rev: rev, updated_at: '', updated_by: '', meta: null };
+    var hasNativeOnly = dbAll_('students').length > 0 || Boolean((dbAll_('school_profiles')[0] || {}).school_name);
+    return {
+      exists: hasNativeOnly,
+      scope: scope,
+      rev: (snapRev + nativeDelta) || (hasNativeOnly ? 1 : 0),
+      nativeMasterRev: nativeRev,
+      updated_at: hasNativeOnly ? now_() : '',
+      updated_by: hasNativeOnly ? 'Google Sheets SmartEdu' : '',
+      meta: null
+    };
   }
   var metaObj = null;
   try { metaObj = headRow[6] ? JSON.parse(String(headRow[6])) : null; } catch (e) {}
-  var effectiveRev = rev || (metaObj && Number(metaObj.rev)) || 1;
+  var effectiveRev = (snapRev || (metaObj && Number(metaObj.rev)) || 1) + nativeDelta;
   return {
     exists: true,
     scope: scope,
     rev: effectiveRev,
+    nativeMasterRev: nativeRev,
     chunks: chunks,
     updated_at: String(headRow[4] || ''),
     updated_by: String(headRow[5] || ''),
@@ -4684,6 +4771,7 @@ function simSnapshotSave_(p, ctx) {
     if (p && p.syncNative && isAdmin_(ctx)) {
       try { nativeRes = syncSimMasterToNative_(parsed, ctx); } catch (e) {}
     }
+    setSetting_('sim_snap_native_merged_rev', getNativeMasterRev_());
     log_(ctx, 'SIM_SNAPSHOT_SYNC', scope + ' rev#' + nextRev + ' (' + chunks.length + ' chunk, ' + rawJson.length + 'B)');
     return {
       ok: true,
@@ -4704,28 +4792,64 @@ function simSnapshotSave_(p, ctx) {
 function simSnapshotGet_(p, ctx, token) {
   verifySimSyncAccess_(p, ctx, token);
   var scope = String((p && p.scope) || 'simpro_default').trim() || 'simpro_default';
-  var rev = getSimSnapshotRev_(scope);
+  var snapRev = getSimSnapshotRev_(scope);
+  var nativeRev = getNativeMasterRev_();
+  var mergedNativeRev = getMergedNativeRev_();
+  var nativeDelta = nativeRev > mergedNativeRev ? (nativeRev - mergedNativeRev) : 0;
   var sh = ss_().getSheetByName('SimProSnapshots');
-  if (!sh || sh.getLastRow() < 2) {
-    return { exists: false, scope: scope, rev: rev, snapshotJson: '', updated_at: '', updated_by: '', meta: null };
+  var rows = [];
+  if (sh && sh.getLastRow() >= 2) {
+    var vals = sh.getRange(2, 1, sh.getLastRow() - 1, SIM_SNAPSHOT_COLS_.length).getValues();
+    rows = vals.filter(function (r) {
+      return String(r[0] || '') !== '' && String(r[1] || '') === scope;
+    }).sort(function (a, b) {
+      return Number(a[2] || 0) - Number(b[2] || 0);
+    });
   }
-  var vals = sh.getRange(2, 1, sh.getLastRow() - 1, SIM_SNAPSHOT_COLS_.length).getValues();
-  var rows = vals.filter(function (r) {
-    return String(r[0] || '') !== '' && String(r[1] || '') === scope;
-  }).sort(function (a, b) {
-    return Number(a[2] || 0) - Number(b[2] || 0);
-  });
+  var includeNative = nativeDelta > 0 || !rows.length;
+  var nativeOverlay = includeNative ? buildNativeMasterOverlay_() : null;
   if (!rows.length) {
-    return { exists: false, scope: scope, rev: rev, snapshotJson: '', updated_at: '', updated_by: '', meta: null };
+    var hasNativeData = nativeOverlay && ((nativeOverlay.students && nativeOverlay.students.length > 0) || Boolean(nativeOverlay.school && nativeOverlay.school.schoolName));
+    if (!hasNativeData) {
+      return { exists: false, scope: scope, rev: snapRev, snapshotJson: '', updated_at: '', updated_by: '', meta: null };
+    }
+    var synthSnap = {
+      format: 'SIM_SEKOLAH_PRO_CLOUD_V2',
+      savedAt: now_(),
+      rev: snapRev + nativeDelta || 1,
+      data: {
+        school: nativeOverlay.school,
+        wakaBell: { classesList: nativeOverlay.classesList },
+        students: nativeOverlay.students
+      },
+      summary: {
+        schoolName: nativeOverlay.school.schoolName || 'Multi-Sekolah',
+        students: nativeOverlay.students.length
+      }
+    };
+    return {
+      exists: true,
+      scope: scope,
+      rev: synthSnap.rev,
+      nativeMasterRev: nativeRev,
+      nativeMaster: nativeOverlay,
+      snapshotJson: JSON.stringify(synthSnap),
+      chunks: 0,
+      updated_at: synthSnap.savedAt,
+      updated_by: 'Google Sheets SmartEdu',
+      meta: synthSnap.summary
+    };
   }
   var jsonStr = rows.map(function (r) { return String(r[3] || ''); }).join('');
   var metaObj = null;
   try { metaObj = rows[0][6] ? JSON.parse(String(rows[0][6])) : null; } catch (e) {}
-  var effectiveRev = rev || (metaObj && Number(metaObj.rev)) || 1;
+  var effectiveRev = (snapRev || (metaObj && Number(metaObj.rev)) || 1) + nativeDelta;
   return {
     exists: Boolean(jsonStr),
     scope: scope,
     rev: effectiveRev,
+    nativeMasterRev: nativeRev,
+    nativeMaster: nativeOverlay,
     snapshotJson: jsonStr,
     chunks: rows.length,
     updated_at: String(rows[0][4] || ''),

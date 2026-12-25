@@ -42,7 +42,7 @@
   var APP_MODE = global.APP_MODE || (String(qs.get('mode') || '').toLowerCase() === 'siswa' ? 'siswa' : 'staff');
   var APP_PREFILL = global.APP_PREFILL || ((qs.get('u') && qs.get('p')) ? { u: qs.get('u'), p: qs.get('p') } : null);
   var TOK_KEY = APP_MODE === 'siswa' ? 'se26_token_siswa' : 'se26_token_staff';
-  var APP_VERSION = '3.4.1';
+  var APP_VERSION = '3.4.2';
   var APP_CREDIT = (UI && UI.getCredit) ? UI.getCredit() : ('SmartEdu One × PustakaAjar BIN — Powered by Ilyas Auliya Alqarany @' + new Date().getFullYear());
 
   var APP = {
@@ -59,7 +59,7 @@
 
   /* Preload app.css teks untuk generator PDF / cetak iframe offline */
   if (!global.__APP_CSS_TEXT && /^https?:/.test(global.location.protocol)) {
-    fetch('src/app.css?v=3.4.1').then(function (r) { return r.ok ? r.text() : ''; }).then(function (txt) {
+    fetch('src/app.css?v=3.4.2').then(function (r) { return r.ok ? r.text() : ''; }).then(function (txt) {
       if (txt) global.__APP_CSS_TEXT = txt;
     }).catch(function () {});
   }
@@ -452,6 +452,32 @@
     return SE.refreshBoot().then(function (b) {
       APP.boot = b;
       APP.user = { id: b.userId || '', name: b.name, role: b.role, nip: b.nip || '' };
+      if (b.role && b.role !== 'SISWA' && APP.token) {
+        try {
+          var gasUrlNow = API.isGasHosted() ? '__HOSTED__' : API.getGasUrl();
+          localStorage.setItem('se26_pro_cloud_session_v1', JSON.stringify({
+            token: APP.token,
+            user: APP.user,
+            gasUrl: gasUrlNow,
+            signedInAt: new Date().toISOString()
+          }));
+          var autoCfgNow = JSON.parse(localStorage.getItem('se26_pro_autosync_v1') || '{}') || {};
+          if (!autoCfgNow.userExplicitOff) {
+            autoCfgNow.enabled = true;
+            localStorage.setItem('se26_pro_autosync_v1', JSON.stringify(autoCfgNow));
+          }
+          if (b.role === 'ADMIN') {
+            API.call(APP.token, 'simSyncKeyInfo', { scope: 'simpro_default' }).then(function (kRes) {
+              if (kRes && kRes.syncKey) {
+                var sCfg = JSON.parse(localStorage.getItem('se26_pro_sync_cfg_v1') || '{}') || {};
+                sCfg.syncKey = kRes.syncKey;
+                sCfg.scope = kRes.scope || sCfg.scope || 'simpro_default';
+                localStorage.setItem('se26_pro_sync_cfg_v1', JSON.stringify(sCfg));
+              }
+            }).catch(function () {});
+          }
+        } catch (e) {}
+      }
       if (APP_MODE === 'siswa' && b.role !== 'SISWA') {
         logout();
         return;

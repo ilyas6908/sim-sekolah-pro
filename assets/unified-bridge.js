@@ -468,7 +468,8 @@
       myName: String(obj.myName || ''),
       myNip: String(obj.myNip || ''),
       dirtyCols: (obj.dirtyCols && typeof obj.dirtyCols === 'object') ? obj.dirtyCols : {},
-      clientId: String(obj.clientId || '')
+      clientId: String(obj.clientId || ''),
+      lastPullError: String(obj.lastPullError || '')
     };
   }
 
@@ -549,11 +550,17 @@
   }
 
   function getCloudSession() {
-    var obj = safeJsonParse(safeLsGet(CLOUD_SESSION_KEY), null);
-    if (!obj || !obj.token) return null;
     var curUrl = currentGasScopeUrl();
-    if (curUrl && obj.gasUrl && obj.gasUrl !== curUrl) return null;
-    return obj;
+    var obj = safeJsonParse(safeLsGet(CLOUD_SESSION_KEY), null);
+    if (obj && obj.token) {
+      if (curUrl && obj.gasUrl && obj.gasUrl !== curUrl) return null;
+      return obj;
+    }
+    var cloudTok = safeLsGet('se26_token_staff');
+    if (cloudTok && global.SEApi && global.SEApi.hasServer()) {
+      return { token: String(cloudTok), user: { name: 'Staf Cloud', role: 'GURU' }, gasUrl: curUrl, adoptedFromCloud: true };
+    }
+    return null;
   }
 
   function saveCloudSession(sess) {
@@ -577,7 +584,7 @@
       enabled: Boolean(cfg.enabled),
       userExplicitOff: Boolean(cfg.userExplicitOff),
       pending: Boolean(cfg.pending),
-      syncNative: Boolean(cfg.syncNative),
+      syncNative: cfg.syncNative !== false,
       lastSyncAt: cfg.lastSyncAt || '',
       lastSyncStatus: cfg.lastSyncStatus || '',
       lastRestoreAt: cfg.lastRestoreAt || '',
@@ -713,7 +720,7 @@
     var pubRole = (sess && sess.user && sess.user.role) || S.getActiveRole();
     return {
       format: 'SIM_SEKOLAH_PRO_CLOUD_V2',
-      version: '3.4.1',
+      version: '3.4.2',
       savedAt: new Date().toISOString(),
       rev: syncCfg.remoteRev || 0,
       data: baseBackup.data || st,
@@ -773,6 +780,49 @@
       (!st.documents || !st.documents.length);
   }
 
+  function cascadeStudentsEverywhere(S) {
+    if (!S) return;
+    var st = S.getState();
+    (st.students || []).forEach(function (stu) {
+      if (stu && stu.id && typeof S.updateStudentCascade === 'function') {
+        S.updateStudentCascade(stu.id, stu);
+      }
+    });
+    if (typeof S.syncStudentsToModules === 'function') S.syncStudentsToModules();
+  }
+
+  function mergeNativeMasterStudents(targetStudents, nativeStudents) {
+    var list = Array.isArray(targetStudents) ? targetStudents.slice() : [];
+    var idxById = {}, idxByNis = {};
+    list.forEach(function (x, i) {
+      if (!x) return;
+      if (x.id) idxById[String(x.id)] = i;
+      var nis = String(x.nis || '').trim();
+      if (nis) idxByNis[nis] = i;
+    });
+    (Array.isArray(nativeStudents) ? nativeStudents : []).forEach(function (ns) {
+      if (!ns || !ns.name) return;
+      var nNis = String(ns.nis || '').trim();
+      var hit = (ns.id && idxById[String(ns.id)] !== undefined) ? idxById[String(ns.id)] : (nNis && idxByNis[nNis] !== undefined ? idxByNis[nNis] : -1);
+      if (hit >= 0) {
+        list[hit] = Object.assign({}, list[hit], {
+          name: ns.name,
+          nis: ns.nis || list[hit].nis || '',
+          nisn: ns.nisn || list[hit].nisn || '',
+          className: ns.className || list[hit].className || 'VII-A',
+          gender: ns.gender || list[hit].gender || 'L',
+          parentPhone: ns.parentPhone || list[hit].parentPhone || '',
+          status: ns.status || list[hit].status || 'Aktif'
+        });
+      } else {
+        idxById[String(ns.id)] = list.length;
+        if (nNis) idxByNis[nNis] = list.length;
+        list.push(ns);
+      }
+    });
+    return list;
+  }
+
   function applyUnifiedSnapshot(rawSnap, opts) {
     opts = opts || {};
     var S = global.SimStore;
@@ -782,6 +832,25 @@
       throw new Error('Data snapshot dari Cloud GAS tidak valid.');
     }
     var srcData = snap.data || snap;
+    var nat = opts.nativeMaster && typeof opts.nativeMaster === 'object' ? opts.nativeMaster : null;
+    if (nat) {
+      srcData = Object.assign({}, srcData);
+      if (nat.school && typeof nat.school === 'object') {
+        var mergedSch = Object.assign({}, srcData.school || {});
+        ['schoolName', 'npsn', 'address', 'schoolCity', 'principalName', 'principalNip', 'academicYear', 'semester'].forEach(function (k) {
+          if (nat.school[k]) mergedSch[k] = nat.school[k];
+        });
+        srcData.school = mergedSch;
+      }
+      if (Array.isArray(nat.students) && nat.students.length) {
+        srcData.students = mergeNativeMasterStudents(srcData.students, nat.students);
+      }
+      if (Array.isArray(nat.classesList) && nat.classesList.length) {
+        var wb = Object.assign({}, srcData.wakaBell || {});
+        wb.classesList = Array.from(new Set([].concat(wb.classesList || [], nat.classesList))).filter(Boolean);
+        srcData.wakaBell = wb;
+      }
+    }
     var curState = S.getState();
     var syncCfg = getSyncConfig();
     var useSmart = opts.mode === 'smart' && !isDeviceFreshEmpty(curState);
@@ -819,14 +888,7 @@
               s[k] = srcData[k];
             }
           });
-          if (Array.isArray(s.students) && s.students.length) {
-            var stuMap = {};
-            s.students.forEach(function (st) { stuMap[st.id] = st; });
-            (s.grades || []).forEach(function (g) {
-              var ref = stuMap[g.studentId];
-              if (ref) { g.name = ref.name; g.nis = ref.nis; g.className = ref.className; }
-            });
-          }
+          cascadeStudentsEverywhere(S);
         });
         if (Array.isArray(snap.agendas)) {
           safeLsSet(S.AGENDA_KEY, JSON.stringify(snap.agendas));
@@ -835,8 +897,10 @@
         var prevMyId = syncCfg.myStaffId;
         var prevMyName = syncCfg.myName;
         var prevMyNip = syncCfg.myNip;
-        var payloadText = JSON.stringify(snap.data ? { data: snap.data, agendas: snap.agendas || [] } : { data: snap });
+        var mergedSnapForImport = Object.assign({}, snap, { data: srcData });
+        var payloadText = JSON.stringify({ data: mergedSnapForImport.data, agendas: mergedSnapForImport.agendas || [] });
         S.importAllJson(payloadText);
+        S.mutate(function () { cascadeStudentsEverywhere(S); });
         if (!isAdminDevice && prevMyName && opts.keepMyIdentity !== false) {
           setMyTeacherIdentity({ staffId: prevMyId, name: prevMyName, nip: prevMyNip });
         }
@@ -844,9 +908,9 @@
 
       if (snap.logos && typeof snap.logos === 'object') {
         if (snap.logos.school && /^data:image\//i.test(snap.logos.school)) safeLsSet(S.SCHOOL_LOGO_KEY, snap.logos.school);
-        else if (snap.logos.school === undefined) safeLsSet(S.SCHOOL_LOGO_KEY, null);
+        else if (snap.logos.school === undefined && !nat) safeLsSet(S.SCHOOL_LOGO_KEY, null);
         if (snap.logos.kab && /^data:image\//i.test(snap.logos.kab)) safeLsSet(S.SCHOOL_KAB_LOGO_KEY, snap.logos.kab);
-        else if (snap.logos.kab === undefined) safeLsSet(S.SCHOOL_KAB_LOGO_KEY, null);
+        else if (snap.logos.kab === undefined && !nat) safeLsSet(S.SCHOOL_KAB_LOGO_KEY, null);
       }
 
       if (snap.dlBackup && global.BinDeepLearningModule && typeof global.BinDeepLearningModule.importScopeBackup === 'function') {
@@ -868,17 +932,21 @@
         remoteRev: nextRev,
         remoteUpdatedAt: String(opts.updatedAt || snap.savedAt || ''),
         remoteUpdatedBy: String(opts.updatedBy || policy.publisherName || ''),
-        lastPullAt: new Date().toISOString()
+        lastPullAt: new Date().toISOString(),
+        lastPullError: ''
       });
       updateAutoSyncConfig({ lastRestoreAt: new Date().toISOString(), pending: false, lastError: '' });
 
+      if (global.LjkModule) {
+        setTimeout(function () { try { syncRosterToLjk(); } catch (e) {} }, 40);
+      }
       if (typeof global.SimAppRefreshIdentity === 'function') global.SimAppRefreshIdentity();
       if (typeof global.SimAppOnCloudSyncApplied === 'function') {
         global.SimAppOnCloudSyncApplied({
           rev: nextRev,
           updatedAt: String(opts.updatedAt || snap.savedAt || ''),
           updatedBy: String(opts.updatedBy || policy.publisherName || ''),
-          schoolName: (snap.summary && snap.summary.schoolName) || (srcData.school && srcData.school.schoolName) || ''
+          schoolName: (srcData.school && srcData.school.schoolName) || (snap.summary && snap.summary.schoolName) || ''
         });
       }
     } finally {
@@ -1015,17 +1083,39 @@
       syncKey: syncCfg.syncKey || undefined
     }).then(function (res) {
       if (!res || !res.exists || !res.snapshotJson) {
-        return { exists: false, snapshot: null, meta: null, rev: 0, updated_at: '', updated_by: '' };
+        return { exists: false, snapshot: null, meta: null, rev: 0, updated_at: '', updated_by: '', nativeMaster: null };
       }
       var parsed = safeJsonParse(res.snapshotJson, null);
       return {
         exists: Boolean(parsed),
         snapshot: parsed,
+        nativeMaster: res.nativeMaster || null,
+        nativeMasterRev: Number(res.nativeMasterRev || 0),
         meta: res.meta || (parsed && parsed.summary) || null,
         rev: Number(res.rev || (res.meta && res.meta.rev) || 0),
         updated_at: res.updated_at || '',
         updated_by: res.updated_by || ''
       };
+    });
+  }
+
+  function hydrateAdoptedCloudSession() {
+    var sess = getCloudSession();
+    if (!sess || !sess.adoptedFromCloud || !sess.token || !global.SEApi || !global.SEApi.hasServer() || !navigator.onLine) {
+      return Promise.resolve(sess);
+    }
+    return global.SEApi.call(sess.token, 'bootstrap', {}).then(function (b) {
+      if (!b || !b.role || b.role === 'SISWA') return null;
+      var saved = saveCloudSession({
+        token: sess.token,
+        user: { id: b.userId || '', name: b.name || 'Staf GAS', role: b.role, nip: b.nip || '' }
+      });
+      var autoCfg = getAutoSyncConfig();
+      if (!autoCfg.userExplicitOff && !autoCfg.enabled) updateAutoSyncConfig({ enabled: true });
+      if (b.role === 'ADMIN') fetchAdminSyncKeyInfo().catch(function () {});
+      return saved;
+    }).catch(function () {
+      return sess;
     });
   }
 
@@ -1044,43 +1134,58 @@
     if (_pullInFlight) return _pullInFlight;
     _lastPullCheckMs = nowMs;
 
-    _pullInFlight = global.SEApi.call(tok, 'simSyncStatus', {
-      scope: opts.scope || syncCfg.scope || 'simpro_default',
-      syncKey: syncCfg.syncKey || undefined
-    }).then(function (st) {
-      if (!st || !st.exists) return { updated: false, rev: 0 };
+    function finishPullWithSnapshot(remoteRev, remoteAt, remoteBy) {
       var curCfg = getSyncConfig();
-      var remoteRev = Number(st.rev || 0);
-      var remoteAt = String(st.updated_at || '');
-      var isSameClientAndSaved = curCfg.remoteRev === remoteRev && curCfg.remoteUpdatedAt === remoteAt;
-      if (!opts.force && isSameClientAndSaved) {
-        return { updated: false, rev: remoteRev, updated_at: remoteAt };
-      }
-      if (!opts.force && remoteRev > 0 && curCfg.remoteRev >= remoteRev && curCfg.remoteUpdatedAt === remoteAt) {
-        return { updated: false, rev: remoteRev, updated_at: remoteAt };
-      }
-      var autoCfg = getAutoSyncConfig();
-      if (autoCfg.pending && curCfg.remoteRev === remoteRev && !opts.force) {
-        return { updated: false, rev: remoteRev, reason: 'local_pending' };
-      }
       return pullCloudSnapshot({ scope: opts.scope || curCfg.scope }).then(function (pulled) {
         if (!pulled || !pulled.exists || !pulled.snapshot) return { updated: false, rev: remoteRev };
         var summary = applyUnifiedSnapshot(pulled.snapshot, {
           mode: opts.replace ? 'replace' : 'smart',
           remoteRev: pulled.rev || remoteRev,
           updatedAt: pulled.updated_at || remoteAt,
-          updatedBy: pulled.updated_by || st.updated_by || ''
+          updatedBy: pulled.updated_by || remoteBy || '',
+          nativeMaster: pulled.nativeMaster || null
         });
         return {
           updated: true,
           rev: pulled.rev || remoteRev,
           updated_at: pulled.updated_at || remoteAt,
-          updated_by: pulled.updated_by || st.updated_by || '',
+          updated_by: pulled.updated_by || remoteBy || '',
           summary: summary
         };
       });
+    }
+
+    _pullInFlight = global.SEApi.call(tok, 'simSyncStatus', {
+      scope: opts.scope || syncCfg.scope || 'simpro_default',
+      syncKey: syncCfg.syncKey || undefined
+    }).then(function (st) {
+      updateSyncConfig({ lastPullError: '' });
+      if (!st || !st.exists) return { updated: false, rev: 0 };
+      var curCfg = getSyncConfig();
+      var remoteRev = Number(st.rev || 0);
+      var remoteAt = String(st.updated_at || '');
+      if (!opts.force && remoteRev > 0 && curCfg.remoteRev === remoteRev && curCfg.remoteUpdatedAt === remoteAt) {
+        return { updated: false, rev: remoteRev, updated_at: remoteAt };
+      }
+      var autoCfg = getAutoSyncConfig();
+      if (autoCfg.pending && curCfg.remoteRev === remoteRev && !opts.force) {
+        return { updated: false, rev: remoteRev, reason: 'local_pending' };
+      }
+      return finishPullWithSnapshot(remoteRev, remoteAt, st.updated_by || '');
     }).catch(function (err) {
-      return { updated: false, error: (err && err.message) || String(err) };
+      var msg = (err && err.message) || String(err);
+      if (/tidak dikenal.*simSyncStatus/i.test(msg)) {
+        var upgradeHint = 'Backend Google Apps Script belum diperbarui ke v3.4.2 (aksi simSyncStatus belum ada). Tempel ulang gas/code.gs & Deploy New version.';
+        updateSyncConfig({ lastPullError: upgradeHint });
+        if (tok) {
+          return finishPullWithSnapshot(1, '', '').catch(function (e2) {
+            return { updated: false, error: (e2 && e2.message) || upgradeHint };
+          });
+        }
+        return { updated: false, error: upgradeHint };
+      }
+      updateSyncConfig({ lastPullError: msg });
+      return { updated: false, error: msg };
     }).then(function (out) {
       _pullInFlight = null;
       return out;
@@ -1157,7 +1262,9 @@
     }
     if (bootInvite.hasInvite || getSyncKey() || getCloudSession()) {
       setTimeout(function () {
-        checkAndPullCloudSnapshot({ force: Boolean(bootInvite.hasInvite) }).catch(function () {});
+        hydrateAdoptedCloudSession().then(function () {
+          return checkAndPullCloudSnapshot({ force: Boolean(bootInvite.hasInvite) });
+        }).catch(function () {});
       }, 120);
     }
   }

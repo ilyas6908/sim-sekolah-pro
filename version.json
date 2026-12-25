@@ -1,15 +1,21 @@
 {
-  "version": "3.4.1",
-  "build": 40,
-  "codename": "SIM Sekolah Pro — Active Role Pill in Topbar + Multi-Device Cloud Sync",
+  "version": "3.4.2",
+  "build": 41,
+  "codename": "SIM Sekolah Pro — Two-Way Student Sync & Cross-Page Session",
   "releasedAt": "2026-12-25",
   "releaseDate": "2026-12-25",
   "highlights": [
-    "Lencana peran aktif (Guru / TAS / Siswa / Admin / Kepsek) langsung tampil di bilah navigasi atas tepat di sebelah kiri tombol Lainnya (garis 3) di semua ukuran layar.",
-    "Sinkronisasi Real-Time Multi-Device Admin ke Guru & TU: Tautan & QR Undangan 1-Klik (?gas=&sync=&role=GURU|TAS) tanpa isi ulang data sekolah, siswa, GTK, maupun jadwal.",
-    "Auto-Push Admin & Auto-Pull Guru/TU otomatis berbasis revisi ringan (simSyncStatus_), Smart Merge anti-kehilangan Jurnal/Nilai lokal, Kunci Master Read-Only, & Pemilih Identitas GTK."
+    "Perbaikan menyeluruh sinkronisasi Daftar Nama Siswa 2-arah antara index.html (SimStore), cloud.html (tabel Google Sheets students), Buku Nilai, Presensi, 7 Kebiasaan & Scanner LJK OMR.",
+    "Berbagi sesi login Cloud GAS otomatis (se26_token_staff <-> se26_pro_cloud_session_v1) dan default syncNative aktif agar tambah/edit siswa di Admin langsung muncul di HP Guru/TU.",
+    "Indikator Status Sinkron Siswa + tombol 1-klik 'Sinkron Siswa Sekarang' dan 'Salin Link Guru' langsung di modul Siswa & Buku Induk."
   ],
   "history": [
+    {
+      "version": "3.4.2",
+      "build": 41,
+      "releasedAt": "2026-12-25",
+      "notes": "Memperbaiki sinkronisasi nama siswa antar-perangkat & lintas halaman (index.html <-> cloud.html <-> HP Guru), membagikan sesi login GAS otomatis antara cloud.html & index.html, menambahkan overlay native students di simSnapshotGet_, serta cascade penuh ke Presensi, Nilai, 7 Kebiasaan & LJK OMR."
+    },
     {
       "version": "3.4.1",
       "build": 40,

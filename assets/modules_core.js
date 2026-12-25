@@ -410,7 +410,27 @@
     });
     var malformedCount = typeof S.countMalformedStudents === "function" ? S.countMalformedStudents() : 0;
 
-    var html = '<div class="grid-kpi">' +
+    var ub = global.UnifiedBridge;
+    var hasSrv = Boolean(global.SEApi && global.SEApi.hasServer && global.SEApi.hasServer());
+    var cloudSess = (ub && ub.getCloudSession) ? ub.getCloudSession() : null;
+    var syncMeta = (ub && ub.getSyncConfig) ? ub.getSyncConfig() : { syncKey: "", remoteRev: 0, lastPullError: "" };
+    var syncOk = hasSrv && Boolean((cloudSess && cloudSess.token) || syncMeta.syncKey);
+    var syncBarHtml = '<div class="sub-card" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">' +
+      '<div style="font-size:0.82rem;">' +
+      (syncOk
+        ? ('<span class="badge badge-ok">Sinkron Siswa Aktif' + (syncMeta.remoteRev ? ' • Rev #' + syncMeta.remoteRev : '') + '</span> ' +
+           (cloudSess && cloudSess.token ? 'Perubahan daftar siswa otomatis diteruskan ke Cloud &amp; perangkat Guru/TU.' : 'Daftar siswa otomatis mengikuti pembaruan Admin.') +
+           (syncMeta.lastPullError ? ('<div style="color:var(--danger);margin-top:4px;">' + S.esc(syncMeta.lastPullError) + '</div>') : ''))
+        : ('<span class="badge badge-warn">Sinkron Antar-HP Belum Terhubung</span> Data nama siswa di atas baru tersimpan di perangkat ini. Hubungkan Cloud GAS &amp; bagikan Link Undangan Guru agar tampil di HP lain.')) +
+      '</div><div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+      (syncOk
+        ? '<button type="button" class="btn-primary btn-sm" id="btnStuSyncNow">' + ico("refresh", 13) + ' Sinkron Siswa Sekarang</button>' +
+          (cloudSess && cloudSess.token && syncMeta.syncKey ? '<button type="button" class="btn-outline btn-sm" id="btnStuCopyInvite">Salin Link Guru</button>' : '')
+        : '<button type="button" class="btn-primary btn-sm" id="btnStuOpenCloud">Hubungkan Cloud GAS</button>') +
+      '</div></div>';
+
+    var html = syncBarHtml +
+      '<div class="grid-kpi">' +
       '<div class="kpi-box"><div class="kpi-label">Total Siswa Terdata</div><div class="kpi-val">' + st.students.length + '</div></div>' +
       '<div class="kpi-box"><div class="kpi-label">Siswa Aktif / PPDB</div><div class="kpi-val">' + st.students.filter(function (x) { return x.status !== "Pindah/Lulus"; }).length + '</div></div>' +
       '<div class="kpi-box"><div class="kpi-label">Jumlah Rombel / Kelas</div><div class="kpi-val">' + classList.length + '</div></div>' +
@@ -471,6 +491,47 @@
       '</tbody></table></div>';
 
     root.innerHTML = html;
+
+    var btnStuOpenCloud = root.querySelector("#btnStuOpenCloud");
+    if (btnStuOpenCloud) {
+      btnStuOpenCloud.addEventListener("click", function () {
+        if (typeof global.SimOpenWorkspace === "function") global.SimOpenWorkspace("governance", "cloud", true);
+      });
+    }
+    var btnStuSyncNow = root.querySelector("#btnStuSyncNow");
+    if (btnStuSyncNow && ub) {
+      btnStuSyncNow.addEventListener("click", function () {
+        var cs = ub.getCloudSession();
+        var isAdminNow = S.getActiveRole() === "ADMIN" || (cs && cs.user && cs.user.role === "ADMIN");
+        if (cs && cs.token && isAdminNow) {
+          ub.pushCloudSnapshot({ silent: false, syncNative: true }).then(function (r) {
+            ui().toast("Siswa Tersinkron", "Daftar siswa (Rev #" + ((r && r.rev) || 1) + ") sudah dikirim ke Cloud & HP Guru.", "CLOUD");
+            ctx.render();
+          }).catch(function (err) { ui().toast("Gagal Sinkron Siswa", err.message, "ERROR"); });
+        } else {
+          ub.checkAndPullCloudSnapshot({ force: true }).then(function (r) {
+            if (r && r.error) return ui().toast("Gagal Tarik Siswa", r.error, "ERROR");
+            if (r && r.updated) ui().toast("Daftar Siswa Diperbarui", "Nama siswa berhasil disinkronkan dari Admin (Rev #" + (r.rev || 1) + ").", "CLOUD");
+            else ui().toast("Sudah Terbaru", "Daftar siswa di perangkat ini sudah sama dengan Cloud.", "INFO");
+            ctx.render();
+          });
+        }
+      });
+    }
+    var btnStuCopyInvite = root.querySelector("#btnStuCopyInvite");
+    if (btnStuCopyInvite && ub) {
+      btnStuCopyInvite.addEventListener("click", function () {
+        var url = ub.buildInviteUrl({ role: "GURU", page: "index.html" });
+        if (!url) return ui().toast("Link Belum Siap", "Buka Tata Kelola -> Cloud GAS untuk menerbitkan tautan.", "INFO");
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(function () {
+            ui().toast("Link Guru Disalin", "Kirim link ini ke HP Guru/TU agar daftar siswa langsung tampil.", "CLOUD");
+          }).catch(function () { ui().confirm("Salin Link Guru", url, function () {}, "Tutup"); });
+        } else {
+          ui().confirm("Salin Link Guru", url, function () {}, "Tutup");
+        }
+      });
+    }
 
     var btnFixCsv = root.querySelector("#btnFixCsvStudents");
     if (btnFixCsv) {

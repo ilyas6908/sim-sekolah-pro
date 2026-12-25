@@ -1890,7 +1890,8 @@
         '<div id="cloudSyncMeta" style="font-size:0.78rem;color:var(--text-muted);margin:8px 0 10px;">' +
         'Status: <strong>' + S.esc(syncCfg.lastSyncStatus || (syncCfg.pending ? "Menunggu unggah otomatis..." : (syncMeta.syncKey ? "Terhubung Sync Otomatis" : "Siap"))) + '</strong>' +
         (syncCfg.lastSyncAt ? (' &bull; Kirim terakhir: ' + S.esc(syncCfg.lastSyncAt.slice(0, 19).replace("T", " "))) : "") +
-        (syncCfg.lastError ? ('<div style="color:var(--danger);margin-top:4px;">Catatan: ' + S.esc(syncCfg.lastError) + '</div>') : "") +
+        (syncCfg.lastError ? ('<div style="color:var(--danger);margin-top:4px;">Catatan Push: ' + S.esc(syncCfg.lastError) + '</div>') : "") +
+        (syncMeta.lastPullError ? ('<div style="color:var(--danger);margin-top:4px;">Catatan Pull: ' + S.esc(syncMeta.lastPullError) + '</div>') : "") +
         '</div>' +
         '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">' +
         '<button type="button" class="btn-primary btn-sm" id="btnPushCloudSnapshot">Kirim Update ke Semua Device</button>' +
@@ -2082,7 +2083,7 @@
     if (btnForceSyncNow && global.UnifiedBridge) {
       btnForceSyncNow.addEventListener("click", function () {
         var sess = global.UnifiedBridge.getCloudSession();
-        if (sess && sess.token && S.getActiveRole() === "ADMIN") {
+        if (sess && sess.token && (S.getActiveRole() === "ADMIN" || (sess.user && sess.user.role === "ADMIN"))) {
           global.UnifiedBridge.pushCloudSnapshot({ silent: false }).then(function (res) {
             global.SimUI.toast("Sinkron Terkirim", "Update Admin (Rev #" + ((res && res.rev) || 1) + ") disebar ke Cloud.", "CLOUD");
             ctx.render();

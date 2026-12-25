@@ -1,5 +1,11 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.4.2 • Build 41
+**Perbaikan Sinkronisasi Nama Siswa Lintas Perangkat (`index.html` ↔ `cloud.html` ↔ HP Guru/TU)**
+- Menyatukan sesi login GAS `se26_token_staff` (`cloud.html`) ke `se26_pro_cloud_session_v1` (`index.html`) agar Admin yang sudah login di `cloud.html` langsung otomatis mengirim update siswa saat mengedit di `index.html`.
+- Mengaktifkan sinkronisasi 2-arah siswa & kelas di [gas/code.gs](gas/code.gs): `syncNative` otomatis aktif untuk push Admin (dengan pelestarian ID siswa saat rename) dan overlay `nativeMaster` (`students`, `classes`, `school_profiles`) otomatis ditarik dari `cloud.html` ke `SimStore` saat ada pembaruan di Google Sheets.
+- Memastikan seluruh nama siswa tersinkron penuh ke Buku Nilai, Presensi, 7 Kebiasaan, BK, dan Scanner LJK OMR (`cascadeStudentsEverywhere` + `syncRosterToLjk`), serta menambahkan banner status & tombol cepat sinkron siswa di modul **Siswa & Buku Induk**.
+
 ## v3.4.1 • Build 40
 **Indikator Peran Portal Aktif di Bilah Navigasi Atas (`Guru / TAS / Siswa / Admin / Kepsek`)**
 - Menambahkan lencana interaktif `#topbarRoleBadge` (`#topbarRoleLabel`) tepat di sebelah kiri tombol **Lainnya** (`☰` garis 3) pada bilah navigasi atas [index.html](index.html), responsif dari layar Desktop hingga ponsel sempit.
