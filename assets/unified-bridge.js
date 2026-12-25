@@ -527,7 +527,7 @@
     var st = S.getState();
     return {
       format: 'SIM_SEKOLAH_PRO_CLOUD_V1',
-      version: '3.3.1',
+      version: '3.3.2',
       savedAt: new Date().toISOString(),
       data: baseBackup.data || st,
       agendas: baseBackup.agendas || [],

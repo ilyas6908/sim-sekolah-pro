@@ -1,5 +1,9 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.3.2 • Build 35
+**Penyederhanaan Panel Koleksi Ikon Phosphor (`phosphor-gallery.js`, `app.css`)**
+- Menghapus kartu status atas (`.ph-status-card` / banner `MENU SINKRON AKTIF`) dari panel Navigasi & Koleksi Ikon Phosphor sehingga grid 4 kolom tampil ringkas di semua perangkat, tetap mempertahankan sorotan status aktif, lencana kelas monospace pada setiap tombol, dan klik langsung ke menu tujuan.
+
 ## v3.3.1 • Build 34
 **Perbaikan Tata Letak Responsif Layar HP (`assets/app.css`, `assets/omr-bindl.css`, `src/modules/phosphor-gallery.js`, `index.html`)**
 

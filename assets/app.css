@@ -876,76 +876,6 @@ footer { margin-top: 24px; border-top: 1px solid var(--border); padding: 24px 0 
   gap: 12px;
   margin-bottom: 14px;
 }
-.ph-status-card {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--accent) 8%, var(--surface-soft));
-  border: 1.5px solid color-mix(in srgb, var(--accent) 42%, var(--border));
-  margin-bottom: 16px;
-  width: 100%;
-  max-width: 100%;
-}
-.ph-status-left {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  min-width: 0;
-  flex: 1 1 280px;
-}
-.ph-status-info {
-  flex: 1 1 0%;
-  min-width: 0;
-}
-.ph-status-kicker {
-  font-size: 0.72rem;
-  font-weight: 800;
-  color: var(--accent);
-  text-transform: uppercase;
-  letter-spacing: .04em;
-  line-height: 1.3;
-}
-.ph-status-title {
-  font-size: 0.96rem;
-  font-weight: 800;
-  margin: 2px 0 6px;
-  line-height: 1.35;
-  overflow-wrap: break-word;
-}
-.ph-status-arrow {
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-.ph-status-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-}
-.ph-status-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  flex-shrink: 0;
-}
-.ph-status-preview {
-  width: 46px; height: 46px; flex-shrink: 0; border-radius: 12px;
-  background: var(--accent); color: var(--accent-contrast);
-  display: inline-flex; align-items: center; justify-content: center;
-}
-.ph-status-badge {
-  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
-  border-radius: 999px; background: var(--surface); border: 1px solid var(--border-strong);
-  font-family: var(--font-mono); font-size: clamp(0.68rem, 1.8vw, 0.82rem);
-  font-weight: 700; color: var(--accent); max-width: 100%;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
 .ph-grid-4 {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1013,11 +943,6 @@ footer { margin-top: 24px; border-top: 1px solid var(--border); padding: 24px 0 
   .ws-subtab { flex-shrink: 0; white-space: nowrap; font-size: 0.75rem; padding: 6px 11px; }
   .menu-tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
   .menu-tab-btn { flex-shrink: 0; white-space: nowrap; }
-  .ph-status-card { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; }
-  .ph-status-left { flex: none; width: 100%; gap: 10px; }
-  .ph-status-preview { width: 42px; height: 42px; }
-  .ph-status-actions { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .ph-status-actions button { width: 100%; }
   .ph-grid-4 { gap: 6px; }
   .ph-ico-btn { min-height: 68px; padding: 8px 4px; border-radius: 12px; gap: 4px; }
   .stats-grid, .grid-2, .magic-grid, .devices-grid, .school-form-grid { grid-template-columns: 1fr; }

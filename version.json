@@ -1,32 +1,32 @@
 {
-  "version": "3.3.1",
-  "build": 34,
-  "codename": "SIM Sekolah Pro — Mobile Responsive Polish & Phosphor Status Fix",
+  "version": "3.3.2",
+  "build": 35,
+  "codename": "SIM Sekolah Pro — Clean 4-Col Phosphor Icon Nav",
   "releasedAt": "2026-12-25",
   "releaseDate": "2026-12-25",
   "highlights": [
-    "Perbaikan tata letak layar HP (mobile <= 640px): panel status Koleksi Ikon Phosphor, lencana kelas monospace, tombol aksi 2-kolom, topbar single-line, tab horizontal & kartu perangkat.",
+    "Panel Navigasi & Koleksi Ikon Phosphor tampil langsung dengan grid 4 kolom bersih tanpa kartu status atas.",
     "Navigasi sinkron 2 arah antara Topbar, Overflow Menu, Workspace Tab, Katalog 50 Menu & Koleksi Ikon Phosphor 4 Kolom.",
     "Importer terpadu PDF (.pdf), Word (.docx / HTML .doc), dan Excel (.xlsx / .xls / .csv) untuk ATP, CP, KKTP, Prota, Promes, Modul Ajar & LKPD semua mapel Kemendikdasmen."
   ],
   "history": [
     {
+      "version": "3.3.2",
+      "build": 35,
+      "releasedAt": "2026-12-25",
+      "notes": "Menghapus kartu status atas (.ph-status-card) pada panel Koleksi Ikon Phosphor agar tampilan lebih ringkas dan rapi di semua perangkat."
+    },
+    {
       "version": "3.3.1",
       "build": 34,
       "releasedAt": "2026-12-25",
-      "notes": "Hotfix responsif HP: perbaikan penyempitan teks vertikal & tumpang-tindih tombol pada .ph-status-card, header single-line, grid tombol hero & Bank Modul di layar <= 640px, serta pembaruan cache PWA."
+      "notes": "Perbaikan layout responsif HP: header single-line, grid tombol hero & Bank Modul 2 kolom di layar <= 640px, dan pembaruan cache PWA."
     },
     {
       "version": "3.3.0",
       "build": 33,
       "releasedAt": "2026-12-25",
       "notes": "Navigasi sinkron 2 arah lintas menu serta Impor multi-format PDF/DOCX/Excel untuk seluruh mapel Kemendikdasmen."
-    },
-    {
-      "version": "3.2.0",
-      "build": 32,
-      "releasedAt": "2026-12-25",
-      "notes": "Pergeseran TTD stempel 30mm (~3 cm), presisi F4/A4 Portrait & Landscape, serta Panel Koleksi Ikon Phosphor grid 4 kolom."
     }
   ]
 }

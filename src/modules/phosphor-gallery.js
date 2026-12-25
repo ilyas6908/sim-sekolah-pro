@@ -241,48 +241,11 @@
       '</div>' +
       '<input type="search" class="input" data-ph-filter style="width:220px;max-width:100%;" placeholder="Filter menu / ikon (mis. Modul Ajar)..." aria-label="Filter ikon Phosphor">' +
       '</div>' +
-      '<div class="ph-status-card" data-ph-status aria-live="polite"></div>' +
       '<div class="ph-grid-4" data-ph-grid role="group" aria-label="Grid 4 kolom Koleksi Ikon Phosphor"></div>' +
       '</div>';
 
-    var statusEl = container.querySelector('[data-ph-status]');
     var gridEl = container.querySelector('[data-ph-grid]');
     var filterInp = container.querySelector('[data-ph-filter]');
-
-    function updateStatus() {
-      var cur = getItem(activeCls);
-      statusEl.innerHTML =
-        '<div class="ph-status-left">' +
-        '<span class="ph-status-preview">' + svgTag(cur, 26) + '</span>' +
-        '<div class="ph-status-info">' +
-        '<div class="ph-status-kicker">Menu Sinkron Aktif &bull; ' + esc(cur.cat) + '</div>' +
-        '<div class="ph-status-title">' + esc(cur.label) + ' <span class="ph-status-arrow">&rarr; ' + esc(cur.menuLabel || cur.label) + '</span></div>' +
-        '<div class="ph-status-badges">' +
-        '<code class="ph-status-badge" data-ph-active-cls>' + esc(cur.cls) + '</code>' +
-        '<code class="ph-status-badge" data-ph-active-html>&lt;i class=&quot;ph ' + esc(cur.cls) + '&quot;&gt;&lt;/i&gt;</code>' +
-        '</div></div></div>' +
-        '<div class="ph-status-actions">' +
-        '<button type="button" class="btn-outline btn-sm" data-ph-copy="' + esc(cur.cls) + '">Salin Kelas</button>' +
-        '<button type="button" class="btn-primary btn-sm" data-ph-go="' + esc(cur.cls) + '">Buka Menu &rarr;</button>' +
-        '</div>';
-
-      var copyBtn = statusEl.querySelector('[data-ph-copy]');
-      if (copyBtn) {
-        copyBtn.onclick = function () {
-          var clsTxt = copyBtn.getAttribute('data-ph-copy') || '';
-          if (global.navigator && global.navigator.clipboard && global.navigator.clipboard.writeText) {
-            global.navigator.clipboard.writeText(clsTxt).catch(function () {});
-          }
-          if (global.SimUI && typeof global.SimUI.toast === 'function') {
-            global.SimUI.toast('Kelas Ikon Disalin', clsTxt + ' siap digunakan.', 'PHOSPHOR');
-          }
-        };
-      }
-      var goBtn = statusEl.querySelector('[data-ph-go]');
-      if (goBtn) {
-        goBtn.onclick = function () { runNavigation(getItem(activeCls), opts); };
-      }
-    }
 
     function drawGrid() {
       var q = searchQ.trim().toLowerCase();
@@ -307,7 +270,6 @@
       if (!nextCls) return;
       activeCls = nextCls;
       currentActiveCls = nextCls;
-      updateStatus();
       drawGrid();
     }
 
@@ -334,7 +296,6 @@
       });
     }
 
-    updateStatus();
     drawGrid();
 
     var ctrl = { container: container, setActiveSilent: setActiveSilent };
