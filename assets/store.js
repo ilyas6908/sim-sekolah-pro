@@ -80,8 +80,8 @@
 
   function defaultState() {
     return {
-      version: "3.1.0",
-      build: 30,
+      version: "3.1.1",
+      build: 31,
       accentTheme: "teal",
       kktpThreshold: 75,
       weights: { formatif: 25, tugas: 15, praktik: 15, sts: 20, sas: 20, proyek: 5 },
@@ -158,8 +158,8 @@
         }
       });
     }
-    base.version = "3.1.0";
-    base.build = 30;
+    base.version = "3.1.1";
+    base.build = 31;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements"].forEach(function (colKey) {
       if (!Array.isArray(base[colKey])) base[colKey] = [];
@@ -1490,102 +1490,6 @@
     return new TextDecoder().decode(plain);
   }
 
-  function loadDemoSample() {
-    mutate(function (s) {
-      if (!s.school.schoolName) s.school.schoolName = "SMPN 1 GONDANG KAB. MOJOKERTO";
-      if (!s.school.npsn) s.school.npsn = "20502646";
-      if (!s.school.address) s.school.address = "Jalan Raya Karangkuten, Kec. Gondang, Kab. Mojokerto, 61372";
-      if (!s.school.teacherName) s.school.teacherName = "Ilyas, S.Pd.";
-      if (!s.school.teacherNip) s.school.teacherNip = "196908052007011026";
-      if (!s.school.principalName) s.school.principalName = "Subai, S.Pd.";
-      if (!s.school.principalNip) s.school.principalNip = "196812071997031003";
-
-      if (s.students.length === 0) {
-        s.students = [
-          { id: "stu_1", nis: "2401001", nisn: "0091200001", name: "Aisyah Rahmawati", gender: "P", className: "VII-A", birthDate: "15-08-2013", parentPhone: "081234500001", status: "Aktif" },
-          { id: "stu_2", nis: "2401002", nisn: "0091200002", name: "Bagas Pratama", gender: "L", className: "VII-A", birthDate: "21-03-2013", parentPhone: "081234500002", status: "Aktif" },
-          { id: "stu_3", nis: "2401003", nisn: "0091200003", name: "Citra Kusuma", gender: "P", className: "VII-A", birthDate: "09-11-2013", parentPhone: "081234500003", status: "Aktif" },
-          { id: "stu_4", nis: "2401004", nisn: "0091200004", name: "Dimas Saputra", gender: "L", className: "VII-A", birthDate: "04-06-2013", parentPhone: "081234500004", status: "Aktif" },
-          { id: "stu_5", nis: "2401005", nisn: "0091200005", name: "Eka Wulandari", gender: "P", className: "VII-B", birthDate: "12-01-2013", parentPhone: "081234500005", status: "Aktif" },
-          { id: "stu_6", nis: "2401006", nisn: "0091200006", name: "Fajar Nugroho", gender: "L", className: "VII-B", birthDate: "27-09-2013", parentPhone: "081234500006", status: "Aktif" }
-        ];
-      }
-      if (s.staff.length === 0) {
-        s.staff = [
-          { id: "gtk_1", name: "Subai, S.Pd.", nip: "196812071997031003", role: "Kepala Sekolah", subject: "Manajemen", classWali: "-", phone: "081300000001" },
-          { id: "gtk_2", name: "Ilyas, S.Pd.", nip: "196908052007011026", role: "Guru Mapel / Wali Kelas", subject: "IPA & KKA", classWali: "VII-A", phone: "08315882350" },
-          { id: "gtk_3", name: "Siti Aminah, S.Pd.", nip: "198204102010012011", role: "Wali Kelas", subject: "Bahasa Indonesia", classWali: "VII-B", phone: "081300000003" },
-          { id: "gtk_4", name: "Hendra Wijaya, S.E.", nip: "198807192015021002", role: "TAS / Bendahara BOS", subject: "Tata Usaha", classWali: "-", phone: "081300000004" }
-        ];
-      }
-      if (s.documents.length === 0) {
-        s.documents = [
-          {
-            id: "doc_1", type: "MODUL_AJAR", title: "RPP+ Ekosistem & Konservasi Lingkungan", fase: "Fase D (SMP 7-9)", subject: "IPA", className: "VII-A", duration: "2 x 40 Menit",
-            dimensions: ["Keimanan & Ketakwaan", "Penalaran Kritis", "Kolaborasi", "Kemandirian"],
-            objectives: "Peserta didik mampu menganalisis interaksi antar komponen ekosistem dan merancang solusi pelestarian lingkungan sekitar.",
-            steps: "Memahami: Observasi ekosistem sekolah -> Mengaplikasi: Peta interaksi rantai makanan -> Merefleksi: Komitmen aksi hijau.",
-            assessment: "Rubrik KKTP: Observasi (40%), Produk Poster (40%), Refleksi (20%).",
-            createdAt: todayIso()
-          }
-        ];
-      }
-      if (s.questions.length === 0) {
-        s.questions = [
-          { id: "q_1", type: "PG", subject: "IPA", level: "C4 (Analisis)", prompt: "Dalam ekosistem sawah, apabila populasi ular menurun drastis akibat perburuan, dampak paling cepat yang terjadi adalah...", options: ["Populasi elang meningkat", "Populasi tikus meningkat pesat", "Hasil panen padi meningkat", "Populasi katak punah seketika"], answer: "B" },
-          { id: "q_2", type: "PG", subject: "KKA", level: "C3 (Aplikasi)", prompt: "Manakah praktik penggunaan Kecerdasan Artifisial (AI) yang sesuai etika pembelajaran?", options: ["Menyalin tugas 100% tanpa membaca", "Memakai AI sebagai mitra diskusi & memverifikasi fakta", "Mengunggah data pribadi siswa ke situs publik", "Meniru karya teman tanpa izin"], answer: "B" },
-          { id: "q_3", type: "BENAR_SALAH", subject: "IPA", level: "C2 (Pemahaman)", prompt: "Tumbuhan hijau berperan sebagai produsen dalam rantai makanan karena mampu berfotosintesis.", options: ["Benar", "Salah"], answer: "Benar" }
-        ];
-      }
-      if (s.grades.length === 0) {
-        s.grades = [
-          { id: "grd_1", studentId: "stu_1", name: "Aisyah Rahmawati", nis: "2401001", className: "VII-A", subject: "IPA", formatif: 88, tugas: 90, praktik: 86, sts: 85, sas: 89, proyek: 92, curved: null },
-          { id: "grd_2", studentId: "stu_2", name: "Bagas Pratama", nis: "2401002", className: "VII-A", subject: "IPA", formatif: 72, tugas: 74, praktik: 75, sts: 68, sas: 70, proyek: 78, curved: null },
-          { id: "grd_3", studentId: "stu_3", name: "Citra Kusuma", nis: "2401003", className: "VII-A", subject: "IPA", formatif: 82, tugas: 84, praktik: 80, sts: 79, sas: 83, proyek: 85, curved: null },
-          { id: "grd_4", studentId: "stu_4", name: "Dimas Saputra", nis: "2401004", className: "VII-A", subject: "IPA", formatif: 64, tugas: 68, praktik: 70, sts: 60, sas: 65, proyek: 72, curved: null },
-          { id: "grd_5", studentId: "stu_5", name: "Eka Wulandari", nis: "2401005", className: "VII-B", subject: "IPA", formatif: 91, tugas: 92, praktik: 90, sts: 88, sas: 94, proyek: 90, curved: null },
-          { id: "grd_6", studentId: "stu_6", name: "Fajar Nugroho", nis: "2401006", className: "VII-B", subject: "IPA", formatif: 76, tugas: 78, praktik: 80, sts: 74, sas: 77, proyek: 80, curved: null }
-        ];
-      }
-      if (s.attendance.length === 0) {
-        var dt = todayIso();
-        s.attendance = s.students.map(function (st, idx) {
-          return { id: "att_" + idx, date: dt, studentId: st.id, name: st.name, nis: st.nis, className: st.className, status: idx === 3 ? "T" : "H", note: idx === 3 ? "Terlambat 5 mnt" : "" };
-        });
-      }
-      if (s.habits.length === 0) {
-        var dt2 = todayIso();
-        s.habits = s.students.slice(0, 4).map(function (st, i) {
-          return { id: "hbt_" + i, date: dt2, studentId: st.id, name: st.name, className: st.className, done: [0, 1, 2, 3, 5] };
-        });
-      }
-      if (s.wakaSchedule.length === 0) {
-        s.wakaSchedule = [
-          { id: "wk_1", day: "Senin", period: 1, teacher: "Ilyas, S.Pd.", subject: "IPA", className: "VII-A", room: "Lab IPA", jp: 2, locked: false },
-          { id: "wk_2", day: "Selasa", period: 2, teacher: "Siti Aminah, S.Pd.", subject: "Bahasa Indonesia", className: "VII-B", room: "R. VII-B", jp: 2, locked: false },
-          { id: "wk_3", day: "Rabu", period: 1, teacher: "Ilyas, S.Pd.", subject: "KKA", className: "VII-A", room: "Lab Komputer", jp: 2, locked: false }
-        ];
-      }
-      if (s.wakaLoads.length === 0) {
-        s.wakaLoads = [
-          { id: "ld_1", teacher: "Ilyas, S.Pd.", subject: "IPA", className: "VII-A", totalJp: 4, blockSize: 2, room: "Lab IPA" },
-          { id: "ld_2", teacher: "Siti Aminah, S.Pd.", subject: "Bahasa Indonesia", className: "VII-B", totalJp: 4, blockSize: 2, room: "R. VII-B" }
-        ];
-      }
-      if (s.financeEntries.length === 0) {
-        s.financeEntries = [
-          { id: "fin_1", date: todayIso(), type: "MASUK", category: "Dana BOS", desc: "Pencairan BOS Tahap 1", party: "Bendahara Daerah", amount: 25000000 },
-          { id: "fin_2", date: todayIso(), type: "KELUAR", category: "ATK & Perangkat Ajar", desc: "Pengadaan Kertas A4 & LJK", party: "Toko Jaya Abadi", amount: 1850000 }
-        ];
-      }
-      if (s.announcements.length === 0) {
-        s.announcements = [
-          { id: "ann_1", date: todayIso(), title: "Persiapan Supervisi & Pengesahan Perangkat Ajar", body: "Mohon Bapak/Ibu GTK melengkapi RPP+ Deep Learning dan Buku Nilai KKTP sebelum akhir pekan.", audience: "Semua Warga Sekolah", pinned: true }
-        ];
-      }
-    }, "Muat Data Contoh", "Memuat data sekolah contoh lintas modul ke SimStore.");
-  }
-
   function exportAllJson() {
     return JSON.stringify({
       format: "simsekolah_web_backup_v2",
@@ -1669,7 +1573,6 @@
     downloadBlob: downloadBlob,
     encryptTextAesGcm: encryptTextAesGcm,
     decryptTextAesGcm: decryptTextAesGcm,
-    loadDemoSample: loadDemoSample,
     exportAllJson: exportAllJson,
     importAllJson: importAllJson,
     safeParse: safeParse

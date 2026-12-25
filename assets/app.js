@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.1.0";
-  var APP_BUILD = 30;
+  var APP_VERSION = "3.1.1";
+  var APP_BUILD = 31;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -897,13 +897,8 @@
   });
 
   // =========================================================================
-  // HEADER WORKSPACE SAMPLE BUTTON & REACTIVE SUBSCRIPTION
+  // REACTIVE SUBSCRIPTION & HERO WORKSPACE JUMP
   // =========================================================================
-  document.getElementById("btnLoadDemoData")?.addEventListener("click", function () {
-    S.loadDemoSample();
-    showToast("Data Contoh", "Data Sekolah Contoh Dimuat", "Siswa, GTK, RPP+, Nilai KKTP, Presensi, Soal CBT & Kas BOS siap diuji.");
-  });
-
   S.subscribe(function () {
     refreshSchoolIdentity();
     renderWorkspace();

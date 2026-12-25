@@ -54,7 +54,7 @@
         '<button type="button" class="btn-outline btn-sm" id="btnSupervisiBundle">' + ico("printer", 14) + ' Cetak Bundel Supervisi PDF</button>' +
         '</div>';
       if (!st.documents.length) {
-        html += '<div class="sub-card">Belum ada perangkat ajar tersimpan. Buat di tab Studio RPP+ atau muat data contoh.</div>';
+        html += '<div class="sub-card">Belum ada perangkat ajar tersimpan. Buat di tab Studio RPP+ atau buka Bank Modul Deep Learning.</div>';
       } else {
         html += '<div class="grid-2">' +
           st.documents.map(function (d) {
@@ -398,7 +398,7 @@
           '<button type="button" class="btn-outline btn-sm" data-mutasi-stu="' + S.esc(s.id) + '">Mutasi PDF</button>' +
           '<button type="button" class="btn-danger btn-sm" data-del-stu="' + S.esc(s.id) + '">' + ico("trash", 13) + ' Hapus</button>' +
           '</div></td></tr>';
-      }).join("") : '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:18px;">Belum ada data siswa yang cocok. Tambah manual, impor CSV/XLSX, atau muat data contoh di header workspace.</td></tr>') +
+      }).join("") : '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:18px;">Belum ada data siswa yang cocok. Tambah manual atau impor CSV/XLSX di atas.</td></tr>') +
       '</tbody></table></div>';
 
     root.innerHTML = html;

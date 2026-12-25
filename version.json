@@ -1,16 +1,21 @@
 {
-  "version": "3.1.0",
-  "build": 30,
-  "codename": "SIM Sekolah Pro — Cross-Mapel Deep Learning & Cloud GAS Auto-Sync",
+  "version": "3.1.1",
+  "build": 31,
+  "codename": "SIM Sekolah Pro — Production-Safe Cloud Sync & Cross-Mapel Deep Learning",
   "releasedAt": "2026-12-25",
   "releaseDate": "2026-12-25",
   "highlights": [
-    "Ekspansi Pustaka Deep Learning menjadi 57 perangkat kurikulum lengkap lintas 7 mata pelajaran Fase D: Bahasa Indonesia (33), Matematika, IPA, IPS, Pendidikan Pancasila, Bahasa Inggris & Koding/AI (KKA 127/P/2025).",
-    "Sinkron Otomatis SimStore <-> Cloud GAS: login sesi aman GAS, chunking 40.000 karakter aman batas Google Sheets di tab SimProSnapshots, auto-sync debounce pada mutasi + auto-retry saat perangkat kembali online, serta tombol Simpan & Pulihkan Snapshot 1-klik.",
-    "Penyempurnaan filter & pill per Mata Pelajaran serta penyesuaian label pengesahan PDF/Word sesuai mapel dokumen.",
-    "Penyatuan penuh SIM Sekolah AjarMerdeka + Scanner LJK OMR Kamera (Warp 1132x1600 Otsu) + Analisis KR-20 + Cetak Label & Tanda Terima Rapor + Waka Auto-Solver .xlsx."
+    "Menghapus tombol & fungsi Data Contoh Sekolah dari UI produksi demi mencegah pencemaran data lokal maupun Cloud Snapshot GAS.",
+    "Ekspansi Pustaka Deep Learning menjadi 57 perangkat kurikulum lengkap lintas 7 mata pelajaran Fase D (Bahasa Indonesia, Matematika, IPA, IPS, Pendidikan Pancasila, Bahasa Inggris & Koding/AI KKA 127/P/2025).",
+    "Sinkron Otomatis SimStore <-> Cloud GAS dengan chunking 40.000 karakter di sheet SimProSnapshots, login sesi GAS & pemulihan aman berkonfirmasi."
   ],
   "history": [
+    {
+      "version": "3.1.1",
+      "build": 31,
+      "releasedAt": "2026-12-25",
+      "notes": "Hapus tombol dan fungsi Data Contoh Sekolah (#btnLoadDemoData / loadDemoSample) demi menjaga kebersihan database produksi saat terhubung dengan Cloud GAS."
+    },
     {
       "version": "3.1.0",
       "build": 30,
@@ -21,7 +26,7 @@
       "version": "3.0.0",
       "build": 29,
       "releasedAt": "2026-12-25",
-      "notes": "Unified Release: Penyatuan penuh SIM Sekolah Pro + Bank Modul BIN Deep Learning (33 perangkat VII-IX) + Scanner LJK OMR Kamera + Analisis KR-20 & Excel 4-Sheet + Cetak Label & Tanda Terima Rapor."
+      "notes": "Unified Release: Penyatuan penuh SIM Sekolah Pro + Bank Modul BIN Deep Learning + Scanner LJK OMR Kamera + Analisis KR-20 + Cetak Label & Tanda Terima Rapor."
     }
   ]
 }
