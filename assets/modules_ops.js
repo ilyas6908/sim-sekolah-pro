@@ -1662,6 +1662,8 @@
 
     if (sub === "phosphor" && global.SimPhosphorGallery) {
       global.SimPhosphorGallery.render(root.querySelector("#toolkitPhosphorHost"), {
+        variant: "inline",
+        syncWithCurrent: true,
         initialIcon: (typeof global.SimPhosphorGallery.getActiveIcon === "function" && global.SimPhosphorGallery.getActiveIcon()) || "ph-sparkle",
         onNavigate: global.SimNavigateByTarget
       });
@@ -2269,7 +2271,7 @@
     { ico: "camera", name: "Scanner LJK OMR Kamera & Analisis KR-20", cat: "Asesmen, LJK & CBT", badge: "BARU", isNew: true, desc: "Pindai LJK via kamera (warp 1132x1600 Otsu), analisis KR-20/TK/DP & sinkron ke nilai SAS.", ws: "gradebook", sub: "omr" },
     { ico: "printer", name: "Cetak Label (18/Hal) & Tanda Terima Rapor", cat: "Kesiswaan & Wali", badge: "BARU", isNew: true, desc: "Cetak label sampul rapor F4/A4 & daftar tanda terima rapor zig-zag L/P langsung dari Buku Induk.", ws: "habits_wali", sub: "labelrapor" },
     { ico: "cloud", name: "Cloud Google Apps Script & Sinkron Otomatis", cat: "Portal & Tata Kelola", badge: "BARU", isNew: true, desc: "Sinkron otomatis SimStore <-> Cloud GAS (SimProSnapshots), sync LJK OMR, rekap kepsek & AI Gemini.", ws: "governance", sub: "cloud" },
-    { ico: "sparkles", name: "Koleksi Ikon Phosphor Interaktif (Grid 4 Kolom)", cat: "Kesiswaan & Wali", badge: "UI Kit", isNew: true, desc: "Panel grid 4 kolom interaktif sinkron menu dengan sorotan status aktif & lencana kelas monospace (ph-house, ph-chart-bar, dll).", ws: "toolkit", sub: "phosphor" },
+    { ico: "sparkles", name: "Navigasi Dock Bar & Drawer Menu Cepat", cat: "Kesiswaan & Wali", badge: "UI Kit", isNew: true, desc: "Bilah navigasi 5 tombol (Beranda, Jurnal, Nilai, Scan LJK, Lainnya) persisten di semua perangkat dengan drawer menu lengkap.", ws: "toolkit", sub: "phosphor" },
     { ico: "folder", name: "Impor Perangkat Ajar Semua Mapel (PDF/DOCX/Excel)", cat: "Pembelajaran & AI", badge: "BARU", isNew: true, desc: "Impor & satukan ATP, CP, KKTP, Prota, Promes, Modul Ajar & LKPD semua mapel standar Kemendikdasmen (PDF, Word .docx, Excel .xlsx/.csv).", ws: "rpp", sub: "impor" }
   ];
 

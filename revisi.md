@@ -1,5 +1,10 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.3.3 • Build 36
+**Navigasi Dock Bar 5 Tombol & Drawer Menu "Lainnya" di Semua Perangkat (`phosphor-gallery.js`, `app.css`, `app.js`, `index.html`)**
+- Mengganti navigasi panel 4x4 kartu ikon menjadi bilah navigasi dock kompak **5 tombol** (**Beranda**, **Jurnal**, **Nilai**, **Scan LJK**, **Lainnya**) yang tampil persisten di bagian bawah layar pada Desktop, Tablet, dan HP.
+- Menambahkan Bottom Sheet Drawer **Semua Menu Aplikasi** saat tombol **Lainnya** diketuk untuk mengakses seluruh 19 pintasan menu sinkron (Perangkat Ajar, Impor PDF/DOCX/Excel, Siswa & GTK, Waka Akademik, Kas BOS, E-Disposisi, Cloud GAS, Ujian CBT, Cek QR, Portal PIN, Pengaturan).
+
 ## v3.3.2 • Build 35
 **Penyederhanaan Panel Koleksi Ikon Phosphor (`phosphor-gallery.js`, `app.css`)**
 - Menghapus kartu status atas (`.ph-status-card` / banner `MENU SINKRON AKTIF`) dari panel Navigasi & Koleksi Ikon Phosphor sehingga grid 4 kolom tampil ringkas di semua perangkat, tetap mempertahankan sorotan status aktif, lencana kelas monospace pada setiap tombol, dan klik langsung ke menu tujuan.

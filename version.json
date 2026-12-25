@@ -1,32 +1,32 @@
 {
-  "version": "3.3.2",
-  "build": 35,
-  "codename": "SIM Sekolah Pro — Clean 4-Col Phosphor Icon Nav",
+  "version": "3.3.3",
+  "build": 36,
+  "codename": "SIM Sekolah Pro — Persistent 5-Button Dock Bar & Menu Drawer",
   "releasedAt": "2026-12-25",
   "releaseDate": "2026-12-25",
   "highlights": [
-    "Panel Navigasi & Koleksi Ikon Phosphor tampil langsung dengan grid 4 kolom bersih tanpa kartu status atas.",
-    "Navigasi sinkron 2 arah antara Topbar, Overflow Menu, Workspace Tab, Katalog 50 Menu & Koleksi Ikon Phosphor 4 Kolom.",
+    "Bilah navigasi dock 5 tombol (Beranda, Jurnal, Nilai, Scan LJK, Lainnya) bergaya kompak SmartEdu yang aktif di Desktop, Tablet, maupun HP lengkap dengan Bottom Sheet Drawer 'Semua Menu Aplikasi'.",
+    "Navigasi sinkron 2 arah antara Dock Bar, Drawer Lainnya, Topbar, Overflow Menu, Workspace Tab, dan Katalog 50 Menu.",
     "Importer terpadu PDF (.pdf), Word (.docx / HTML .doc), dan Excel (.xlsx / .xls / .csv) untuk ATP, CP, KKTP, Prota, Promes, Modul Ajar & LKPD semua mapel Kemendikdasmen."
   ],
   "history": [
     {
+      "version": "3.3.3",
+      "build": 36,
+      "releasedAt": "2026-12-25",
+      "notes": "Mengubah navigasi grid ikon menjadi dock bar 5 tombol (Beranda, Jurnal, Nilai, Scan LJK, Lainnya) persisten di semua device beserta Drawer menu aplikasi lengkap."
+    },
+    {
       "version": "3.3.2",
       "build": 35,
       "releasedAt": "2026-12-25",
-      "notes": "Menghapus kartu status atas (.ph-status-card) pada panel Koleksi Ikon Phosphor agar tampilan lebih ringkas dan rapi di semua perangkat."
+      "notes": "Menghapus kartu status atas pada panel navigasi ikon."
     },
     {
       "version": "3.3.1",
       "build": 34,
       "releasedAt": "2026-12-25",
-      "notes": "Perbaikan layout responsif HP: header single-line, grid tombol hero & Bank Modul 2 kolom di layar <= 640px, dan pembaruan cache PWA."
-    },
-    {
-      "version": "3.3.0",
-      "build": 33,
-      "releasedAt": "2026-12-25",
-      "notes": "Navigasi sinkron 2 arah lintas menu serta Impor multi-format PDF/DOCX/Excel untuk seluruh mapel Kemendikdasmen."
+      "notes": "Perbaikan layout responsif HP, header single-line, grid tombol 2 kolom <= 640px & pembaruan PWA."
     }
   ]
 }

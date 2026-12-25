@@ -1,7 +1,7 @@
 /**
- * SIM Sekolah Pro — Panel Koleksi Ikon Phosphor Interaktif (Grid 4 Kolom • Semua Perangkat)
- * Sinkron 2 arah dengan seluruh menu SIM Sekolah Pro: klik ikon langsung membuka menu tujuan,
- * dan berpindah menu di Workspace/Navbar otomatis menyorot ikon & lencana kelas monospace aktif.
+ * SIM Sekolah Pro — Navigasi Dock Bar Multi-Device + Drawer "Lainnya"
+ * Mengadopsi navigasi ringkas 5 tombol (4 menu utama + Lainnya) yang aktif & konsisten
+ * pada Desktop, Tablet, dan HP, serta sinkron 2 arah dengan seluruh menu SIM Sekolah Pro.
  */
 (function (global) {
   'use strict';
@@ -10,16 +10,18 @@
     {
       cls: 'ph-house',
       label: 'Beranda',
-      cat: 'Navigasi',
+      dockLabel: 'Beranda',
+      cat: 'Navigasi Utama',
       navType: 'anchor',
       href: '#beranda',
       menuLabel: 'Beranda Utama',
+      dockSvg: '<circle cx="128" cy="144" r="88" stroke-dasharray="390 180" stroke-dashoffset="-45"/><line x1="128" y1="144" x2="174" y2="98"/><circle cx="128" cy="144" r="10" fill="currentColor" stroke="none"/>',
       svg: '<path d="M152,208V160a8,8,0,0,0-8-8H112a8,8,0,0,0-8,8v48a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V115.54a8,8,0,0,1,2.62-5.92l80-75.54a8,8,0,0,1,10.77,0l80,75.54a8,8,0,0,1,2.62,5.92V208a8,8,0,0,1-8,8H160A8,8,0,0,1,152,208Z"/>'
     },
     {
       cls: 'ph-chart-bar',
       label: 'Statistik',
-      cat: 'Analitik',
+      cat: 'Analitik & Pimpinan',
       navType: 'anchor_ws',
       href: '#statistik',
       ws: 'governance',
@@ -30,7 +32,7 @@
     {
       cls: 'ph-graduation-cap',
       label: 'Akademik',
-      cat: 'Pendidikan',
+      cat: 'Kurikulum & Perangkat',
       navType: 'ws',
       ws: 'waka',
       sub: 'jadwal',
@@ -40,7 +42,7 @@
     {
       cls: 'ph-users-three',
       label: 'Siswa & GTK',
-      cat: 'Direktori',
+      cat: 'Kesiswaan & Direktori',
       navType: 'ws',
       ws: 'students',
       sub: 'main',
@@ -50,7 +52,8 @@
     {
       cls: 'ph-book-open-text',
       label: 'Modul Ajar',
-      cat: 'Kurikulum',
+      dockLabel: 'Jurnal',
+      cat: 'Kurikulum & Perangkat',
       navType: 'ws',
       ws: 'rpp',
       sub: 'editor',
@@ -59,18 +62,19 @@
     },
     {
       cls: 'ph-exam',
-      label: 'Asesmen & LJK',
-      cat: 'Evaluasi',
+      label: 'Asesmen & Nilai',
+      dockLabel: 'Nilai',
+      cat: 'Evaluasi & Asesmen',
       navType: 'ws',
       ws: 'gradebook',
-      sub: 'ljk',
-      menuLabel: 'Buku Nilai, Bank Soal & LJK',
+      sub: 'rekap',
+      menuLabel: 'Buku Nilai KKTP & Katrol',
       svg: '<path d="M200,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V48A16,16,0,0,0,200,32Z"/><line x1="88" y1="96" x2="168" y2="96"/><line x1="88" y1="136" x2="168" y2="136"/><polyline points="88 176 104 192 136 160"/>'
     },
     {
       cls: 'ph-calendar-check',
-      label: 'Jadwal & Absen',
-      cat: 'Operasional',
+      label: 'Absen & Jurnal',
+      cat: 'Kesiswaan & Direktori',
       navType: 'ws',
       ws: 'attendance',
       sub: 'daily',
@@ -80,7 +84,7 @@
     {
       cls: 'ph-printer',
       label: 'Cetak & Rapor',
-      cat: 'Dokumen',
+      cat: 'Evaluasi & Asesmen',
       navType: 'ws',
       ws: 'habits_wali',
       sub: 'labelrapor',
@@ -90,7 +94,7 @@
     {
       cls: 'ph-qr-code',
       label: 'Verifikasi QR',
-      cat: 'Keamanan',
+      cat: 'Portal & Keamanan',
       navType: 'page',
       href: 'cek.html',
       menuLabel: 'Cek Keaslian Dokumen QR',
@@ -98,8 +102,9 @@
     },
     {
       cls: 'ph-camera',
-      label: 'Scanner OMR',
-      cat: 'Kamera',
+      label: 'Scan LJK',
+      dockLabel: 'Scan LJK',
+      cat: 'Evaluasi & Asesmen',
       navType: 'ws',
       ws: 'gradebook',
       sub: 'omr',
@@ -109,7 +114,7 @@
     {
       cls: 'ph-cloud-arrow-up',
       label: 'Cloud GAS',
-      cat: 'Sinkron',
+      cat: 'Portal & Keamanan',
       navType: 'ws',
       ws: 'governance',
       sub: 'cloud',
@@ -119,7 +124,7 @@
     {
       cls: 'ph-shield-check',
       label: 'Portal PIN',
-      cat: 'Akses',
+      cat: 'Portal & Keamanan',
       navType: 'anchor',
       href: '#portal-akses',
       menuLabel: 'Pusat Akses 5 Portal PIN',
@@ -128,7 +133,7 @@
     {
       cls: 'ph-envelope-open',
       label: 'E-Disposisi',
-      cat: 'Tata Usaha',
+      cat: 'Operasional & TU',
       navType: 'ws',
       ws: 'tu_ops',
       sub: 'surat',
@@ -138,7 +143,7 @@
     {
       cls: 'ph-wallet',
       label: 'Kas BOS',
-      cat: 'Keuangan',
+      cat: 'Operasional & TU',
       navType: 'ws',
       ws: 'tu_ops',
       sub: 'bos',
@@ -147,8 +152,8 @@
     },
     {
       cls: 'ph-sparkle',
-      label: 'Deep Learning',
-      cat: 'AI & RPP+',
+      label: 'Bank & Impor DL',
+      cat: 'Kurikulum & Perangkat',
       navType: 'ws',
       ws: 'rpp',
       sub: 'bin',
@@ -158,12 +163,84 @@
     {
       cls: 'ph-gear-six',
       label: 'Pengaturan',
-      cat: 'Sistem',
+      cat: 'Portal & Keamanan',
       navType: 'school',
       menuLabel: 'Identitas, Kop & Pengaturan Sekolah',
       svg: '<circle cx="128" cy="128" r="40"/><path d="M130.05,206.11c-1.34,0-2.69,0-4,0L94,224,63.39,206.31l.3-36.79a76.7,76.7,0,0,1-4.1-7.09L27.85,144l-.14-35.35,31.69-18.3a76.7,76.7,0,0,1,4.1-7.09L63.2,46.47,93.81,28.78,126,47.89c1.34,0,2.69,0,4,0L162,30l30.61,17.69-.3,36.79a76.7,76.7,0,0,1,4.1,7.09L228.15,110l.14,35.35-31.69,18.3a76.7,76.7,0,0,1-4.1,7.09l.3,36.79L162.19,225.22Z"/>'
     }
   ];
+
+  // 4 tombol utama dock + tombol "Lainnya" (mengikuti gaya navigasi foto referensi)
+  var DOCK_PRIMARY_SLOTS = [
+    {
+      cls: 'ph-house',
+      label: 'Beranda',
+      navType: 'anchor',
+      href: '#beranda',
+      menuLabel: 'Beranda Utama',
+      svg: PHOSPHOR_ICONS[0].dockSvg
+    },
+    {
+      cls: 'ph-jurnal',
+      matchCls: ['ph-book-open-text', 'ph-sparkle'],
+      label: 'Jurnal',
+      navType: 'ws',
+      ws: 'habits_wali',
+      sub: 'jurnal',
+      menuLabel: 'Jurnal Mengajar & Perangkat Ajar',
+      svg: PHOSPHOR_ICONS[4].svg
+    },
+    {
+      cls: 'ph-exam',
+      matchCls: ['ph-exam'],
+      label: 'Nilai',
+      navType: 'ws',
+      ws: 'gradebook',
+      sub: 'rekap',
+      menuLabel: 'Buku Nilai KKTP & Katrol',
+      svg: PHOSPHOR_ICONS[5].svg
+    },
+    {
+      cls: 'ph-camera',
+      matchCls: ['ph-camera'],
+      label: 'Scan LJK',
+      navType: 'ws',
+      ws: 'gradebook',
+      sub: 'omr',
+      menuLabel: 'Scanner LJK OMR Kamera & KR-20',
+      svg: PHOSPHOR_ICONS[9].svg
+    }
+  ];
+
+  var EXTRA_DRAWER_LINKS = [
+    {
+      cls: 'impor-perangkat',
+      label: 'Impor PDF / DOCX / Excel',
+      cat: 'Kurikulum & Perangkat',
+      navType: 'ws',
+      ws: 'rpp',
+      sub: 'impor',
+      svg: '<path d="M128,152V40"/><polyline points="88 80 128 40 168 80"/><path d="M216,152v56a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V152"/>'
+    },
+    {
+      cls: 'ujian-cbt',
+      label: 'Portal Ujian CBT',
+      cat: 'Portal & Keamanan',
+      navType: 'page',
+      href: 'ujian.html',
+      svg: '<rect x="32" y="48" width="192" height="144" rx="16"/><line x1="160" y1="224" x2="96" y2="224"/><line x1="128" y1="192" x2="128" y2="224"/>'
+    },
+    {
+      cls: 'katalog-50',
+      label: 'Katalog 50 Menu',
+      cat: 'Navigasi Utama',
+      navType: 'anchor',
+      href: '#semua-menu',
+      svg: '<circle cx="116" cy="116" r="84"/><line x1="175.4" y1="175.4" x2="224" y2="224"/>'
+    }
+  ];
+
+  var GRID_MORE_SVG = '<rect x="44" y="44" width="68" height="68" rx="12"/><rect x="144" y="44" width="68" height="68" rx="12"/><rect x="44" y="144" width="68" height="68" rx="12"/><rect x="144" y="144" width="68" height="68" rx="12"/>';
 
   var controllers = [];
   var currentActiveCls = 'ph-house';
@@ -174,14 +251,17 @@
     });
   }
 
-  function svgTag(item, size) {
-    var sz = size || 24;
-    return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + item.svg + '</svg>';
+  function svgTag(svgPath, size) {
+    var sz = size || 22;
+    return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + svgPath + '</svg>';
   }
 
   function getItem(cls) {
     for (var i = 0; i < PHOSPHOR_ICONS.length; i++) {
       if (PHOSPHOR_ICONS[i].cls === cls) return PHOSPHOR_ICONS[i];
+    }
+    for (var j = 0; j < EXTRA_DRAWER_LINKS.length; j++) {
+      if (EXTRA_DRAWER_LINKS[j].cls === cls) return EXTRA_DRAWER_LINKS[j];
     }
     return PHOSPHOR_ICONS[0];
   }
@@ -198,12 +278,25 @@
     if (wsId === 'attendance') return 'ph-calendar-check';
     if (wsId === 'gradebook') return subTab === 'omr' ? 'ph-camera' : 'ph-exam';
     if (wsId === 'questionbank') return 'ph-exam';
-    if (wsId === 'habits_wali') return 'ph-printer';
+    if (wsId === 'habits_wali') return subTab === 'jurnal' ? 'ph-jurnal' : 'ph-printer';
     if (wsId === 'waka') return 'ph-graduation-cap';
     if (wsId === 'tu_ops') return subTab === 'bos' ? 'ph-wallet' : 'ph-envelope-open';
     if (wsId === 'toolkit') return 'ph-sparkle';
     if (wsId === 'governance') return subTab === 'cloud' ? 'ph-cloud-arrow-up' : 'ph-chart-bar';
     return 'ph-house';
+  }
+
+  function isDockSlotActive(slotCls, activeCls) {
+    if (slotCls === activeCls) return true;
+    if (slotCls === 'ph-jurnal' && (activeCls === 'ph-jurnal' || activeCls === 'ph-book-open-text')) return true;
+    return false;
+  }
+
+  function isAnyPrimaryActive(activeCls) {
+    for (var i = 0; i < DOCK_PRIMARY_SLOTS.length; i++) {
+      if (isDockSlotActive(DOCK_PRIMARY_SLOTS[i].cls, activeCls)) return true;
+    }
+    return false;
   }
 
   function runNavigation(item, opts) {
@@ -225,78 +318,167 @@
     }
   }
 
+  function getDrawerHost() {
+    if (!global.document) return null;
+    return global.document.getElementById('modal-root') || global.document.body;
+  }
+
+  function closeDrawer() {
+    var root = getDrawerHost();
+    if (!root) return;
+    var existing = root.querySelector('[data-ph-drawer-back]');
+    if (existing && existing.remove) existing.remove();
+    else if (root.id === 'modal-root') root.innerHTML = '';
+  }
+
+  function openDrawer(opts) {
+    opts = opts || {};
+    var root = getDrawerHost();
+    if (!root) return;
+    closeDrawer();
+
+    var allItems = PHOSPHOR_ICONS.concat(EXTRA_DRAWER_LINKS);
+    var catOrder = ['Kurikulum & Perangkat', 'Evaluasi & Asesmen', 'Kesiswaan & Direktori', 'Operasional & TU', 'Analitik & Pimpinan', 'Portal & Keamanan', 'Navigasi Utama'];
+    var byCat = {};
+    allItems.forEach(function (it) {
+      var c = it.cat || 'Lainnya';
+      (byCat[c] = byCat[c] || []).push(it);
+    });
+
+    var groupsHtml = catOrder.map(function (cat) {
+      var list = byCat[cat] || [];
+      if (!list.length) return '';
+      return '<div class="ph-drawer-grp">' +
+        '<div class="ph-drawer-grp-lbl">' + esc(cat) + '</div>' +
+        '<div class="ph-drawer-grid">' +
+        list.map(function (it) {
+          var on = it.cls === currentActiveCls || (it.cls === 'ph-book-open-text' && currentActiveCls === 'ph-jurnal');
+          return '<button type="button" class="ph-drawer-item' + (on ? ' is-active' : '') + '" data-ph-icon="' + esc(it.cls) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+            svgTag(it.svg, 18) +
+            '<span>' + esc(it.label) + '</span>' +
+            '</button>';
+        }).join('') +
+        '</div></div>';
+    }).join('');
+
+    var wrap = global.document.createElement('div');
+    wrap.className = 'ph-drawer-back';
+    wrap.setAttribute('data-ph-drawer-back', '1');
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-modal', 'true');
+    wrap.setAttribute('aria-label', 'Semua Menu Aplikasi');
+    wrap.innerHTML =
+      '<div class="ph-drawer-sheet">' +
+      '<div class="ph-drawer-head">' +
+      '<strong>Semua Menu Aplikasi SIM Sekolah Pro</strong>' +
+      '<button type="button" class="ph-drawer-close" data-ph-drawer-close aria-label="Tutup">&times;</button>' +
+      '</div>' +
+      '<div class="ph-drawer-body">' + groupsHtml + '</div>' +
+      '</div>';
+
+    root.appendChild(wrap);
+
+    var closeBtn = wrap.querySelector('[data-ph-drawer-close]');
+    if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
+    wrap.addEventListener('click', function (ev) {
+      if (ev.target === wrap) { closeDrawer(); return; }
+      var btn = ev.target && ev.target.closest ? ev.target.closest('[data-ph-icon]') : null;
+      if (!btn) {
+        var node = ev.target;
+        while (node && node !== wrap) {
+          if (node.getAttribute && node.getAttribute('data-ph-icon')) { btn = node; break; }
+          node = node.parentNode;
+        }
+      }
+      if (!btn) return;
+      var cls = btn.getAttribute('data-ph-icon');
+      closeDrawer();
+      syncActive(cls);
+      runNavigation(getItem(cls), opts);
+    });
+  }
+
   function render(container, opts) {
     if (!container) return;
     opts = opts || {};
     var activeCls = opts.initialIcon || 'ph-house';
-    currentActiveCls = activeCls;
-    var searchQ = '';
+    if (opts.syncWithCurrent) activeCls = currentActiveCls || activeCls;
+    else currentActiveCls = activeCls;
+    var variant = opts.variant === 'fixed' ? 'fixed' : 'inline';
 
-    container.innerHTML =
-      '<div class="ph-panel">' +
-      '<div class="ph-head">' +
-      '<div>' +
-      '<h3 style="margin:0;font-size:1.08rem;font-weight:800;">Navigasi &amp; Koleksi Ikon Phosphor Interaktif</h3>' +
-      '<p style="margin:2px 0 0;font-size:0.82rem;color:var(--text-muted);">Sinkron dengan menu: klik ikon pada grid 4 kolom di bawah untuk menyorot status aktif &amp; langsung membuka menu terkait.</p>' +
-      '</div>' +
-      '<input type="search" class="input" data-ph-filter style="width:220px;max-width:100%;" placeholder="Filter menu / ikon (mis. Modul Ajar)..." aria-label="Filter ikon Phosphor">' +
-      '</div>' +
-      '<div class="ph-grid-4" data-ph-grid role="group" aria-label="Grid 4 kolom Koleksi Ikon Phosphor"></div>' +
-      '</div>';
-
-    var gridEl = container.querySelector('[data-ph-grid]');
-    var filterInp = container.querySelector('[data-ph-filter]');
-
-    function drawGrid() {
-      var q = searchQ.trim().toLowerCase();
-      var list = !q ? PHOSPHOR_ICONS : PHOSPHOR_ICONS.filter(function (it) {
-        return (it.cls + ' ' + it.label + ' ' + it.cat + ' ' + (it.menuLabel || '')).toLowerCase().indexOf(q) >= 0;
-      });
-      if (!list.length) {
-        gridEl.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:18px;color:var(--text-muted);font-size:0.84rem;">Tidak ada ikon/menu Phosphor yang cocok dengan pencarian.</div>';
-        return;
-      }
-      gridEl.innerHTML = list.map(function (it) {
-        var on = it.cls === activeCls;
-        return '<button type="button" class="ph-ico-btn' + (on ? ' is-active' : '') + '" data-ph-icon="' + esc(it.cls) + '" aria-pressed="' + (on ? 'true' : 'false') + '" title="Buka ' + esc(it.menuLabel || it.label) + '">' +
-          svgTag(it, 24) +
-          '<span class="ph-ico-name">' + esc(it.label) + '</span>' +
-          '<code class="ph-ico-cls">' + esc(it.cls) + '</code>' +
+    function drawDock() {
+      var moreOn = !isAnyPrimaryActive(activeCls);
+      var dockButtonsHtml = DOCK_PRIMARY_SLOTS.map(function (slot) {
+        var on = isDockSlotActive(slot.cls, activeCls);
+        return '<button type="button" class="ph-dock-btn' + (on ? ' is-active' : '') + '" data-ph-dock="' + esc(slot.cls) + '" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + esc(slot.menuLabel || slot.label) + '">' +
+          svgTag(slot.svg, 21) +
+          '<span>' + esc(slot.label) + '</span>' +
           '</button>';
-      }).join('');
+      }).join('') +
+      '<button type="button" class="ph-dock-btn' + (moreOn ? ' is-active' : '') + '" data-ph-more="1" aria-haspopup="dialog" title="Buka semua menu aplikasi">' +
+        svgTag(GRID_MORE_SVG, 21) +
+        '<span>Lainnya</span>' +
+      '</button>';
+
+      if (variant === 'fixed') {
+        container.innerHTML =
+          '<nav class="ph-dock-fixed" aria-label="Navigasi cepat aplikasi">' +
+          '<div class="ph-dock-inner">' + dockButtonsHtml + '</div>' +
+          '</nav>';
+      } else {
+        container.innerHTML =
+          '<div class="ph-panel ph-dock-card">' +
+          '<nav class="ph-dock-inline" aria-label="Bilah navigasi cepat">' +
+          '<div class="ph-dock-inner">' + dockButtonsHtml + '</div>' +
+          '</nav>' +
+          '</div>';
+      }
     }
 
     function setActiveSilent(nextCls) {
       if (!nextCls) return;
       activeCls = nextCls;
       currentActiveCls = nextCls;
-      drawGrid();
+      drawDock();
     }
 
-    gridEl.addEventListener('click', function (ev) {
-      var btn = ev.target && ev.target.closest ? ev.target.closest('[data-ph-icon]') : null;
-      if (!btn) {
-        var node = ev.target;
-        while (node && node !== gridEl) {
-          if (node.getAttribute && node.getAttribute('data-ph-icon')) { btn = node; break; }
-          node = node.parentNode;
+    if (!container.__phDockBound) {
+      container.__phDockBound = true;
+      container.addEventListener('click', function (ev) {
+        var moreBtn = ev.target && ev.target.closest ? ev.target.closest('[data-ph-more]') : null;
+        if (!moreBtn) {
+          var n2 = ev.target;
+          while (n2 && n2 !== container) {
+            if (n2.getAttribute && n2.getAttribute('data-ph-more')) { moreBtn = n2; break; }
+            n2 = n2.parentNode;
+          }
         }
-      }
-      if (!btn) return;
-      var nextCls = btn.getAttribute('data-ph-icon') || activeCls;
-      setActiveSilent(nextCls);
-      syncActive(nextCls, container);
-      runNavigation(getItem(nextCls), opts);
-    });
-
-    if (filterInp) {
-      filterInp.addEventListener('input', function () {
-        searchQ = filterInp.value || '';
-        drawGrid();
+        if (moreBtn) {
+          openDrawer(container.__phOpts || opts);
+          return;
+        }
+        var dockBtn = ev.target && ev.target.closest ? ev.target.closest('[data-ph-dock]') : null;
+        if (!dockBtn) {
+          var n1 = ev.target;
+          while (n1 && n1 !== container) {
+            if (n1.getAttribute && n1.getAttribute('data-ph-dock')) { dockBtn = n1; break; }
+            n1 = n1.parentNode;
+          }
+        }
+        if (!dockBtn) return;
+        var slotCls = dockBtn.getAttribute('data-ph-dock');
+        var slotObj = null;
+        for (var i = 0; i < DOCK_PRIMARY_SLOTS.length; i++) {
+          if (DOCK_PRIMARY_SLOTS[i].cls === slotCls) { slotObj = DOCK_PRIMARY_SLOTS[i]; break; }
+        }
+        setActiveSilent(slotCls);
+        syncActive(slotCls, container);
+        if (slotObj) runNavigation(slotObj, container.__phOpts || opts);
       });
     }
+    container.__phOpts = opts;
 
-    drawGrid();
+    drawDock();
 
     var ctrl = { container: container, setActiveSilent: setActiveSilent };
     controllers = controllers.filter(function (c) {
@@ -318,7 +500,10 @@
 
   global.SimPhosphorGallery = {
     ICONS: PHOSPHOR_ICONS,
+    DOCK_ITEMS: DOCK_PRIMARY_SLOTS,
     render: render,
+    openDrawer: openDrawer,
+    closeDrawer: closeDrawer,
     syncActive: syncActive,
     resolveIconForNav: resolveIconForNav,
     getActiveIcon: function () { return currentActiveCls; }
