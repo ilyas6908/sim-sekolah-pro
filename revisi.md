@@ -1,5 +1,13 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.3.1 • Build 34
+**Perbaikan Tata Letak Responsif Layar HP (`assets/app.css`, `assets/omr-bindl.css`, `src/modules/phosphor-gallery.js`, `index.html`)**
+
+### Ringkasan Perbaikan Mobile
+- **Panel Status Ikon Phosphor (`.ph-status-card`)**: Mengganti flex tanpa basis (`flex: 1`) + `overflow-wrap: anywhere` dengan struktur `.ph-status-info` & `.ph-status-actions` sehingga lencana `ph-*` dan `<i class="ph ...">` tidak lagi terlipat huruf-per-huruf secara vertikal dan tombol `Salin Kelas` / `Buka Menu →` tersusun sejajar 2 kolom rapi di bawah status pada layar HP (`<= 640px`).
+- **Header & Topbar Mobile**: Menambahkan `white-space: nowrap` pada tombol tema dan menu `Lainnya` agar tidak turun menjadi 2 baris pada layar sempit.
+- **Tata Letak Hero, Workspace Tab, & Bank Modul Mobile**: Tombol Hero CTA dan tombol aksi Bank Modul disusun dalam grid 2 kolom rapi, tab navigasi digulir horizontal mulus, serta cache Service Worker diperbarui ke `v3.3.1`.
+
 ## v3.3.0 • Build 33
 **Navigasi Sinkron Menu-Ikon 2 Arah & Impor Perangkat Ajar Multi-Format (`PDF / DOCX / Excel`) Semua Mapel Kemendikdasmen**
 

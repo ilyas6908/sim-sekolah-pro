@@ -1,32 +1,32 @@
 {
-  "version": "3.3.0",
-  "build": 33,
-  "codename": "SIM Sekolah Pro — Menu-Synchronized Nav & Universal Kemendikdasmen Doc Importer",
+  "version": "3.3.1",
+  "build": 34,
+  "codename": "SIM Sekolah Pro — Mobile Responsive Polish & Phosphor Status Fix",
   "releasedAt": "2026-12-25",
   "releaseDate": "2026-12-25",
   "highlights": [
-    "Navigasi sinkron 2 arah antara Topbar, Overflow Menu, Workspace Tab, Katalog 50 Menu & Koleksi Ikon Phosphor 4 Kolom — klik ikon langsung membuka menu yang berkesesuaian.",
-    "Importer terpadu dokumen PDF (.pdf), Word (.docx / HTML .doc), dan Excel (.xlsx / .xls / .csv) untuk ATP, CP (BSKAP 046/2025), KKTP, Prota, Promes, Modul Ajar, LKPD & KKA seluruh mata pelajaran Kemendikdasmen.",
-    "Semua perangkat guru terkumpul dalam satu Gudang Bank Perangkat Terpadu, dapat disunting sel tabelnya, dicetak PDF ber-Kop + TTD stempel 30mm, diekspor ke Word (.doc), dan disinkronkan ke Cloud GAS."
+    "Perbaikan tata letak layar HP (mobile <= 640px): panel status Koleksi Ikon Phosphor, lencana kelas monospace, tombol aksi 2-kolom, topbar single-line, tab horizontal & kartu perangkat.",
+    "Navigasi sinkron 2 arah antara Topbar, Overflow Menu, Workspace Tab, Katalog 50 Menu & Koleksi Ikon Phosphor 4 Kolom.",
+    "Importer terpadu PDF (.pdf), Word (.docx / HTML .doc), dan Excel (.xlsx / .xls / .csv) untuk ATP, CP, KKTP, Prota, Promes, Modul Ajar & LKPD semua mapel Kemendikdasmen."
   ],
   "history": [
+    {
+      "version": "3.3.1",
+      "build": 34,
+      "releasedAt": "2026-12-25",
+      "notes": "Hotfix responsif HP: perbaikan penyempitan teks vertikal & tumpang-tindih tombol pada .ph-status-card, header single-line, grid tombol hero & Bank Modul di layar <= 640px, serta pembaruan cache PWA."
+    },
     {
       "version": "3.3.0",
       "build": 33,
       "releasedAt": "2026-12-25",
-      "notes": "Navigasi sinkron 2 arah lintas menu (klik ikon Phosphor langsung membuka menu terkait) serta Impor multi-format PDF/DOCX/Excel (ATP, CP, KKTP, Prota, Promes, Modul Ajar, LKPD) untuk seluruh mapel Kemendikdasmen."
+      "notes": "Navigasi sinkron 2 arah lintas menu serta Impor multi-format PDF/DOCX/Excel untuk seluruh mapel Kemendikdasmen."
     },
     {
       "version": "3.2.0",
       "build": 32,
       "releasedAt": "2026-12-25",
-      "notes": "Pergeseran TTD stempel 30mm (~3 cm), perbaikan presisi F4/A4 Portrait & Landscape + switcher orientasi live di pratinjau cetak, serta Panel Koleksi Ikon Phosphor grid 4 kolom interaktif."
-    },
-    {
-      "version": "3.1.1",
-      "build": 31,
-      "releasedAt": "2026-12-25",
-      "notes": "Hapus tombol dan fungsi Data Contoh Sekolah demi menjaga kebersihan database produksi saat terhubung dengan Cloud GAS."
+      "notes": "Pergeseran TTD stempel 30mm (~3 cm), presisi F4/A4 Portrait & Landscape, serta Panel Koleksi Ikon Phosphor grid 4 kolom."
     }
   ]
 }

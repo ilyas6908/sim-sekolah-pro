@@ -22,7 +22,7 @@
   var APP_MODE = global.APP_MODE || (String(qs.get('mode') || '').toLowerCase() === 'siswa' ? 'siswa' : 'staff');
   var APP_PREFILL = global.APP_PREFILL || ((qs.get('u') && qs.get('p')) ? { u: qs.get('u'), p: qs.get('p') } : null);
   var TOK_KEY = APP_MODE === 'siswa' ? 'se26_token_siswa' : 'se26_token_staff';
-  var APP_VERSION = '3.3.0';
+  var APP_VERSION = '3.3.1';
   var APP_CREDIT = (UI && UI.getCredit) ? UI.getCredit() : ('SmartEdu One × PustakaAjar BIN — Powered by Ilyas Auliya Alqarany @' + new Date().getFullYear());
 
   var APP = {
@@ -39,7 +39,7 @@
 
   /* Preload app.css teks untuk generator PDF / cetak iframe offline */
   if (!global.__APP_CSS_TEXT && /^https?:/.test(global.location.protocol)) {
-    fetch('src/app.css?v=3.3.0').then(function (r) { return r.ok ? r.text() : ''; }).then(function (txt) {
+    fetch('src/app.css?v=3.3.1').then(function (r) { return r.ok ? r.text() : ''; }).then(function (txt) {
       if (txt) global.__APP_CSS_TEXT = txt;
     }).catch(function () {});
   }

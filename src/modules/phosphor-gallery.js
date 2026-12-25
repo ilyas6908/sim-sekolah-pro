@@ -254,14 +254,14 @@
       statusEl.innerHTML =
         '<div class="ph-status-left">' +
         '<span class="ph-status-preview">' + svgTag(cur, 26) + '</span>' +
-        '<div style="min-width:0;">' +
-        '<div style="font-size:0.74rem;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:.04em;">Menu Sinkron Aktif &bull; ' + esc(cur.cat) + '</div>' +
-        '<div style="font-size:0.96rem;font-weight:800;margin:2px 0 6px;">' + esc(cur.label) + ' <span style="font-size:0.78rem;font-weight:600;color:var(--text-muted);">&rarr; ' + esc(cur.menuLabel || cur.label) + '</span></div>' +
-        '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">' +
+        '<div class="ph-status-info">' +
+        '<div class="ph-status-kicker">Menu Sinkron Aktif &bull; ' + esc(cur.cat) + '</div>' +
+        '<div class="ph-status-title">' + esc(cur.label) + ' <span class="ph-status-arrow">&rarr; ' + esc(cur.menuLabel || cur.label) + '</span></div>' +
+        '<div class="ph-status-badges">' +
         '<code class="ph-status-badge" data-ph-active-cls>' + esc(cur.cls) + '</code>' +
         '<code class="ph-status-badge" data-ph-active-html>&lt;i class=&quot;ph ' + esc(cur.cls) + '&quot;&gt;&lt;/i&gt;</code>' +
         '</div></div></div>' +
-        '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">' +
+        '<div class="ph-status-actions">' +
         '<button type="button" class="btn-outline btn-sm" data-ph-copy="' + esc(cur.cls) + '">Salin Kelas</button>' +
         '<button type="button" class="btn-primary btn-sm" data-ph-go="' + esc(cur.cls) + '">Buka Menu &rarr;</button>' +
         '</div>';
