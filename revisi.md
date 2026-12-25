@@ -1,5 +1,17 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.3.0 • Build 33
+**Navigasi Sinkron Menu-Ikon 2 Arah & Impor Perangkat Ajar Multi-Format (`PDF / DOCX / Excel`) Semua Mapel Kemendikdasmen**
+
+### Ringkasan Perubahan
+- **Navigasi Sinkron Lintas Menu (`src/modules/phosphor-gallery.js`, `assets/app.js`, `assets/app.css`, `index.html`)**:
+  - Setiap ikon pada panel 4 kolom Phosphor kini terhubung ke rute menu spesifik (`Beranda`, `Statistik`, `Waka Akademik`, `Siswa & GTK`, `Studio RPP+`, `Asesmen & LJK`, `Presensi & Jadwal`, `Cetak & Rapor`, `cek.html`, `Scanner OMR`, `Cloud GAS`, `Portal PIN`, `E-Disposisi`, `Kas BOS`, `Bank & Impor Deep Learning`, `Pengaturan`). Klik ikon langsung menyorot badge monospace AND membuka menu/workspace yang berkesesuaian.
+  - Perpindahan menu via Topbar, Overflow Menu, Workspace Tab, Portal Peran, maupun Katalog `50` Menu otomatis menyinkronkan status `.is-active` pada Topbar, Overflow Menu, dan panel Phosphor tanpa mereset pilihan saat state tersimpan.
+- **Importer Perangkat Ajar PDF, DOCX & Excel Semua Mapel (`src/modules/perangkat-importer.js`, `src/modules/bin-deeplearning.js`, `assets/modules_core.js`)**:
+  - Menambahkan modul `SimPerangkatImporter` serta pustaka offline `lib/pdf.min.js` & `lib/pdf.worker.min.js` bersama `JSZip` (`.docx`) dan `XLSX` (`.xlsx/.xls/.csv`) yang sudah tersedia.
+  - Mendukung unggah satuan maupun multi-berkas (ATP, CP, KKTP, Prota, Promes, Modul Ajar, LKPD, Asesmen, Kokurikuler, Jurnal & Refleksi) untuk 16 kelompok mapel Kemendikdasmen (PAIBP, Pancasila, B. Indonesia, MTK, IPA, IPS, B. Inggris, KKA, PJOK, Seni Budaya, Prakarya, Informatika, B. Daerah, BK, Kokurikuler, Lintas Mapel) lintas Fase A–F.
+  - Semua dokumen terimpor langsung masuk ke Gudang Bank Perangkat Terpadu, ikut tercetak di Bundel Supervisi PDF, dan ikut tersinkron pada Cloud GAS `SimProSnapshots`.
+
 ## v3.2.0 • Build 32
 **Presisi Cetak TTD Stempel 3 cm (`30mm`), Portrait & Landscape (`A4`/`F4`), serta Koleksi Ikon Phosphor 4 Kolom**
 

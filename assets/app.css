@@ -190,6 +190,14 @@ body {
   outline: none;
 }
 
+.nav-link.is-active,
+.overflow-item.is-active {
+  color: var(--accent-contrast);
+  background: var(--accent);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
 .nav-overflow-btn {
   display: inline-flex;
   align-items: center;

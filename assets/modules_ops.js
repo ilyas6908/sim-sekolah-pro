@@ -1661,7 +1661,10 @@
     });
 
     if (sub === "phosphor" && global.SimPhosphorGallery) {
-      global.SimPhosphorGallery.render(root.querySelector("#toolkitPhosphorHost"));
+      global.SimPhosphorGallery.render(root.querySelector("#toolkitPhosphorHost"), {
+        initialIcon: (typeof global.SimPhosphorGallery.getActiveIcon === "function" && global.SimPhosphorGallery.getActiveIcon()) || "ph-sparkle",
+        onNavigate: global.SimNavigateByTarget
+      });
     }
 
     var wheelCanvas = root.querySelector("#wheelCanvas");
@@ -2215,7 +2218,7 @@
   };
 
   // =========================================================================
-  // 49 COMPLETE CATALOG MENUS (100% WIRED TO LIVE WORKSPACES)
+  // 50 COMPLETE CATALOG MENUS (100% WIRED TO LIVE WORKSPACES)
   // =========================================================================
   var ALL_MENUS = [
     { ico: "globe", name: "Multi-Bahasa & Kesehatan Data v3.1", cat: "Portal & Tata Kelola", badge: "PRO", isNew: true, desc: "Audit duplikat NIS/NISN/NIP, kontak kosong, bentrok jadwal, serta cetak laporan kesehatan data PDF.", ws: "governance", sub: "exec" },
@@ -2225,7 +2228,7 @@
     { ico: "cpu", name: "Auto-Solver Jadwal & Anti-Bentrok 3-Arah", cat: "Portal & Tata Kelola", badge: "PRO", isNew: true, desc: "Susun jadwal otomatis bebas bentrok sekali klik (lock slot) serta Edit/Impor aSc Timetables.", ws: "waka", sub: "solver" },
     { ico: "calendar", name: "Ekspor Excel .xlsx & SK Tugas JTM PDF", cat: "Portal & Tata Kelola", badge: "PRO", isNew: true, desc: "Unduh Matriks Jadwal Excel 4-Sheet (.xlsx) & cetak SK Pembagian Tugas Mengajar ber-QR.", ws: "waka", sub: "ekspor" },
     { ico: "shield", name: "Pusat Akses 5 Portal (PIN SHA-256)", cat: "Portal & Tata Kelola", badge: "5 Peran", isNew: false, desc: "Akses Admin, Kepala Sekolah, TAS/TU, Guru & Siswa/Ortu (NIS + Tgl Lahir).", href: "#portal-akses" },
-    { ico: "search", name: "Pencarian Menu & Navigasi Cepat", cat: "Portal & Tata Kelola", badge: "Cepat", isNew: false, desc: "Filter instan seluruh 49 modul pembelajaran, asesmen, absensi & administrasi sekolah.", href: "#semua-menu" },
+    { ico: "search", name: "Pencarian Menu & Navigasi Cepat", cat: "Portal & Tata Kelola", badge: "Cepat", isNew: false, desc: "Filter instan seluruh 50 modul pembelajaran, asesmen, absensi & administrasi sekolah.", href: "#semua-menu" },
     { ico: "award", name: "E-Poin BK & Surat Panggilan Ortu", cat: "Kesiswaan & Wali", badge: "BK", isNew: true, desc: "Catat/Edit poin prestasi & pelanggaran, ambang peringatan SP-1 & Surat Panggilan Ortu PDF.", ws: "habits_wali", sub: "bk" },
     { ico: "mail", name: "E-Disposisi & Nomor Surat Otomatis", cat: "Operasional & TU", badge: "TU", isNew: true, desc: "Generator nomor surat keluar, Edit/Hapus surat & pelacakan disposisi surat masuk.", ws: "tu_ops", sub: "surat" },
     { ico: "refresh", name: "Validasi JTM (24–40 JP) & Guru Pengganti", cat: "Absensi Wajah & QR", badge: "JTM", isNew: false, desc: "Indikator hijau/kuning/merah beban JTM, deteksi guru izin & penugasan pengganti via WA.", ws: "waka", sub: "jtm" },
@@ -2266,7 +2269,8 @@
     { ico: "camera", name: "Scanner LJK OMR Kamera & Analisis KR-20", cat: "Asesmen, LJK & CBT", badge: "BARU", isNew: true, desc: "Pindai LJK via kamera (warp 1132x1600 Otsu), analisis KR-20/TK/DP & sinkron ke nilai SAS.", ws: "gradebook", sub: "omr" },
     { ico: "printer", name: "Cetak Label (18/Hal) & Tanda Terima Rapor", cat: "Kesiswaan & Wali", badge: "BARU", isNew: true, desc: "Cetak label sampul rapor F4/A4 & daftar tanda terima rapor zig-zag L/P langsung dari Buku Induk.", ws: "habits_wali", sub: "labelrapor" },
     { ico: "cloud", name: "Cloud Google Apps Script & Sinkron Otomatis", cat: "Portal & Tata Kelola", badge: "BARU", isNew: true, desc: "Sinkron otomatis SimStore <-> Cloud GAS (SimProSnapshots), sync LJK OMR, rekap kepsek & AI Gemini.", ws: "governance", sub: "cloud" },
-    { ico: "sparkles", name: "Koleksi Ikon Phosphor Interaktif (Grid 4 Kolom)", cat: "Kesiswaan & Wali", badge: "UI Kit", isNew: true, desc: "Panel grid 4 kolom interaktif dengan sorotan status aktif & lencana kelas monospace (ph-house, ph-chart-bar, dll).", ws: "toolkit", sub: "phosphor" }
+    { ico: "sparkles", name: "Koleksi Ikon Phosphor Interaktif (Grid 4 Kolom)", cat: "Kesiswaan & Wali", badge: "UI Kit", isNew: true, desc: "Panel grid 4 kolom interaktif sinkron menu dengan sorotan status aktif & lencana kelas monospace (ph-house, ph-chart-bar, dll).", ws: "toolkit", sub: "phosphor" },
+    { ico: "folder", name: "Impor Perangkat Ajar Semua Mapel (PDF/DOCX/Excel)", cat: "Pembelajaran & AI", badge: "BARU", isNew: true, desc: "Impor & satukan ATP, CP, KKTP, Prota, Promes, Modul Ajar & LKPD semua mapel standar Kemendikdasmen (PDF, Word .docx, Excel .xlsx/.csv).", ws: "rpp", sub: "impor" }
   ];
 
   OpsModules.ALL_MENUS = ALL_MENUS;

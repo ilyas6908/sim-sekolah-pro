@@ -1,4 +1,4 @@
-const APP_VERSION = "3.2.0";
+const APP_VERSION = "3.3.0";
 const CACHE_NAME = "simsekolah-pro-pwa-v" + APP_VERSION;
 const APP_SHELL = [
   "./",
@@ -17,6 +17,8 @@ const APP_SHELL = [
   "./assets/logo-kab.png",
   "./assets/logo-sekolah.png",
   "./lib/qrcode.min.js",
+  "./lib/pdf.min.js",
+  "./lib/pdf.worker.min.js",
   "./src/app.css",
   "./src/core/storage-idb.js",
   "./src/core/api-bridge.js",
@@ -24,6 +26,7 @@ const APP_SHELL = [
   "./src/modules/analisis-km.js",
   "./src/modules/kurikulum-bin-dl.js",
   "./src/modules/kurikulum-lintas-mapel-dl.js",
+  "./src/modules/perangkat-importer.js",
   "./src/modules/bin-deeplearning.js",
   "./src/modules/ljk-omr.js",
   "./src/modules/ljk-ui.js",

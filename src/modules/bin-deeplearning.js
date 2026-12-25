@@ -252,20 +252,24 @@
       ix: 0,
       modified: 0,
       byMapel: {},
-      mapels: []
+      byClass: {},
+      mapels: [],
+      classes: []
     };
     var filtered = [];
     for (var i = 0; i < all.length; i++) {
       var d = all[i];
       var dMapel = String(d.mapel || 'Bahasa Indonesia');
+      var dCls = String(d.kelas || 'VII');
       stats.byMapel[dMapel] = (stats.byMapel[dMapel] || 0) + 1;
-      if (d.kelas === 'VII') stats.vii++;
-      else if (d.kelas === 'VIII') stats.viii++;
-      else if (d.kelas === 'IX') stats.ix++;
+      stats.byClass[dCls] = (stats.byClass[dCls] || 0) + 1;
+      if (dCls === 'VII') stats.vii++;
+      else if (dCls === 'VIII') stats.viii++;
+      else if (dCls === 'IX') stats.ix++;
       if (d._status === 'custom' || d._status === 'edited') stats.modified++;
 
       if (mapel !== 'ALL' && dMapel !== mapel) continue;
-      if (kelas !== 'ALL' && d.kelas !== kelas) continue;
+      if (kelas !== 'ALL' && dCls !== kelas) continue;
       if (jenis !== 'ALL' && d.jenisDokumen !== jenis) continue;
       if (search) {
         var hay = [
@@ -273,7 +277,7 @@
           dMapel,
           d.judul,
           d.bab,
-          d.kelas,
+          dCls,
           d.jenisDokumen,
           d.ringkasan,
           Array.isArray(d.dimensiProfil) ? d.dimensiProfil.join(' ') : ''
@@ -283,6 +287,7 @@
       filtered.push(d);
     }
     stats.mapels = Object.keys(stats.byMapel);
+    stats.classes = Object.keys(stats.byClass);
 
     var totalItems = filtered.length;
     var totalPages = Math.max(1, Math.ceil(totalItems / limit));
@@ -1011,16 +1016,14 @@
       '</select>' +
       '<select class="inp" id="bindl_kind">' +
       '<option value="ALL">Semua Jenis</option>' +
-      '<option value="Modul Ajar">Modul Ajar</option>' +
-      '<option value="ATP">ATP</option>' +
-      '<option value="CP">CP</option>' +
-      '<option value="Prota">Prota</option>' +
-      '<option value="Promes">Promes</option>' +
-      '<option value="KKTP">KKTP</option>' +
+      ((global.SimPerangkatImporter && global.SimPerangkatImporter.TYPES) || ['Modul Ajar', 'ATP', 'CP', 'KKTP', 'Prota', 'Promes', 'LKPD', 'Asesmen', 'Kokurikuler', 'Jurnal & Refleksi', 'Perangkat Lainnya']).map(function (t) {
+        return '<option value="' + escHtml(t) + '">' + escHtml(t) + '</option>';
+      }).join('') +
       '</select>' +
       '</div>' +
       '<div class="bindl-actions row-wrap">' +
       ((isOfflineMode && !ro) ? '<button type="button" class="btn btn-sky sm" id="bindl_id_btn"><i class="fa-solid fa-school"></i> Identitas &amp; Logo</button>' : '') +
+      (ro ? '' : '<button type="button" class="btn btn-p sm" id="bindl_import_doc"><i class="fa-solid fa-file-arrow-up"></i> Impor PDF / DOCX / Excel</button>') +
       (ro ? '' : '<button type="button" class="btn btn-p sm" id="bindl_add"><i class="fa-solid fa-plus"></i> Tambah Modul</button>') +
       '<button type="button" class="btn sm" id="bindl_export"><i class="fa-solid fa-download"></i> Ekspor JSON</button>' +
       (ro ? '' : '<button type="button" class="btn sm" id="bindl_import"><i class="fa-solid fa-upload"></i> Impor JSON</button>') +
@@ -1066,6 +1069,14 @@
           mapelsList.map(function (m) {
             return '<option value="' + escHtml(m) + '"' + (state.mapel === m ? ' selected' : '') + '>' + escHtml(m) + ' (' + (res.stats.byMapel[m] || 0) + ')</option>';
           }).join('');
+      }
+      if (clsSel) {
+        var extraCls = (res.stats.classes || []).filter(function (c) { return c !== 'VII' && c !== 'VIII' && c !== 'IX'; });
+        var clsOpts = ['ALL', 'VII', 'VIII', 'IX'].concat(extraCls);
+        clsSel.innerHTML = clsOpts.map(function (c) {
+          var lbl = c === 'ALL' ? 'Semua Kelas' : (/^(VII|VIII|IX)$/.test(c) ? ('Kelas ' + c) : c);
+          return '<option value="' + escHtml(c) + '"' + (state.kelas === c ? ' selected' : '') + '>' + escHtml(lbl) + '</option>';
+        }).join('');
       }
       if (mapelPills) {
         mapelPills.innerHTML = ['ALL'].concat(mapelsList).map(function (m) {
@@ -1215,8 +1226,12 @@
       var suggestedCode = isEdit ? draft.kodeDokumen : generateNextModCode(scope);
       var initialText = isEdit ? extractNonTableText(draft.blocks) : '';
       var tablesState = extractEditableTables(draft.blocks);
-      var mapelChoices = ['Bahasa Indonesia', 'Matematika', 'IPA', 'IPS', 'Pendidikan Pancasila', 'Bahasa Inggris', 'Koding & AI (KKA)', 'PAIBP', 'PJOK', 'Seni Budaya', 'Prakarya'];
+      var mapelChoices = ((global.SimPerangkatImporter && global.SimPerangkatImporter.MAPELS) || ['Bahasa Indonesia', 'Matematika', 'IPA', 'IPS', 'Pendidikan Pancasila', 'Bahasa Inggris', 'Koding & AI (KKA)', 'PAIBP', 'PJOK', 'Seni Budaya', 'Prakarya']).slice();
       if (draft.mapel && mapelChoices.indexOf(draft.mapel) === -1) mapelChoices.push(draft.mapel);
+      var classChoices = ((global.SimPerangkatImporter && global.SimPerangkatImporter.CLASSES) || ['VII', 'VIII', 'IX']).slice();
+      if (draft.kelas && classChoices.indexOf(draft.kelas) === -1) classChoices.push(draft.kelas);
+      var typeChoices = ((global.SimPerangkatImporter && global.SimPerangkatImporter.TYPES) || ['Modul Ajar', 'ATP', 'CP', 'KKTP', 'Prota', 'Promes', 'LKPD', 'Asesmen', 'Kokurikuler', 'Jurnal & Refleksi', 'Perangkat Lainnya']).slice();
+      if (draft.jenisDokumen && typeChoices.indexOf(draft.jenisDokumen) === -1) typeChoices.push(draft.jenisDokumen);
 
       function selOpt(vals, curVal) {
         return vals.map(function (v) {
@@ -1231,8 +1246,8 @@
         '<div class="bindl-form-grid">' +
         '<div style="grid-column:1/-1"><label>Judul Dokumen / Modul *</label><input type="text" class="inp" id="bf_judul" value="' + escHtml(draft.judul) + '" placeholder="Mis. Modul Ajar Deep Learning — Bab 1"></div>' +
         '<div><label>Mata Pelajaran</label><select class="inp" id="bf_mapel">' + selOpt(mapelChoices, draft.mapel || 'Bahasa Indonesia') + '</select></div>' +
-        '<div><label>Kelas</label><select class="inp" id="bf_kelas">' + selOpt(['VII', 'VIII', 'IX'], draft.kelas || 'VII') + '</select></div>' +
-        '<div><label>Jenis Dokumen</label><select class="inp" id="bf_jenis">' + selOpt(['Modul Ajar', 'ATP', 'CP', 'Prota', 'Promes', 'KKTP'], draft.jenisDokumen || 'Modul Ajar') + '</select></div>' +
+        '<div><label>Kelas / Fase</label><select class="inp" id="bf_kelas">' + selOpt(classChoices, draft.kelas || 'VII') + '</select></div>' +
+        '<div><label>Jenis Dokumen</label><select class="inp" id="bf_jenis">' + selOpt(typeChoices, draft.jenisDokumen || 'Modul Ajar') + '</select></div>' +
         '<div><label>Bab / Materi</label><input type="text" class="inp" id="bf_bab" value="' + escHtml(draft.bab || '') + '"></div>' +
         '<div><label>Semester</label><input type="text" class="inp" id="bf_sem" value="' + escHtml(draft.semester || '') + '"></div>' +
         '<div><label>Alokasi Waktu</label><input type="text" class="inp" id="bf_jp" value="' + escHtml(draft.alokasiWaktu || '') + '"></div>' +
@@ -1454,6 +1469,23 @@
       };
     }
 
+    var impDocBtn = container.querySelector('#bindl_import_doc');
+    if (impDocBtn && global.SimPerangkatImporter) {
+      impDocBtn.onclick = function () {
+        global.SimPerangkatImporter.openImportModal({
+          scope: scope,
+          sch: sch,
+          modal: ctx.modal,
+          defaultMapel: state.mapel,
+          onSaved: function () {
+            invalidateCache();
+            state.page = 1;
+            redraw();
+          }
+        });
+      };
+    }
+
     var addBtn = container.querySelector('#bindl_add');
     if (addBtn) addBtn.onclick = function () { openEditModal(null); };
 
@@ -1511,6 +1543,9 @@
   global.BinDeepLearningModule = {
     render: render,
     queryDocuments: queryDocuments,
+    getDocByCode: getDocByCode,
+    exportDocumentToWord: exportDocumentToWord,
+    invalidateCache: invalidateCache,
     saveDoc: saveDoc,
     deleteDoc: deleteDoc,
     resetScopeOverrides: resetScopeOverrides,

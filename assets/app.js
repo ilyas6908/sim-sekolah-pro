@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.2.0";
-  var APP_BUILD = 32;
+  var APP_VERSION = "3.3.0";
+  var APP_BUILD = 33;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -49,14 +49,71 @@
     render: function () { renderWorkspace(); }
   };
 
-  function openWorkspace(wsId, subTab, scrollToIt) {
+  function syncNavigationUi(info) {
+    info = info || {};
+    var anchor = info.anchor || "";
+    var activeHref = info.ws ? "#workspace-aktif" : anchor;
+
+    document.querySelectorAll(".topbar-primary-links .nav-link, #navOverflowMenu .overflow-item").forEach(function (el) {
+      var href = el.getAttribute("href") || "";
+      var jWs = el.getAttribute("data-jump-ws") || "";
+      var jSub = el.getAttribute("data-jump-sub") || "";
+      var matched = false;
+      if (jWs && info.ws) {
+        matched = (jWs === info.ws && (!jSub || jSub === info.sub));
+      } else if (activeHref) {
+        matched = (href === activeHref);
+      }
+      el.classList.toggle("is-active", matched);
+      if (matched) el.setAttribute("aria-current", "page");
+      else if (el.hasAttribute("aria-current")) el.removeAttribute("aria-current");
+    });
+
+    if (global.SimPhosphorGallery && typeof global.SimPhosphorGallery.syncActive === "function") {
+      var cls = info.iconCls || (typeof global.SimPhosphorGallery.resolveIconForNav === "function"
+        ? global.SimPhosphorGallery.resolveIconForNav(info.ws, info.sub, anchor)
+        : null);
+      if (cls) global.SimPhosphorGallery.syncActive(cls);
+    }
+  }
+
+  function navigateByTarget(item) {
+    if (!item) return;
+    if (item.navType === "ws") {
+      openWorkspace(item.ws, item.sub || null, item.scroll !== false, item.cls || null);
+    } else if (item.navType === "anchor_ws") {
+      openWorkspace(item.ws, item.sub || null, false, item.cls || null);
+      syncNavigationUi({ anchor: item.href, iconCls: item.cls || null });
+      if (item.href) {
+        var el = document.querySelector(item.href);
+        if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    } else if (item.navType === "anchor") {
+      syncNavigationUi({ anchor: item.href, iconCls: item.cls || null });
+      if (item.href) {
+        var aEl = document.querySelector(item.href);
+        if (aEl && aEl.scrollIntoView) aEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    } else if (item.navType === "school") {
+      syncNavigationUi({ iconCls: item.cls || "ph-gear-six" });
+      if (typeof openSchoolModal === "function") openSchoolModal();
+    } else if (item.navType === "page" && item.href) {
+      if (global.location && !(global.navigator && /NodeVM/i.test(global.navigator.userAgent || ""))) {
+        global.location.href = item.href;
+      }
+    }
+  }
+  global.SimNavigateByTarget = navigateByTarget;
+
+  function openWorkspace(wsId, subTab, scrollToIt, forceIconCls) {
     wsCtx.activeId = wsId || "rpp";
     if (subTab) wsCtx.subTab = subTab;
     else wsCtx.subTab = wsId === "rpp" ? "editor" : wsId === "attendance" ? "daily" : wsId === "gradebook" ? "rekap" : wsId === "habits_wali" ? "habits" : wsId === "waka" ? "jadwal" : wsId === "tu_ops" ? "gtk" : wsId === "toolkit" ? "wheel" : wsId === "governance" ? "exec" : "main";
     renderWorkspace();
+    syncNavigationUi({ ws: wsCtx.activeId, sub: wsCtx.subTab, iconCls: forceIconCls || null });
     if (scrollToIt !== false) {
       var el = document.getElementById("workspace-aktif");
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }
 
@@ -333,11 +390,7 @@
     document.getElementById("inputTeacherNip").value = sc.teacherNip || "";
     document.getElementById("inputPrincipalName").value = sc.principalName || "";
     document.getElementById("inputPrincipalNip").value = sc.principalNip || "";
-    if (global.SimPhosphorGallery && document.getElementById("phosphorShowcaseHost")) {
-    global.SimPhosphorGallery.render(document.getElementById("phosphorShowcaseHost"));
-  }
-
-  refreshSchoolIdentity();
+    refreshSchoolIdentity();
     if (schoolModal) schoolModal.classList.add("is-open");
   }
   function closeSchoolModal() { if (schoolModal) schoolModal.classList.remove("is-open"); }
@@ -389,11 +442,7 @@
           var c = document.createElement("canvas"); c.width = sz; c.height = sz;
           c.getContext("2d").drawImage(im, (im.width - side) / 2, (im.height - side) / 2, side, side, 0, 0, sz, sz);
           try { localStorage.setItem(storageKey, c.toDataURL("image/png")); } catch (err) {}
-          if (global.SimPhosphorGallery && document.getElementById("phosphorShowcaseHost")) {
-    global.SimPhosphorGallery.render(document.getElementById("phosphorShowcaseHost"));
-  }
-
-  refreshSchoolIdentity();
+          refreshSchoolIdentity();
         };
         im.src = String(ev.target.result);
       };
@@ -404,19 +453,11 @@
   bindSquareLogoInput(document.getElementById("inputKabLogo"), S.SCHOOL_KAB_LOGO_KEY);
   document.getElementById("removeSchoolLogoBtn")?.addEventListener("click", function () {
     try { localStorage.removeItem(S.SCHOOL_LOGO_KEY); } catch (e) {}
-    if (global.SimPhosphorGallery && document.getElementById("phosphorShowcaseHost")) {
-    global.SimPhosphorGallery.render(document.getElementById("phosphorShowcaseHost"));
-  }
-
-  refreshSchoolIdentity();
+    refreshSchoolIdentity();
   });
   document.getElementById("removeKabLogoBtn")?.addEventListener("click", function () {
     try { localStorage.removeItem(S.SCHOOL_KAB_LOGO_KEY); } catch (e) {}
-    if (global.SimPhosphorGallery && document.getElementById("phosphorShowcaseHost")) {
-    global.SimPhosphorGallery.render(document.getElementById("phosphorShowcaseHost"));
-  }
-
-  refreshSchoolIdentity();
+    refreshSchoolIdentity();
   });
 
   // =========================================================================
@@ -506,11 +547,18 @@
         '<h3>' + S.esc(m.name) + '</h3><p>' + S.esc(m.desc) + '</p>' + btn + '</article>';
     }).join("");
 
-    grid.querySelectorAll("[data-menu-school]").forEach(function (b) { b.addEventListener("click", openSchoolModal); });
+    grid.querySelectorAll("[data-menu-school]").forEach(function (b) {
+      b.addEventListener("click", function () { syncNavigationUi({ iconCls: "ph-gear-six" }); openSchoolModal(); });
+    });
     grid.querySelectorAll("[data-launch-menu]").forEach(function (b) {
       b.addEventListener("click", function () {
         var m = Ops.ALL_MENUS[Number(b.getAttribute("data-launch-menu"))];
         if (m && m.ws) openWorkspace(m.ws, m.sub || null, true);
+      });
+    });
+    grid.querySelectorAll('a.menu-item-btn[href^="#"]').forEach(function (lnk) {
+      lnk.addEventListener("click", function () {
+        syncNavigationUi({ anchor: lnk.getAttribute("href") });
       });
     });
   }
@@ -913,14 +961,10 @@
   });
 
   // =========================================================================
-  // REACTIVE SUBSCRIPTION & HERO WORKSPACE JUMP
+  // REACTIVE SUBSCRIPTION, HEADER / OVERFLOW / HASH SYNC & BOOT
   // =========================================================================
   S.subscribe(function () {
-    if (global.SimPhosphorGallery && document.getElementById("phosphorShowcaseHost")) {
-    global.SimPhosphorGallery.render(document.getElementById("phosphorShowcaseHost"));
-  }
-
-  refreshSchoolIdentity();
+    refreshSchoolIdentity();
     renderWorkspace();
   });
 
@@ -930,8 +974,22 @@
     });
   });
 
+  document.querySelectorAll('.topbar-primary-links a.nav-link[href^="#"], #navOverflowMenu a.overflow-item[href^="#"]').forEach(function (lnk) {
+    lnk.addEventListener("click", function () {
+      var h = lnk.getAttribute("href") || "";
+      if (h === "#workspace-aktif") {
+        syncNavigationUi({ ws: wsCtx.activeId, sub: wsCtx.subTab });
+      } else {
+        syncNavigationUi({ anchor: h });
+      }
+    });
+  });
+
   if (global.SimPhosphorGallery && document.getElementById("phosphorShowcaseHost")) {
-    global.SimPhosphorGallery.render(document.getElementById("phosphorShowcaseHost"));
+    global.SimPhosphorGallery.render(document.getElementById("phosphorShowcaseHost"), {
+      initialIcon: "ph-house",
+      onNavigate: navigateByTarget
+    });
   }
 
   refreshSchoolIdentity();
@@ -940,5 +998,13 @@
   renderAllMenus();
   renderCalendar();
   renderAgendas();
-  renderWorkspace();
+
+  var bootHash = String((global.location && global.location.hash) || "");
+  if (bootHash.indexOf("#ws=") === 0) {
+    var qs = new URLSearchParams(bootHash.slice(1));
+    openWorkspace(qs.get("ws") || "rpp", qs.get("sub") || null, false);
+  } else {
+    renderWorkspace();
+    syncNavigationUi({ anchor: "#beranda", iconCls: "ph-house" });
+  }
 })(window);

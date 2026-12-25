@@ -1,15 +1,21 @@
 {
-  "version": "3.2.0",
-  "build": 32,
-  "codename": "SIM Sekolah Pro — Precision Stamped Prints & Interactive Phosphor Icons",
+  "version": "3.3.0",
+  "build": 33,
+  "codename": "SIM Sekolah Pro — Menu-Synchronized Nav & Universal Kemendikdasmen Doc Importer",
   "releasedAt": "2026-12-25",
   "releaseDate": "2026-12-25",
   "highlights": [
-    "Presisi Cetak Portrait & Landscape (A4 & F4) dengan pergeseran TTD Kepala Sekolah 30mm (~3 cm) ke kanan agar stempel sekolah muat rapi pada seluruh dokumen cetak & Word (.doc).",
-    "Panel Koleksi Ikon Phosphor Interaktif berbentuk grid 4 kolom responsif semua perangkat lengkap sorotan status aktif & lencana nama kelas monospace (ph-house, ph-chart-bar, dll).",
-    "Pustaka 57 Modul Deep Learning Lintas Mapel, Scanner LJK OMR Kamera + KR-20, dan Sinkron Otomatis SimStore <-> Cloud GAS."
+    "Navigasi sinkron 2 arah antara Topbar, Overflow Menu, Workspace Tab, Katalog 50 Menu & Koleksi Ikon Phosphor 4 Kolom — klik ikon langsung membuka menu yang berkesesuaian.",
+    "Importer terpadu dokumen PDF (.pdf), Word (.docx / HTML .doc), dan Excel (.xlsx / .xls / .csv) untuk ATP, CP (BSKAP 046/2025), KKTP, Prota, Promes, Modul Ajar, LKPD & KKA seluruh mata pelajaran Kemendikdasmen.",
+    "Semua perangkat guru terkumpul dalam satu Gudang Bank Perangkat Terpadu, dapat disunting sel tabelnya, dicetak PDF ber-Kop + TTD stempel 30mm, diekspor ke Word (.doc), dan disinkronkan ke Cloud GAS."
   ],
   "history": [
+    {
+      "version": "3.3.0",
+      "build": 33,
+      "releasedAt": "2026-12-25",
+      "notes": "Navigasi sinkron 2 arah lintas menu (klik ikon Phosphor langsung membuka menu terkait) serta Impor multi-format PDF/DOCX/Excel (ATP, CP, KKTP, Prota, Promes, Modul Ajar, LKPD) untuk seluruh mapel Kemendikdasmen."
+    },
     {
       "version": "3.2.0",
       "build": 32,
@@ -21,12 +27,6 @@
       "build": 31,
       "releasedAt": "2026-12-25",
       "notes": "Hapus tombol dan fungsi Data Contoh Sekolah demi menjaga kebersihan database produksi saat terhubung dengan Cloud GAS."
-    },
-    {
-      "version": "3.1.0",
-      "build": 30,
-      "releasedAt": "2026-12-25",
-      "notes": "Cross-Subject Deep Learning Bank (57 dokumen VII-IX across 7 mapel) & Sinkron Otomatis SimStore <-> Cloud GAS."
     }
   ]
 }

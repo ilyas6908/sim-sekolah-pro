@@ -24,15 +24,43 @@
     var activeDoc = st.documents.find(function (d) { return d.id === editingId; }) || null;
 
     var totalDlCount = ((global.BIN_DL_SEED && global.BIN_DL_SEED.length) || 33) + ((global.CROSS_MAPEL_DL_SEED && global.CROSS_MAPEL_DL_SEED.length) || 0);
+    var customDlDocs = [];
+    if (global.BinDeepLearningModule && typeof global.BinDeepLearningModule.queryDocuments === "function") {
+      try {
+        var dlSummary = global.BinDeepLearningModule.queryDocuments({ scope: "simpro_default", page: 1, limit: 500 });
+        if (dlSummary && dlSummary.stats) totalDlCount = dlSummary.stats.totalAll;
+        customDlDocs = (dlSummary && dlSummary.items || []).filter(function (x) { return x && (x._status === "custom" || x._status === "edited"); });
+      } catch (e) {}
+    }
     var html = '<div class="ws-subtabs">' +
       '<button type="button" class="ws-subtab ' + (sub === "editor" ? "is-active" : "") + '" data-sub="editor">Studio RPP+ / LKPD / KKA</button>' +
-      '<button type="button" class="ws-subtab ' + (sub === "bin" ? "is-active" : "") + '" data-sub="bin">Bank Modul Deep Learning (' + totalDlCount + ')</button>' +
+      '<button type="button" class="ws-subtab ' + (sub === "bin" ? "is-active" : "") + '" data-sub="bin">Bank Perangkat Semua Mapel (' + totalDlCount + ')</button>' +
+      '<button type="button" class="ws-subtab ' + (sub === "impor" ? "is-active" : "") + '" data-sub="impor">Impor PDF / DOCX / Excel</button>' +
       '<button type="button" class="ws-subtab ' + (sub === "cpbank" ? "is-active" : "") + '" data-sub="cpbank">Bank CP BSKAP 046/2025 (' + S.CP_BANK.length + ')</button>' +
-      '<button type="button" class="ws-subtab ' + (sub === "koleksi" ? "is-active" : "") + '" data-sub="koleksi">Koleksi &amp; Supervisi (' + st.documents.length + ')</button>' +
+      '<button type="button" class="ws-subtab ' + (sub === "koleksi" ? "is-active" : "") + '" data-sub="koleksi">Koleksi &amp; Supervisi (' + (st.documents.length + customDlDocs.length) + ')</button>' +
       '</div>';
 
     if (sub === "bin") {
       html += '<div id="binDlMountHost"><div class="sub-card">Menyiapkan Pustaka Modul Ajar &amp; ATP Deep Learning Lintas Mapel...</div></div>';
+    } else if (sub === "impor") {
+      html += '<div id="rppImporHost"></div>' +
+        '<div class="panel-card" style="margin-top:14px;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+        '<div><strong>Perangkat Ajar Hasil Impor / Kustom Guru (' + customDlDocs.length + ')</strong>' +
+        '<div style="font-size:0.78rem;color:var(--text-muted);">Semua ATP, CP, KKTP, Prota, Promes &amp; Modul Ajar terkumpul &amp; tersinkron bersama Bank Modul Deep Learning.</div></div>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnViewAllBankFromImpor">Buka di Bank Perangkat (' + totalDlCount + ')</button>' +
+        '</div>' +
+        (customDlDocs.length
+          ? '<div class="grid-2">' + customDlDocs.slice(0, 12).map(function (d) {
+              return '<div class="sub-card">' +
+                '<div style="display:flex;justify-content:space-between;gap:6px;"><span class="badge">' + S.esc(d.mapel || "-") + ' • ' + S.esc(d.jenisDokumen || "-") + '</span><code>' + S.esc(d.kodeDokumen) + '</code></div>' +
+                '<div style="font-weight:700;margin:4px 0 2px;">' + S.esc(d.judul) + '</div>' +
+                '<div style="font-size:0.76rem;color:var(--text-muted);margin-bottom:6px;">Kelas ' + S.esc(d.kelas) + ' • ' + S.esc(d.alokasiWaktu || "-") + '</div>' +
+                '<div class="action-row"><button type="button" class="btn-outline btn-sm" data-imp-open="bin">Lihat di Bank</button><button type="button" class="btn-danger btn-sm" data-imp-del="' + S.esc(d.kodeDokumen) + '">Hapus</button></div>' +
+                '</div>';
+            }).join("") + '</div>'
+          : '<div class="sub-card" style="font-size:0.82rem;color:var(--text-muted);">Belum ada file PDF/DOCX/Excel yang diimpor. Unggah file perangkat ajar Anda di panel atas agar semua perangkat terkumpul dalam satu aplikasi.</div>') +
+        '</div>';
     } else if (sub === "cpbank") {
       html += '<div class="sub-card" style="margin-bottom:12px;">' +
         '<strong>Bank Capaian Pembelajaran Resmi (BSKAP No. 046/H/KR/2025 &amp; KKA 127/P/2025)</strong>' +
@@ -51,10 +79,18 @@
     } else if (sub === "koleksi") {
       html += '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">' +
         '<button type="button" class="btn-primary btn-sm" id="btnNewDoc">' + ico("plus", 14) + ' Buat Perangkat Baru</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnGoImporKoleksi">' + ico("upload", 14) + ' Impor PDF / DOCX / Excel</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnSupervisiBundle">' + ico("printer", 14) + ' Cetak Bundel Supervisi PDF</button>' +
         '</div>';
-      if (!st.documents.length) {
-        html += '<div class="sub-card">Belum ada perangkat ajar tersimpan. Buat di tab Studio RPP+ atau buka Bank Modul Deep Learning.</div>';
+      if (customDlDocs.length) {
+        html += '<div class="sub-card" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+          '<span>Terdapat <strong>' + customDlDocs.length + ' perangkat impor/kustom</strong> lintas mapel di Bank Perangkat Semua Mapel.</span>' +
+          '<button type="button" class="btn-outline btn-sm" data-sub="bin">Buka Bank Perangkat</button></div>';
+      }
+      if (!st.documents.length && !customDlDocs.length) {
+        html += '<div class="sub-card">Belum ada perangkat ajar tersimpan. Buat di tab Studio RPP+, Impor PDF/DOCX/Excel, atau buka Bank Perangkat Semua Mapel.</div>';
+      } else if (!st.documents.length) {
+        html += '<div class="sub-card">Belum ada draf Studio RPP+; seluruh perangkat impor tersimpan aman di tab Bank Perangkat Semua Mapel &amp; ikut tercetak di Bundel Supervisi PDF.</div>';
       } else {
         html += '<div class="grid-2">' +
           st.documents.map(function (d) {
@@ -112,6 +148,7 @@
         '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">' +
         '<button type="button" class="btn-outline btn-sm" id="btnAutoTemplateRpp">' + ico("sparkles", 14) + ' Isi Kerangka Deep Learning Otomatis</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnAutoLkpdSvg">' + ico("image", 14) + ' Sisipkan Template LKPD Pro+ / KKA</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnGoImporRpp">' + ico("upload", 14) + ' Impor PDF / DOCX / Excel</button>' +
         '</div>' +
         '<div class="field-group"><label class="field-label">Tujuan Pembelajaran (TP) &amp; 8 Dimensi Profil Lulusan</label>' +
         '<textarea id="rppObjectives" class="textarea" rows="2" placeholder="Peserta didik mampu...">' + S.esc(seed.objectives || "") + '</textarea></div>' +
@@ -136,6 +173,30 @@
     if (sub === "bin" && global.UnifiedBridge) {
       global.UnifiedBridge.mountBinLibrary(root.querySelector("#binDlMountHost"));
     }
+    if (sub === "impor" && global.SimPerangkatImporter) {
+      global.SimPerangkatImporter.renderInlinePanel(root.querySelector("#rppImporHost"), {
+        scope: "simpro_default",
+        sch: st.school,
+        onSaved: function () { ctx.render(); }
+      });
+      var btnViewBank = root.querySelector("#btnViewAllBankFromImpor");
+      if (btnViewBank) btnViewBank.addEventListener("click", function () { ctx.setSubTab("bin"); });
+      root.querySelectorAll("[data-imp-open]").forEach(function (b) {
+        b.addEventListener("click", function () { ctx.setSubTab(b.getAttribute("data-imp-open")); });
+      });
+      root.querySelectorAll("[data-imp-del]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var kode = b.getAttribute("data-imp-del");
+          if (global.BinDeepLearningModule && typeof global.BinDeepLearningModule.deleteDoc === "function") {
+            global.BinDeepLearningModule.deleteDoc("simpro_default", kode);
+            ui().toast("Perangkat Dihapus", kode + " dihapus dari Bank Perangkat.", "HAPUS");
+            ctx.render();
+          }
+        });
+      });
+    }
+    var btnGoImpRpp = root.querySelector("#btnGoImporRpp");
+    if (btnGoImpRpp) btnGoImpRpp.addEventListener("click", function () { ctx.setSubTab("impor"); });
     root.querySelectorAll("[data-use-cp]").forEach(function (b) {
       b.addEventListener("click", function () {
         var cp = S.CP_BANK.find(function (x) { return x.id === b.getAttribute("data-use-cp"); });
@@ -255,12 +316,20 @@
     var btnNew = root.querySelector("#btnNewDoc");
     if (btnNew) btnNew.addEventListener("click", function () { ctx.editingId = null; ctx.cpDraft = null; ctx.setSubTab("editor"); });
 
+    var btnImpKol = root.querySelector("#btnGoImporKoleksi");
+    if (btnImpKol) btnImpKol.addEventListener("click", function () { ctx.setSubTab("impor"); });
+
     var btnSup = root.querySelector("#btnSupervisiBundle");
     if (btnSup) {
       btnSup.addEventListener("click", function () {
+        var combined = st.documents.map(function (d) {
+          return { jenis: d.type, judul: d.title, mapelKelas: d.subject + " / " + d.className, tgl: d.createdAt };
+        }).concat(customDlDocs.map(function (d) {
+          return { jenis: (d.jenisDokumen || "MODUL"), judul: d.judul + " [" + d.kodeDokumen + "]", mapelKelas: (d.mapel || "-") + " / " + (d.kelas || "-"), tgl: d.tanggalDiperbarui || "-" };
+        }));
         var body = '<p><strong>Ringkasan Kelengkapan Administrasi Guru</strong></p><table class="rpt"><thead><tr><th>No</th><th>Jenis</th><th>Judul Perangkat</th><th>Mapel / Kelas</th><th>Tanggal</th></tr></thead><tbody>' +
-          (st.documents.length ? st.documents.map(function (d, i) {
-            return '<tr><td>' + (i + 1) + '</td><td>' + S.esc(d.type) + '</td><td>' + S.esc(d.title) + '</td><td>' + S.esc(d.subject + " / " + d.className) + '</td><td>' + S.esc(d.createdAt) + '</td></tr>';
+          (combined.length ? combined.map(function (d, i) {
+            return '<tr><td>' + (i + 1) + '</td><td>' + S.esc(d.jenis) + '</td><td>' + S.esc(d.judul) + '</td><td>' + S.esc(d.mapelKelas) + '</td><td>' + S.esc(d.tgl) + '</td></tr>';
           }).join("") : '<tr><td colspan="5">Belum ada dokumen tersimpan.</td></tr>') +
           '</tbody></table><p style="margin-top:10px;">Data Nilai Siswa Tercatat: <strong>' + st.grades.length + '</strong> • Catatan Kehadiran: <strong>' + st.attendance.length + '</strong> • Jurnal 7 Kebiasaan: <strong>' + st.habits.length + '</strong></p>';
         S.openPrintReport({ title: "Bundel Supervisi Akademik & Bukti Dukung", docType: "SUPERVISI AKADEMIK", bodyHtml: body });

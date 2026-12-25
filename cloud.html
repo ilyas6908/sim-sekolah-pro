@@ -34,11 +34,11 @@
       if (window.__seBootErrors.indexOf(p) === -1) window.__seBootErrors.push(p);
     };
   </script>
-  <link rel="stylesheet" href="src/app.css?v=3.2.0" onerror="__seAssetErr('src/app.css')">
+  <link rel="stylesheet" href="src/app.css?v=3.3.0" onerror="__seAssetErr('src/app.css')">
 </head>
 <body>
   <div class="pro-cloud-bar">
-    <span><strong>SIM Sekolah Pro v3.2.0</strong> • Mode Cloud Google Apps Script &amp; Generator Gemini AI</span>
+    <span><strong>SIM Sekolah Pro v3.3.0</strong> • Mode Cloud Google Apps Script &amp; Generator Gemini AI</span>
     <a href="index.html">&larr; Kembali ke Beranda SIM Sekolah Pro</a>
   </div>
   <div id="root"></div>
@@ -72,6 +72,7 @@
       var MAP = {
         xlsx: { chk: function () { return !!window.XLSX; }, src: ['lib/xlsx.full.min.js'] },
         jszip: { chk: function () { return !!window.JSZip; }, src: ['lib/jszip.min.js'] },
+        pdfjs: { chk: function () { return !!window.pdfjsLib; }, src: ['lib/pdf.min.js'] },
         jspdf: { chk: function () { return !!(window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API && window.jspdf.jsPDF.API.autoTable); }, src: ['lib/jspdf.umd.min.js', 'lib/jspdf.plugin.autotable.min.js'] },
         chart: { chk: function () { return !!window.Chart; }, src: ['lib/chart.umd.min.js'] },
         html2canvas: { chk: function () { return !!window.html2canvas; }, src: ['lib/html2canvas.min.js'] }
@@ -109,17 +110,18 @@
     })();
   </script>
 
-  <script defer src="src/core/storage-idb.js?v=3.2.0" onerror="__seAssetErr('src/core/storage-idb.js')"></script>
-  <script defer src="src/core/api-bridge.js?v=3.2.0" onerror="__seAssetErr('src/core/api-bridge.js')"></script>
-  <script defer src="src/core/ui-kit.js?v=3.2.0" onerror="__seAssetErr('src/core/ui-kit.js')"></script>
-  <script defer src="src/modules/analisis-km.js?v=3.2.0" onerror="__seAssetErr('src/modules/analisis-km.js')"></script>
-  <script defer src="src/modules/ljk-omr.js?v=3.2.0" onerror="__seAssetErr('src/modules/ljk-omr.js')"></script>
-  <script defer src="src/modules/ljk-ui.js?v=3.2.0" onerror="__seAssetErr('src/modules/ljk-ui.js')"></script>
-  <script defer src="src/modules/kurikulum-bin-dl.js?v=3.2.0" onerror="__seAssetErr('src/modules/kurikulum-bin-dl.js')"></script>
-  <script defer src="src/modules/kurikulum-lintas-mapel-dl.js?v=3.2.0" onerror="__seAssetErr('src/modules/kurikulum-lintas-mapel-dl.js')"></script>
-  <script defer src="src/modules/bin-deeplearning.js?v=3.2.0" onerror="__seAssetErr('src/modules/bin-deeplearning.js')"></script>
-  <script defer src="src/modules/smartedu-views.js?v=3.2.0" onerror="__seAssetErr('src/modules/smartedu-views.js')"></script>
-  <script defer src="src/main.js?v=3.2.0" onerror="__seAssetErr('src/main.js')"></script>
+  <script defer src="src/core/storage-idb.js?v=3.3.0" onerror="__seAssetErr('src/core/storage-idb.js')"></script>
+  <script defer src="src/core/api-bridge.js?v=3.3.0" onerror="__seAssetErr('src/core/api-bridge.js')"></script>
+  <script defer src="src/core/ui-kit.js?v=3.3.0" onerror="__seAssetErr('src/core/ui-kit.js')"></script>
+  <script defer src="src/modules/analisis-km.js?v=3.3.0" onerror="__seAssetErr('src/modules/analisis-km.js')"></script>
+  <script defer src="src/modules/ljk-omr.js?v=3.3.0" onerror="__seAssetErr('src/modules/ljk-omr.js')"></script>
+  <script defer src="src/modules/ljk-ui.js?v=3.3.0" onerror="__seAssetErr('src/modules/ljk-ui.js')"></script>
+  <script defer src="src/modules/kurikulum-bin-dl.js?v=3.3.0" onerror="__seAssetErr('src/modules/kurikulum-bin-dl.js')"></script>
+  <script defer src="src/modules/kurikulum-lintas-mapel-dl.js?v=3.3.0" onerror="__seAssetErr('src/modules/kurikulum-lintas-mapel-dl.js')"></script>
+  <script defer src="src/modules/perangkat-importer.js?v=3.3.0" onerror="__seAssetErr('src/modules/perangkat-importer.js')"></script>
+  <script defer src="src/modules/bin-deeplearning.js?v=3.3.0" onerror="__seAssetErr('src/modules/bin-deeplearning.js')"></script>
+  <script defer src="src/modules/smartedu-views.js?v=3.3.0" onerror="__seAssetErr('src/modules/smartedu-views.js')"></script>
+  <script defer src="src/main.js?v=3.3.0" onerror="__seAssetErr('src/main.js')"></script>
 
   <script>
     (function () {

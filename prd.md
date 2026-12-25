@@ -1,14 +1,21 @@
-# PRD — SIM Sekolah Pro (`v3.2.0 • Build 32`)
+# PRD — SIM Sekolah Pro (`v3.3.0 • Build 33`)
 
 ## 1. Visi & Tujuan Produk
-Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep Learning** dalam satu platform **Single Source of Truth**, lengkap dengan pustaka modul lintas mata pelajaran Fase D serta sinkronisasi snapshot otomatis ke Google Apps Script / Google Sheets.
+Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep Learning** dalam satu platform **Single Source of Truth**, lengkap dengan importer perangkat ajar multi-format seluruh mata pelajaran standar Kemendikdasmen, navigasi sinkron lintas menu, pustaka modul lintas mata pelajaran, serta sinkronisasi snapshot otomatis ke Google Apps Script / Google Sheets.
 
 ## 2. Branding & Identitas Dinamis
 - Pola judul & footer resmi: `SIM [Nama Sekolah] Pro by Ilyas Auliya Alqarany @<Tahun Berjalan>`.
 - Slug repositori & domain: `sim-sekolah-pro` (`https://github.com/ilyas6908/sim-sekolah-pro` & `https://sim-sekolah-pro.vercel.app`).
 
-## 3. Spesifikasi Fitur v3.2.0
-1. **Presisi Cetak TTD Stempel 3 cm (`30mm`) & Orientasi Portrait/Landscape (`A4` & `F4`)**:
+## 3. Spesifikasi Fitur v3.3.0
+1. **Navigasi Sinkron 2 Arah Lintas Menu (`SimPhosphorGallery` ↔ `AppRouter` ↔ Topbar/Overflow)**:
+   - Setiap klik pada 16 ikon panel Phosphor 4 kolom (`Beranda`, `Statistik`, `Akademik`, `Siswa & GTK`, `Modul Ajar`, `Asesmen & LJK`, `Jadwal & Absen`, `Cetak & Rapor`, `Verifikasi QR`, `Scanner OMR`, `Cloud GAS`, `Portal PIN`, `E-Disposisi`, `Kas BOS`, `Deep Learning`, `Pengaturan`) langsung menuju menu/workspace/halaman berkesesuaian.
+   - Sebaliknya, perpindahan modul melalui Topbar, Overflow Menu, Quick Jump, Portal Peran, maupun Katalog `50` Menu otomatis menyinkronkan status `.is-active` (`aria-current`, `aria-pressed`) dan lencana monospace ikon Phosphor terkait.
+2. **Importer Perangkat Ajar Multi-Format Semua Mapel Kemendikdasmen (`PDF / DOCX / Excel`)**:
+   - Modul `src/modules/perangkat-importer.js` (`window.SimPerangkatImporter`) mendukung impor satu atau banyak berkas sekaligus: **PDF (`lib/pdf.min.js`)**, **Word (`.docx` XML OOXML + tabel via `JSZip` & HTML `.doc`)**, **Excel (`.xlsx` / `.xls` multi-sheet via `XLSX`)**, **CSV**, **TXT/MD**, dan **JSON**.
+   - Klasifikasi otomatis standar **Permendikdasmen No. 10 & 13/2025**, **BSKAP No. 046/H/KR/2025**, dan **KKA No. 127/P/2025** untuk **16 kelompok mapel** (PAIBP, Pendidikan Pancasila, Bahasa Indonesia, Matematika, IPA, IPS, Bahasa Inggris, KKA, PJOK, Seni Budaya, Prakarya, Informatika, Bahasa Daerah, BK, Kokurikuler, Lintas Mapel) dan **11 jenis dokumen** (`Modul Ajar`, `ATP`, `CP`, `KKTP`, `Prota`, `Promes`, `LKPD`, `Asesmen`, `Kokurikuler`, `Jurnal & Refleksi`, `Perangkat Lainnya`) lintas Fase A–F (`I–XII`).
+   - Semua hasil impor terkumpul bersama 57 modul bawaan di **Bank Perangkat Semua Mapel**, dapat diedit teks & sel tabelnya, dicetak PDF ber-Kop + TTD stempel `30mm`, diekspor Word (`.doc`), masuk ke **Bundel Supervisi PDF**, dan disinkronkan via `UnifiedBridge` ke Cloud GAS `SimProSnapshots`.
+3. **Presisi Cetak TTD Stempel 3 cm (`30mm`) & Orientasi Portrait/Landscape (`A4` & `F4`)**:
    - Seluruh template laporan cetak (`SimStore.openPrintReport`, `SimStore.exportWordDoc`, `UnifiedBridge.sigBlock` & `printHtml`, `bin-deeplearning.js`, `analisis-km.js`, `smartedu-views.js`, dan `.ljk-ttd`) menggeser blok tanda tangan Kepala Sekolah ke kanan tepat `30mm` (~3 cm) sehingga memberi ruang bersih untuk stempel resmi sekolah pada sisi kiri maupun kanan tanda tangan tanpa bertabrakan dengan tepi kertas.
    - Pemilih orientasi & ukuran kertas langsung (`#simPrintOrient` dan `#ub_pg_mode`: `A4 Portrait`, `A4 Landscape`, `F4 Portrait`, `F4 Landscape`) memperbarui aturan `@page` secara akurat termasuk perbaikan `F4 Landscape` (`330mm 215mm`), konversi tanggal pengesahan ke format Indonesia panjang (`25 Desember 2026`), dan proteksi tabel lebar agar tidak terpotong saat cetak/PDF.
 2. **Panel Koleksi Ikon Phosphor Interaktif (Grid 4 Kolom Lintas Device)**:
