@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.3.3";
-  var APP_BUILD = 36;
+  var APP_VERSION = "3.3.4";
+  var APP_BUILD = 37;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -45,6 +45,7 @@
     setSubTab: function (sub) {
       wsCtx.subTab = sub;
       renderWorkspace();
+      syncNavigationUi({ ws: wsCtx.activeId, sub: wsCtx.subTab });
     },
     render: function () { renderWorkspace(); }
   };
@@ -985,13 +986,14 @@
     });
   });
 
-  if (global.SimPhosphorGallery && document.getElementById("phosphorShowcaseHost")) {
-    global.SimPhosphorGallery.render(document.getElementById("phosphorShowcaseHost"), {
-      variant: "inline",
-      initialIcon: "ph-house",
-      onNavigate: navigateByTarget
+  document.querySelectorAll('[data-open-drawer="1"]').forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (global.SimPhosphorGallery && typeof global.SimPhosphorGallery.openDrawer === "function") {
+        global.SimPhosphorGallery.openDrawer({ onNavigate: navigateByTarget });
+      }
     });
-  }
+  });
+
   if (global.SimPhosphorGallery && document.getElementById("simDockNavHost")) {
     global.SimPhosphorGallery.render(document.getElementById("simDockNavHost"), {
       variant: "fixed",

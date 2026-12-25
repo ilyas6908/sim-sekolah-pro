@@ -1,5 +1,10 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.3.4 • Build 37
+**Penyempurnaan Navigasi Bawah Bergaya 26. SmartEdu One & Sinkronisasi Sub-Tab**
+- Menghapus duplikasi bilah dock di bagian tengah/bawah halaman sehingga tampilan tetap bersih dan navigasi bawah (`Beranda • Jurnal • Nilai • Scan LJK • Lainnya`) tampil tunggal di bagian paling bawah layar pada semua perangkat.
+- Memperbaiki sinkronisasi perpindahan sub-tab workspace (`wsCtx.setSubTab`) agar status aktif bilah bawah langsung menyesuaikan (termasuk sub-tab `omr`, `impor`, `jurnal`, `rekap`, dll.) dan melengkapi 26 pintasan modul pada Drawer **Lainnya**.
+
 ## v3.3.3 • Build 36
 **Navigasi Dock Bar 5 Tombol & Drawer Menu "Lainnya" di Semua Perangkat (`phosphor-gallery.js`, `app.css`, `app.js`, `index.html`)**
 - Mengganti navigasi panel 4x4 kartu ikon menjadi bilah navigasi dock kompak **5 tombol** (**Beranda**, **Jurnal**, **Nilai**, **Scan LJK**, **Lainnya**) yang tampil persisten di bagian bawah layar pada Desktop, Tablet, dan HP.

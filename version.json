@@ -1,15 +1,21 @@
 {
-  "version": "3.3.3",
-  "build": 36,
-  "codename": "SIM Sekolah Pro — Persistent 5-Button Dock Bar & Menu Drawer",
+  "version": "3.3.4",
+  "build": 37,
+  "codename": "SIM Sekolah Pro — Synchronized Bottom Dock Bar & Unified Menu Drawer",
   "releasedAt": "2026-12-25",
   "releaseDate": "2026-12-25",
   "highlights": [
-    "Bilah navigasi dock 5 tombol (Beranda, Jurnal, Nilai, Scan LJK, Lainnya) bergaya kompak SmartEdu yang aktif di Desktop, Tablet, maupun HP lengkap dengan Bottom Sheet Drawer 'Semua Menu Aplikasi'.",
-    "Navigasi sinkron 2 arah antara Dock Bar, Drawer Lainnya, Topbar, Overflow Menu, Workspace Tab, dan Katalog 50 Menu.",
+    "Bilah navigasi bawah persisten (Beranda, Jurnal, Nilai, Scan LJK, Lainnya) bergaya 26. SmartEdu One tanpa duplikasi pada seksi halaman.",
+    "Sinkronisasi penuh 2 arah hingga ke level sub-tab workspace (omr, impor, bin, katrol, bos, cloud, dst.) dan 26 pintasan menu lengkap di Drawer 'Lainnya'.",
     "Importer terpadu PDF (.pdf), Word (.docx / HTML .doc), dan Excel (.xlsx / .xls / .csv) untuk ATP, CP, KKTP, Prota, Promes, Modul Ajar & LKPD semua mapel Kemendikdasmen."
   ],
   "history": [
+    {
+      "version": "3.3.4",
+      "build": 37,
+      "releasedAt": "2026-12-25",
+      "notes": "Menghapus duplikasi bilah dock di body halaman, menyinkronkan perpindahan sub-tab workspace ke navigasi bawah secara real-time, serta melengkapi 26 menu pada Drawer 'Lainnya'."
+    },
     {
       "version": "3.3.3",
       "build": 36,
@@ -21,12 +27,6 @@
       "build": 35,
       "releasedAt": "2026-12-25",
       "notes": "Menghapus kartu status atas pada panel navigasi ikon."
-    },
-    {
-      "version": "3.3.1",
-      "build": 34,
-      "releasedAt": "2026-12-25",
-      "notes": "Perbaikan layout responsif HP, header single-line, grid tombol 2 kolom <= 640px & pembaruan PWA."
     }
   ]
 }

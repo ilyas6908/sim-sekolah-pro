@@ -16,8 +16,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/app.css?v=3.3.3" />
-  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.3.3" />
+  <link rel="stylesheet" href="assets/app.css?v=3.3.4" />
+  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.3.4" />
 </head>
 <body>
   <header class="topbar">
@@ -35,7 +35,6 @@
           <a class="nav-link" href="#workspace-aktif">Workspace</a>
           <a class="nav-link" href="#portal-akses">5 Portal</a>
           <a class="nav-link" href="#semua-menu">50 Menu</a>
-          <a class="nav-link" href="#ikon-phosphor">Navigasi Ikon</a>
           <a class="nav-link" href="ujian.html">Ujian CBT</a>
           <a class="nav-link" href="cek.html">Cek QR</a>
           <a class="nav-link" href="cloud.html">Cloud GAS</a>
@@ -57,7 +56,7 @@
           <button type="button" class="overflow-item" data-jump-ws="rpp" data-jump-sub="impor">Impor PDF / DOCX / Excel (Semua Mapel)</button>
           <a class="overflow-item" href="#portal-akses">Pusat Akses 5 Portal</a>
           <a class="overflow-item" href="#semua-menu">Katalog 50 Menu</a>
-          <a class="overflow-item" href="#ikon-phosphor">Navigasi Ikon Phosphor</a>
+          <button type="button" class="overflow-item" data-open-drawer="1">Semua Menu (Navigasi Bawah)</button>
           <a class="overflow-item" href="cloud.html">SmartEdu Cloud GAS &amp; Gemini AI</a>
           <a class="overflow-item" href="ujian.html">Portal Ujian Online CBT</a>
           <a class="overflow-item" href="cek.html">Cek Keaslian Dokumen QR</a>
@@ -137,7 +136,7 @@
     <!-- COMPLETE 50-MENU CATALOG (100% WIRED) -->
     <section id="semua-menu">
       <div class="section-head">
-        <div class="section-kicker">Katalog Lengkap • v3.3.3 Build 36</div>
+        <div class="section-kicker">Katalog Lengkap • v3.3.4 Build 37</div>
         <h2 class="section-title">Semua Menu &amp; Modul SIM Sekolah Pro</h2>
         <p class="section-sub">Klik tombol pada setiap kartu menu untuk langsung membuka workspace fungsionalnya.</p>
       </div>
@@ -270,13 +269,16 @@
       </div>
     </section>
 
-    <!-- NAVIGASI DOCK BAR & DRAWER MULTI-DEVICE -->
+    <!-- PINTASAN MENU NAVIGASI BAWAH -->
     <section id="ikon-phosphor">
-      <div class="section-head">
-        <div class="section-kicker">Navigasi Pintar &bull; Desktop, Tablet &amp; HP</div>
-        <h2 class="section-title">Navigasi Cepat Lintas Menu</h2>
+      <div class="panel-card" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+        <div>
+          <div class="section-kicker" style="margin-bottom:2px;">Navigasi Bawah Persisten &bull; Semua Perangkat</div>
+          <h3 style="margin:0;font-size:1.05rem;font-weight:800;">Bilah Navigasi Cepat (Beranda &bull; Jurnal &bull; Nilai &bull; Scan LJK &bull; Lainnya)</h3>
+          <p style="margin:2px 0 0;font-size:0.82rem;color:var(--text-muted);">Gunakan bilah navigasi bawah layar untuk berpindah menu secara instan dari halaman mana pun, atau buka laci semua menu.</p>
+        </div>
+        <button type="button" class="btn-primary btn-sm" data-open-drawer="1">Buka Semua Menu (Lainnya)</button>
       </div>
-      <div id="phosphorShowcaseHost"></div>
     </section>
 
     <!-- MARQUEE -->
@@ -395,7 +397,7 @@
       <p><strong id="footerAttribution">SIM Sekolah Pro by Ilyas Auliya Alqarany @2026</strong></p>
       <p id="footerSchoolLine">Platform Multi-Sekolah • Permendikdasmen No. 10 &amp; 13/2025 • BSKAP No. 046/H/KR/2025</p>
       <p id="footerTeacherLine"></p>
-      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.3.3 • Build 36</span> • Cek Update</button></p>
+      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.3.4 • Build 37</span> • Cek Update</button></p>
     </div>
   </footer>
 
@@ -403,7 +405,7 @@
 
   <div id="updateToast" class="update-toast" role="status" aria-live="polite">
     <div class="update-toast-head">
-      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.3.3</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
+      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.3.4</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
       <button id="updateToastCloseBtn" class="wa-close-btn" type="button">&times;</button>
     </div>
     <div id="updateToastMsg" style="font-size:0.82rem;color:var(--text-muted);"></div>
