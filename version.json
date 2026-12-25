@@ -1,15 +1,21 @@
 {
-  "version": "3.3.5",
-  "build": 38,
-  "codename": "SIM Sekolah Pro — SmartEdu One Cloud Bottom Nav & Drawer Sync",
+  "version": "3.4.0",
+  "build": 39,
+  "codename": "SIM Sekolah Pro — Real-Time Multi-Device Sync (Admin -> Guru & TU)",
   "releasedAt": "2026-12-25",
   "releaseDate": "2026-12-25",
   "highlights": [
-    "Menampilkan bilah navigasi bawah #bnav pada mode 26. SmartEdu One Cloud (cloud.html) di Desktop (>=960px, sejajar kanan sidebar #sb left:266px), Tablet, dan HP.",
-    "Sinkronisasi sorotan aktif tombol 'Lainnya' (#bnav-more.on) saat membuka menu sekunder melalui Sidebar Desktop maupun Drawer, serta menaikkan posisi tombol WA & footer agar bebas tumpang tindih.",
-    "Importer terpadu PDF (.pdf), Word (.docx / HTML .doc), dan Excel (.xlsx / .xls / .csv) untuk ATP, CP, KKTP, Prota, Promes, Modul Ajar & LKPD semua mapel Kemendikdasmen."
+    "Sinkronisasi Real-Time Multi-Device Admin ke Guru & TU: Tautan & QR Undangan 1-Klik (?gas=&sync=&role=GURU|TAS) tanpa isi ulang data sekolah, siswa, GTK, maupun jadwal.",
+    "Auto-Push Admin & Auto-Pull Guru/TU otomatis berbasis revisi ringan (simSyncStatus_), Smart Merge anti-kehilangan Jurnal/Nilai lokal, Kunci Master Read-Only, & Pemilih Identitas GTK.",
+    "Live auto-refresh di cloud.html (26. SmartEdu One) saat Admin memperbarui master data serta opsi sinkronisasi ke tabel Google Sheets native."
   ],
   "history": [
+    {
+      "version": "3.4.0",
+      "build": 39,
+      "releasedAt": "2026-12-25",
+      "notes": "Menambahkan sinkronisasi real-time multi-device Admin -> Guru/TU dengan Link & QR Undangan 1-klik (sync_key), Auto-Push logo/PIN/agenda/perangkat ajar, Smart Merge, Kunci Master Read-Only, Pemilih Identitas GTK, dan live auto-refresh di cloud.html."
+    },
     {
       "version": "3.3.5",
       "build": 38,

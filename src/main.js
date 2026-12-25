@@ -15,14 +15,34 @@
   var SE = global.SmartEduModule;
 
   var qs = new URLSearchParams(global.location.search || '');
+  var hadInviteQs = false;
   if (qs.get('gas')) {
-    try { API.setGasUrl(qs.get('gas')); } catch (e) {}
+    try { API.setGasUrl(qs.get('gas')); hadInviteQs = true; } catch (e) {}
+  }
+  if (qs.get('sync') || qs.get('synckey') || qs.get('scope')) {
+    try {
+      var prevSync = JSON.parse(localStorage.getItem('se26_pro_sync_cfg_v1') || '{}') || {};
+      if (qs.get('sync') || qs.get('synckey')) {
+        prevSync.syncKey = String(qs.get('sync') || qs.get('synckey')).trim();
+        prevSync.autoPull = true;
+      }
+      if (qs.get('scope')) prevSync.scope = String(qs.get('scope')).trim() || 'simpro_default';
+      localStorage.setItem('se26_pro_sync_cfg_v1', JSON.stringify(prevSync));
+      hadInviteQs = true;
+    } catch (e) {}
+  }
+  if (hadInviteQs && global.history && typeof global.history.replaceState === 'function' && /^https?:/i.test(global.location.protocol || '')) {
+    try {
+      ['gas', 'sync', 'synckey', 'scope'].forEach(function (k) { qs.delete(k); });
+      var qsNext = qs.toString();
+      global.history.replaceState(null, '', global.location.pathname + (qsNext ? ('?' + qsNext) : '') + (global.location.hash || ''));
+    } catch (e) {}
   }
 
   var APP_MODE = global.APP_MODE || (String(qs.get('mode') || '').toLowerCase() === 'siswa' ? 'siswa' : 'staff');
   var APP_PREFILL = global.APP_PREFILL || ((qs.get('u') && qs.get('p')) ? { u: qs.get('u'), p: qs.get('p') } : null);
   var TOK_KEY = APP_MODE === 'siswa' ? 'se26_token_siswa' : 'se26_token_staff';
-  var APP_VERSION = '3.3.5';
+  var APP_VERSION = '3.4.0';
   var APP_CREDIT = (UI && UI.getCredit) ? UI.getCredit() : ('SmartEdu One × PustakaAjar BIN — Powered by Ilyas Auliya Alqarany @' + new Date().getFullYear());
 
   var APP = {
@@ -39,7 +59,7 @@
 
   /* Preload app.css teks untuk generator PDF / cetak iframe offline */
   if (!global.__APP_CSS_TEXT && /^https?:/.test(global.location.protocol)) {
-    fetch('src/app.css?v=3.3.5').then(function (r) { return r.ok ? r.text() : ''; }).then(function (txt) {
+    fetch('src/app.css?v=3.4.0').then(function (r) { return r.ok ? r.text() : ''; }).then(function (txt) {
       if (txt) global.__APP_CSS_TEXT = txt;
     }).catch(function () {});
   }
@@ -906,6 +926,61 @@
       });
     });
     obs.observe(document.getElementById('root'), { childList: true, subtree: true });
+  }
+
+  var _lastLiveRefreshMs = 0;
+  var _lastBootSig = '';
+  function bootSignature(b) {
+    if (!b) return '';
+    try {
+      return JSON.stringify({
+        s: b.school,
+        c: (b.all_classes || b.classes || []).length,
+        cl: (b.all_classes || b.classes || []).map(function (x) { return x.id + ':' + x.name + ':' + (x.homeroom_teacher || ''); }),
+        sb: (b.subjects || []).map(function (x) { return x.id + ':' + x.name; }),
+        t: (b.teachers || []).length,
+        p: b.period
+      });
+    } catch (e) { return ''; }
+  }
+  function isUserEditingCloud() {
+    var modalRoot = document.getElementById('modal-root');
+    if (modalRoot && modalRoot.children && modalRoot.children.length > 0) return true;
+    var ae = document.activeElement;
+    if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName || '')) return true;
+    return false;
+  }
+  function silentCloudAutoRefresh() {
+    if (!APP.token || APP.offlineOnly || !navigator.onLine) return;
+    if (global.document && global.document.hidden) return;
+    var nowMs = Date.now();
+    if (nowMs - _lastLiveRefreshMs < 8000) return;
+    _lastLiveRefreshMs = nowMs;
+    if (APP.boot && !_lastBootSig) _lastBootSig = bootSignature(APP.boot);
+    SE.refreshBoot().then(function (b) {
+      var nextSig = bootSignature(b);
+      APP.boot = b;
+      refreshSyncBadge();
+      if (_lastBootSig && nextSig && nextSig !== _lastBootSig) {
+        _lastBootSig = nextSig;
+        if (!isUserEditingCloud() && APP.view) {
+          var sbSub = document.querySelector('#sb .brand > div > div > div');
+          if (sbSub && b.school && b.school.school_name) sbSub.textContent = b.school.school_name;
+          go(APP.view);
+          UI.toast('Data Sekolah Diperbarui dari Cloud.', 'ok');
+        }
+      } else {
+        _lastBootSig = nextSig;
+      }
+    }).catch(function () {});
+  }
+  if (global.document && typeof global.document.addEventListener === 'function') {
+    global.document.addEventListener('visibilitychange', function () {
+      if (!global.document.hidden) silentCloudAutoRefresh();
+    });
+  }
+  if (typeof global.setInterval === 'function') {
+    global.setInterval(silentCloudAutoRefresh, 45000);
   }
 
   global.addEventListener('online', function () {

@@ -1,4 +1,4 @@
-# PRD — SIM Sekolah Pro (`v3.3.5 • Build 38`)
+# PRD — SIM Sekolah Pro (`v3.4.0 • Build 39`)
 
 ## 1. Visi & Tujuan Produk
 Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep Learning** dalam satu platform **Single Source of Truth**, lengkap dengan importer perangkat ajar multi-format seluruh mata pelajaran standar Kemendikdasmen, navigasi sinkron lintas menu, pustaka modul lintas mata pelajaran, serta sinkronisasi snapshot otomatis ke Google Apps Script / Google Sheets.
@@ -24,8 +24,8 @@ Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep
 3. **Pustaka Modul Deep Learning Lintas Mapel (`57 Dokumen`)**:
    - Dataset gabungan `BIN_DL_SEED` (33 dokumen Bahasa Indonesia) + `CROSS_MAPEL_DL_SEED` (`src/modules/kurikulum-lintas-mapel-dl.js`, 24 dokumen mencakup Matematika, IPA, IPS, Pendidikan Pancasila, Bahasa Inggris, dan Koding & AI KKA 127/P/2025).
    - Mendukung filter dropdown & pill per Mata Pelajaran, editor mapel dokumen, badge mapel di kartu, dan label tanda tangan pengesahan dinamis (`Guru Mata Pelajaran <mapel>`).
-2. **Sinkron Otomatis `SimStore ↔ Cloud GAS`**:
-   - Backend `gas/code.gs` menambahkan endpoint terautentikasi `simSnapshotSave` & `simSnapshotGet` pada sheet `SimProSnapshots` dengan *chunking* `40.000` karakter agar bebas error batas 50.000 karakter Google Sheets.
-   - Frontend `UnifiedBridge` & workspace *Tata Kelola & Backup → Cloud GAS & AI Gemini* menyediakan login sesi GAS, toggle Auto-Sync (`debounce 2500ms` + retry saat online), simpan snapshot manual, dan pulihkan snapshot lengkap (`SimStore` + logo kop + modul DL kustom/suntingan) melalui konfirmasi aman.
+2. **Sinkron Otomatis Real-Time Multi-Device `Admin → Guru & TU` (`SimProSnapshots` & Tabel Sheets)**:
+   - Backend `gas/code.gs` menyediakan endpoint `simSyncStatus_` (cek revisi hemat kuota), `simSyncKeyInfo_` & `simSyncRotateKey_` (kunci undangan `sync_key` Admin), `simSnapshotSave_` (dengan penomoran revisi monoton `rev` & opsi sinkron ke tabel native), `simSnapshotGet_` (dapat diakses sesi GAS `AGS` atau `sync_key` resmi dari Link Undangan), serta `simSyncMasterSheets_` (menyelaraskan Profil Sekolah, Kelas & Siswa ke tabel Google Sheets `26. SmartEdu One`).
+   - Frontend `UnifiedBridge` & workspace *Tata Kelola & Backup → Cloud GAS & AI Gemini* mendukung 1-Klik Link & QR Undangan Guru/TU (`?gas=&sync=&role=GURU|TAS`), Auto-Push otomatis (termasuk Logo Kop, PIN Portal, Agenda Kalender, dan Perangkat Ajar PDF/DOCX/Excel), Auto-Pull berkala/saat fokus tab (`visibilitychange` & polling `25 detik`), **Smart Merge** (Master Data ikut 100% Admin sedangkan Jurnal/Nilai/LJK lokal Guru tetap aman), **Kunci Master Read-Only**, Pemilih Nama Saya dari daftar GTK Admin, dan live auto-refresh di `cloud.html`.
 3. **Arsitektur Terpadu Lainnya**:
    - Scanner LJK OMR Kamera + KR-20 (`Gradebook → Scanner LJK OMR`), Label & Tanda Terima Rapor (`7 Kebiasaan & Wali`), Waka Auto-Solver + Excel `.xlsx`, Mode Cloud (`cloud.html`), Portal CBT (`ujian.html`), Cek QR (`cek.html`), dan Android Compose (`app/`).

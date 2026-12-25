@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.3.5";
-  var APP_BUILD = 38;
+  var APP_VERSION = "3.4.0";
+  var APP_BUILD = 39;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -378,23 +378,99 @@
 
   global.SimAppRefreshIdentity = refreshSchoolIdentity;
 
+  function updateWsSyncStatusPill() {
+    var btn = document.getElementById("wsSyncStatusBtn");
+    if (!btn) return;
+    var ub = global.UnifiedBridge;
+    var hasSrv = global.SEApi && global.SEApi.hasServer && global.SEApi.hasServer();
+    if (!ub || !hasSrv) {
+      btn.textContent = "Cloud: Lokal";
+      return;
+    }
+    var sess = ub.getCloudSession ? ub.getCloudSession() : null;
+    var cfg = ub.getSyncConfig ? ub.getSyncConfig() : {};
+    var autoCfg = ub.getAutoSyncConfig ? ub.getAutoSyncConfig() : {};
+    if (sess && sess.token && sess.user && sess.user.role === "ADMIN") {
+      btn.textContent = autoCfg.pending ? "Sync: Mengirim..." : ("Cloud Admin" + (cfg.remoteRev ? " • Rev #" + cfg.remoteRev : ""));
+    } else if (cfg.syncKey || (sess && sess.token)) {
+      btn.textContent = cfg.remoteRev ? ("Sinkron Admin • Rev #" + cfg.remoteRev) : "Cloud: Siap Tarik";
+    } else {
+      btn.textContent = "Cloud: Belum Login";
+    }
+  }
+
+  document.getElementById("wsSyncStatusBtn")?.addEventListener("click", function () {
+    openWorkspace("governance", "cloud", true);
+  });
+
   // School Identity Modal
   var schoolModal = document.getElementById("schoolModalBackdrop");
   function openSchoolModal() {
     var sc = S.getState().school || {};
-    document.getElementById("inputSchoolName").value = sc.schoolName || "";
-    document.getElementById("inputSchoolNpsn").value = sc.npsn || "";
-    document.getElementById("inputSchoolAddress").value = sc.address || "";
+    var staffList = S.getState().staff || [];
+    var ub = global.UnifiedBridge;
+    var isLocked = Boolean(ub && typeof ub.isMasterLockedOnThisDevice === "function" && ub.isMasterLockedOnThisDevice());
+    var inpSchool = document.getElementById("inputSchoolName");
+    var inpNpsn = document.getElementById("inputSchoolNpsn");
+    var inpAddr = document.getElementById("inputSchoolAddress");
     var cityEl = document.getElementById("inputSchoolCity");
-    if (cityEl) cityEl.value = sc.schoolCity || "";
-    document.getElementById("inputTeacherName").value = sc.teacherName || "";
-    document.getElementById("inputTeacherNip").value = sc.teacherNip || "";
-    document.getElementById("inputPrincipalName").value = sc.principalName || "";
-    document.getElementById("inputPrincipalNip").value = sc.principalNip || "";
+    var inpTeacher = document.getElementById("inputTeacherName");
+    var inpTeacherNip = document.getElementById("inputTeacherNip");
+    var inpPrin = document.getElementById("inputPrincipalName");
+    var inpPrinNip = document.getElementById("inputPrincipalNip");
+    if (inpSchool) { inpSchool.value = sc.schoolName || ""; inpSchool.readOnly = isLocked; }
+    if (inpNpsn) { inpNpsn.value = sc.npsn || ""; inpNpsn.readOnly = isLocked; }
+    if (inpAddr) { inpAddr.value = sc.address || ""; inpAddr.readOnly = isLocked; }
+    if (cityEl) { cityEl.value = sc.schoolCity || ""; cityEl.readOnly = isLocked; }
+    if (inpTeacher) inpTeacher.value = sc.teacherName || "";
+    if (inpTeacherNip) inpTeacherNip.value = sc.teacherNip || "";
+    if (inpPrin) { inpPrin.value = sc.principalName || ""; inpPrin.readOnly = isLocked; }
+    if (inpPrinNip) { inpPrinNip.value = sc.principalNip || ""; inpPrinNip.readOnly = isLocked; }
+
+    var lockBanner = document.getElementById("schoolMasterLockBanner");
+    var resetBtn = document.getElementById("resetSchoolBtn");
+    if (lockBanner) {
+      if (isLocked) {
+        lockBanner.style.display = "block";
+        lockBanner.innerHTML = "<strong>Mode Sinkron Guru/TU Aktif:</strong> Nama Sekolah, NPSN, Alamat &amp; Kepala Sekolah otomatis mengikuti pembaruan Admin. Anda tetap dapat memilih nama &amp; NIP Anda sendiri di bawah.";
+      } else {
+        lockBanner.style.display = "none";
+      }
+    }
+    if (resetBtn) resetBtn.style.display = isLocked ? "none" : "inline-flex";
+
+    var pickWrap = document.getElementById("schoolPickGtkWrap");
+    var pickSel = document.getElementById("schoolPickGtkSelect");
+    if (pickWrap && pickSel) {
+      if (staffList.length) {
+        var myCfg = ub && ub.getMyTeacherIdentity ? ub.getMyTeacherIdentity() : null;
+        pickSel.innerHTML = '<option value="">-- Pilih dari ' + staffList.length + ' GTK Terdaftar --</option>' +
+          staffList.map(function (m) {
+            var sel = myCfg && ((myCfg.staffId && myCfg.staffId === m.id) || myCfg.name === m.name);
+            return '<option value="' + S.esc(m.id) + '"' + (sel ? ' selected' : '') + '>' + S.esc(m.name) + (m.nip ? ' (NIP ' + S.esc(m.nip) + ')' : '') + '</option>';
+          }).join("");
+        pickWrap.style.display = "block";
+      } else {
+        pickWrap.style.display = "none";
+      }
+    }
+
     refreshSchoolIdentity();
     if (schoolModal) schoolModal.classList.add("is-open");
   }
   function closeSchoolModal() { if (schoolModal) schoolModal.classList.remove("is-open"); }
+
+  document.getElementById("schoolPickGtkApplyBtn")?.addEventListener("click", function () {
+    var pickSel = document.getElementById("schoolPickGtkSelect");
+    var chosen = (S.getState().staff || []).find(function (m) { return pickSel && m.id === pickSel.value; });
+    if (!chosen) return;
+    document.getElementById("inputTeacherName").value = chosen.name || "";
+    document.getElementById("inputTeacherNip").value = chosen.nip || "";
+    if (global.UnifiedBridge && global.UnifiedBridge.setMyTeacherIdentity) {
+      global.UnifiedBridge.setMyTeacherIdentity(chosen);
+    }
+    SimUI.toast("Identitas Dipilih", "Nama guru pada perangkat ini disetel ke " + chosen.name + ".");
+  });
 
   [document.getElementById("openSchoolModalBtn"), document.getElementById("overflowSchoolBtn"), document.getElementById("brandSub"), document.getElementById("schoolStatCard")].filter(Boolean).forEach(function (el) {
     el.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); openSchoolModal(); });
@@ -407,20 +483,32 @@
   document.getElementById("schoolModalClose")?.addEventListener("click", closeSchoolModal);
   document.getElementById("schoolIdentityForm")?.addEventListener("submit", function (e) {
     e.preventDefault();
+    var ub = global.UnifiedBridge;
+    var isLocked = Boolean(ub && typeof ub.isMasterLockedOnThisDevice === "function" && ub.isMasterLockedOnThisDevice());
+    var tName = document.getElementById("inputTeacherName").value.trim();
+    var tNip = document.getElementById("inputTeacherNip").value.trim();
+    if (isLocked && ub && typeof ub.setMyTeacherIdentity === "function") {
+      ub.setMyTeacherIdentity({ name: tName, nip: tNip });
+      closeSchoolModal();
+      return;
+    }
     S.mutate(function (s) {
       s.school.schoolName = document.getElementById("inputSchoolName").value.trim();
       s.school.npsn = document.getElementById("inputSchoolNpsn").value.trim();
       s.school.address = document.getElementById("inputSchoolAddress").value.trim();
       var cityEl = document.getElementById("inputSchoolCity");
       if (cityEl) s.school.schoolCity = cityEl.value.trim();
-      s.school.teacherName = document.getElementById("inputTeacherName").value.trim();
-      s.school.teacherNip = document.getElementById("inputTeacherNip").value.trim();
+      s.school.teacherName = tName;
+      s.school.teacherNip = tNip;
       s.school.principalName = document.getElementById("inputPrincipalName").value.trim();
       s.school.principalNip = document.getElementById("inputPrincipalNip").value.trim();
     }, "Perbarui Identitas Sekolah");
     closeSchoolModal();
   });
   document.getElementById("resetSchoolBtn")?.addEventListener("click", function () {
+    if (global.UnifiedBridge && global.UnifiedBridge.isMasterLockedOnThisDevice && global.UnifiedBridge.isMasterLockedOnThisDevice()) {
+      return SimUI.toast("Master Terkunci", "Identitas sekolah dikelola Admin dan tidak dapat direset dari perangkat Guru/TU.");
+    }
     try {
       localStorage.removeItem(S.SCHOOL_LOGO_KEY);
       localStorage.removeItem(S.SCHOOL_KAB_LOGO_KEY);
@@ -444,6 +532,7 @@
           c.getContext("2d").drawImage(im, (im.width - side) / 2, (im.height - side) / 2, side, side, 0, 0, sz, sz);
           try { localStorage.setItem(storageKey, c.toDataURL("image/png")); } catch (err) {}
           refreshSchoolIdentity();
+          if (global.UnifiedBridge && typeof global.UnifiedBridge.notifyExternalChange === "function") global.UnifiedBridge.notifyExternalChange("logos");
         };
         im.src = String(ev.target.result);
       };
@@ -455,10 +544,12 @@
   document.getElementById("removeSchoolLogoBtn")?.addEventListener("click", function () {
     try { localStorage.removeItem(S.SCHOOL_LOGO_KEY); } catch (e) {}
     refreshSchoolIdentity();
+    if (global.UnifiedBridge && typeof global.UnifiedBridge.notifyExternalChange === "function") global.UnifiedBridge.notifyExternalChange("logos");
   });
   document.getElementById("removeKabLogoBtn")?.addEventListener("click", function () {
     try { localStorage.removeItem(S.SCHOOL_KAB_LOGO_KEY); } catch (e) {}
     refreshSchoolIdentity();
+    if (global.UnifiedBridge && typeof global.UnifiedBridge.notifyExternalChange === "function") global.UnifiedBridge.notifyExternalChange("logos");
   });
 
   // =========================================================================
@@ -589,6 +680,7 @@
     renderPortals();
     renderMenuTabs();
     renderAllMenus();
+    updateWsSyncStatusPill();
     openWorkspace(p.ws, p.sub, true);
   }
 
@@ -633,6 +725,7 @@
             var target = modalRole;
             closePortalModal();
             activatePortalRole(target);
+            if (global.UnifiedBridge && typeof global.UnifiedBridge.notifyExternalChange === "function") global.UnifiedBridge.notifyExternalChange("portal_pins");
           } else if (portalState.pins[modalRole.id] === hashed) {
             var target2 = modalRole;
             closePortalModal();
@@ -670,7 +763,10 @@
   var agendas = S.safeParse(S.AGENDA_KEY, []);
   var editAgendaId = null;
 
-  function saveAgendas() { try { localStorage.setItem(S.AGENDA_KEY, JSON.stringify(agendas)); } catch (e) {} }
+  function saveAgendas() {
+    try { localStorage.setItem(S.AGENDA_KEY, JSON.stringify(agendas)); } catch (e) {}
+    if (global.UnifiedBridge && typeof global.UnifiedBridge.notifyExternalChange === "function") global.UnifiedBridge.notifyExternalChange("agendas");
+  }
   function renderCalendar() {
     var titleEl = document.getElementById("calMonthTitle"), grid = document.getElementById("calDaysGrid");
     if (!titleEl || !grid) return;
@@ -800,9 +896,12 @@
   var updateToast = document.getElementById("updateToast");
   function showToast(badge, title, msg) {
     if (!updateToast) return;
-    document.getElementById("updateToastBadge").textContent = badge || APP_SERIES;
-    document.getElementById("updateToastTitle").textContent = title || "Info";
-    document.getElementById("updateToastMsg").textContent = msg || "";
+    var bEl = document.getElementById("updateToastBadge");
+    var tEl = document.getElementById("updateToastTitle");
+    var mEl = document.getElementById("updateToastMsg");
+    if (bEl) bEl.textContent = badge || APP_SERIES;
+    if (tEl) tEl.textContent = title || "Info";
+    if (mEl) mEl.textContent = msg || "";
     updateToast.classList.add("is-visible");
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { updateToast.classList.remove("is-visible"); }, 5000);
@@ -966,6 +1065,7 @@
   // =========================================================================
   S.subscribe(function () {
     refreshSchoolIdentity();
+    updateWsSyncStatusPill();
     renderWorkspace();
   });
 
@@ -1002,7 +1102,24 @@
     });
   }
 
+  global.SimAppOnCloudSyncApplied = function (info) {
+    portalState = S.safeParse(S.PORTAL_KEY, { activeRole: portalState.activeRole || "GURU", pins: {} }) || { activeRole: "GURU", pins: {} };
+    if (!portalState.pins) portalState.pins = {};
+    agendas = S.safeParse(S.AGENDA_KEY, []);
+    refreshSchoolIdentity();
+    updateWsSyncStatusPill();
+    renderPortals();
+    renderCalendar();
+    renderAgendas();
+    renderAllMenus();
+    renderWorkspace();
+    if (info && !info.pushed && info.rev) {
+      showToast("v" + APP_VERSION, "Data Tersinkron dari Admin (Rev #" + info.rev + ")", (info.schoolName || "Sekolah") + " diperbarui otomatis.");
+    }
+  };
+
   refreshSchoolIdentity();
+  updateWsSyncStatusPill();
   renderPortals();
   renderMenuTabs();
   renderAllMenus();

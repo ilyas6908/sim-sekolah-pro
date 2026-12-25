@@ -27,7 +27,7 @@ var ARCHIVE_WRITE_ACTIONS_ = {
   pkgSave: 1, pkgDelete: 1, pkgPick: 1, pkgStatus: 1,
   examStart: 1, examSync: 1, examSubmit: 1, proctorAction: 1, essayScore: 1, analysisSave: 1, remedialBuild: 1, remedialStatus: 1, remedialSave: 1, remedialPackage: 1,
   ljkSync: 1, ljkSavePhoto: 1, ljkDeletePhoto: 1, ljkPushToGrades: 1, ljkSetPin: 1, ljkCopyKeys: 1,
-  simSnapshotSave: 1,
+  simSnapshotSave: 1, simSyncMasterSheets: 1,
   settingsSave: 1
 };
 
@@ -103,7 +103,7 @@ function api(token, action, payload) {
     }
     CUR_UID_ = ctx ? (ctx.uid || ctx.sid || '') : '';
     var pObj = payload || {};
-    var skipPer = { publicInfo: 1, login: 1, studentLogin: 1, ljkPinUsers: 1, ljkPinLogin: 1 };
+    var skipPer = { publicInfo: 1, login: 1, studentLogin: 1, ljkPinUsers: 1, ljkPinLogin: 1, simSyncStatus: 1, simSnapshotGet: 1, simSyncKeyInfo: 1, simSyncRotateKey: 1 };
     var per = skipPer[action] ? null : initReqPeriod_(action, pObj);
     if (per && per.is_archive && ARCHIVE_WRITE_ACTIONS_[action]) {
       throw new Error('Mode Arsip (Hanya Baca): Sedang membuka ' + per.semester + ' ' + per.academic_year + '. Kembali ke periode aktif (' + per.school_sem + ' ' + per.school_ay + ') untuk mengubah atau menyimpan data.');
@@ -154,7 +154,11 @@ function routes_() {
     ljkPushToGrades: [AG, ljkPushToGrades_], ljkListScores: [AG, ljkListScores_],
     ljkPinUsers: [null, ljkPinUsers_], ljkPinLogin: [null, ljkPinLogin_], ljkSetPin: [AG, ljkSetPin_],
     ljkKepsekRekap: [AGS, ljkKepsekRekap_],
-    simSnapshotGet: [AGS, simSnapshotGet_], simSnapshotSave: [AG, simSnapshotSave_],
+    simSyncStatus: [null, simSyncStatus_],
+    simSyncKeyInfo: [A, simSyncKeyInfo_],
+    simSyncRotateKey: [A, simSyncRotateKey_],
+    simSyncMasterSheets: [A, simSyncMasterSheets_],
+    simSnapshotGet: [null, simSnapshotGet_], simSnapshotSave: [AG, simSnapshotSave_],
     settingsGet: [AGS, settingsGet_], settingsSave: [A, settingsSave_], logsList: [A, logsList_]
   };
 }
@@ -4378,10 +4382,236 @@ function homeroomAssign_(p, ctx) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  32. SINKRON OTOMATIS SNAPSHOT SIM SEKOLAH PRO (v3.1.0)             */
+/*  32. SINKRON OTOMATIS SNAPSHOT SIM SEKOLAH PRO (v3.4.0)             */
 /* ------------------------------------------------------------------ */
 var SIM_SNAPSHOT_COLS_ = ['id', 'scope', 'chunk_index', 'json_chunk', 'updated_at', 'updated_by', 'meta_json'];
 var SIM_CHUNK_SIZE_ = 40000;
+
+function generateSyncKeyToken_() {
+  return 'sk_' + Utilities.getUuid().replace(/-/g, '') + String(Math.floor(1000 + Math.random() * 9000));
+}
+
+function getExistingSimSyncKey_() {
+  return String(getSetting_('sim_sync_key', '') || '').trim();
+}
+
+function ensureSimSyncKey_() {
+  var existing = getExistingSimSyncKey_();
+  if (existing) return existing;
+  return withLock_(function () {
+    delete MEMO_.settings;
+    var again = getExistingSimSyncKey_();
+    if (again) return again;
+    var k = generateSyncKeyToken_();
+    setSetting_('sim_sync_key', k);
+    return k;
+  });
+}
+
+function verifySimSyncAccess_(p, ctx, token) {
+  if (ctx && ['ADMIN', 'GURU', 'KEPSEK'].indexOf(ctx.role) >= 0) return ctx;
+  if (token) {
+    var sCtx = getSession_(token);
+    if (sCtx && ['ADMIN', 'GURU', 'KEPSEK'].indexOf(sCtx.role) >= 0) {
+      try { CacheService.getScriptCache().put('S:' + token, JSON.stringify(sCtx), 21600); } catch (e) {}
+      return sCtx;
+    }
+  }
+  var sentKey = String((p && (p.syncKey || p.sync_key)) || '').trim();
+  var expected = getExistingSimSyncKey_();
+  if (sentKey && expected && sentKey === expected) {
+    return { role: 'SYNC_KEY', uid: 'sync_key', name: 'Perangkat Sinkron' };
+  }
+  throw new Error('Autentikasi GAS atau Kunci Sinkron Sekolah tidak valid.');
+}
+
+function getSimSnapshotRev_(scope) {
+  return Number(getSetting_('sim_snap_rev_' + (scope || 'simpro_default'), 0)) || 0;
+}
+
+/** Mengembalikan kunci sinkron undangan Guru/TU khusus Admin. */
+function simSyncKeyInfo_(p, ctx) {
+  var scope = String((p && p.scope) || 'simpro_default').trim() || 'simpro_default';
+  return {
+    syncKey: ensureSimSyncKey_(),
+    scope: scope,
+    rev: getSimSnapshotRev_(scope)
+  };
+}
+
+/** Memutar ulang kunci undangan sinkron sekolah (tautan lama otomatis tidak berlaku). */
+function simSyncRotateKey_(p, ctx) {
+  var scope = String((p && p.scope) || 'simpro_default').trim() || 'simpro_default';
+  var nextKey = withLock_(function () {
+    delete MEMO_.settings;
+    var k = generateSyncKeyToken_();
+    setSetting_('sim_sync_key', k);
+    return k;
+  });
+  log_(ctx, 'ROTATE_SIM_SYNC_KEY', scope);
+  return { syncKey: nextKey, scope: scope, rev: getSimSnapshotRev_(scope) };
+}
+
+/** Menyelaraskan Master Data SimStore (Sekolah, Kelas, Siswa) ke tabel native 26. SmartEdu One. */
+function syncSimMasterToNative_(parsedSnap, ctx) {
+  var src = (parsedSnap && parsedSnap.data) ? parsedSnap.data : parsedSnap;
+  if (!src || typeof src !== 'object') return { synced: false };
+  var sch = src.school || {};
+  var ay = normYear_(sch.academicYear || schoolPeriod_().academic_year) || '2026/2027';
+  var sem = normSem_(sch.semester || schoolPeriod_().semester) || 'Ganjil';
+
+  // 1) Profil Sekolah
+  if (sch.schoolName || sch.npsn || sch.principalName) {
+    var curProf = dbAll_('school_profiles')[0];
+    var profPatch = {};
+    if (sch.schoolName) profPatch.school_name = String(sch.schoolName);
+    if (sch.npsn !== undefined) profPatch.npsn = String(sch.npsn || '');
+    if (sch.address !== undefined) profPatch.address = String(sch.address || '');
+    if (sch.principalName !== undefined) profPatch.headmaster_name = String(sch.principalName || '');
+    if (sch.principalNip !== undefined) profPatch.headmaster_nip = String(sch.principalNip || '');
+    if (sch.schoolCity !== undefined) profPatch.city = String(sch.schoolCity || '');
+    profPatch.academic_year = ay;
+    profPatch.semester = sem;
+    if (curProf) dbUpdate_('school_profiles', curProf.id, profPatch);
+    else dbInsert_('school_profiles', profPatch);
+  }
+
+  // 2) Kelas
+  ensureClassHomeroomCol_();
+  var classNamesSet = {};
+  var wakaClasses = (src.wakaBell && Array.isArray(src.wakaBell.classesList)) ? src.wakaBell.classesList : [];
+  wakaClasses.forEach(function (nm) { if (String(nm || '').trim()) classNamesSet[String(nm).trim()] = true; });
+  (src.students || []).forEach(function (st) { if (st && String(st.className || '').trim()) classNamesSet[String(st.className).trim()] = true; });
+  var curClasses = classesInYear_(ay);
+  var clsByNorm = {};
+  curClasses.forEach(function (c) { clsByNorm[normClassKey_(c.name)] = c; });
+  var newClasses = [];
+  Object.keys(classNamesSet).forEach(function (nm) {
+    var k = normClassKey_(nm);
+    if (!k || clsByNorm[k]) return;
+    var gr = gradeFromName_(nm);
+    var obj = {
+      id: uid_(),
+      name: nm,
+      grade_level: gr,
+      phase: phaseForGrade_(gr),
+      academic_year: ay,
+      homeroom_teacher: '',
+      homeroom_nip: '',
+      homeroom_teacher_id: ''
+    };
+    newClasses.push(obj);
+    clsByNorm[k] = obj;
+  });
+  if (newClasses.length) dbInsertMany_('classes', newClasses);
+
+  // 3) Siswa
+  ensureCol_('students', 'academic_year');
+  var curStudents = studentsInYear_(ay);
+  var byNis = {}, byNameCls = {};
+  curStudents.forEach(function (s) {
+    var n = String(s.nis || '').trim();
+    if (n) byNis[n] = s;
+    byNameCls[String(s.name || '').trim().toLowerCase() + '|' + String(s.class_id || '')] = s;
+  });
+  var stuAdded = 0, stuUpdated = 0, toInsert = [];
+  (src.students || []).forEach(function (st) {
+    if (!st || !String(st.name || '').trim()) return;
+    var clsObj = clsByNorm[normClassKey_(st.className || '')];
+    var cid = clsObj ? clsObj.id : '';
+    if (!cid) return;
+    var nis = String(st.nis || '').trim();
+    var nameClean = String(st.name).trim();
+    var matched = (nis && byNis[nis]) || byNameCls[nameClean.toLowerCase() + '|' + cid];
+    var gender = /^p/i.test(String(st.gender || '')) ? 'P' : 'L';
+    if (matched) {
+      var patch = {};
+      if (matched.name !== nameClean) patch.name = nameClean;
+      if (nis && String(matched.nis || '') !== nis) patch.nis = nis;
+      if (st.nisn && String(matched.nisn || '') !== String(st.nisn)) patch.nisn = String(st.nisn);
+      if (matched.class_id !== cid) patch.class_id = cid;
+      if (matched.gender !== gender) patch.gender = gender;
+      if (st.parentPhone && String(matched.parent_phone || '') !== String(st.parentPhone)) patch.parent_phone = String(st.parentPhone);
+      if (Object.keys(patch).length) { dbUpdate_('students', matched.id, patch); stuUpdated++; }
+    } else {
+      var creds = genCred_({ nis: nis, nisn: st.nisn, academic_year: ay });
+      toInsert.push({
+        id: uid_(),
+        user_id: '',
+        class_id: cid,
+        academic_year: ay,
+        nis: nis,
+        nisn: String(st.nisn || ''),
+        name: nameClean,
+        gender: gender,
+        parent_phone: String(st.parentPhone || ''),
+        exam_username: creds.u,
+        exam_password: creds.p,
+        is_blocked: false,
+        created_at: now_()
+      });
+      stuAdded++;
+    }
+  });
+  if (toInsert.length) dbInsertMany_('students', toInsert);
+  delete MEMO_.__periods; delete MEMO_.__schPer;
+  log_(ctx, 'SIM_MASTER_TO_SHEETS', 'kelas +' + newClasses.length + ', siswa +' + stuAdded + '/upd ' + stuUpdated);
+  return { synced: true, classesAdded: newClasses.length, studentsAdded: stuAdded, studentsUpdated: stuUpdated };
+}
+
+function simSyncMasterSheets_(p, ctx) {
+  var scope = String((p && p.scope) || 'simpro_default').trim() || 'simpro_default';
+  var snap = p && (p.snapshot || p.snapshotJson);
+  if (typeof snap === 'string') {
+    try { snap = JSON.parse(snap); } catch (e) { snap = null; }
+  }
+  if (!snap) {
+    var rec = simSnapshotGet_({ scope: scope }, ctx, null);
+    if (rec && rec.exists && rec.snapshotJson) {
+      snap = JSON.parse(rec.snapshotJson);
+    }
+  }
+  if (!snap) throw new Error('Snapshot SimStore belum tersedia untuk diselaraskan ke Sheets.');
+  return withLock_(function () {
+    return syncSimMasterToNative_(snap, ctx);
+  });
+}
+
+/** Cek revisi snapshot secara ringan tanpa mengunduh JSON penuh. */
+function simSyncStatus_(p, ctx, token) {
+  verifySimSyncAccess_(p, ctx, token);
+  var scope = String((p && p.scope) || 'simpro_default').trim() || 'simpro_default';
+  var rev = getSimSnapshotRev_(scope);
+  var sh = ss_().getSheetByName('SimProSnapshots');
+  if (!sh || sh.getLastRow() < 2) {
+    return { exists: false, scope: scope, rev: rev, updated_at: '', updated_by: '', meta: null };
+  }
+  var vals = sh.getRange(2, 1, sh.getLastRow() - 1, SIM_SNAPSHOT_COLS_.length).getValues();
+  var headRow = null;
+  var chunks = 0;
+  for (var i = 0; i < vals.length; i++) {
+    var r = vals[i];
+    if (String(r[0] || '') !== '' && String(r[1] || '') === scope) {
+      chunks++;
+      if (!headRow || Number(r[2] || 0) < Number(headRow[2] || 0)) headRow = r;
+    }
+  }
+  if (!headRow) {
+    return { exists: false, scope: scope, rev: rev, updated_at: '', updated_by: '', meta: null };
+  }
+  var metaObj = null;
+  try { metaObj = headRow[6] ? JSON.parse(String(headRow[6])) : null; } catch (e) {}
+  var effectiveRev = rev || (metaObj && Number(metaObj.rev)) || 1;
+  return {
+    exists: true,
+    scope: scope,
+    rev: effectiveRev,
+    chunks: chunks,
+    updated_at: String(headRow[4] || ''),
+    updated_by: String(headRow[5] || ''),
+    meta: metaObj
+  };
+}
 
 /** Menyimpan snapshot penuh SimStore JSON + logo + modul kustom secara terpecah agar aman batas 50rb karakter Sheets. */
 function simSnapshotSave_(p, ctx) {
@@ -4400,12 +4630,20 @@ function simSnapshotSave_(p, ctx) {
   if (!parsed || typeof parsed !== 'object' || (!parsed.data && !parsed.state && !parsed.school)) {
     throw new Error('Struktur snapshot SIM Sekolah Pro tidak dikenali.');
   }
-  var metaObj = (p && p.meta && typeof p.meta === 'object') ? p.meta : {};
-  var metaStr = clip_(JSON.stringify(metaObj));
+  var metaObj = (p && p.meta && typeof p.meta === 'object') ? Object.assign({}, p.meta) : {};
   var stamp = now_();
   var by = String((ctx && ctx.name) || 'GTK') + ' (' + String((ctx && ctx.role) || 'GURU') + ')';
+  var syncKey = ensureSimSyncKey_();
 
   return withLock_(function () {
+    delete MEMO_.settings;
+    var nextRev = getSimSnapshotRev_(scope) + 1;
+    setSetting_('sim_snap_rev_' + scope, nextRev);
+    metaObj.rev = nextRev;
+    metaObj.publisherRole = String((ctx && ctx.role) || 'GURU');
+    metaObj.publisherName = String((ctx && ctx.name) || 'GTK');
+    var metaStr = clip_(JSON.stringify(metaObj));
+
     var sh = ensureSheet_(ss_(), 'SimProSnapshots', SIM_SNAPSHOT_COLS_);
     var keepRows = [];
     if (sh.getLastRow() > 1) {
@@ -4442,25 +4680,34 @@ function simSnapshotSave_(p, ctx) {
       rng.setNumberFormat('@');
       rng.setValues(allOut);
     }
-    log_(ctx, 'SIM_SNAPSHOT_SYNC', scope + ' (' + chunks.length + ' chunk, ' + rawJson.length + 'B)');
+    var nativeRes = null;
+    if (p && p.syncNative && isAdmin_(ctx)) {
+      try { nativeRes = syncSimMasterToNative_(parsed, ctx); } catch (e) {}
+    }
+    log_(ctx, 'SIM_SNAPSHOT_SYNC', scope + ' rev#' + nextRev + ' (' + chunks.length + ' chunk, ' + rawJson.length + 'B)');
     return {
       ok: true,
       scope: scope,
+      rev: nextRev,
+      syncKey: isAdmin_(ctx) ? syncKey : undefined,
       chunks: chunks.length,
       bytes: rawJson.length,
       updated_at: stamp,
       updated_by: by,
-      meta: metaObj
+      meta: metaObj,
+      nativeSync: nativeRes
     };
   });
 }
 
 /** Mengambil dan menggabungkan snapshot SIM Sekolah Pro terbaru dari Google Sheets. */
-function simSnapshotGet_(p, ctx) {
+function simSnapshotGet_(p, ctx, token) {
+  verifySimSyncAccess_(p, ctx, token);
   var scope = String((p && p.scope) || 'simpro_default').trim() || 'simpro_default';
+  var rev = getSimSnapshotRev_(scope);
   var sh = ss_().getSheetByName('SimProSnapshots');
   if (!sh || sh.getLastRow() < 2) {
-    return { exists: false, scope: scope, snapshotJson: '', updated_at: '', updated_by: '', meta: null };
+    return { exists: false, scope: scope, rev: rev, snapshotJson: '', updated_at: '', updated_by: '', meta: null };
   }
   var vals = sh.getRange(2, 1, sh.getLastRow() - 1, SIM_SNAPSHOT_COLS_.length).getValues();
   var rows = vals.filter(function (r) {
@@ -4469,14 +4716,16 @@ function simSnapshotGet_(p, ctx) {
     return Number(a[2] || 0) - Number(b[2] || 0);
   });
   if (!rows.length) {
-    return { exists: false, scope: scope, snapshotJson: '', updated_at: '', updated_by: '', meta: null };
+    return { exists: false, scope: scope, rev: rev, snapshotJson: '', updated_at: '', updated_by: '', meta: null };
   }
   var jsonStr = rows.map(function (r) { return String(r[3] || ''); }).join('');
   var metaObj = null;
   try { metaObj = rows[0][6] ? JSON.parse(String(rows[0][6])) : null; } catch (e) {}
+  var effectiveRev = rev || (metaObj && Number(metaObj.rev)) || 1;
   return {
     exists: Boolean(jsonStr),
     scope: scope,
+    rev: effectiveRev,
     snapshotJson: jsonStr,
     chunks: rows.length,
     updated_at: String(rows[0][4] || ''),

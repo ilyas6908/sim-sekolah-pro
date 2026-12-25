@@ -341,6 +341,7 @@
         if (!lsWrite(K.EDITED, editedMap)) return { ok: false, error: 'Penyimpanan browser penuh.' };
       }
       invalidateCache();
+      if (global.UnifiedBridge && typeof global.UnifiedBridge.notifyExternalChange === 'function') global.UnifiedBridge.notifyExternalChange('perangkat_ajar');
       return { ok: true, kodeDokumen: payload.kodeDokumen, mode: 'update' };
     }
 
@@ -372,6 +373,7 @@
     customs.unshift(newDoc);
     if (!lsWrite(K.CUSTOM, customs)) return { ok: false, error: 'Penyimpanan browser penuh.' };
     invalidateCache();
+    if (global.UnifiedBridge && typeof global.UnifiedBridge.notifyExternalChange === 'function') global.UnifiedBridge.notifyExternalChange('perangkat_ajar');
     return { ok: true, kodeDokumen: newCode, mode: 'create', doc: newDoc };
   }
 
@@ -395,6 +397,7 @@
       lsWrite(K.DELETED, delList);
     }
     invalidateCache();
+    if (global.UnifiedBridge && typeof global.UnifiedBridge.notifyExternalChange === 'function') global.UnifiedBridge.notifyExternalChange('perangkat_ajar');
     return { ok: true };
   }
 
@@ -438,6 +441,7 @@
     }
     if (Array.isArray(parsed.deletedCodes)) lsWrite(K.DELETED, parsed.deletedCodes);
     invalidateCache();
+    if (global.UnifiedBridge && typeof global.UnifiedBridge.notifyExternalChange === 'function') global.UnifiedBridge.notifyExternalChange('perangkat_ajar');
     return { ok: true };
   }
 

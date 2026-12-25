@@ -16,8 +16,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/app.css?v=3.3.5" />
-  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.3.5" />
+  <link rel="stylesheet" href="assets/app.css?v=3.4.0" />
+  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.4.0" />
 </head>
 <body>
   <header class="topbar">
@@ -115,6 +115,7 @@
             <h3 id="wsActiveTitle" style="font-size:1.1rem;font-weight:800;">RPP+ &amp; Perangkat</h3>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <button id="wsSyncStatusBtn" type="button" class="btn-outline btn-sm" title="Status Sinkronisasi Multi-Device (Klik untuk buka Cloud GAS)">Cloud: Lokal</button>
             <a href="#portal-akses" class="btn-outline btn-sm">Pilih Peran Portal</a>
           </div>
         </div>
@@ -136,7 +137,7 @@
     <!-- COMPLETE 50-MENU CATALOG (100% WIRED) -->
     <section id="semua-menu">
       <div class="section-head">
-        <div class="section-kicker">Katalog Lengkap • v3.3.5 Build 38</div>
+        <div class="section-kicker">Katalog Lengkap • v3.4.0 Build 39</div>
         <h2 class="section-title">Semua Menu &amp; Modul SIM Sekolah Pro</h2>
         <p class="section-sub">Klik tombol pada setiap kartu menu untuk langsung membuka workspace fungsionalnya.</p>
       </div>
@@ -330,6 +331,14 @@
   <div id="schoolModalBackdrop" class="install-modal-backdrop" role="dialog" aria-modal="true">
     <div class="install-modal">
       <div class="install-modal-head"><h3>Identitas Sekolah &amp; Guru (Multi-Sekolah)</h3><button id="schoolModalClose" class="wa-close-btn" type="button">&times;</button></div>
+      <div id="schoolMasterLockBanner" style="display:none;margin-bottom:10px;padding:9px 12px;border-radius:10px;background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent) 32%,transparent);font-size:0.8rem;line-height:1.45;"></div>
+      <div id="schoolPickGtkWrap" style="display:none;margin-bottom:10px;">
+        <label style="display:block;font-size:0.78rem;font-weight:700;margin-bottom:4px;">Pilih Nama Saya (Daftar GTK dari Admin):</label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <select id="schoolPickGtkSelect" class="select" style="flex:1 1 200px;"></select>
+          <button id="schoolPickGtkApplyBtn" type="button" class="btn-outline btn-sm">Pakai Identitas Ini</button>
+        </div>
+      </div>
       <form id="schoolIdentityForm">
         <div class="school-form-grid">
           <div class="school-form-field full"><label>Nama Sekolah</label><input id="inputSchoolName" class="input" maxlength="100" /></div>
@@ -397,7 +406,7 @@
       <p><strong id="footerAttribution">SIM Sekolah Pro by Ilyas Auliya Alqarany @2026</strong></p>
       <p id="footerSchoolLine">Platform Multi-Sekolah • Permendikdasmen No. 10 &amp; 13/2025 • BSKAP No. 046/H/KR/2025</p>
       <p id="footerTeacherLine"></p>
-      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.3.5 • Build 38</span> • Cek Update</button></p>
+      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.4.0 • Build 39</span> • Cek Update</button></p>
     </div>
   </footer>
 
@@ -405,7 +414,7 @@
 
   <div id="updateToast" class="update-toast" role="status" aria-live="polite">
     <div class="update-toast-head">
-      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.3.5</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
+      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.4.0</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
       <button id="updateToastCloseBtn" class="wa-close-btn" type="button">&times;</button>
     </div>
     <div id="updateToastMsg" style="font-size:0.82rem;color:var(--text-muted);"></div>

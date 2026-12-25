@@ -1,5 +1,11 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.4.0 • Build 39
+**Sinkronisasi Real-Time Multi-Device (`Admin → Guru & TU`) Tanpa Isi Ulang Data (`gas/code.gs`, `unified-bridge.js`, `modules_ops.js`, `app.js`, `main.js`, `bin-deeplearning.js`)**
+- Menambahkan **Link & QR Undangan Guru / TU 1-Klik** (`?gas=...&sync=...&role=GURU|TAS`) berbasis Kunci Sinkron Sekolah (`sync_key` + tombol Putar Ulang Kunci oleh Admin). Guru/TU cukup membuka tautan atau scan QR sekali saja, semua Identitas Sekolah, Logo Kop & Daerah, GTK, Siswa, Kelas, Jadwal Waka, Kalender, Pengumuman, Hash PIN Portal, dan Perangkat Ajar langsung tersinkron otomatis.
+- Mengaktifkan **Auto-Push Admin** secara otomatis setelah login GAS (termasuk saat ubah Logo, PIN Portal, Agenda Kalender, dan Impor Perangkat Ajar PDF/DOCX/Excel) serta **Auto-Pull Real-Time** di perangkat Guru/TU saat aplikasi dibuka, kembali ke tab (`visibilitychange`/`focus`), online kembali, maupun polling ringan tiap `25 detik` via `simSyncStatus_`.
+- Menambahkan **Smart Merge Anti-Kehilangan Data Guru** (Master Data ikut 100% Admin, sementara entri lokal Guru seperti Jurnal/Nilai/LJK digabung aman), **Kunci Master Read-Only**, pemilih **Identitas Saya dari Daftar GTK Admin**, sinkronisasi tabel Google Sheets `simSyncMasterSheets_`, serta auto-refresh live di `cloud.html`.
+
 ## v3.3.5 • Build 38
 **Aktivasi Bilah Navigasi Bawah `#bnav` di `26. SmartEdu One` (`cloud.html`) pada Semua Device**
 - Menampilkan bilah navigasi bawah `#bnav` di Desktop (`>= 960px`, mulai `left: 266px` sejajar kanan sidebar `#sb`), Tablet, dan HP (`left: 0`) dengan tata letak `.bnav-inner` terpusat (`max-width: 720px`) agar selaras di layar lebar.

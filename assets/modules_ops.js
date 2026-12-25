@@ -1813,47 +1813,113 @@
       var gasConnected = global.SEApi ? global.SEApi.hasServer() : false;
       var ub = global.UnifiedBridge;
       var cloudSess = ub && ub.getCloudSession ? ub.getCloudSession() : null;
-      var syncCfg = ub && ub.getAutoSyncConfig ? ub.getAutoSyncConfig() : { enabled: false, pending: false, lastSyncAt: "", lastSyncStatus: "", lastRestoreAt: "", lastError: "" };
+      var syncMeta = ub && ub.getSyncConfig ? ub.getSyncConfig() : { syncKey: "", scope: "simpro_default", autoPull: true, masterLocked: false, remoteRev: 0, remoteUpdatedAt: "", remoteUpdatedBy: "", lastPullAt: "", myName: "" };
+      var syncCfg = ub && ub.getAutoSyncConfig ? ub.getAutoSyncConfig() : { enabled: false, pending: false, syncNative: false, lastSyncAt: "", lastSyncStatus: "", lastRestoreAt: "", lastError: "" };
       var sessUserName = (cloudSess && cloudSess.user && cloudSess.user.name) || "Pengguna GAS";
       var sessUserRole = (cloudSess && cloudSess.user && cloudSess.user.role) || "GTK";
-      html += '<div class="grid-2">' +
-        '<form id="gasUrlForm" class="panel-card">' +
-        '<h4>1. Koneksi Google Apps Script (Web App /exec)</h4>' +
-        '<p class="muted-note" style="margin-bottom:8px;">Hubungkan SIM Sekolah Pro dengan deployment Google Apps Script (<code>gas/</code>) untuk sinkronisasi Google Sheets &amp; Gemini AI.</p>' +
-        '<div style="margin-bottom:10px;"><span class="badge ' + (gasConnected ? "badge-ok" : "badge-warn") + '">' + (gasHosted ? "Mode GAS Terhost" : (gasConnected ? "URL Web App Tersimpan" : "Mode Offline Lokal")) + '</span></div>' +
-        '<div class="field-group"><label class="field-label">URL Web App Google Apps Script (/exec)</label>' +
-        '<input id="gasUrlInput" class="input" type="url" value="' + S.esc(curGasUrl) + '" placeholder="https://script.google.com/macros/s/.../exec" /></div>' +
+      var isAdminSess = Boolean(cloudSess && cloudSess.token && sessUserRole === "ADMIN");
+      var guruInviteUrl = (gasConnected && ub && ub.buildInviteUrl && syncMeta.syncKey) ? ub.buildInviteUrl({ role: "GURU", page: "index.html" }) : "";
+      var tuInviteUrl = (gasConnected && ub && ub.buildInviteUrl && syncMeta.syncKey) ? ub.buildInviteUrl({ role: "TAS", page: "index.html" }) : "";
+      var cloudInviteUrl = (gasConnected && ub && ub.buildInviteUrl) ? ub.buildInviteUrl({ page: "cloud.html" }) : "";
+      var qrInviteHtml = guruInviteUrl && typeof S.buildQrMatrixSvg === "function" ? S.buildQrMatrixSvg(guruInviteUrl, 128) : "";
+      var modeBadgeText = isAdminSess
+        ? "Mode Admin (Penerbit Data Sekolah)"
+        : ((cloudSess && cloudSess.token) ? ("Mode " + sessUserRole + " (Sesi GAS)") : (syncMeta.syncKey ? "Mode Guru / TU (Ikut Otomatis dari Admin)" : "Mode Lokal (Belum Terhubung)"));
+
+      html += '<div class="panel-card" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">' +
+        '<div>' +
+        '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">' +
+        '<span class="badge ' + ((gasConnected && (cloudSess || syncMeta.syncKey)) ? "badge-ok" : "badge-warn") + '">' + S.esc(modeBadgeText) + '</span>' +
+        (syncMeta.remoteRev ? '<span class="badge">Revisi Cloud #' + syncMeta.remoteRev + '</span>' : '') +
+        (syncMeta.masterLocked ? '<span class="badge badge-warn">Master Terkunci oleh Admin</span>' : '') +
+        '</div>' +
+        '<div style="font-size:0.8rem;color:var(--text-muted);">' +
+        (syncMeta.remoteUpdatedAt ? ('Update Admin terakhir: <strong>' + S.esc(syncMeta.remoteUpdatedAt.slice(0, 19).replace("T", " ")) + '</strong>' + (syncMeta.remoteUpdatedBy ? ' oleh ' + S.esc(syncMeta.remoteUpdatedBy) : '')) : 'Belum pernah tersinkronisasi dengan Cloud sekolah.') +
+        '</div></div>' +
         '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
-        '<button type="submit" class="btn-primary btn-sm">Simpan URL Server</button>' +
+        '<button type="button" class="btn-primary btn-sm" id="btnForceSyncNow">Cek &amp; Sinkronkan Sekarang</button>' +
+        '</div></div>';
+
+      html += '<div class="grid-2">' +
+        '<div class="panel-card">' +
+        '<h4>1. Koneksi Server &amp; Gabung Link Sekolah</h4>' +
+        '<p class="muted-note" style="margin-bottom:8px;">Admin mengisi URL <code>/exec</code> &amp; login sekali. Guru/TU cukup tempel <strong>Link Undangan</strong> dari Admin atau scan QR — langsung sinkron tanpa isi ulang data.</p>' +
+        '<div style="margin-bottom:10px;"><span class="badge ' + (gasConnected ? "badge-ok" : "badge-warn") + '">' + (gasHosted ? "Mode GAS Terhost" : (gasConnected ? "URL Web App Tersimpan" : "Mode Offline Lokal")) + '</span></div>' +
+        '<form id="gasUrlForm">' +
+        '<div class="field-group"><label class="field-label">URL Web App Google Apps Script (/exec) atau Link Undangan Lengkap</label>' +
+        '<input id="gasUrlInput" class="input" type="text" value="' + S.esc(curGasUrl) + '" placeholder="https://script.google.com/macros/s/.../exec atau tempel Link Undangan" /></div>' +
+        '<div class="field-group"><label class="field-label">Kunci Sinkron Sekolah (<code>sync_key</code> — otomatis terisi via Link Undangan)</label>' +
+        '<input id="syncKeyInput" class="input" type="text" value="' + S.esc(syncMeta.syncKey) + '" placeholder="sk_... (opsional jika Guru/TU tidak login GAS)" /></div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
+        '<button type="submit" class="btn-primary btn-sm">Simpan &amp; Hubungkan</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnTestGasUrl">Uji Koneksi Server</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnClearGasUrl">Putuskan (Offline)</button>' +
         '</div><div id="gasStatusBox" style="margin-top:10px;font-size:0.8rem;"></div></form>' +
+        (st.staff.length ? (
+          '<hr style="border:0;border-top:1px solid var(--border);margin:12px 0;" />' +
+          '<h4>Identitas Perangkat Ini (Dari Daftar GTK Admin)</h4>' +
+          '<p class="muted-note" style="margin-bottom:8px;">Pilih nama Anda agar tanda tangan RPP, Jurnal &amp; Rapor memakai NIP Anda, sementara Sekolah &amp; Kepsek tetap mengikuti Admin.</p>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
+          '<select id="selMyGtkIdentity" class="select" style="flex:1 1 180px;">' +
+          '<option value="">-- Gunakan Default Sekolah (' + S.esc(st.school.teacherName || "Admin") + ') --</option>' +
+          st.staff.map(function (m) {
+            var sel = (syncMeta.myStaffId && syncMeta.myStaffId === m.id) || (syncMeta.myName && syncMeta.myName === m.name);
+            return '<option value="' + S.esc(m.id) + '"' + (sel ? ' selected' : '') + '>' + S.esc(m.name) + (m.nip ? ' • NIP ' + S.esc(m.nip) : '') + '</option>';
+          }).join("") +
+          '</select><button type="button" class="btn-outline btn-sm" id="btnApplyMyGtkIdentity">Terapkan Nama Saya</button></div>'
+        ) : '') +
+        '</div>' +
         '<div class="panel-card">' +
-        '<h4>2. Sesi Cloud GAS &amp; Sinkron Otomatis SimStore</h4>' +
-        '<p class="muted-note" style="margin-bottom:10px;">Masuk dengan akun GAS untuk mengaktifkan <strong>Sinkron Otomatis</strong> (SimStore &rarr; Sheet <code>SimProSnapshots</code>) atau pulihkan snapshot antar perangkat.</p>' +
+        '<h4>2. Kontrol Admin: Auto-Sync &amp; Undangan Guru / TU</h4>' +
+        '<p class="muted-note" style="margin-bottom:10px;">Masuk dengan akun <strong>Admin / Guru GAS</strong> untuk mengirim pembaruan ke seluruh perangkat secara otomatis.</p>' +
         (cloudSess && cloudSess.token
           ? ('<div class="sub-card" style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
              '<div><span class="badge badge-ok">Sesi Aktif</span> <strong>' + S.esc(sessUserName) + '</strong> <small>(' + S.esc(sessUserRole) + ')</small></div>' +
              '<button type="button" class="btn-outline btn-sm" id="btnGasLogout">Keluar Sesi</button></div>')
           : ('<form id="gasLoginForm" style="margin-bottom:10px;">' +
              '<div class="grid-2" style="margin-bottom:8px;">' +
-             '<input id="gasLoginUser" class="input" required placeholder="Username / NIP GAS" />' +
+             '<input id="gasLoginUser" class="input" required placeholder="Username / NIP GAS (Admin/Guru)" />' +
              '<input id="gasLoginPass" type="password" class="input" required placeholder="Kata Sandi GAS" />' +
              '</div><button type="submit" class="btn-primary btn-sm">Masuk Sesi Cloud GAS</button></form>')) +
         '<label style="display:flex;align-items:center;gap:8px;font-size:0.84rem;font-weight:700;margin:8px 0;cursor:pointer;">' +
-        '<input type="checkbox" id="chkAutoCloudSync" ' + (syncCfg.enabled ? "checked" : "") + ' /> Aktifkan Sinkron Otomatis setiap perubahan data</label>' +
-        '<div id="cloudSyncMeta" style="font-size:0.78rem;color:var(--text-muted);margin-bottom:10px;">' +
-        'Status: <strong>' + S.esc(syncCfg.lastSyncStatus || (syncCfg.pending ? "Menunggu sinkron..." : "Siap")) + '</strong>' +
-        (syncCfg.lastSyncAt ? (' &bull; Terakhir: ' + S.esc(syncCfg.lastSyncAt.slice(0, 19).replace("T", " "))) : "") +
+        '<input type="checkbox" id="chkAutoCloudSync" ' + (syncCfg.enabled ? "checked" : "") + ' /> Aktifkan Auto-Push setiap perubahan Admin</label>' +
+        '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;font-weight:600;margin:6px 0;cursor:pointer;">' +
+        '<input type="checkbox" id="chkMasterLockSync" ' + (syncMeta.masterLocked ? "checked" : "") + ' /> Kunci Edit Identitas Sekolah di HP Guru/TU (Read-Only Master)</label>' +
+        '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;font-weight:600;margin:6px 0;cursor:pointer;">' +
+        '<input type="checkbox" id="chkSyncNativeSheets" ' + (syncCfg.syncNative ? "checked" : "") + ' /> Selaraskan juga ke tabel Sheets <code>26. SmartEdu One</code></label>' +
+        '<div id="cloudSyncMeta" style="font-size:0.78rem;color:var(--text-muted);margin:8px 0 10px;">' +
+        'Status: <strong>' + S.esc(syncCfg.lastSyncStatus || (syncCfg.pending ? "Menunggu unggah otomatis..." : (syncMeta.syncKey ? "Terhubung Sync Otomatis" : "Siap"))) + '</strong>' +
+        (syncCfg.lastSyncAt ? (' &bull; Kirim terakhir: ' + S.esc(syncCfg.lastSyncAt.slice(0, 19).replace("T", " "))) : "") +
         (syncCfg.lastError ? ('<div style="color:var(--danger);margin-top:4px;">Catatan: ' + S.esc(syncCfg.lastError) + '</div>') : "") +
         '</div>' +
         '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">' +
-        '<button type="button" class="btn-primary btn-sm" id="btnPushCloudSnapshot">Simpan Snapshot ke Cloud GAS</button>' +
-        '<button type="button" class="btn-outline btn-sm" id="btnPullCloudSnapshot">Pulihkan dari Cloud GAS</button>' +
+        '<button type="button" class="btn-primary btn-sm" id="btnPushCloudSnapshot">Kirim Update ke Semua Device</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnPullCloudSnapshot">Tarik Update (Smart Merge)</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnPullReplaceSnapshot">Timpa Penuh dari Cloud</button>' +
+        (isAdminSess ? '<button type="button" class="btn-outline btn-sm" id="btnPushMasterNative">Selaraskan ke Sheets (cloud.html)</button>' : '') +
         '</div>' +
+        (gasConnected && (isAdminSess || syncMeta.syncKey)
+          ? ('<div class="sub-card" style="margin:10px 0;">' +
+             '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+             '<strong style="font-size:0.86rem;">Bagikan ke HP / Laptop Guru &amp; TU (1-Klik Tanpa Isi Data)</strong>' +
+             (isAdminSess ? '<button type="button" class="btn-outline btn-sm" id="btnRotateSyncKey">Putar Kunci</button>' : '') +
+             '</div>' +
+             (syncMeta.syncKey
+               ? ('<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">' +
+                  (qrInviteHtml ? '<div style="background:#fff;padding:6px;border-radius:8px;border:1px solid #cbd5e1;flex-shrink:0;">' + qrInviteHtml + '</div>' : '') +
+                  '<div style="flex:1 1 200px;min-width:0;">' +
+                  '<p style="font-size:0.77rem;color:var(--text-muted);margin:0 0 8px;">Scan QR di samping atau bagikan tautan ke grup WA Guru/TU. Ketika dibuka, aplikasi Guru langsung menarik seluruh data Admin.</p>' +
+                  '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+                  '<button type="button" class="btn-primary btn-sm" id="btnCopyGuruInvite">Salin Link Guru</button>' +
+                  '<button type="button" class="btn-outline btn-sm" id="btnCopyTuInvite">Salin Link TU / TAS</button>' +
+                  '<button type="button" class="btn-outline btn-sm" id="btnCopyCloudInvite">Salin Link cloud.html</button>' +
+                  '</div></div></div>')
+               : ('<p style="font-size:0.78rem;color:var(--text-muted);margin:0;">Klik <strong>Kirim Update ke Semua Device</strong> atau tombol <button type="button" class="btn-outline btn-sm" id="btnFetchSyncKey">Buat Link Undangan Sekolah</button> untuk menerbitkan QR &amp; Tautan Guru/TU.</p>')) +
+             '</div>')
+          : '') +
         '<hr style="border:0;border-top:1px solid var(--border);margin:10px 0;" />' +
         '<div style="display:flex;flex-direction:column;gap:8px;">' +
-        '<a href="cloud.html" class="btn-outline btn-sm" target="_blank" rel="noopener" style="text-align:center;">Buka Portal SmartEdu Cloud &amp; Gemini AI (cloud.html)</a>' +
+        '<a href="' + S.esc(cloudInviteUrl || "cloud.html") + '" class="btn-outline btn-sm" target="_blank" rel="noopener" style="text-align:center;">Buka Portal SmartEdu Cloud &amp; Gemini AI (cloud.html)</a>' +
         '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
         '<button type="button" class="btn-outline btn-sm" id="btnSyncLjkPull">Tarik LJK dari GAS</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnSyncLjkPush">Kirim LJK ke GAS</button>' +
@@ -1951,8 +2017,41 @@
       gasForm.addEventListener("submit", function (e) {
         e.preventDefault();
         try {
-          var savedUrl = global.SEApi.setGasUrl(root.querySelector("#gasUrlInput").value);
-          global.SimUI.toast("Server Cloud Disimpan", savedUrl ? "URL GAS aktif untuk sinkronisasi." : "Aplikasi berjalan dalam Mode Offline.", "CLOUD");
+          var rawUrlInp = String(root.querySelector("#gasUrlInput").value || "").trim();
+          var rawKeyInp = String((root.querySelector("#syncKeyInput") && root.querySelector("#syncKeyInput").value) || "").trim();
+          var finalUrl = rawUrlInp;
+          var finalKey = rawKeyInp;
+          var inviteRole = "";
+          var inviteScope = "";
+          var candidateLink = (rawUrlInp.indexOf("?") >= 0 || rawUrlInp.indexOf("sync=") >= 0) ? rawUrlInp : (rawKeyInp.indexOf("http") === 0 ? rawKeyInp : "");
+          if (candidateLink) {
+            try {
+              var uObj = new URL(candidateLink);
+              if (uObj.searchParams.get("gas")) finalUrl = uObj.searchParams.get("gas");
+              if (uObj.searchParams.get("sync") || uObj.searchParams.get("synckey")) finalKey = uObj.searchParams.get("sync") || uObj.searchParams.get("synckey");
+              if (uObj.searchParams.get("scope")) inviteScope = uObj.searchParams.get("scope");
+              if (uObj.searchParams.get("role")) inviteRole = uObj.searchParams.get("role").toUpperCase();
+            } catch (parseErr) {}
+          }
+          var savedUrl = global.SEApi.setGasUrl(finalUrl);
+          if (global.UnifiedBridge) {
+            global.UnifiedBridge.setSyncKey(finalKey, { scope: inviteScope || undefined, autoPull: true, resetRev: Boolean(finalKey) });
+            if (inviteRole && ["GURU", "TAS", "KEPALA_SEKOLAH"].indexOf(inviteRole) >= 0) {
+              var pState = S.safeParse(S.PORTAL_KEY, { activeRole: "GURU", pins: {} }) || { activeRole: "GURU", pins: {} };
+              pState.activeRole = inviteRole;
+              try { localStorage.setItem(S.PORTAL_KEY, JSON.stringify(pState)); } catch (x) {}
+            }
+            if (savedUrl && finalKey) {
+              global.UnifiedBridge.checkAndPullCloudSnapshot({ force: true }).then(function (r) {
+                if (r && r.updated) {
+                  global.SimUI.toast("Tersinkron dengan Admin", "Data sekolah & daftar GTK berhasil ditarik otomatis (Rev #" + (r.rev || 1) + ").", "CLOUD");
+                }
+                ctx.render();
+              });
+              return;
+            }
+          }
+          global.SimUI.toast("Server Cloud Disimpan", savedUrl ? "Koneksi GAS tersimpan dan siap sinkron." : "Aplikasi berjalan dalam Mode Offline.", "CLOUD");
           ctx.render();
         } catch (err) {
           global.SimUI.toast("URL Tidak Valid", err.message, "ERROR");
@@ -1961,7 +2060,8 @@
       var btnClearGas = root.querySelector("#btnClearGasUrl");
       if (btnClearGas) btnClearGas.addEventListener("click", function () {
         global.SEApi.setGasUrl("");
-        global.SimUI.toast("Mode Offline Aktif", "URL Cloud GAS dihapus.", "OFFLINE");
+        if (global.UnifiedBridge) global.UnifiedBridge.setSyncKey("", { resetRev: true });
+        global.SimUI.toast("Mode Offline Aktif", "URL Cloud GAS & kunci sinkron dihapus.", "OFFLINE");
         ctx.render();
       });
       var btnTestGas = root.querySelector("#btnTestGasUrl");
@@ -1972,10 +2072,48 @@
         }
         if (gasStatus) gasStatus.textContent = "Menghubungi Web App Google Apps Script...";
         global.SEApi.call(null, "publicInfo", {}).then(function (d) {
-          if (gasStatus) gasStatus.innerHTML = '<span style="color:var(--ok);font-weight:700;">Terhubung! Sekolah: ' + S.esc((d && d.school && d.school.school_name) || "OK") + '</span>';
+          if (gasStatus) gasStatus.innerHTML = '<span style="color:var(--ok);font-weight:700;">Terhubung! Sekolah: ' + S.esc((d && (d.school_name || (d.school && d.school.school_name))) || "OK") + '</span>';
         }).catch(function (err) {
           if (gasStatus) gasStatus.innerHTML = '<span style="color:var(--danger);font-weight:700;">Gagal: ' + S.esc(err.message) + '</span>';
         });
+      });
+    }
+    var btnForceSyncNow = root.querySelector("#btnForceSyncNow");
+    if (btnForceSyncNow && global.UnifiedBridge) {
+      btnForceSyncNow.addEventListener("click", function () {
+        var sess = global.UnifiedBridge.getCloudSession();
+        if (sess && sess.token && S.getActiveRole() === "ADMIN") {
+          global.UnifiedBridge.pushCloudSnapshot({ silent: false }).then(function (res) {
+            global.SimUI.toast("Sinkron Terkirim", "Update Admin (Rev #" + ((res && res.rev) || 1) + ") disebar ke Cloud.", "CLOUD");
+            ctx.render();
+          }).catch(function (err) { global.SimUI.toast("Gagal Kirim Update", err.message, "ERROR"); });
+        } else {
+          global.UnifiedBridge.checkAndPullCloudSnapshot({ force: true }).then(function (res) {
+            if (res && res.error) return global.SimUI.toast("Gagal Cek Sinkron", res.error, "ERROR");
+            if (res && res.updated) global.SimUI.toast("Data Diperbarui", "Mengikuti update terbaru dari Admin (Rev #" + (res.rev || 1) + ").", "CLOUD");
+            else global.SimUI.toast("Sudah Paling Baru", "Data perangkat ini sudah sama dengan Admin (Rev #" + ((res && res.rev) || 0) + ").", "CLOUD");
+            ctx.render();
+          });
+        }
+      });
+    }
+    var btnApplyMyGtk = root.querySelector("#btnApplyMyGtkIdentity");
+    if (btnApplyMyGtk && global.UnifiedBridge) {
+      btnApplyMyGtk.addEventListener("click", function () {
+        var sel = root.querySelector("#selMyGtkIdentity");
+        var chosenId = sel ? sel.value : "";
+        if (!chosenId) {
+          global.UnifiedBridge.setMyTeacherIdentity(null);
+          global.SimUI.toast("Identitas Default", "Tanda tangan menggunakan default sekolah.", "INFO");
+          ctx.render();
+          return;
+        }
+        var found = st.staff.find(function (m) { return m.id === chosenId; });
+        if (found) {
+          global.UnifiedBridge.setMyTeacherIdentity(found);
+          global.SimUI.toast("Identitas Guru Diterapkan", "TTD perangkat ini memakai nama " + found.name + ".", "OK");
+          ctx.render();
+        }
       });
     }
     var btnLjkPull = root.querySelector("#btnSyncLjkPull");
@@ -2019,37 +2157,111 @@
     var chkAutoSync = root.querySelector("#chkAutoCloudSync");
     if (chkAutoSync && global.UnifiedBridge) {
       chkAutoSync.addEventListener("change", function () {
-        global.UnifiedBridge.setAutoSyncEnabled(chkAutoSync.checked);
-        global.SimUI.toast("Sinkron Otomatis", chkAutoSync.checked ? "Sinkron otomatis ke Google Sheets (SimProSnapshots) diaktifkan." : "Sinkron otomatis dinonaktifkan.", "CLOUD");
+        global.UnifiedBridge.setAutoSyncEnabled(chkAutoSync.checked, { explicit: true });
+        global.SimUI.toast("Sinkron Otomatis", chkAutoSync.checked ? "Auto-Push ke Google Sheets (SimProSnapshots) diaktifkan." : "Auto-Push dinonaktifkan.", "CLOUD");
+      });
+    }
+    var chkMasterLock = root.querySelector("#chkMasterLockSync");
+    if (chkMasterLock && global.UnifiedBridge) {
+      chkMasterLock.addEventListener("change", function () {
+        global.UnifiedBridge.updateSyncConfig({ masterLocked: chkMasterLock.checked });
+        global.UnifiedBridge.notifyExternalChange("master_lock");
+        global.SimUI.toast("Kunci Master Diperbarui", chkMasterLock.checked ? "Identitas Sekolah di perangkat Guru/TU akan bersifat Read-Only." : "Kunci Master dilepas.", "CLOUD");
+      });
+    }
+    var chkSyncNative = root.querySelector("#chkSyncNativeSheets");
+    if (chkSyncNative && global.UnifiedBridge) {
+      chkSyncNative.addEventListener("change", function () {
+        global.UnifiedBridge.updateAutoSyncConfig({ syncNative: chkSyncNative.checked });
+        global.SimUI.toast("Selaras Tabel 26. SmartEdu One", chkSyncNative.checked ? "Update Admin akan ikut memperbarui tabel Google Sheets." : "Hanya simpan ke SimProSnapshots.", "CLOUD");
       });
     }
     var btnPushSnap = root.querySelector("#btnPushCloudSnapshot");
     if (btnPushSnap && global.UnifiedBridge) {
       btnPushSnap.addEventListener("click", function () {
         global.UnifiedBridge.pushCloudSnapshot({ silent: false }).then(function (res) {
-          global.SimUI.toast("Snapshot Tersimpan", "Database penuh berhasil disimpan ke Cloud GAS (" + ((res && res.chunks) || 1) + " chunk).", "CLOUD");
+          global.SimUI.toast("Update Terkirim (Rev #" + ((res && res.rev) || 1) + ")", "Database tersimpan ke Cloud (" + ((res && res.chunks) || 1) + " chunk) & siap diikuti HP Guru/TU.", "CLOUD");
           ctx.render();
-        }).catch(function (err) { global.SimUI.toast("Gagal Simpan Snapshot", err.message, "ERROR"); });
+        }).catch(function (err) { global.SimUI.toast("Gagal Kirim Snapshot", err.message, "ERROR"); });
+      });
+    }
+    var btnPushNative = root.querySelector("#btnPushMasterNative");
+    if (btnPushNative && global.UnifiedBridge) {
+      btnPushNative.addEventListener("click", function () {
+        global.UnifiedBridge.pushMasterToNativeSheets().then(function (res) {
+          global.SimUI.toast("Tabel Sheets Selaras", "Kelas +" + ((res && res.classesAdded) || 0) + ", Siswa +" + ((res && res.studentsAdded) || 0) + " / upd " + ((res && res.studentsUpdated) || 0) + ".", "CLOUD");
+        }).catch(function (err) { global.SimUI.toast("Gagal Selaras Sheets", err.message, "ERROR"); });
       });
     }
     var btnPullSnap = root.querySelector("#btnPullCloudSnapshot");
     if (btnPullSnap && global.UnifiedBridge) {
       btnPullSnap.addEventListener("click", function () {
+        global.UnifiedBridge.checkAndPullCloudSnapshot({ force: true, replace: false }).then(function (res) {
+          if (res && res.error) return global.SimUI.toast("Gagal Tarik Update", res.error, "ERROR");
+          if (res && res.updated) global.SimUI.toast("Diselaraskan dengan Admin", "Master Data diperbarui & catatan lokal digabung aman (Rev #" + (res.rev || 1) + ").", "CLOUD");
+          else global.SimUI.toast("Sudah Mutakhir", "Belum ada revisi lebih baru di Cloud GAS.", "INFO");
+          ctx.render();
+        });
+      });
+    }
+    var btnPullReplace = root.querySelector("#btnPullReplaceSnapshot");
+    if (btnPullReplace && global.UnifiedBridge) {
+      btnPullReplace.addEventListener("click", function () {
         global.UnifiedBridge.pullCloudSnapshot().then(function (res) {
           if (!res || !res.exists || !res.snapshot) {
             return global.SimUI.toast("Snapshot Kosong", "Belum ada snapshot tersimpan di Cloud GAS untuk sekolah ini.", "INFO");
           }
           var sm = res.meta || {};
-          var msg = "Pulihkan database dari Cloud GAS (" + (sm.schoolName || "Sekolah") + " • " +
-            (sm.students || 0) + " siswa, " + (sm.staff || 0) + " GTK, " + (sm.schedule || 0) + " jadwal)? Data lokal saat ini akan ditimpa.";
-          global.SimUI.confirm("Pulihkan Snapshot Cloud GAS", msg, function () {
-            global.UnifiedBridge.applyUnifiedSnapshot(res.snapshot);
-            global.SimUI.toast("Snapshot Dipulihkan", "Data aplikasi diselaraskan dari Cloud GAS.", "CLOUD");
+          var msg = "Timpa seluruh data lokal dengan snapshot Cloud (" + (sm.schoolName || "Sekolah") + " • " +
+            (sm.students || 0) + " siswa, " + (sm.staff || 0) + " GTK, " + (sm.schedule || 0) + " jadwal)?";
+          global.SimUI.confirm("Timpa Penuh dari Cloud GAS", msg, function () {
+            global.UnifiedBridge.applyUnifiedSnapshot(res.snapshot, { mode: "replace", remoteRev: res.rev, updatedAt: res.updated_at, updatedBy: res.updated_by });
+            global.SimUI.toast("Snapshot Dipulihkan Penuh", "Seluruh data aplikasi disamakan persis dengan Cloud Admin.", "CLOUD");
             ctx.render();
-          }, "Ya, Pulihkan Data");
+          }, "Ya, Timpa Lokal");
         }).catch(function (err) { global.SimUI.toast("Gagal Tarik Snapshot", err.message, "ERROR"); });
       });
     }
+    function copyInvite(url, label) {
+      if (!url) return global.SimUI.toast("Link Belum Siap", "Kirim update atau buat Kunci Undangan terlebih dahulu.", "INFO");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(function () {
+          global.SimUI.toast("Link " + label + " Disalin", "Bagikan link ini ke grup WA " + label + ". Guru/TU tinggal klik tanpa isi ulang data.", "CLOUD");
+        }).catch(function () {
+          global.SimUI.confirm("Salin Tautan " + label, url, function () {}, "Tutup");
+        });
+      } else {
+        global.SimUI.confirm("Salin Tautan " + label, url, function () {}, "Tutup");
+      }
+    }
+    var btnCopyGuru = root.querySelector("#btnCopyGuruInvite");
+    if (btnCopyGuru && global.UnifiedBridge) btnCopyGuru.addEventListener("click", function () {
+      copyInvite(global.UnifiedBridge.buildInviteUrl({ role: "GURU", page: "index.html" }), "Guru");
+    });
+    var btnCopyTu = root.querySelector("#btnCopyTuInvite");
+    if (btnCopyTu && global.UnifiedBridge) btnCopyTu.addEventListener("click", function () {
+      copyInvite(global.UnifiedBridge.buildInviteUrl({ role: "TAS", page: "index.html" }), "TU / TAS");
+    });
+    var btnCopyCloud = root.querySelector("#btnCopyCloudInvite");
+    if (btnCopyCloud && global.UnifiedBridge) btnCopyCloud.addEventListener("click", function () {
+      copyInvite(global.UnifiedBridge.buildInviteUrl({ page: "cloud.html" }), "SmartEdu Cloud");
+    });
+    var btnFetchKey = root.querySelector("#btnFetchSyncKey");
+    if (btnFetchKey && global.UnifiedBridge) btnFetchKey.addEventListener("click", function () {
+      global.UnifiedBridge.fetchAdminSyncKeyInfo().then(function () {
+        global.SimUI.toast("Link Undangan Siap", "QR Code & Tautan Undangan Guru/TU berhasil diterbitkan.", "CLOUD");
+        ctx.render();
+      }).catch(function (err) { global.SimUI.toast("Gagal Buat Kunci", err.message, "ERROR"); });
+    });
+    var btnRotateKey = root.querySelector("#btnRotateSyncKey");
+    if (btnRotateKey && global.UnifiedBridge) btnRotateKey.addEventListener("click", function () {
+      global.SimUI.confirm("Putar Ulang Kunci Undangan?", "Tautan undangan Guru/TU lama tidak akan bisa menarik data baru setelah kunci diputar ulang. Lanjutkan?", function () {
+        global.UnifiedBridge.rotateAdminSyncKey().then(function () {
+          global.SimUI.toast("Kunci Diperbarui", "Silakan bagikan tautan/QR undangan yang baru ke Guru & TU.", "CLOUD");
+          ctx.render();
+        }).catch(function (err) { global.SimUI.toast("Gagal Putar Kunci", err.message, "ERROR"); });
+      }, "Ya, Putar Kunci");
+    });
 
     root.querySelectorAll("[data-accent-pick]").forEach(function (b) {
       b.addEventListener("click", function () {

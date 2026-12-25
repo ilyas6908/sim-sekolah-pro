@@ -418,9 +418,24 @@
 
   var CLOUD_SESSION_KEY = 'se26_pro_cloud_session_v1';
   var AUTO_SYNC_KEY = 'se26_pro_autosync_v1';
+  var SYNC_CFG_KEY = 'se26_pro_sync_cfg_v1';
   var _autoSyncTimer = null;
+  var _autoPullTimer = null;
+  var _lastPullCheckMs = 0;
+  var _pullInFlight = null;
   var _suppressAutoSync = false;
   var _autoSyncInitialized = false;
+  var MASTER_FIELDS = [
+    'accentTheme', 'kktpThreshold', 'weights', 'staff', 'students',
+    'wakaBell', 'wakaSchedule', 'wakaLoads', 'wakaUnavailabilities',
+    'substitutes', 'wakaConfig', 'announcements', 'archives', 'effectiveWeeks',
+    'questions'
+  ];
+  var OP_COLLECTION_FIELDS = [
+    'documents', 'attendance', 'leaveRequests', 'habits',
+    'formativeSessions', 'grades', 'ljkSessions', 'bkPoints',
+    'anecdotes', 'dispositions', 'financeEntries', 'sarpras', 'journals'
+  ];
 
   function safeJsonParse(raw, fallback) {
     try { return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; }
@@ -436,6 +451,101 @@
   function currentGasScopeUrl() {
     if (!global.SEApi) return '';
     return global.SEApi.isGasHosted() ? '__HOSTED__' : global.SEApi.getGasUrl();
+  }
+
+  function getSyncConfig() {
+    var obj = safeJsonParse(safeLsGet(SYNC_CFG_KEY), null) || {};
+    return {
+      syncKey: String(obj.syncKey || '').trim(),
+      scope: String(obj.scope || 'simpro_default').trim() || 'simpro_default',
+      autoPull: obj.autoPull !== false,
+      masterLocked: Boolean(obj.masterLocked),
+      remoteRev: Number(obj.remoteRev || 0),
+      remoteUpdatedAt: String(obj.remoteUpdatedAt || ''),
+      remoteUpdatedBy: String(obj.remoteUpdatedBy || ''),
+      lastPullAt: String(obj.lastPullAt || ''),
+      myStaffId: String(obj.myStaffId || ''),
+      myName: String(obj.myName || ''),
+      myNip: String(obj.myNip || ''),
+      dirtyCols: (obj.dirtyCols && typeof obj.dirtyCols === 'object') ? obj.dirtyCols : {},
+      clientId: String(obj.clientId || '')
+    };
+  }
+
+  function updateSyncConfig(patch) {
+    var cur = getSyncConfig();
+    var next = Object.assign({}, cur, patch || {});
+    if (!next.clientId) {
+      next.clientId = 'dev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+    }
+    safeLsSet(SYNC_CFG_KEY, JSON.stringify(next));
+    return next;
+  }
+
+  function getSyncKey() {
+    return getSyncConfig().syncKey;
+  }
+
+  function setSyncKey(key, opts) {
+    opts = opts || {};
+    var clean = String(key || '').trim();
+    var patch = { syncKey: clean };
+    if (opts.scope) patch.scope = String(opts.scope).trim() || 'simpro_default';
+    if (opts.autoPull !== undefined) patch.autoPull = Boolean(opts.autoPull);
+    if (opts.resetRev) {
+      patch.remoteRev = 0;
+      patch.remoteUpdatedAt = '';
+    }
+    return updateSyncConfig(patch);
+  }
+
+  function absorbSyncFromUrl() {
+    try {
+      var loc = global.location;
+      if (!loc) return { absorbed: false };
+      var sp = new global.URLSearchParams(loc.search || '');
+      if (!sp.toString() && loc.hash && loc.hash.indexOf('?') >= 0) {
+        sp = new global.URLSearchParams(loc.hash.split('?')[1] || '');
+      }
+      var gasParam = (sp.get('gas') || '').trim();
+      var syncParam = (sp.get('sync') || sp.get('synckey') || '').trim();
+      var scopeParam = (sp.get('scope') || '').trim();
+      var roleParam = (sp.get('role') || '').trim().toUpperCase();
+      var touched = false;
+
+      if (gasParam && global.SEApi && typeof global.SEApi.setGasUrl === 'function') {
+        try { global.SEApi.setGasUrl(gasParam); touched = true; } catch (e) {}
+      }
+      if (syncParam || scopeParam) {
+        var patch = {};
+        if (syncParam) {
+          patch.syncKey = syncParam;
+          patch.autoPull = true;
+          patch.remoteRev = 0;
+          patch.remoteUpdatedAt = '';
+        }
+        if (scopeParam) patch.scope = scopeParam;
+        updateSyncConfig(patch);
+        touched = true;
+      }
+      if (roleParam && ['GURU', 'TAS', 'KEPALA_SEKOLAH'].indexOf(roleParam) >= 0 && global.SimStore) {
+        var pKey = global.SimStore.PORTAL_KEY;
+        var pState = safeJsonParse(safeLsGet(pKey), { activeRole: 'GURU', pins: {} }) || { activeRole: 'GURU', pins: {} };
+        pState.activeRole = roleParam;
+        safeLsSet(pKey, JSON.stringify(pState));
+        touched = true;
+      }
+
+      if (touched && global.history && typeof global.history.replaceState === 'function' && /^https?:/i.test(loc.protocol || '')) {
+        ['gas', 'sync', 'synckey', 'scope', 'role'].forEach(function (k) { sp.delete(k); });
+        var qStr = sp.toString();
+        var cleanUrl = loc.pathname + (qStr ? ('?' + qStr) : '') + (loc.hash || '');
+        try { global.history.replaceState(null, '', cleanUrl); } catch (e) {}
+      }
+      return { absorbed: touched, hasInvite: Boolean(syncParam || gasParam) };
+    } catch (e) {
+      return { absorbed: false };
+    }
   }
 
   function getCloudSession() {
@@ -465,7 +575,9 @@
     var cfg = safeJsonParse(safeLsGet(AUTO_SYNC_KEY), null) || {};
     return {
       enabled: Boolean(cfg.enabled),
+      userExplicitOff: Boolean(cfg.userExplicitOff),
       pending: Boolean(cfg.pending),
+      syncNative: Boolean(cfg.syncNative),
       lastSyncAt: cfg.lastSyncAt || '',
       lastSyncStatus: cfg.lastSyncStatus || '',
       lastRestoreAt: cfg.lastRestoreAt || '',
@@ -480,8 +592,13 @@
     return next;
   }
 
-  function setAutoSyncEnabled(on) {
-    var cfg = updateAutoSyncConfig({ enabled: Boolean(on) });
+  function setAutoSyncEnabled(on, opts) {
+    opts = opts || {};
+    var nextOn = Boolean(on);
+    var cfg = updateAutoSyncConfig({
+      enabled: nextOn,
+      userExplicitOff: !nextOn && opts.explicit !== false
+    });
     if (cfg.enabled && getCloudSession() && global.SEApi && global.SEApi.hasServer()) {
       scheduleAutoCloudSync(800);
     }
@@ -497,7 +614,15 @@
     if (!u || !p) return Promise.reject(new Error('Username dan password wajib diisi.'));
     return global.SEApi.call(null, 'login', { username: u, password: p }).then(function (data) {
       if (!data || !data.token) throw new Error('Token sesi tidak diterima dari server GAS.');
-      return saveCloudSession({ token: data.token, user: data.user || { name: u, role: 'GURU' } });
+      var stored = saveCloudSession({ token: data.token, user: data.user || { name: u, role: 'GURU' } });
+      var syncCfg = getAutoSyncConfig();
+      if (!syncCfg.userExplicitOff) {
+        updateAutoSyncConfig({ enabled: true, lastError: '' });
+      }
+      if (stored.user && stored.user.role === 'ADMIN') {
+        fetchAdminSyncKeyInfo().catch(function () {});
+      }
+      return stored;
     });
   }
 
@@ -509,6 +634,63 @@
       return global.SEApi.call(sess.token, 'logout', {}).catch(function () {});
     }
     return Promise.resolve();
+  }
+
+  function getLocalPortalState() {
+    var S = global.SimStore;
+    if (!S) return { activeRole: 'GURU', pins: {} };
+    var p = safeJsonParse(safeLsGet(S.PORTAL_KEY), { activeRole: 'GURU', pins: {} });
+    if (!p || typeof p !== 'object') p = { activeRole: 'GURU', pins: {} };
+    if (!p.pins || typeof p.pins !== 'object') p.pins = {};
+    return p;
+  }
+
+  function setLocalPortalPins(pinsObj) {
+    var S = global.SimStore;
+    if (!S || !pinsObj || typeof pinsObj !== 'object') return;
+    var cur = getLocalPortalState();
+    cur.pins = Object.assign({}, pinsObj);
+    safeLsSet(S.PORTAL_KEY, JSON.stringify(cur));
+  }
+
+  function setMyTeacherIdentity(staffOrObj) {
+    var S = global.SimStore;
+    var sc = getSyncConfig();
+    if (!staffOrObj) {
+      updateSyncConfig({ myStaffId: '', myName: '', myNip: '' });
+      return null;
+    }
+    var myId = String(staffOrObj.id || staffOrObj.staffId || '');
+    var myName = String(staffOrObj.name || staffOrObj.myName || '').trim();
+    var myNip = String(staffOrObj.nip || staffOrObj.myNip || '').trim();
+    updateSyncConfig({ myStaffId: myId, myName: myName, myNip: myNip });
+    if (S && myName) {
+      _suppressAutoSync = true;
+      try {
+        S.mutate(function (s) {
+          s.school.teacherName = myName;
+          s.school.teacherNip = myNip || s.school.teacherNip || '-';
+        });
+      } finally {
+        _suppressAutoSync = false;
+      }
+      if (typeof global.SimAppRefreshIdentity === 'function') global.SimAppRefreshIdentity();
+    }
+    return { staffId: myId, name: myName, nip: myNip, prev: sc.myName };
+  }
+
+  function getMyTeacherIdentity() {
+    var cfg = getSyncConfig();
+    return cfg.myName ? { staffId: cfg.myStaffId, name: cfg.myName, nip: cfg.myNip } : null;
+  }
+
+  function isMasterLockedOnThisDevice() {
+    var cfg = getSyncConfig();
+    var role = global.SimStore ? global.SimStore.getActiveRole() : 'GURU';
+    var sess = getCloudSession();
+    if (role === 'ADMIN') return false;
+    if (sess && sess.user && sess.user.role === 'ADMIN') return false;
+    return Boolean(cfg.masterLocked && (cfg.syncKey || sess || cfg.remoteRev > 0));
   }
 
   function exportUnifiedSnapshot() {
@@ -525,14 +707,26 @@
       dlBackup = safeJsonParse(global.BinDeepLearningModule.exportScopeBackup('simpro_default'), null);
     }
     var st = S.getState();
+    var portal = getLocalPortalState();
+    var syncCfg = getSyncConfig();
+    var sess = getCloudSession();
+    var pubRole = (sess && sess.user && sess.user.role) || S.getActiveRole();
     return {
-      format: 'SIM_SEKOLAH_PRO_CLOUD_V1',
-      version: '3.3.5',
+      format: 'SIM_SEKOLAH_PRO_CLOUD_V2',
+      version: '3.4.0',
       savedAt: new Date().toISOString(),
+      rev: syncCfg.remoteRev || 0,
       data: baseBackup.data || st,
       agendas: baseBackup.agendas || [],
       logos: logos,
       dlBackup: dlBackup,
+      portalPins: portal.pins || {},
+      syncPolicy: {
+        masterLockedForNonAdmin: Boolean(syncCfg.masterLocked),
+        publisherRole: pubRole,
+        publisherName: (sess && sess.user && sess.user.name) || (st.school && st.school.teacherName) || 'Admin',
+        clientId: syncCfg.clientId || ''
+      },
       summary: {
         schoolName: (st.school && st.school.schoolName) || 'Multi-Sekolah',
         students: (st.students || []).length,
@@ -544,30 +738,218 @@
     };
   }
 
-  function applyUnifiedSnapshot(rawSnap) {
+  function mergeByIdUnion(remoteArr, localArr) {
+    var out = [];
+    var seen = {};
+    (Array.isArray(remoteArr) ? remoteArr : []).forEach(function (it) {
+      if (!it || typeof it !== 'object') return;
+      var k = String(it.id || '');
+      if (k) seen[k] = out.length;
+      out.push(it);
+    });
+    (Array.isArray(localArr) ? localArr : []).forEach(function (it) {
+      if (!it || typeof it !== 'object') return;
+      var k = String(it.id || '');
+      if (k && seen[k] !== undefined) {
+        var rItem = out[seen[k]];
+        var rTs = String((rItem && (rItem.updatedAt || rItem.createdAt || rItem.date)) || '');
+        var lTs = String(it.updatedAt || it.createdAt || it.date || '');
+        if (lTs && rTs && lTs > rTs) out[seen[k]] = it;
+      } else {
+        out.push(it);
+      }
+    });
+    return out;
+  }
+
+  function isDeviceFreshEmpty(st) {
+    if (!st || !st.school) return true;
+    return !String(st.school.schoolName || '').trim() &&
+      (!st.students || !st.students.length) &&
+      (!st.staff || !st.staff.length) &&
+      (!st.grades || !st.grades.length) &&
+      (!st.journals || !st.journals.length) &&
+      (!st.ljkSessions || !st.ljkSessions.length) &&
+      (!st.documents || !st.documents.length);
+  }
+
+  function applyUnifiedSnapshot(rawSnap, opts) {
+    opts = opts || {};
     var S = global.SimStore;
     if (!S) throw new Error('SimStore belum siap.');
     var snap = typeof rawSnap === 'string' ? JSON.parse(rawSnap) : rawSnap;
     if (!snap || typeof snap !== 'object' || (!snap.data && !snap.school)) {
       throw new Error('Data snapshot dari Cloud GAS tidak valid.');
     }
+    var srcData = snap.data || snap;
+    var curState = S.getState();
+    var syncCfg = getSyncConfig();
+    var useSmart = opts.mode === 'smart' && !isDeviceFreshEmpty(curState);
+    var localRole = S.getActiveRole();
+    var sess = getCloudSession();
+    var isAdminDevice = (localRole === 'ADMIN') || (sess && sess.user && sess.user.role === 'ADMIN');
+
     _suppressAutoSync = true;
+    global.UnifiedBridge._suppressExternal = true;
     try {
-      var payloadText = JSON.stringify(snap.data ? { data: snap.data, agendas: snap.agendas || [] } : { data: snap });
-      S.importAllJson(payloadText);
+      if (useSmart) {
+        var dirty = syncCfg.dirtyCols || {};
+        S.mutate(function (s) {
+          if (srcData.school && typeof srcData.school === 'object') {
+            var nextSchool = Object.assign({}, s.school, srcData.school);
+            if (!isAdminDevice && syncCfg.myName) {
+              var matchedSelf = (Array.isArray(srcData.staff) ? srcData.staff : []).find(function (m) {
+                return (syncCfg.myStaffId && m.id === syncCfg.myStaffId) ||
+                  (String(m.name || '').trim().toLowerCase() === syncCfg.myName.trim().toLowerCase());
+              });
+              nextSchool.teacherName = matchedSelf ? matchedSelf.name : syncCfg.myName;
+              nextSchool.teacherNip = matchedSelf ? (matchedSelf.nip || '-') : (syncCfg.myNip || '-');
+              if (matchedSelf) updateSyncConfig({ myStaffId: matchedSelf.id, myName: matchedSelf.name, myNip: matchedSelf.nip || '' });
+            }
+            s.school = nextSchool;
+          }
+          MASTER_FIELDS.forEach(function (k) {
+            if (srcData[k] !== undefined) s[k] = srcData[k];
+          });
+          OP_COLLECTION_FIELDS.forEach(function (k) {
+            if (srcData[k] === undefined) return;
+            if (!isAdminDevice && dirty[k]) {
+              s[k] = mergeByIdUnion(srcData[k], s[k]);
+            } else {
+              s[k] = srcData[k];
+            }
+          });
+          if (Array.isArray(s.students) && s.students.length) {
+            var stuMap = {};
+            s.students.forEach(function (st) { stuMap[st.id] = st; });
+            (s.grades || []).forEach(function (g) {
+              var ref = stuMap[g.studentId];
+              if (ref) { g.name = ref.name; g.nis = ref.nis; g.className = ref.className; }
+            });
+          }
+        });
+        if (Array.isArray(snap.agendas)) {
+          safeLsSet(S.AGENDA_KEY, JSON.stringify(snap.agendas));
+        }
+      } else {
+        var prevMyId = syncCfg.myStaffId;
+        var prevMyName = syncCfg.myName;
+        var prevMyNip = syncCfg.myNip;
+        var payloadText = JSON.stringify(snap.data ? { data: snap.data, agendas: snap.agendas || [] } : { data: snap });
+        S.importAllJson(payloadText);
+        if (!isAdminDevice && prevMyName && opts.keepMyIdentity !== false) {
+          setMyTeacherIdentity({ staffId: prevMyId, name: prevMyName, nip: prevMyNip });
+        }
+      }
+
       if (snap.logos && typeof snap.logos === 'object') {
         if (snap.logos.school && /^data:image\//i.test(snap.logos.school)) safeLsSet(S.SCHOOL_LOGO_KEY, snap.logos.school);
+        else if (snap.logos.school === undefined) safeLsSet(S.SCHOOL_LOGO_KEY, null);
         if (snap.logos.kab && /^data:image\//i.test(snap.logos.kab)) safeLsSet(S.SCHOOL_KAB_LOGO_KEY, snap.logos.kab);
+        else if (snap.logos.kab === undefined) safeLsSet(S.SCHOOL_KAB_LOGO_KEY, null);
       }
+
       if (snap.dlBackup && global.BinDeepLearningModule && typeof global.BinDeepLearningModule.importScopeBackup === 'function') {
         global.BinDeepLearningModule.importScopeBackup('simpro_default', JSON.stringify(snap.dlBackup));
       }
+
+      if (snap.portalPins && typeof snap.portalPins === 'object') {
+        setLocalPortalPins(snap.portalPins);
+      }
+
+      if (srcData.accentTheme && global.document && global.document.documentElement) {
+        global.document.documentElement.setAttribute('data-accent', srcData.accentTheme);
+      }
+
+      var policy = snap.syncPolicy || {};
+      var nextRev = Number(opts.remoteRev || snap.rev || (snap.meta && snap.meta.rev) || syncCfg.remoteRev || 0);
+      updateSyncConfig({
+        masterLocked: policy.masterLockedForNonAdmin !== undefined ? Boolean(policy.masterLockedForNonAdmin) : syncCfg.masterLocked,
+        remoteRev: nextRev,
+        remoteUpdatedAt: String(opts.updatedAt || snap.savedAt || ''),
+        remoteUpdatedBy: String(opts.updatedBy || policy.publisherName || ''),
+        lastPullAt: new Date().toISOString()
+      });
       updateAutoSyncConfig({ lastRestoreAt: new Date().toISOString(), pending: false, lastError: '' });
+
       if (typeof global.SimAppRefreshIdentity === 'function') global.SimAppRefreshIdentity();
+      if (typeof global.SimAppOnCloudSyncApplied === 'function') {
+        global.SimAppOnCloudSyncApplied({
+          rev: nextRev,
+          updatedAt: String(opts.updatedAt || snap.savedAt || ''),
+          updatedBy: String(opts.updatedBy || policy.publisherName || ''),
+          schoolName: (snap.summary && snap.summary.schoolName) || (srcData.school && srcData.school.schoolName) || ''
+        });
+      }
     } finally {
-      setTimeout(function () { _suppressAutoSync = false; }, 100);
+      _suppressAutoSync = false;
+      global.UnifiedBridge._suppressExternal = false;
     }
     return snap.summary || {};
+  }
+
+  function fetchAdminSyncKeyInfo(opts) {
+    opts = opts || {};
+    if (!global.SEApi || !global.SEApi.hasServer()) return Promise.reject(new Error('URL Server GAS belum terhubung.'));
+    var sess = getCloudSession();
+    if (!sess || !sess.token) return Promise.reject(new Error('Login akun Admin GAS terlebih dahulu.'));
+    var syncCfg = getSyncConfig();
+    return global.SEApi.call(sess.token, 'simSyncKeyInfo', { scope: opts.scope || syncCfg.scope }).then(function (res) {
+      if (res && res.syncKey) {
+        updateSyncConfig({ syncKey: res.syncKey, scope: res.scope || syncCfg.scope, remoteRev: Number(res.rev || syncCfg.remoteRev || 0) });
+      }
+      return res;
+    });
+  }
+
+  function rotateAdminSyncKey(opts) {
+    opts = opts || {};
+    if (!global.SEApi || !global.SEApi.hasServer()) return Promise.reject(new Error('URL Server GAS belum terhubung.'));
+    var sess = getCloudSession();
+    if (!sess || !sess.token) return Promise.reject(new Error('Login akun Admin GAS terlebih dahulu.'));
+    var syncCfg = getSyncConfig();
+    return global.SEApi.call(sess.token, 'simSyncRotateKey', { scope: opts.scope || syncCfg.scope }).then(function (res) {
+      if (res && res.syncKey) {
+        updateSyncConfig({ syncKey: res.syncKey });
+      }
+      return res;
+    });
+  }
+
+  function pushMasterToNativeSheets(opts) {
+    opts = opts || {};
+    if (!global.SEApi || !global.SEApi.hasServer()) return Promise.reject(new Error('URL Server GAS belum terhubung.'));
+    var sess = getCloudSession();
+    if (!sess || !sess.token) return Promise.reject(new Error('Login akun Admin GAS terlebih dahulu.'));
+    var syncCfg = getSyncConfig();
+    var snap = exportUnifiedSnapshot();
+    return global.SEApi.call(sess.token, 'simSyncMasterSheets', {
+      scope: opts.scope || syncCfg.scope,
+      snapshot: snap
+    });
+  }
+
+  function buildInviteUrl(opts) {
+    opts = opts || {};
+    var gasUrl = (global.SEApi && global.SEApi.getGasUrl) ? global.SEApi.getGasUrl() : '';
+    if (!gasUrl) return '';
+    var syncCfg = getSyncConfig();
+    var baseOrigin = '';
+    try {
+      var loc = global.location;
+      if (loc && /^https?:/i.test(loc.protocol || '')) {
+        var dir = String(loc.pathname || '/').replace(/[^/]+$/, '');
+        baseOrigin = loc.origin + dir;
+      }
+    } catch (e) {}
+    if (!baseOrigin) baseOrigin = 'https://sim-sekolah-pro.vercel.app/';
+    var page = opts.page || 'index.html';
+    var url = baseOrigin + (page === 'index.html' ? '' : page);
+    var params = ['gas=' + encodeURIComponent(gasUrl)];
+    if (syncCfg.syncKey) params.push('sync=' + encodeURIComponent(syncCfg.syncKey));
+    if (syncCfg.scope && syncCfg.scope !== 'simpro_default') params.push('scope=' + encodeURIComponent(syncCfg.scope));
+    if (opts.role && page !== 'cloud.html') params.push('role=' + encodeURIComponent(opts.role));
+    return url + '?' + params.join('&');
   }
 
   function pushCloudSnapshot(opts) {
@@ -583,19 +965,31 @@
       updateAutoSyncConfig({ pending: true, lastError: 'Perangkat sedang offline — dijadwalkan ulang otomatis.' });
       return Promise.reject(new Error('Perangkat offline. Perubahan menunggu koneksi internet.'));
     }
+    var syncCfg = getSyncConfig();
+    var autoCfg = getAutoSyncConfig();
     var snap = exportUnifiedSnapshot();
     var jsonStr = JSON.stringify(snap);
     return global.SEApi.call(sess.token, 'simSnapshotSave', {
-      scope: opts.scope || 'simpro_default',
+      scope: opts.scope || syncCfg.scope || 'simpro_default',
       snapshotJson: jsonStr,
-      meta: snap.summary
+      meta: snap.summary,
+      syncNative: opts.syncNative !== undefined ? Boolean(opts.syncNative) : Boolean(autoCfg.syncNative)
     }).then(function (res) {
+      var patchSync = { dirtyCols: {} };
+      if (res && res.rev) patchSync.remoteRev = Number(res.rev);
+      if (res && res.updated_at) patchSync.remoteUpdatedAt = String(res.updated_at);
+      if (res && res.updated_by) patchSync.remoteUpdatedBy = String(res.updated_by);
+      if (res && res.syncKey) patchSync.syncKey = String(res.syncKey);
+      updateSyncConfig(patchSync);
       updateAutoSyncConfig({
         pending: false,
         lastSyncAt: (res && res.updated_at) || new Date().toISOString(),
-        lastSyncStatus: 'Tersinkron (' + Math.round((res && res.bytes ? res.bytes : jsonStr.length) / 1024) + ' KB • ' + ((res && res.chunks) || 1) + ' chunk)',
+        lastSyncStatus: 'Tersinkron Rev #' + ((res && res.rev) || '?') + ' (' + Math.round((res && res.bytes ? res.bytes : jsonStr.length) / 1024) + ' KB • ' + ((res && res.chunks) || 1) + ' chunk)',
         lastError: ''
       });
+      if (typeof global.SimAppOnCloudSyncApplied === 'function') {
+        global.SimAppOnCloudSyncApplied({ pushed: true, rev: (res && res.rev) || 0, updatedAt: (res && res.updated_at) || '' });
+      }
       return res;
     }).catch(function (err) {
       var msg = (err && err.message) || String(err);
@@ -611,24 +1005,88 @@
       return Promise.reject(new Error('URL Server GAS belum terhubung.'));
     }
     var sess = getCloudSession();
-    if (!sess || !sess.token) {
-      return Promise.reject(new Error('Masuk akun Cloud GAS terlebih dahulu untuk mengunduh snapshot.'));
+    var syncCfg = getSyncConfig();
+    var tok = (sess && sess.token) || null;
+    if (!tok && !syncCfg.syncKey) {
+      return Promise.reject(new Error('Masuk akun Cloud GAS atau gunakan Link Undangan Sekolah terlebih dahulu.'));
     }
-    return global.SEApi.call(sess.token, 'simSnapshotGet', {
-      scope: opts.scope || 'simpro_default'
+    return global.SEApi.call(tok, 'simSnapshotGet', {
+      scope: opts.scope || syncCfg.scope || 'simpro_default',
+      syncKey: syncCfg.syncKey || undefined
     }).then(function (res) {
       if (!res || !res.exists || !res.snapshotJson) {
-        return { exists: false, snapshot: null, meta: null, updated_at: '', updated_by: '' };
+        return { exists: false, snapshot: null, meta: null, rev: 0, updated_at: '', updated_by: '' };
       }
       var parsed = safeJsonParse(res.snapshotJson, null);
       return {
         exists: Boolean(parsed),
         snapshot: parsed,
         meta: res.meta || (parsed && parsed.summary) || null,
+        rev: Number(res.rev || (res.meta && res.meta.rev) || 0),
         updated_at: res.updated_at || '',
         updated_by: res.updated_by || ''
       };
     });
+  }
+
+  function checkAndPullCloudSnapshot(opts) {
+    opts = opts || {};
+    if (!global.SEApi || !global.SEApi.hasServer()) return Promise.resolve({ skipped: true, reason: 'no_server' });
+    if (!navigator.onLine) return Promise.resolve({ skipped: true, reason: 'offline' });
+    var sess = getCloudSession();
+    var syncCfg = getSyncConfig();
+    var tok = (sess && sess.token) || null;
+    if (!tok && !syncCfg.syncKey) return Promise.resolve({ skipped: true, reason: 'no_auth' });
+    if (!syncCfg.autoPull && !opts.force) return Promise.resolve({ skipped: true, reason: 'autoPull_off' });
+
+    var nowMs = Date.now();
+    if (!opts.force && nowMs - _lastPullCheckMs < 4000) return Promise.resolve({ skipped: true, reason: 'cooldown' });
+    if (_pullInFlight) return _pullInFlight;
+    _lastPullCheckMs = nowMs;
+
+    _pullInFlight = global.SEApi.call(tok, 'simSyncStatus', {
+      scope: opts.scope || syncCfg.scope || 'simpro_default',
+      syncKey: syncCfg.syncKey || undefined
+    }).then(function (st) {
+      if (!st || !st.exists) return { updated: false, rev: 0 };
+      var curCfg = getSyncConfig();
+      var remoteRev = Number(st.rev || 0);
+      var remoteAt = String(st.updated_at || '');
+      var isSameClientAndSaved = curCfg.remoteRev === remoteRev && curCfg.remoteUpdatedAt === remoteAt;
+      if (!opts.force && isSameClientAndSaved) {
+        return { updated: false, rev: remoteRev, updated_at: remoteAt };
+      }
+      if (!opts.force && remoteRev > 0 && curCfg.remoteRev >= remoteRev && curCfg.remoteUpdatedAt === remoteAt) {
+        return { updated: false, rev: remoteRev, updated_at: remoteAt };
+      }
+      var autoCfg = getAutoSyncConfig();
+      if (autoCfg.pending && curCfg.remoteRev === remoteRev && !opts.force) {
+        return { updated: false, rev: remoteRev, reason: 'local_pending' };
+      }
+      return pullCloudSnapshot({ scope: opts.scope || curCfg.scope }).then(function (pulled) {
+        if (!pulled || !pulled.exists || !pulled.snapshot) return { updated: false, rev: remoteRev };
+        var summary = applyUnifiedSnapshot(pulled.snapshot, {
+          mode: opts.replace ? 'replace' : 'smart',
+          remoteRev: pulled.rev || remoteRev,
+          updatedAt: pulled.updated_at || remoteAt,
+          updatedBy: pulled.updated_by || st.updated_by || ''
+        });
+        return {
+          updated: true,
+          rev: pulled.rev || remoteRev,
+          updated_at: pulled.updated_at || remoteAt,
+          updated_by: pulled.updated_by || st.updated_by || '',
+          summary: summary
+        };
+      });
+    }).catch(function (err) {
+      return { updated: false, error: (err && err.message) || String(err) };
+    }).then(function (out) {
+      _pullInFlight = null;
+      return out;
+    });
+
+    return _pullInFlight;
   }
 
   function scheduleAutoCloudSync(delayMs) {
@@ -644,15 +1102,31 @@
       var latestCfg = getAutoSyncConfig();
       if (!latestCfg.enabled || !navigator.onLine) return;
       pushCloudSnapshot({ silent: true }).catch(function () {});
-    }, typeof delayMs === 'number' ? delayMs : 2500);
+    }, typeof delayMs === 'number' ? delayMs : 1500);
+  }
+
+  function notifyExternalChange(tag) {
+    if (_suppressAutoSync || global.UnifiedBridge._suppressExternal) return;
+    scheduleAutoCloudSync(1500);
   }
 
   function initAutoCloudSync() {
     if (_autoSyncInitialized) return;
     _autoSyncInitialized = true;
+    var bootInvite = absorbSyncFromUrl();
+
     if (global.SimStore && typeof global.SimStore.subscribe === 'function') {
       global.SimStore.subscribe(function () {
-        scheduleAutoCloudSync(2500);
+        if (!_suppressAutoSync) {
+          var cfg = getSyncConfig();
+          var sess = getCloudSession();
+          if (!sess || !sess.user || sess.user.role !== 'ADMIN') {
+            var nextDirty = Object.assign({}, cfg.dirtyCols || {});
+            OP_COLLECTION_FIELDS.forEach(function (k) { nextDirty[k] = 1; });
+            updateSyncConfig({ dirtyCols: nextDirty });
+          }
+        }
+        scheduleAutoCloudSync(1500);
       });
     }
     if (typeof global.addEventListener === 'function') {
@@ -660,12 +1134,33 @@
         var cfg = getAutoSyncConfig();
         if (cfg.enabled && cfg.pending && getCloudSession() && global.SEApi && global.SEApi.hasServer()) {
           pushCloudSnapshot({ silent: true }).catch(function () {});
+        } else {
+          checkAndPullCloudSnapshot({}).catch(function () {});
+        }
+      });
+      global.addEventListener('focus', function () {
+        checkAndPullCloudSnapshot({}).catch(function () {});
+      });
+    }
+    if (global.document && typeof global.document.addEventListener === 'function') {
+      global.document.addEventListener('visibilitychange', function () {
+        if (!global.document.hidden) {
+          checkAndPullCloudSnapshot({}).catch(function () {});
         }
       });
     }
+    if (!_autoPullTimer && typeof global.setInterval === 'function') {
+      _autoPullTimer = global.setInterval(function () {
+        if (global.document && global.document.hidden) return;
+        checkAndPullCloudSnapshot({}).catch(function () {});
+      }, 25000);
+    }
+    if (bootInvite.hasInvite || getSyncKey() || getCloudSession()) {
+      setTimeout(function () {
+        checkAndPullCloudSnapshot({ force: Boolean(bootInvite.hasInvite) }).catch(function () {});
+      }, 120);
+    }
   }
-
-  initAutoCloudSync();
 
   global.UnifiedBridge = {
     schoolForModules: schoolForModules,
@@ -677,15 +1172,33 @@
     syncLjkScoresToGradebook: syncLjkScoresToGradebook,
     mountBinLibrary: mountBinLibrary,
     mountOmrScanner: mountOmrScanner,
+    absorbSyncFromUrl: absorbSyncFromUrl,
+    getSyncConfig: getSyncConfig,
+    updateSyncConfig: updateSyncConfig,
+    getSyncKey: getSyncKey,
+    setSyncKey: setSyncKey,
+    getMyTeacherIdentity: getMyTeacherIdentity,
+    setMyTeacherIdentity: setMyTeacherIdentity,
+    isMasterLockedOnThisDevice: isMasterLockedOnThisDevice,
     getCloudSession: getCloudSession,
     loginCloudGas: loginCloudGas,
     logoutCloudGas: logoutCloudGas,
     getAutoSyncConfig: getAutoSyncConfig,
     setAutoSyncEnabled: setAutoSyncEnabled,
+    updateAutoSyncConfig: updateAutoSyncConfig,
+    fetchAdminSyncKeyInfo: fetchAdminSyncKeyInfo,
+    rotateAdminSyncKey: rotateAdminSyncKey,
+    pushMasterToNativeSheets: pushMasterToNativeSheets,
+    buildInviteUrl: buildInviteUrl,
     exportUnifiedSnapshot: exportUnifiedSnapshot,
     applyUnifiedSnapshot: applyUnifiedSnapshot,
     pushCloudSnapshot: pushCloudSnapshot,
     pullCloudSnapshot: pullCloudSnapshot,
-    initAutoCloudSync: initAutoCloudSync
+    checkAndPullCloudSnapshot: checkAndPullCloudSnapshot,
+    notifyExternalChange: notifyExternalChange,
+    initAutoCloudSync: initAutoCloudSync,
+    _suppressExternal: false
   };
+
+  initAutoCloudSync();
 })(window);

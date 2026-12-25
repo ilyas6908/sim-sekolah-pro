@@ -58,7 +58,7 @@
   function call(token, action, payload, opts) {
     opts = opts || {};
     var sent = Object.assign({}, payload || {});
-    var skipPeriodAttach = { publicInfo: 1, login: 1, studentLogin: 1, ljkPinUsers: 1, ljkPinLogin: 1, periodSwitch: 1 };
+    var skipPeriodAttach = { publicInfo: 1, login: 1, studentLogin: 1, ljkPinUsers: 1, ljkPinLogin: 1, periodSwitch: 1, simSyncStatus: 1, simSnapshotGet: 1, simSyncKeyInfo: 1, simSyncRotateKey: 1 };
     if (!skipPeriodAttach[action] && _periodProvider && sent._ay === undefined) {
       var per = _periodProvider();
       if (per && per.academic_year) {
