@@ -1,5 +1,10 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.3.5 • Build 38
+**Aktivasi Bilah Navigasi Bawah `#bnav` di `26. SmartEdu One` (`cloud.html`) pada Semua Device**
+- Menampilkan bilah navigasi bawah `#bnav` di Desktop (`>= 960px`, mulai `left: 266px` sejajar kanan sidebar `#sb`), Tablet, dan HP (`left: 0`) dengan tata letak `.bnav-inner` terpusat (`max-width: 720px`) agar selaras di layar lebar.
+- Menyinkronkan sorotan aktif tombol **Lainnya** (`#bnav-more.on`) saat pengguna membuka menu di luar 4 pintasan utama melalui Sidebar atau Drawer, serta menaikkan posisi tombol WA (`.wa-cta`) dan `padding-bottom` footer (`.app-ftr`) agar bebas tumpang tindih dengan `#bnav`.
+
 ## v3.3.4 • Build 37
 **Penyempurnaan Navigasi Bawah Bergaya 26. SmartEdu One & Sinkronisasi Sub-Tab**
 - Menghapus duplikasi bilah dock di bagian tengah/bawah halaman sehingga tampilan tetap bersih dan navigasi bawah (`Beranda • Jurnal • Nilai • Scan LJK • Lainnya`) tampil tunggal di bagian paling bawah layar pada semua perangkat.

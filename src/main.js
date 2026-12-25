@@ -22,7 +22,7 @@
   var APP_MODE = global.APP_MODE || (String(qs.get('mode') || '').toLowerCase() === 'siswa' ? 'siswa' : 'staff');
   var APP_PREFILL = global.APP_PREFILL || ((qs.get('u') && qs.get('p')) ? { u: qs.get('u'), p: qs.get('p') } : null);
   var TOK_KEY = APP_MODE === 'siswa' ? 'se26_token_siswa' : 'se26_token_staff';
-  var APP_VERSION = '3.3.4';
+  var APP_VERSION = '3.3.5';
   var APP_CREDIT = (UI && UI.getCredit) ? UI.getCredit() : ('SmartEdu One × PustakaAjar BIN — Powered by Ilyas Auliya Alqarany @' + new Date().getFullYear());
 
   var APP = {
@@ -39,7 +39,7 @@
 
   /* Preload app.css teks untuk generator PDF / cetak iframe offline */
   if (!global.__APP_CSS_TEXT && /^https?:/.test(global.location.protocol)) {
-    fetch('src/app.css?v=3.3.4').then(function (r) { return r.ok ? r.text() : ''; }).then(function (txt) {
+    fetch('src/app.css?v=3.3.5').then(function (r) { return r.ok ? r.text() : ''; }).then(function (txt) {
       if (txt) global.__APP_CSS_TEXT = txt;
     }).catch(function () {});
   }
@@ -551,12 +551,12 @@
       '</header>' +
       '<div class="app-scroll" id="app-scroll">' + archiveBannerHtml + '<main id="content"></main><footer class="app-ftr">' + APP_CREDIT + '</footer></div>' +
       '</div></div>' +
-      '<nav id="bnav">' +
+      '<nav id="bnav" aria-label="Navigasi bawah cepat"><div class="bnav-inner">' +
       bnavItems.map(function (x) {
         return '<button type="button" data-v="' + x.id + '">' + UI.ico(x.i, 18) + '<span>' + x.t + '</span></button>';
       }).join('') +
       '<button type="button" id="bnav-more">' + UI.ico('grid', 18) + '<span>Lainnya</span></button>' +
-      '</nav>';
+      '</div></nav>';
 
     if (UI.canInstallPrompt()) document.getElementById('hdr-install').classList.remove('hidden');
 
@@ -840,7 +840,14 @@
     var sbLinks = document.querySelectorAll('#sb a[data-v]');
     for (var i = 0; i < sbLinks.length; i++) sbLinks[i].classList.toggle('on', sbLinks[i].dataset.v === v);
     var bnBtns = document.querySelectorAll('#bnav button[data-v]');
-    for (var j = 0; j < bnBtns.length; j++) bnBtns[j].classList.toggle('on', bnBtns[j].dataset.v === v);
+    var anyPrimaryOn = false;
+    for (var j = 0; j < bnBtns.length; j++) {
+      var isOn = bnBtns[j].dataset.v === v;
+      bnBtns[j].classList.toggle('on', isOn);
+      if (isOn) anyPrimaryOn = true;
+    }
+    var moreBtn = document.getElementById('bnav-more');
+    if (moreBtn) moreBtn.classList.toggle('on', bnBtns.length > 0 && !anyPrimaryOn);
 
     var title = '26. SmartEdu One';
     NAV.forEach(function (g) { g.items.forEach(function (it) { if (it.id === v) title = it.t; }); });

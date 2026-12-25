@@ -1,15 +1,21 @@
 {
-  "version": "3.3.4",
-  "build": 37,
-  "codename": "SIM Sekolah Pro — Synchronized Bottom Dock Bar & Unified Menu Drawer",
+  "version": "3.3.5",
+  "build": 38,
+  "codename": "SIM Sekolah Pro — SmartEdu One Cloud Bottom Nav & Drawer Sync",
   "releasedAt": "2026-12-25",
   "releaseDate": "2026-12-25",
   "highlights": [
-    "Bilah navigasi bawah persisten (Beranda, Jurnal, Nilai, Scan LJK, Lainnya) bergaya 26. SmartEdu One tanpa duplikasi pada seksi halaman.",
-    "Sinkronisasi penuh 2 arah hingga ke level sub-tab workspace (omr, impor, bin, katrol, bos, cloud, dst.) dan 26 pintasan menu lengkap di Drawer 'Lainnya'.",
+    "Menampilkan bilah navigasi bawah #bnav pada mode 26. SmartEdu One Cloud (cloud.html) di Desktop (>=960px, sejajar kanan sidebar #sb left:266px), Tablet, dan HP.",
+    "Sinkronisasi sorotan aktif tombol 'Lainnya' (#bnav-more.on) saat membuka menu sekunder melalui Sidebar Desktop maupun Drawer, serta menaikkan posisi tombol WA & footer agar bebas tumpang tindih.",
     "Importer terpadu PDF (.pdf), Word (.docx / HTML .doc), dan Excel (.xlsx / .xls / .csv) untuk ATP, CP, KKTP, Prota, Promes, Modul Ajar & LKPD semua mapel Kemendikdasmen."
   ],
   "history": [
+    {
+      "version": "3.3.5",
+      "build": 38,
+      "releasedAt": "2026-12-25",
+      "notes": "Mengaktifkan bilah navigasi bawah #bnav pada 26. SmartEdu One Cloud (cloud.html) di semua ukuran layar (Desktop, Tablet, HP), menyinkronkan status aktif #bnav-more ('Lainnya'), dan menaikkan tombol WA serta footer agar rapi."
+    },
     {
       "version": "3.3.4",
       "build": 37,
