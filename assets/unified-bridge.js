@@ -1,0 +1,399 @@
+/**
+ * SIM Sekolah Pro — UnifiedBridge
+ * Jembatan Single Source of Truth antara SimStore (localStorage), SEStorage (IndexedDB),
+ * Bank Modul BIN Deep Learning, Scanner LJK OMR Kamera, Analisis KR-20, Cetak Rapor & GAS Cloud.
+ */
+(function (global) {
+  'use strict';
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function safeLsGet(k) {
+    try { return global.localStorage.getItem(k); } catch (e) { return null; }
+  }
+
+  function getLogoUrls() {
+    var S = global.SimStore;
+    var kab = S ? safeLsGet(S.SCHOOL_KAB_LOGO_KEY) : null;
+    var sch = S ? safeLsGet(S.SCHOOL_LOGO_KEY) : null;
+    return {
+      kab: (kab && /^data:image\//i.test(kab)) ? kab : 'assets/logo-kab.png',
+      sch: (sch && /^data:image\//i.test(sch)) ? sch : 'assets/logo-sekolah.png'
+    };
+  }
+
+  function schoolForModules() {
+    var S = global.SimStore;
+    var st = S ? S.getState() : { school: {} };
+    var sc = st.school || {};
+    var logos = getLogoUrls();
+    return {
+      school_name: sc.schoolName || 'SMP NEGERI 1 GONDANG',
+      address: sc.address || 'Jl. Raya Karangkuten, Kec. Gondang, Kab. Mojokerto',
+      npsn: sc.npsn || '-',
+      city: sc.schoolCity || '',
+      academic_year: sc.academicYear || '2026/2027',
+      semester: sc.semester || 'Ganjil',
+      headmaster_name: sc.principalName || "SUBA'I, S.Pd.",
+      headmaster_nip: sc.principalNip || '-',
+      teacher_name: sc.teacherName || 'Guru Mata Pelajaran',
+      teacher_nip: sc.teacherNip || '-',
+      logo_kab_url: logos.kab,
+      logo_url: logos.sch
+    };
+  }
+
+  function logoToB64(url) {
+    if (!url) return Promise.resolve('');
+    if (/^data:image\/[^;]+;base64,(.+)$/i.test(url)) {
+      return Promise.resolve(url.replace(/^data:image\/[^;]+;base64,/i, ''));
+    }
+    return new Promise(function (resolve) {
+      var img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = function () {
+        try {
+          var cv = document.createElement('canvas');
+          cv.width = img.naturalWidth || 128;
+          cv.height = img.naturalHeight || 128;
+          cv.getContext('2d').drawImage(img, 0, 0);
+          var out = cv.toDataURL('image/png');
+          resolve(out.replace(/^data:image\/png;base64,/i, ''));
+        } catch (e) { resolve(''); }
+      };
+      img.onerror = function () { resolve(''); };
+      img.src = url;
+    });
+  }
+
+  function kop(sch) {
+    var s = sch || schoolForModules();
+    var logos = getLogoUrls();
+    var left = s.logo_kab_url || logos.kab;
+    var right = s.logo_url || logos.sch;
+    return '<table class="kop-t" style="width:100%;border-collapse:collapse;border:0;margin-bottom:10px"><tr>' +
+      '<td style="width:64px;border:0;padding:0;vertical-align:middle;text-align:left"><img src="' + esc(left) + '" alt="Logo Daerah" style="height:58px;width:auto;max-width:64px;object-fit:contain"></td>' +
+      '<td style="border:0;padding:0 8px;vertical-align:middle;text-align:center"><div style="font-size:15px;font-weight:800;letter-spacing:.02em">' + esc((s.school_name || 'SATUAN PENDIDIKAN').toUpperCase()) + '</div>' +
+      '<div style="font-size:10.5px;color:#334155;margin-top:2px">' + esc(s.address || '') + (s.npsn && s.npsn !== '-' ? ' • NPSN ' + esc(s.npsn) : '') + '</div></td>' +
+      '<td style="width:64px;border:0;padding:0;vertical-align:middle;text-align:right"><img src="' + esc(right) + '" alt="Logo Sekolah" style="height:58px;width:auto;max-width:64px;object-fit:contain"></td>' +
+      '</tr><tr><td colspan="3" style="border:0;padding:4px 0 0"><div style="border-top:3px double #000"></div></td></tr></table>';
+  }
+
+  function sigBlock(o) {
+    o = o || {};
+    var sch = o.sch || schoolForModules();
+    var months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    var d = new Date();
+    var dtTxt = o.dateText || (d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear());
+    var offW = o.leftOffset !== undefined ? o.leftOffset : '18%';
+    var leftW = o.leftWidth || '44%';
+    var rightW = o.rightWidth || '38%';
+    var left = o.leftLabel === null ? '' : ('<div>' + esc(o.leftLabel || 'Mengetahui,') + '</div><div>Kepala Sekolah</div><div style="height:58px"></div><div><b><u>' + esc(sch.headmaster_name || '................................') + '</u></b></div><div>NIP. ' + esc(sch.headmaster_nip || '-') + '</div>');
+    var right = '<div>' + esc(sch.city ? (sch.city + ', ') : '') + esc(dtTxt) + '</div><div>' + esc(o.rightLabel || 'Guru Mata Pelajaran') + '</div><div style="height:58px"></div><div><b><u>' + esc(o.name || sch.teacher_name || '................................') + '</u></b></div><div>NIP. ' + esc(o.nip || sch.teacher_nip || '-') + '</div>';
+    return '<table class="sig-t" style="width:100%;table-layout:fixed;border:0;border-collapse:collapse;margin-top:16px;font-size:12px;break-inside:avoid"><tr>' +
+      (offW ? '<td style="width:' + offW + ';border:0;padding:0">&nbsp;</td>' : '') +
+      '<td style="width:' + (offW ? leftW : '50%') + ';border:0;vertical-align:top;padding:0 10px 0 0">' + left + '</td>' +
+      '<td style="width:' + (offW ? rightW : '50%') + ';border:0;vertical-align:top;padding:0 0 0 8px">' + right + '</td>' +
+      '</tr></table>';
+  }
+
+  function printHtml(bodyHtml, landscape, fname, opts) {
+    opts = opts || {};
+    var area = document.getElementById('print-area');
+    var credit = (global.SEUi && global.SEUi.getCredit) ? global.SEUi.getCredit() : ('SIM Sekolah Pro by Ilyas Auliya Alqarany @' + new Date().getFullYear());
+    var stamp = (global.SEUi && global.SEUi.printStamp) ? global.SEUi.printStamp(new Date()) : '';
+    var paper = String(opts.paper || 'A4').toUpperCase() === 'F4' ? '215mm 330mm' : ('A4 ' + (landscape ? 'landscape' : 'portrait'));
+    var stEl = document.getElementById('pgstyle');
+    if (!stEl) { stEl = document.createElement('style'); stEl.id = 'pgstyle'; document.head.appendChild(stEl); }
+    stEl.textContent = '@page{size:' + paper + ';margin:10mm;}';
+    if (area) {
+      area.innerHTML = bodyHtml + '<div class="se-doc-footer"><span>' + esc(credit) + '</span><span>' + esc(stamp) + '</span></div>';
+    }
+    var modalUi = global.SEUi && global.SEUi.modal;
+    if (modalUi && bodyHtml.length < 450000) {
+      var previewBody = '<div class="row-wrap" style="justify-content:space-between;margin-bottom:10px;">' +
+        '<span class="hint" style="margin:0;">Ukuran: <b>' + esc(opts.paper || 'A4') + (landscape ? ' Landscape' : ' Portrait') + '</b></span>' +
+        '<button type="button" class="btn btn-p sm" id="ub_do_print">Cetak / Simpan PDF via Browser</button></div>' +
+        '<div style="max-height:68vh;overflow:auto;background:#fff;color:#000;padding:14px;border-radius:10px;border:1px solid #cbd5e1;">' + bodyHtml + '</div>';
+      var handle = modalUi({
+        title: 'Pratinjau Cetak — ' + (fname || 'Dokumen'),
+        wide: true,
+        noFooter: true,
+        body: previewBody,
+        onOpen: function (root) {
+          var btn = root.querySelector('#ub_do_print');
+          if (btn) {
+            btn.onclick = function () {
+              if (handle && handle.close) handle.close();
+              setTimeout(function () { try { global.print(); } catch (e) {} }, 120);
+            };
+          }
+        }
+      });
+    } else {
+      setTimeout(function () { try { global.print(); } catch (e) {} }, 120);
+    }
+  }
+
+  function ensureModuleShims() {
+    var sch = schoolForModules();
+    var S = global.SimStore;
+    var st = S ? S.getState() : { school: {}, students: [], staff: [], wakaBell: {} };
+    var clsSet = {};
+    (st.wakaBell && st.wakaBell.classesList || []).forEach(function (c) { if (c) clsSet[c] = 1; });
+    (st.students || []).forEach(function (stu) { if (stu.className) clsSet[stu.className] = 1; });
+    var classes = Object.keys(clsSet).sort().map(function (c) { return { id: c, name: c }; });
+    var subjSet = {};
+    if (st.school && st.school.defaultSubject) subjSet[st.school.defaultSubject] = 1;
+    (st.wakaSchedule || []).forEach(function (w) { if (w.subject) subjSet[w.subject] = 1; });
+    var subjects = Object.keys(subjSet).sort().map(function (n) { return { id: n, name: n }; });
+
+    if (!global.SEApp) global.SEApp = {};
+    if (!global.SEApp.view) global.SEApp.view = 'ljk-scan';
+    global.SEApp.go = global.SEApp.go || function (viewId) {
+      if (typeof omrSwitchFn === 'function') return omrSwitchFn(viewId);
+      return Promise.resolve();
+    };
+
+    if (!global.SmartEduModule) global.SmartEduModule = {};
+    global.SmartEduModule.state = global.SmartEduModule.state || {};
+    global.SmartEduModule.state.boot = {
+      name: sch.teacher_name,
+      nip: sch.teacher_nip,
+      role: 'GURU',
+      school: sch,
+      period: { academic_year: sch.academic_year, semester: sch.semester },
+      classes: classes,
+      subjects: subjects,
+      all_classes: classes
+    };
+    global.SmartEduModule.getViewPeriod = function () {
+      return { academic_year: sch.academic_year, semester: sch.semester };
+    };
+    global.SmartEduModule.isArchiveView = function () { return false; };
+    global.SmartEduModule.kop = kop;
+    global.SmartEduModule.sigBlock = sigBlock;
+    global.SmartEduModule.printHtml = printHtml;
+    global.SmartEduModule.hydrate = function () {
+      if (global.SEUi && global.SEUi.hydrateIcons) global.SEUi.hydrateIcons(document.body);
+    };
+    global.SmartEduModule.api = function (act) {
+      if (act === 'ljkKepsekRekap' && global.SEApi && global.SEApi.hasServer()) {
+        return global.SEApi.call(global.SEApp.token, 'ljkKepsekRekap', {});
+      }
+      return Promise.resolve({ rows: [] });
+    };
+  }
+
+  var omrSwitchFn = null;
+
+  function syncRosterToLjk(replaceSis) {
+    ensureModuleShims();
+    var S = global.SimStore;
+    if (!S || !global.LjkModule) return Promise.resolve(0);
+    var st = S.getState();
+    var roster = (st.students || []).map(function (s) {
+      return { id: s.id, nis: s.nis || s.nisn || '', nama: s.name, kelas: s.className || '' };
+    });
+    var boot = global.SmartEduModule.state.boot;
+    return global.LjkModule.load().then(function () {
+      global.LjkModule.applyBootDefaults(boot);
+      if (typeof global.LjkModule.setRoster === 'function') {
+        global.LjkModule.setRoster(roster, boot.classes, boot.subjects, !!replaceSis);
+      }
+      return roster.length;
+    });
+  }
+
+  function syncLjkScoresToGradebook() {
+    var S = global.SimStore;
+    if (!S || !global.LjkModule || typeof global.LjkModule.getScoredResults !== 'function') {
+      return Promise.resolve({ synced: 0, unmatched: 0 });
+    }
+    return global.LjkModule.getScoredResults().then(function (results) {
+      if (!results || !results.length) return { synced: 0, unmatched: 0 };
+      var synced = 0, unmatched = 0;
+      S.mutate(function (s) {
+        S.syncStudentsToModules();
+        results.forEach(function (r) {
+          var targetName = String(r.nama || '').trim().toLowerCase();
+          var targetNis = String(r.nis || '').trim();
+          var g = s.grades.find(function (x) {
+            return (r.studentId && x.studentId === r.studentId) ||
+              (targetNis && x.nis === targetNis) ||
+              (targetName && String(x.name || '').trim().toLowerCase() === targetName);
+          });
+          if (g) {
+            g.sas = Math.min(100, Math.max(0, Math.round(Number(r.fin || 0) * 10) / 10));
+            g.curved = null;
+            synced++;
+          } else {
+            unmatched++;
+          }
+        });
+      }, 'Sinkron LJK OMR ke Buku Nilai', synced + ' nilai disinkronkan ke kolom SAS');
+      return { synced: synced, unmatched: unmatched };
+    });
+  }
+
+  function buildBinCtx(onUpdated) {
+    ensureModuleShims();
+    var sch = schoolForModules();
+    var logos = getLogoUrls();
+    return {
+      LOGO: logos.sch,
+      LOGO_KAB: logos.kab,
+      logoSrc: function (u) { return u || logos.sch; },
+      logoToB64: logoToB64,
+      kop: kop,
+      sigBlock: sigBlock,
+      printHtml: printHtml,
+      modal: function (o) {
+        return global.SEUi.modal(Object.assign({}, o, {
+          okLabel: o.okText || o.okLabel || 'Simpan',
+          cancelLabel: o.cancelText || o.cancelLabel || 'Tutup',
+          noFooter: o.hideOk && (!o.cancelText && !o.cancelLabel) ? false : o.noFooter
+        }));
+      },
+      confirmBox: function (msg, cb, okTxt) {
+        return global.SEUi.modal({
+          title: 'Konfirmasi',
+          body: '<p style="margin:8px 0">' + msg + '</p>',
+          okLabel: okTxt || 'Ya, Lanjutkan',
+          onOk: cb
+        });
+      },
+      toast: function (m, t) {
+        if (global.SimUI) global.SimUI.toast(t === 'err' ? 'Peringatan' : 'Pustaka BIN', m, t === 'err' ? 'ERROR' : 'BIN-DL');
+        else if (global.SEUi) global.SEUi.toast(m, t);
+      },
+      seScope: function () { return 'simpro_default'; },
+      isRO: function () { return false; },
+      offlineMode: true,
+      S: { boot: global.SmartEduModule.state.boot },
+      onIdentityUpdated: function (saved) {
+        var S = global.SimStore;
+        if (S && saved) {
+          S.mutate(function (st) {
+            st.school.schoolName = saved.school_name || st.school.schoolName;
+            st.school.address = saved.address || st.school.address;
+            st.school.npsn = saved.npsn || st.school.npsn;
+            st.school.schoolCity = saved.city || st.school.schoolCity;
+            st.school.academicYear = saved.academic_year || st.school.academicYear;
+            st.school.semester = saved.semester || st.school.semester;
+            st.school.teacherName = saved.teacher_name || st.school.teacherName;
+            st.school.teacherNip = saved.teacher_nip || st.school.teacherNip;
+            st.school.principalName = saved.headmaster_name || st.school.principalName;
+            st.school.principalNip = saved.headmaster_nip || st.school.principalNip;
+          }, 'Sinkron Identitas dari Pustaka BIN');
+          if (saved.logo_url && /^data:image\//i.test(saved.logo_url)) {
+            try { localStorage.setItem(S.SCHOOL_LOGO_KEY, saved.logo_url); } catch (e) {}
+          }
+          if (saved.logo_kab_url && /^data:image\//i.test(saved.logo_kab_url)) {
+            try { localStorage.setItem(S.SCHOOL_KAB_LOGO_KEY, saved.logo_kab_url); } catch (e) {}
+          }
+          if (global.SimAppRefreshIdentity) global.SimAppRefreshIdentity();
+        }
+        if (typeof onUpdated === 'function') onUpdated(saved);
+      }
+    };
+  }
+
+  function mountBinLibrary(container) {
+    if (!container) return;
+    if (!global.BinDeepLearningModule || !Array.isArray(global.BIN_DL_SEED)) {
+      container.innerHTML = '<div class="sub-card">Sedang memuat Bank Modul Bahasa Indonesia Deep Learning (33 Perangkat)...</div>';
+      return;
+    }
+    var ctx = buildBinCtx();
+    // Selalu sinkronkan profil SIM Sekolah terbaru ke offline identity BIN-DL agar Kop Surat sama persis
+    global.BinDeepLearningModule.saveOfflineIdentity(ctx.S.boot.school);
+    container.innerHTML = '<div id="bindlMount"></div>';
+    global.BinDeepLearningModule.render(container.querySelector('#bindlMount'), ctx);
+  }
+
+  var OMR_TABS = [
+    { id: 'ljk-scan', label: '1. Pindai Kamera / Entri LJK' },
+    { id: 'ljk-kunci', label: '2. Kunci, TP & Bank LJK' },
+    { id: 'ljk-hasil', label: '3. Hasil, Katrol & Ekspor' },
+    { id: 'ljk-ana', label: '4. Analisis KR-20 & Remedial KM' },
+    { id: 'ljk-atur', label: '5. Template ASAS & Backup' }
+  ];
+
+  function mountOmrScanner(container, initialSub) {
+    if (!container) return;
+    if (!global.LjkModule || !global.LjkEngine) {
+      container.innerHTML = '<div class="sub-card">Modul Koreksi LJK OMR belum termuat. Muat ulang halaman jika baru offline pertama kali.</div>';
+      return;
+    }
+    var activeTab = initialSub && /^ljk-/.test(initialSub) ? initialSub : (global.SEApp && /^ljk-/.test(global.SEApp.view) ? global.SEApp.view : 'ljk-scan');
+    container.innerHTML =
+      '<div class="sub-card" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+      '<div><strong>Scanner LJK OMR Kamera (Warp 1132&times;1600 &bull; Deteksi Otsu &bull; Psikometri KR-20)</strong>' +
+      '<div id="ljk-msg" style="font-size:0.78rem;color:var(--accent);font-weight:700;">Terhubung ke Roster Siswa &amp; Buku Nilai KKTP SIM Sekolah Pro.</div></div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+      '<button type="button" class="btn-outline btn-sm" id="ub_sync_roster">Tarik Roster Siswa SIM</button>' +
+      '<button type="button" class="btn-primary btn-sm" id="ub_push_grades">Sinkron Skor OMR &rarr; Kolom SAS Nilai</button>' +
+      '</div></div>' +
+      '<div class="ws-subtabs" id="ub_omr_tabs" style="margin-bottom:10px;">' +
+      OMR_TABS.map(function (t) {
+        return '<button type="button" class="ws-subtab ' + (activeTab === t.id ? 'is-active' : '') + '" data-omr-tab="' + t.id + '">' + esc(t.label) + '</button>';
+      }).join('') +
+      '</div>' +
+      '<div id="omrMount"><div class="sub-card">Menyiapkan Scanner LJK OMR...</div></div>';
+
+    var host = container.querySelector('#omrMount');
+    function openTab(tabId) {
+      activeTab = tabId || 'ljk-scan';
+      global.SEApp.view = activeTab;
+      container.querySelectorAll('[data-omr-tab]').forEach(function (b) {
+        b.classList.toggle('is-active', b.getAttribute('data-omr-tab') === activeTab);
+      });
+      return syncRosterToLjk(false).then(function () {
+        if (global.LjkModule.views && global.LjkModule.views[activeTab]) {
+          return global.LjkModule.views[activeTab](host);
+        }
+      });
+    }
+    omrSwitchFn = openTab;
+
+    container.querySelectorAll('[data-omr-tab]').forEach(function (b) {
+      b.onclick = function () { openTab(b.getAttribute('data-omr-tab')); };
+    });
+    container.querySelector('#ub_sync_roster').onclick = function () {
+      syncRosterToLjk(true).then(function (cnt) {
+        if (global.SimUI) global.SimUI.toast('Roster Siswa Ditarik', cnt + ' siswa dari Buku Induk disinkronkan ke Scanner LJK OMR.', 'SINKRON');
+        openTab(activeTab);
+      });
+    };
+    container.querySelector('#ub_push_grades').onclick = function () {
+      syncLjkScoresToGradebook().then(function (res) {
+        if (!res.synced) {
+          if (global.SimUI) global.SimUI.toast('Belum Ada Skor OMR', 'Pindai/entri LJK siswa yang terdaftar di Daftar Siswa terlebih dahulu.', 'INFO');
+          return;
+        }
+        if (global.SimUI) global.SimUI.toast('Nilai SAS Diperbarui', res.synced + ' skor LJK OMR masuk ke Buku Nilai KKTP' + (res.unmatched ? ' (' + res.unmatched + ' belum cocok)' : '') + '.', 'TERSIMPAN');
+      });
+    };
+
+    ensureModuleShims();
+    if (typeof global.LjkModule.initTourListeners === 'function') global.LjkModule.initTourListeners();
+    openTab(activeTab);
+  }
+
+  global.UnifiedBridge = {
+    schoolForModules: schoolForModules,
+    kop: kop,
+    sigBlock: sigBlock,
+    printHtml: printHtml,
+    ensureModuleShims: ensureModuleShims,
+    syncRosterToLjk: syncRosterToLjk,
+    syncLjkScoresToGradebook: syncLjkScoresToGradebook,
+    mountBinLibrary: mountBinLibrary,
+    mountOmrScanner: mountOmrScanner
+  };
+})(window);

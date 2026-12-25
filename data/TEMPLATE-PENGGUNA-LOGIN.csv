@@ -1,0 +1,40 @@
+﻿USERNAME;PASSWORD;NAMA;ROLE;NIP;KELAS;MAPEL;;;
+admin;admin123;Administrator;Admin;-;ALL;ALL;;;
+kepsek;123456;SUBAI, S.Pd.;Kepala Sekolah;196812071997031003;ALL;ALL;;;031003
+meineni;123456;Meineni Prihartini, S.Pd.;Guru;196805301990012001;ALL;IPA;;;012001
+erni;123456;Erni Puji Lestari,S.Pd.;Guru;196907221994122003;ALL;IPS;;;122003
+andik;123456;Andik Susanto, S.Pd.;Guru;196805061998021002;ALL;Bhs. Jawa;;;021002
+purnomo;123456;Purnomo, S.Pd.;Guru;196908301998021004;ALL;Penjas;;;021004
+betty;123456;Betty Endang P., S.Pd.;Guru;196912311998022003;ALL;IPA;;;022003
+sumartiyah;123456;Sumartiyah, S.Pd.;Guru;197107161998032002;ALL;Matematika;;;032002
+ummu;123456;Ummu Hanik, S.Pd.;Guru;197212071998022003;ALL;IPS;;;022003
+yayuk;123456;Yayuk Purwantini, S.Pd.;Guru;197009102000122002;ALL;Matematika;;;122002
+supaat;123456;Supa'at, S.Pd.;Guru;196907262006041003;ALL;Bimbingan Konseling;;;041003
+iwan;123456;Iwan Winardi ,S.Pd;Guru;197505282007011011;ALL;Penjas;;;011011
+ilyas;123456;Ilyas, S.Pd.;Guru;196908052007011026;ALL;Bahasa Indonesia;;;011026
+dewineny;123456;Dewi Neny Triana, M.Pd.;Guru;197410062007012014;ALL;Bhs Inggris;;;012014
+kasminingsih;123456;Kasminingsih, S.Pd.;Guru;198006292007012005;ALL;Bhs Inggris;;;012005
+setyo;123456;Setyo Purwantini, S.Pd.;Guru;197003302007012009;ALL;Matematika;;;012009
+retno;123456;Retno Anggraeni, S.Pd.;Guru;197604152008012015;ALL;Bahasa Inggris;;;012015
+umimasriatin;123456;Umi Masriatin, S.Pd.;Guru;197008252008012011;ALL;IPA;;;012011
+mariaulfah;123456;Maria Ulfah, S.Pd.;Guru;197901072008012015;ALL;Bahasa Indonesia;;;012015
+tutik;123456;Tutik Herawati, S.Pd.;Guru;19800405200801218;ALL;Matematika;;;801218
+sopii;123456;Sopi'i, S.Pd.;Guru;196804051989041001;ALL;Bhs. Jawa;;;041001
+sukrisno;123456;A. Sukrisno A.H, S.Pd.;Guru;199102222020121006;ALL;PPKn;;;121006
+ratna;123456;Ratna Hastuti, S.Pd.;Guru;199304242020122015;ALL;PPKn;;;122015
+auliya;123456;Auliya Maghfiroh, S.Pd.I.;Guru;199306202020122015;ALL;PAI;;;122015
+nurulfikriyah;123456;Nurul Fikriyah, S.Pd.;Guru;199401022020122013;ALL;PAI;;;122013
+rizqi;123456;Rizqi Puspita Dewi, S. Pd.;Guru;199406252020122014;ALL;Bimbingan Konseling;;;122014
+anirosidah;123456;Ani Rosidah, S.Pd.;Guru;197912272021212006;ALL;Bimbingan Konseling;;;212006
+masripah;123456;Masripah Farika, S.Pd.;Guru;196908132022212002;ALL;Bahasa Indonesia;;;212002
+firmansyah;123456;Firmansyah A. W., S.Kom.;Guru;198410312022211002;ALL;Informatika;;;211002
+arismoyo;123456;Arismoyo Tri Utomo, S.Pd.;Guru;199010092023211007;ALL;PPKn;;;211007
+oktriyana;123456;Oktriyana Ricke Varidhiatwati., S.Pd.;Guru;198110212023212002;ALL;Bahasa Indonesia;;;212002
+emamufidatus;123456;Ema Mufidatus S., S.Pd.;Guru;198301122024212009;ALL;Bimbingan Konseling;;;212009
+uminadiyah;123456;Umi Nadiyah, S.Pd.;Guru;197304202025212003;ALL;Seni Budaya;;;212003
+fajarkurnia;123456;Fajar Kurnia Dewi, S.Pd.;Guru;199506232025212006;ALL;Seni Budaya;;;212006
+suharnoko;123456;Suharnoko, S.Pd.;Guru;198103182025211060;ALL;Bahasa Inggris;;;211060
+millah;123456;Millah Arikatul Antikah, S.E.;Guru;199501132025212078;ALL;IPS;;;212078
+luqman;123456;Luqman Rahmanto, S.Pd.;Guru;199508292025211066;ALL;Matematika;;;211066
+resmiwati;123456;Resmiwati;Guru;-;ALL;PA Hindu;;;-
+yosafat;123456;Yosafat;Guru;-;ALL;PA Kristen;;;-

@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light" data-accent="teal">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>SIM Sekolah Pro — Sistem Informasi Manajemen &amp; Pustaka Deep Learning</title>
+  <meta name="description" content="SIM Sekolah Pro: ekosistem manajemen pendidikan, Bank Modul BIN Deep Learning (VII-IX), Scanner LJK OMR Kamera, CBT &amp; Administrasi GTK Kemendikdasmen." />
+  <meta name="theme-color" content="#0d6e66" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#081110" media="(prefers-color-scheme: dark)" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="SIM Sekolah Pro" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/app.css" />
+  <link rel="stylesheet" href="assets/omr-bindl.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#beranda">
+        <img id="brandLogoImg" class="brand-logo" src="icons/icon-192.png" alt="Logo Sekolah" />
+        <div style="min-width:0;">
+          <span class="brand-title">SIM Sekolah Pro</span>
+          <span id="brandSub" class="brand-sub" title="Klik untuk mengatur identitas sekolah">MULTI-SEKOLAH • ATUR IDENTITAS SEKOLAH</span>
+        </div>
+      </a>
+
+      <div class="topbar-nav-wrap">
+        <nav class="topbar-primary-links" aria-label="Navigasi utama">
+          <a class="nav-link" href="#workspace-aktif">Workspace</a>
+          <a class="nav-link" href="#portal-akses">5 Portal</a>
+          <a class="nav-link" href="#semua-menu">48 Menu</a>
+          <a class="nav-link" href="ujian.html">Ujian CBT</a>
+          <a class="nav-link" href="cek.html">Cek QR</a>
+          <a class="nav-link" href="cloud.html">Cloud GAS</a>
+        </nav>
+
+        <button id="themeToggleBtn" class="theme-toggle" type="button" aria-label="Ganti tema terang atau gelap">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <span id="themeToggleLabel">Mode Gelap</span>
+        </button>
+
+        <button id="navOverflowBtn" class="nav-overflow-btn" type="button" aria-label="Menu lainnya">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          <span>Lainnya</span>
+        </button>
+
+        <div id="navOverflowMenu" class="nav-overflow-menu" role="menu">
+          <a class="overflow-item" href="#workspace-aktif">Workspace Interaktif</a>
+          <a class="overflow-item" href="#portal-akses">Pusat Akses 5 Portal</a>
+          <a class="overflow-item" href="#semua-menu">Katalog 48 Menu</a>
+          <a class="overflow-item" href="cloud.html">SmartEdu Cloud GAS &amp; Gemini AI</a>
+          <a class="overflow-item" href="ujian.html">Portal Ujian Online CBT</a>
+          <a class="overflow-item" href="cek.html">Cek Keaslian Dokumen QR</a>
+          <a class="overflow-item" href="#agenda">Kalender &amp; Agenda</a>
+          <button id="overflowSchoolBtn" class="overflow-item" type="button">Atur Identitas Sekolah</button>
+          <button id="overflowInstallBtn" class="overflow-item" type="button">Instal Aplikasi (PWA)</button>
+          <button id="overflowThemeBtn" class="overflow-item" type="button">Ganti Tema Terang/Gelap</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="beranda" class="container">
+    <section class="hero-section">
+      <div class="hero-banner">
+        <div class="hero-content">
+          <div class="hero-kicker">
+            <span class="hero-dot"></span>
+            SIM Sekolah Pro by Ilyas Auliya Alqarany @2026
+          </div>
+          <h1 class="gradient-text-hero">SIM Sekolah Pro</h1>
+          <div class="typing-row">
+            <span>Platform Terpadu untuk</span>
+            <span><span id="typingText" class="typing-target"></span><span class="typing-cursor" aria-hidden="true"></span></span>
+          </div>
+          <p class="hero-desc">
+            Ekosistem terpadu manajemen sekolah, Bank 33 Modul BIN Deep Learning (VII–IX), Scanner LJK OMR Kamera &amp; Pembelajaran Mendalam (<strong>Permendikdasmen No. 10 &amp; 13/2025</strong>, <strong>BSKAP No. 046/H/KR/2025</strong>, <strong>KKA 127/P/2025</strong>) untuk <strong id="heroSchoolText">semua satuan pendidikan di Indonesia (Multi-Sekolah)</strong>.
+          </p>
+          <div class="hero-cta-row">
+            <a href="#workspace-aktif" class="btn-primary">Buka Workspace Kerja</a>
+            <button type="button" class="btn-secondary" data-jump-ws="rpp" data-jump-sub="bin">Pustaka BIN (33)</button>
+            <button type="button" class="btn-secondary" data-jump-ws="gradebook" data-jump-sub="omr">Scanner LJK OMR</button>
+            <a id="heroMenuCta" href="#semua-menu" class="btn-secondary">Jelajahi Semua Menu (48)</a>
+            <button id="openSchoolModalBtn" type="button" class="btn-secondary">Atur Sekolah</button>
+            <a href="ujian.html" class="btn-secondary">Portal CBT</a>
+            <a href="cloud.html" class="btn-secondary">Cloud GAS</a>
+            <button id="installHeroBtn" type="button" class="btn-secondary">Instal App</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACTIVE INTEGRATED WEB WORKSPACE (ALL MODULES FUNCTIONAL & SYNCHRONIZED) -->
+    <section id="workspace-aktif">
+      <div class="section-head">
+        <div class="section-kicker">Workspace Operasional Langsung • Sinkron Lintas Modul</div>
+        <h2 class="section-title">Ruang Kerja Aplikasi Web SIM Sekolah</h2>
+        <p class="section-sub">Semua perubahan data siswa, nilai, presensi, jurnal, soal CBT, jadwal Waka, hingga kas BOS langsung tersimpan dan sinkron di seluruh modul.</p>
+      </div>
+
+      <div class="workspace-shell">
+        <div class="ws-header">
+          <div>
+            <span class="badge" style="margin-bottom:4px;">MODUL AKTIF</span>
+            <h3 id="wsActiveTitle" style="font-size:1.1rem;font-weight:800;">RPP+ &amp; Perangkat</h3>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <button id="btnLoadDemoData" type="button" class="btn-outline btn-sm">Muat Data Contoh Sekolah</button>
+          </div>
+        </div>
+        <div id="wsNavStrip" class="ws-nav-strip" role="tablist" aria-label="Pilih modul kerja"></div>
+        <div id="wsBody" class="ws-body"></div>
+      </div>
+    </section>
+
+    <!-- 5-ROLE PORTAL ACCESS HUB -->
+    <section id="portal-akses">
+      <div class="section-head">
+        <div class="section-kicker">Pusat Akses Lembaga • GTK, TAS &amp; Orang Tua</div>
+        <h2 class="section-title">Pilih Portal Sesuai Peran Anda</h2>
+        <p class="section-sub">Akses terpisah dengan PIN keamanan SHA-256 (Admin, Kepala Sekolah, TAS/TU, Guru) dan login NIS/NISN + Tanggal Lahir untuk Siswa/Orang Tua. <strong id="activePortalBadgeText">Portal Aktif: Guru</strong></p>
+      </div>
+      <div id="portalCardsGrid" class="portal-grid"></div>
+    </section>
+
+    <!-- COMPLETE 48-MENU CATALOG (100% WIRED) -->
+    <section id="semua-menu">
+      <div class="section-head">
+        <div class="section-kicker">Katalog Lengkap • v3.0.0 Build 29</div>
+        <h2 class="section-title">Semua Menu &amp; Modul SIM Sekolah Pro</h2>
+        <p class="section-sub">Klik tombol pada setiap kartu menu untuk langsung membuka workspace fungsionalnya.</p>
+      </div>
+
+      <div class="menu-controls">
+        <div class="menu-search-row">
+          <input id="menuSearchInput" class="input menu-search-input" type="search" placeholder="Cari menu... (mis: RPP, BIN, OMR, KR-20, Label Rapor, Cloud GAS, BOS)" aria-label="Cari menu" />
+          <span id="menuCountLabel" style="font-size:0.82rem;color:var(--text-muted);font-weight:700;">Menampilkan 48 dari 48 menu aktif</span>
+        </div>
+        <div id="menuCategoryTabs" class="menu-tabs" role="tablist"></div>
+      </div>
+      <div id="allMenusGrid" class="all-menus-grid"></div>
+    </section>
+
+    <!-- STATISTICS -->
+    <section id="statistik">
+      <div class="section-head">
+        <div class="section-kicker">Ringkasan Sistem</div>
+        <h2 class="section-title">Statistik Portal &amp; Kenyamanan Tema</h2>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total Menu Fungsional</div>
+          <div id="statTotalMenus" class="stat-value">48</div>
+          <div class="stat-note">100% terhubung ke workspace &amp; halaman CBT/QR</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Data Aktif Tersinkron</div>
+          <div id="statDataStudents" class="stat-value" style="font-size:1.25rem;">0 Siswa • 0 Dok</div>
+          <div class="stat-note">Sinkron otomatis ke Nilai, Presensi &amp; 7 Kebiasaan</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Agenda Tercatat</div>
+          <div id="statAgendaCount" class="stat-value">0</div>
+          <div class="stat-note">Klik tanggal kalender untuk menambah</div>
+        </div>
+        <div id="schoolStatCard" class="stat-card" style="cursor:pointer;" role="button" tabindex="0">
+          <div class="stat-label" id="statSchoolLabel">Identitas Sekolah</div>
+          <div class="stat-value" id="statSchoolNpsn" style="font-size:1.25rem;">Multi-Sekolah</div>
+          <div class="stat-note" id="statSchoolNote">Klik untuk atur nama sekolah, NPSN &amp; guru</div>
+        </div>
+      </div>
+
+      <div class="theme-summary-card">
+        <div>
+          <h3 id="themeCardTitle" style="font-size:1.02rem;margin-bottom:3px;">Mode Terang Siang Aktif</h3>
+          <p id="themeCardDesc" style="font-size:0.86rem;color:var(--text-muted);">Tampilan bersih dan cerah seperti kertas editorial untuk aktivitas kerja siang hari.</p>
+        </div>
+        <button id="themeCardToggleBtn" class="theme-toggle" type="button">
+          <span id="themeCardBtnLabel">Beralih ke Gelap</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- CALENDAR & AGENDA -->
+    <section id="agenda">
+      <div class="section-head">
+        <div class="section-kicker">Kalender Akademik &amp; Agenda</div>
+        <h2 class="section-title">Agenda &amp; Pengumuman</h2>
+      </div>
+      <div class="calendar-agenda-grid">
+        <div class="panel-card">
+          <div class="cal-header">
+            <button id="prevMonthBtn" class="cal-nav-btn" type="button" aria-label="Bulan sebelumnya">&larr;</button>
+            <div id="calMonthTitle" class="cal-month-title">Desember 2026</div>
+            <button id="nextMonthBtn" class="cal-nav-btn" type="button" aria-label="Bulan berikutnya">&rarr;</button>
+          </div>
+          <div class="cal-weekdays" aria-hidden="true">
+            <div class="cal-weekday">Min</div><div class="cal-weekday">Sen</div><div class="cal-weekday">Sel</div><div class="cal-weekday">Rab</div><div class="cal-weekday">Kam</div><div class="cal-weekday">Jum</div><div class="cal-weekday">Sab</div>
+          </div>
+          <div id="calDaysGrid" class="cal-days"></div>
+        </div>
+        <div class="panel-card">
+          <h3 style="margin-bottom:4px;">Tambah Agenda / Pengumuman</h3>
+          <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:10px;">Tanggal dipilih: <strong id="selectedDateLabel" style="color:var(--accent);"></strong></p>
+          <form id="agendaForm" class="agenda-form">
+            <div class="agenda-form-row">
+              <input id="agendaTitleInput" class="input" type="text" placeholder="Judul agenda atau pengumuman..." required maxlength="90" />
+              <select id="agendaTypeSelect" class="select"><option value="agenda">Agenda</option><option value="pengumuman">Pengumuman</option></select>
+            </div>
+            <textarea id="agendaNoteInput" class="textarea" rows="2" placeholder="Keterangan singkat..." maxlength="220"></textarea>
+            <button class="btn-primary btn-sm" type="submit" style="align-self:flex-start;">+ Simpan ke Tanggal Ini</button>
+          </form>
+          <div id="agendaList" class="agenda-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAGIC BORDER SHOWCASE -->
+    <section id="fitur">
+      <div class="section-head">
+        <div class="section-kicker">Sorotan Fitur</div>
+        <h2 class="section-title">Keunggulan Ekosistem SIM Sekolah</h2>
+      </div>
+      <div class="magic-grid">
+        <article class="magic-border-card"><div class="magic-card-inner"><span class="magic-tag">RPP+ &amp; LKPD Pro+</span><h3>Perangkat Ajar Deep Learning</h3><p>Bank CP BSKAP 046/2025, kerangka Memahami–Mengaplikasi–Merefleksi, Modul KKA, Slide 16:9 &amp; ekspor Word/PDF.</p></div></article>
+        <article class="magic-border-card"><div class="magic-card-inner"><span class="magic-tag">Nilai, LJK &amp; CBT</span><h3>Penilaian &amp; Katrol Transparan</h3><p>Nilai harian, multi-kolom KKTP, 5 metode katrol transparan, koreksi LJK, analisis remedial &amp; portal ujian anti-curang.</p></div></article>
+        <article class="magic-border-card"><div class="magic-card-inner"><span class="magic-tag">GTK, TU &amp; Waka</span><h3>Tata Kelola Lembaga Resmi</h3><p>Jadwal anti-bentrok 3-arah, SK JTM, kas BOS &amp; kuitansi terbilang, surat berkop + watermark &amp; QR verifikasi publik.</p></div></article>
+      </div>
+    </section>
+
+    <!-- EDITORIAL TYPOGRAPHY & AVATAR -->
+    <section id="tipografi">
+      <div class="editorial-grid">
+        <div>
+          <h3 class="editorial-serif">Mewujudkan Tata Kelola Sekolah yang <em>Modern</em>, Akuntabel, dan Manusiawi</h3>
+          <p style="font-size:0.92rem;color:var(--text-muted);">Perpaduan tipografi editorial Playfair Display, keterbacaan Plus Jakarta Sans, dan presisi JetBrains Mono untuk arsip dokumen sekolah Indonesia.</p>
+        </div>
+        <pre class="editorial-mono-block"><code id="editorialMetaCode"></code></pre>
+      </div>
+    </section>
+
+    <section id="avatar">
+      <div class="avatar-gen-card">
+        <div class="avatar-preview-wrap">
+          <div id="avatarBadge" class="avatar-circle">SM</div>
+          <div>
+            <div id="avatarDisplayName" style="font-size:1rem;font-weight:700;">Profil Guru</div>
+            <div id="avatarMeta" style="font-size:0.8rem;color:var(--text-muted);">Inisial otomatis</div>
+          </div>
+        </div>
+        <div style="flex:1;min-width:240px;display:flex;flex-direction:column;gap:8px;">
+          <input id="avatarNameInput" class="input" type="text" placeholder="Ketik Nama Guru untuk pratinjau inisial..." maxlength="64" />
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <input id="avatarPhotoInput" type="file" accept="image/*" style="display:none;" />
+            <label for="avatarPhotoInput" class="btn-primary btn-sm" style="cursor:pointer;">Pilih Foto Profil</label>
+            <button id="avatarPhotoRemoveBtn" type="button" class="btn-danger btn-sm" style="display:none;">Hapus Foto</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MARQUEE -->
+    <section id="mitra">
+      <div class="marquee-wrap">
+        <div class="marquee-track">
+          <div class="partner-pill"><span class="partner-dot" style="background:#0ea5e9;"></span>Kemendikdasmen</div>
+          <div class="partner-pill"><span class="partner-dot" style="background:#14b8a6;"></span>Kurikulum Merdeka</div>
+          <div class="partner-pill"><span class="partner-dot" style="background:#f59e0b;"></span><span id="partnerSchoolText1">Multi-Sekolah</span></div>
+          <div class="partner-pill"><span class="partner-dot" style="background:#8b5cf6;"></span>Deep Learning Studio</div>
+          <div class="partner-pill"><span class="partner-dot" style="background:#10b981;"></span>Firebase Cloud</div>
+          <div class="partner-pill"><span class="partner-dot" style="background:#3b82f6;"></span>PDF Kop Resmi A4</div>
+          <div class="partner-pill" aria-hidden="true"><span class="partner-dot" style="background:#0ea5e9;"></span>Kemendikdasmen</div>
+          <div class="partner-pill" aria-hidden="true"><span class="partner-dot" style="background:#14b8a6;"></span>Kurikulum Merdeka</div>
+          <div class="partner-pill" aria-hidden="true"><span class="partner-dot" style="background:#f59e0b;"></span><span id="partnerSchoolText2">Multi-Sekolah</span></div>
+          <div class="partner-pill" aria-hidden="true"><span class="partner-dot" style="background:#8b5cf6;"></span>Deep Learning Studio</div>
+          <div class="partner-pill" aria-hidden="true"><span class="partner-dot" style="background:#10b981;"></span>Firebase Cloud</div>
+          <div class="partner-pill" aria-hidden="true"><span class="partner-dot" style="background:#3b82f6;"></span>PDF Kop Resmi A4</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INSTALL PWA -->
+    <section id="instal">
+      <div class="section-head">
+        <div class="section-kicker">PWA Multi-Device • Offline Siap</div>
+        <h2 class="section-title">Instal di Semua Perangkat</h2>
+      </div>
+      <div class="devices-grid">
+        <article class="device-card"><span class="device-badge">Android HP &amp; Tablet</span><h3>Chrome / Edge</h3><p>Instal ke layar utama atau gunakan aplikasi Android native.</p></article>
+        <article class="device-card"><span class="device-badge">iPhone &amp; iPad</span><h3>Safari iOS/iPadOS</h3><p>Ketuk Bagikan → Tambah ke Layar Utama.</p></article>
+        <article class="device-card"><span class="device-badge">Windows, Linux &amp; Mac</span><h3>Desktop Browser</h3><p>Instal mandiri dari bilah alamat Chrome/Edge atau Safari Mac.</p></article>
+      </div>
+      <div style="margin-top:12px;">
+        <button id="installSectionBtn" type="button" class="btn-primary btn-sm">Instal Aplikasi Sekarang</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODALS -->
+  <div id="installModalBackdrop" class="install-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="install-modal">
+      <div class="install-modal-head"><h3>Cara Instal SIM Sekolah</h3><button id="installModalClose" class="wa-close-btn" type="button">&times;</button></div>
+      <ul id="installModalSteps" class="install-steps"></ul>
+      <button id="installModalDone" type="button" class="btn-primary" style="width:100%;">Mengerti</button>
+    </div>
+  </div>
+
+  <div id="schoolModalBackdrop" class="install-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="install-modal">
+      <div class="install-modal-head"><h3>Identitas Sekolah &amp; Guru (Multi-Sekolah)</h3><button id="schoolModalClose" class="wa-close-btn" type="button">&times;</button></div>
+      <form id="schoolIdentityForm">
+        <div class="school-form-grid">
+          <div class="school-form-field full"><label>Nama Sekolah</label><input id="inputSchoolName" class="input" maxlength="100" /></div>
+          <div class="school-form-field"><label>NPSN</label><input id="inputSchoolNpsn" class="input" maxlength="20" /></div>
+          <div class="school-form-field"><label>Kabupaten / Kota (TTD)</label><input id="inputSchoolCity" class="input" maxlength="60" placeholder="Contoh: Mojokerto" /></div>
+          <div class="school-form-field"><label>Logo Sekolah (Kanan Kop)</label><div style="display:flex;gap:6px;align-items:center;"><input id="inputSchoolLogo" type="file" accept="image/*" style="display:none;" /><label for="inputSchoolLogo" class="btn-outline btn-sm" style="cursor:pointer;">Logo Sekolah</label><button id="removeSchoolLogoBtn" type="button" class="btn-danger btn-sm" style="display:none;">Hapus</button></div></div>
+          <div class="school-form-field"><label>Logo Daerah (Kiri Kop)</label><div style="display:flex;gap:6px;align-items:center;"><img id="kabLogoPreview" src="assets/logo-kab.png" alt="Logo Daerah" style="height:28px;width:28px;object-fit:contain;border-radius:6px;" /><input id="inputKabLogo" type="file" accept="image/*" style="display:none;" /><label for="inputKabLogo" class="btn-outline btn-sm" style="cursor:pointer;">Logo Daerah</label><button id="removeKabLogoBtn" type="button" class="btn-danger btn-sm" style="display:none;">Hapus</button></div></div>
+          <div class="school-form-field full"><label>Alamat Sekolah</label><input id="inputSchoolAddress" class="input" maxlength="160" /></div>
+          <div class="school-form-field"><label>Nama Guru</label><input id="inputTeacherName" class="input" maxlength="80" /></div>
+          <div class="school-form-field"><label>NIP Guru</label><input id="inputTeacherNip" class="input" maxlength="40" /></div>
+          <div class="school-form-field"><label>Nama Kepala Sekolah</label><input id="inputPrincipalName" class="input" maxlength="80" /></div>
+          <div class="school-form-field"><label>NIP Kepala Sekolah</label><input id="inputPrincipalNip" class="input" maxlength="40" /></div>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+          <button id="resetSchoolBtn" type="button" class="btn-outline btn-sm">Mode Multi-Sekolah</button>
+          <button type="submit" class="btn-primary btn-sm">Simpan Identitas</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="portalModalBackdrop" class="install-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="install-modal" style="max-width:430px;">
+      <div class="install-modal-head"><h3 id="portalModalTitle">Masuk Portal</h3><button id="portalModalClose" class="wa-close-btn" type="button">&times;</button></div>
+      <p id="portalModalDesc" style="font-size:0.83rem;color:var(--text-muted);margin-bottom:8px;"></p>
+      <div id="portalPinArea" style="display:none;">
+        <div id="portalPinDots" class="pin-dots"></div>
+        <div id="portalPinError" style="font-size:0.78rem;color:var(--danger);text-align:center;min-height:18px;"></div>
+        <div id="portalPinPad" class="pin-pad-grid"></div>
+        <button id="portalPinResetBtn" type="button" class="btn-outline btn-sm" style="width:100%;margin-top:8px;">Atur / Reset PIN Portal Ini</button>
+      </div>
+      <form id="portalStudentForm" style="display:none;flex-direction:column;gap:10px;">
+        <button type="submit" class="btn-primary">Buka Portal Siswa &amp; Orang Tua</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="crudEditModalBackdrop" class="install-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="install-modal" style="max-width:560px;">
+      <div class="install-modal-head"><h3 id="crudEditModalTitle">Edit Data</h3><button id="crudEditModalClose" class="wa-close-btn" type="button">&times;</button></div>
+      <div id="crudEditError" style="display:none;margin-bottom:10px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger);font-size:0.82rem;font-weight:700;"></div>
+      <form id="crudEditForm">
+        <div id="crudEditFields" class="school-form-grid"></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+          <button id="crudEditCancelBtn" type="button" class="btn-outline btn-sm">Batal</button>
+          <button id="crudEditSaveBtn" type="submit" class="btn-primary btn-sm">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="confirmModalBackdrop" class="install-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="install-modal" style="max-width:420px;">
+      <div class="install-modal-head"><h3 id="confirmModalTitle">Konfirmasi</h3><button id="confirmModalClose" class="wa-close-btn" type="button">&times;</button></div>
+      <p id="confirmModalMsg" style="font-size:0.88rem;color:var(--text-muted);margin:6px 0 16px;line-height:1.5;"></p>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button id="confirmCancelBtn" type="button" class="btn-outline btn-sm">Batal</button>
+        <button id="confirmOkBtn" type="button" class="btn-danger btn-sm">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="container">
+      <p><strong id="footerAttribution">SIM Sekolah Pro by Ilyas Auliya Alqarany @2026</strong></p>
+      <p id="footerSchoolLine">Platform Multi-Sekolah • Permendikdasmen No. 10 &amp; 13/2025 • BSKAP No. 046/H/KR/2025</p>
+      <p id="footerTeacherLine"></p>
+      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.0.0 • Build 29</span> • Cek Update</button></p>
+    </div>
+  </footer>
+
+  <div id="updateToast" class="update-toast" role="status" aria-live="polite">
+    <div class="update-toast-head">
+      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.0.0</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
+      <button id="updateToastCloseBtn" class="wa-close-btn" type="button">&times;</button>
+    </div>
+    <div id="updateToastMsg" style="font-size:0.82rem;color:var(--text-muted);"></div>
+  </div>
+
+  <!-- FLOATING WHATSAPP ADMIN 08315882350 (DRAGGABLE, RESETS ON RELOAD) -->
+  <div id="waWidget" class="wa-widget">
+    <div class="wa-bubble" role="dialog" aria-label="Sapaan WhatsApp Admin">
+      <div class="wa-bubble-head">
+        <div><strong style="font-size:0.9rem;">Admin SIM Sekolah</strong><br><small style="color:#16a34a;font-weight:700;">Online • Layanan GTK &amp; TAS</small></div>
+        <button id="waCloseBtn" class="wa-close-btn" type="button">&times;</button>
+      </div>
+      <a id="waAdminChipLink" class="wa-admin-chip" href="https://wa.me/628315882350" target="_blank" rel="noopener noreferrer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="#16a34a"><path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.07 21 3 13.93 3 5a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/></svg>
+        <div><small style="display:block;font-size:0.68rem;color:var(--text-muted);">WhatsApp Admin</small><strong>08315882350</strong></div>
+      </a>
+      <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:10px;">Butuh bantuan setup sekolah atau fitur aplikasi? Klik tombol di bawah untuk chat Admin.</p>
+      <a id="waSendLink" class="wa-send-link" href="https://wa.me/628315882350" target="_blank" rel="noopener noreferrer">Chat Admin WhatsApp</a>
+    </div>
+    <div id="waFabWrap" class="wa-fab-wrap">
+      <button id="waFabBtn" class="wa-fab" type="button" aria-label="Buka WhatsApp Admin 08315882350">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.79 14.12c-.24.68-1.4 1.3-1.93 1.38-.5.08-1.12.11-1.8-.11-.42-.13-.95-.31-1.63-.6-2.87-1.24-4.74-4.13-4.88-4.32-.14-.19-1.17-1.55-1.17-2.96s.74-2.1 1-2.38c.26-.29.57-.36.76-.36h.55c.18 0 .42-.07.65.5.24.58.82 2 .89 2.14.07.14.12.31.02.5-.1.19-.14.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.12.58.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.29 1.42.29.14.45.12.62-.07.17-.19.71-.83.9-1.12.19-.29.38-.24.64-.14.26.1 1.67.79 1.95.93.29.14.48.22.55.34.07.12.07.69-.17 1.37z"/></svg>
+      </button>
+      <span class="wa-admin-pill">Admin</span>
+    </div>
+  </div>
+
+  <div id="toasts"></div>
+  <div id="modal-root"></div>
+  <div id="busy" class="hidden">
+    <div style="text-align:center">
+      <div class="spin"></div>
+      <div id="busymsg" style="font-weight:700;color:var(--accent)">Memproses...</div>
+    </div>
+  </div>
+  <div id="print-area"></div>
+
+  <div id="ljk-tur" class="ljk-tur" hidden role="dialog" aria-label="Panduan singkat LJK">
+    <div class="card">
+      <b id="ljk-tt" style="font-size:15px"></b>
+      <p id="ljk-tx" class="hint" style="margin:6px 0 12px"></p>
+      <div class="row-wrap" style="align-items:center">
+        <button class="btn sm" type="button" id="ljk-tur-close">Lewati</button>
+        <span style="flex:1"></span>
+        <button class="btn sm" type="button" id="ljk-tb">Kembali</button>
+        <button class="btn sm btn-p" type="button" id="ljk-tn">Berikutnya</button>
+      </div>
+      <p class="hint" id="ljk-tp2" style="margin:8px 0 0"></p>
+    </div>
+  </div>
+
+  <script src="lib/qrcode.min.js"></script>
+  <script>
+    window.SELoadLibs = (function () {
+      var MAP = {
+        xlsx: { chk: function () { return !!window.XLSX; }, src: ['lib/xlsx.full.min.js'] },
+        jszip: { chk: function () { return !!window.JSZip; }, src: ['lib/jszip.min.js'] },
+        jspdf: { chk: function () { return !!(window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API && window.jspdf.jsPDF.API.autoTable); }, src: ['lib/jspdf.umd.min.js', 'lib/jspdf.plugin.autotable.min.js'] },
+        chart: { chk: function () { return !!window.Chart; }, src: ['lib/chart.umd.min.js'] },
+        html2canvas: { chk: function () { return !!window.html2canvas; }, src: ['lib/html2canvas.min.js'] }
+      };
+      var busy = {};
+      function addScript(url) {
+        return new Promise(function (resolve, reject) {
+          var el = document.createElement('script');
+          el.src = url; el.async = true;
+          el.onload = function () { resolve(); };
+          el.onerror = function () { reject(new Error('Gagal memuat pustaka ' + url)); };
+          document.head.appendChild(el);
+        });
+      }
+      function loadOne(k) {
+        var d = MAP[k];
+        if (!d || d.chk()) return Promise.resolve();
+        if (busy[k]) return busy[k];
+        var p = Promise.resolve();
+        d.src.forEach(function (u) { p = p.then(function () { return addScript(u); }); });
+        busy[k] = p.catch(function (e) { delete busy[k]; throw e; });
+        return busy[k];
+      }
+      return function (keys) {
+        var list = Array.isArray(keys) ? keys : [keys];
+        return Promise.all(list.map(loadOne));
+      };
+    })();
+  </script>
+
+  <script src="src/core/storage-idb.js"></script>
+  <script src="src/core/api-bridge.js"></script>
+  <script src="src/core/ui-kit.js"></script>
+  <script src="src/modules/analisis-km.js"></script>
+  <script src="src/modules/kurikulum-bin-dl.js"></script>
+  <script src="src/modules/bin-deeplearning.js"></script>
+  <script src="src/modules/ljk-omr.js"></script>
+  <script src="src/modules/ljk-ui.js"></script>
+  <script src="assets/icons.js"></script>
+  <script src="assets/store.js"></script>
+  <script src="src/modules/rapor-prints.js"></script>
+  <script src="assets/unified-bridge.js"></script>
+  <script src="assets/modules_core.js"></script>
+  <script src="assets/modules_ops.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,505 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.teacherName is string && data.teacherName.size() >= 1 && data.teacherName.size() <= 120 &&
+             data.nip is string && data.nip.size() <= 40 &&
+             data.schoolName is string && data.schoolName.size() <= 150 &&
+             data.schoolNpsn is string && data.schoolNpsn.size() <= 30 &&
+             data.schoolAddress is string && data.schoolAddress.size() <= 250 &&
+             data.educationLevel is string && data.educationLevel.size() <= 50 &&
+             data.defaultPhase is string && data.defaultPhase.size() <= 50 &&
+             data.defaultSubject is string && data.defaultSubject.size() <= 100 &&
+             data.academicYear is string && data.academicYear.size() <= 40 &&
+             data.principalName is string && data.principalName.size() <= 120 &&
+             data.principalNip is string && data.principalNip.size() <= 40;
+    }
+
+    function isValidDocType(docType) {
+      return docType in [
+        'MODUL_AJAR',
+        'CP_TP_ATP',
+        'LKPD',
+        'ASESMEN',
+        'PROSEM_PROTA',
+        'KOKURIKULER_P5',
+        'JURNAL_REFLEKSI'
+      ];
+    }
+
+    function isValidTeachingDoc(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.docType is string && isValidDocType(data.docType) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.educationLevel is string && data.educationLevel.size() >= 1 && data.educationLevel.size() <= 50 &&
+             data.phase is string && data.phase.size() >= 1 && data.phase.size() <= 50 &&
+             data.grade is string && data.grade.size() <= 40 &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 100 &&
+             data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 200 &&
+             data.duration is string && data.duration.size() <= 60 &&
+             data.pedagogicalModel is string && data.pedagogicalModel.size() <= 80 &&
+             data.deepLearningPrinciples is list &&
+             data.deepLearningPrinciples.size() <= 5 &&
+             (data.deepLearningPrinciples.size() == 0 || data.deepLearningPrinciples[0] is string) &&
+             data.graduateDimensions is list &&
+             data.graduateDimensions.size() <= 8 &&
+             (data.graduateDimensions.size() == 0 || data.graduateDimensions[0] is string) &&
+             data.contentMarkdown is string && data.contentMarkdown.size() >= 1 && data.contentMarkdown.size() <= 100000 &&
+             data.starred is bool;
+    }
+
+    function isValidBackupLog(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.actionType is string &&
+             data.actionType in ['EXPORT_JSON', 'IMPORT_JSON', 'CLOUD_SYNC', 'LOCAL_BACKUP', 'CLOUD_BACKUP'] &&
+             data.itemCount is int && data.itemCount >= 0 && data.itemCount <= 10000 &&
+             data.note is string && data.note.size() <= 200;
+    }
+
+    function isValidCloudBackup(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.snapshotName is string && data.snapshotName.size() >= 1 && data.snapshotName.size() <= 120 &&
+             data.itemCount is int && data.itemCount >= 0 && data.itemCount <= 10000 &&
+             data.payloadJson is string && data.payloadJson.size() >= 2 && data.payloadJson.size() <= 800000;
+    }
+
+    match /users/{userId}/profile/{profileId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(profileId) && profileId == 'teacher';
+
+      allow create: if isOwner(userId) &&
+                       isValidId(profileId) &&
+                       profileId == 'teacher' &&
+                       incoming().keys().hasAll([
+                         'userId', 'teacherName', 'nip', 'schoolName', 'schoolNpsn', 'schoolAddress',
+                         'educationLevel', 'defaultPhase', 'defaultSubject', 'academicYear',
+                         'principalName', 'principalNip', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'teacherName', 'nip', 'schoolName', 'schoolNpsn', 'schoolAddress',
+                         'educationLevel', 'defaultPhase', 'defaultSubject', 'academicYear',
+                         'principalName', 'principalNip', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(profileId) &&
+                       profileId == 'teacher' &&
+                       isValidProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'teacherName', 'nip', 'schoolName', 'schoolNpsn', 'schoolAddress',
+                         'educationLevel', 'defaultPhase', 'defaultSubject', 'academicYear',
+                         'principalName', 'principalNip', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(profileId) && profileId == 'teacher';
+    }
+
+    match /users/{userId}/teaching_docs/{docId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(docId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(docId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'docType', 'title', 'educationLevel', 'phase',
+                         'grade', 'subject', 'topic', 'duration', 'pedagogicalModel',
+                         'deepLearningPrinciples', 'graduateDimensions',
+                         'contentMarkdown', 'starred', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'docType', 'title', 'educationLevel', 'phase',
+                         'grade', 'subject', 'topic', 'duration', 'pedagogicalModel',
+                         'deepLearningPrinciples', 'graduateDimensions',
+                         'contentMarkdown', 'starred', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidTeachingDoc(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(docId) &&
+                       isValidTeachingDoc(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'docType', 'title', 'educationLevel', 'phase', 'grade',
+                           'subject', 'topic', 'duration', 'pedagogicalModel',
+                           'deepLearningPrinciples', 'graduateDimensions',
+                           'contentMarkdown', 'starred', 'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'starred', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(docId);
+    }
+
+    match /users/{userId}/backup_logs/{logId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(logId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(logId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'actionType', 'itemCount', 'note', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'actionType', 'itemCount', 'note', 'createdAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       isValidBackupLog(incoming(), userId);
+
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(logId);
+    }
+
+    match /users/{userId}/cloud_backups/{backupId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(backupId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(backupId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'snapshotName', 'itemCount', 'payloadJson', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'snapshotName', 'itemCount', 'payloadJson', 'createdAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       isValidCloudBackup(incoming(), userId);
+
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(backupId);
+    }
+
+    function isValidHeaderTemplate(tpl) {
+      return tpl in ['FORMAL_DINAS', 'MINIMALIS_MODERN', 'BERWARNA_AKSEN'];
+    }
+
+    function isValidWorkspaceSync(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.headerTemplate is string && isValidHeaderTemplate(data.headerTemplate) &&
+             data.agendaJson is string && data.agendaJson.size() <= 180000 &&
+             data.habitsJson is string && data.habitsJson.size() <= 180000 &&
+             data.gradebookJson is string && data.gradebookJson.size() <= 180000 &&
+             data.logoBase64 is string && data.logoBase64.size() <= 160000 &&
+             data.teacherSigBase64 is string && data.teacherSigBase64.size() <= 120000 &&
+             data.principalSigBase64 is string && data.principalSigBase64.size() <= 120000;
+    }
+
+    match /users/{userId}/workspace_sync/{syncId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(syncId) && syncId == 'default';
+
+      allow create: if isOwner(userId) &&
+                       syncId == 'default' &&
+                       incoming().keys().hasAll([
+                         'userId', 'headerTemplate', 'agendaJson', 'habitsJson', 'gradebookJson',
+                         'logoBase64', 'teacherSigBase64', 'principalSigBase64', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'headerTemplate', 'agendaJson', 'habitsJson', 'gradebookJson',
+                         'logoBase64', 'teacherSigBase64', 'principalSigBase64', 'updatedAt'
+                       ]) &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidWorkspaceSync(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       syncId == 'default' &&
+                       incoming().userId == existing().userId &&
+                       incoming().keys().hasOnly([
+                         'userId', 'headerTemplate', 'agendaJson', 'habitsJson', 'gradebookJson',
+                         'logoBase64', 'teacherSigBase64', 'principalSigBase64', 'updatedAt'
+                       ]) &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidWorkspaceSync(incoming(), userId);
+
+      allow delete: if isOwner(userId) && syncId == 'default';
+    }
+
+    function isValidShareCode(code) {
+      return code is string && code.matches('^[A-Z0-9]{8,12}$');
+    }
+
+    function isValidSharedTemplate(data) {
+      return data.ownerUid is string && data.ownerUid == request.auth.uid &&
+             data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 120 &&
+             data.schoolName is string && data.schoolName.size() <= 150 &&
+             data.groupName is string && data.groupName.size() <= 100 &&
+             data.docType is string && isValidDocType(data.docType) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.educationLevel is string && data.educationLevel.size() >= 1 && data.educationLevel.size() <= 50 &&
+             data.phase is string && data.phase.size() >= 1 && data.phase.size() <= 50 &&
+             data.grade is string && data.grade.size() <= 40 &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 100 &&
+             data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 200 &&
+             data.duration is string && data.duration.size() <= 60 &&
+             data.pedagogicalModel is string && data.pedagogicalModel.size() <= 80 &&
+             data.deepLearningPrinciples is list && data.deepLearningPrinciples.size() <= 5 &&
+             data.graduateDimensions is list && data.graduateDimensions.size() <= 8 &&
+             data.contentMarkdown is string && data.contentMarkdown.size() >= 1 && data.contentMarkdown.size() <= 100000;
+    }
+
+    match /shared_templates/{shareCode} {
+      // Disallow collection listing so invite codes cannot be enumerated/scraped
+      allow list: if false;
+      allow get: if isSignedIn() && isValidShareCode(shareCode);
+
+      allow create: if isSignedIn() &&
+                       isValidShareCode(shareCode) &&
+                       incoming().keys().hasAll([
+                         'ownerUid', 'ownerName', 'schoolName', 'groupName', 'docType', 'title',
+                         'educationLevel', 'phase', 'grade', 'subject', 'topic', 'duration',
+                         'pedagogicalModel', 'deepLearningPrinciples', 'graduateDimensions',
+                         'contentMarkdown', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerUid', 'ownerName', 'schoolName', 'groupName', 'docType', 'title',
+                         'educationLevel', 'phase', 'grade', 'subject', 'topic', 'duration',
+                         'pedagogicalModel', 'deepLearningPrinciples', 'graduateDimensions',
+                         'contentMarkdown', 'createdAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       isValidSharedTemplate(incoming());
+
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidShareCode(shareCode) && existing().ownerUid == request.auth.uid;
+    }
+
+    function isValidSchoolWorkspace(data) {
+      return data.adminUid is string && data.adminUid == request.auth.uid &&
+             data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 150 &&
+             data.schoolNpsn is string && data.schoolNpsn.size() <= 30 &&
+             data.staffCount is int && data.staffCount >= 0 && data.staffCount <= 10000 &&
+             data.studentCount is int && data.studentCount >= 0 && data.studentCount <= 50000 &&
+             data.announcement is string && data.announcement.size() <= 500 &&
+             data.lastActorName is string && data.lastActorName.size() <= 120 &&
+             data.lastActorRole is string && data.lastActorRole.size() <= 40;
+    }
+
+    match /school_workspaces/{schoolCode} {
+      // Disallow collection listing so school codes cannot be enumerated
+      allow list: if false;
+      allow get: if isSignedIn() && isValidShareCode(schoolCode);
+
+      allow create: if isSignedIn() &&
+                       isValidShareCode(schoolCode) &&
+                       incoming().keys().hasAll([
+                         'adminUid', 'schoolName', 'schoolNpsn', 'staffCount', 'studentCount',
+                         'announcement', 'lastActorName', 'lastActorRole', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'adminUid', 'schoolName', 'schoolNpsn', 'staffCount', 'studentCount',
+                         'announcement', 'lastActorName', 'lastActorRole', 'updatedAt'
+                       ]) &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidSchoolWorkspace(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidShareCode(schoolCode) &&
+                       existing().adminUid == request.auth.uid &&
+                       incoming().adminUid == existing().adminUid &&
+                       incoming().keys().hasOnly([
+                         'adminUid', 'schoolName', 'schoolNpsn', 'staffCount', 'studentCount',
+                         'announcement', 'lastActorName', 'lastActorRole', 'updatedAt'
+                       ]) &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidSchoolWorkspace(incoming());
+
+      allow delete: if isSignedIn() && isValidShareCode(schoolCode) && existing().adminUid == request.auth.uid;
+
+      match /dispositions/{itemId} {
+        allow list, get: if isSignedIn() && isValidShareCode(schoolCode);
+        allow create: if isSignedIn() &&
+                         isValidShareCode(schoolCode) &&
+                         isValidId(itemId) &&
+                         incoming().keys().hasAll([
+                           'authorUid', 'authorName', 'authorRole', 'title', 'message', 'status', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'authorUid', 'authorName', 'authorRole', 'title', 'message', 'status', 'createdAt'
+                         ]) &&
+                         incoming().authorUid == request.auth.uid &&
+                         incoming().authorName is string && incoming().authorName.size() <= 120 &&
+                         incoming().authorRole is string && incoming().authorRole.size() <= 40 &&
+                         incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 140 &&
+                         incoming().message is string && incoming().message.size() <= 600 &&
+                         incoming().status is string && incoming().status.size() <= 40 &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidShareCode(schoolCode) && existing().authorUid == request.auth.uid;
+      }
+
+      match /student_summaries/{summaryId} {
+        // Disallow listing so student summaries cannot be enumerated
+        allow list: if false;
+        allow get: if isSignedIn() && isValidShareCode(schoolCode) && isValidId(summaryId);
+        allow create, update: if isSignedIn() &&
+                                 isValidShareCode(schoolCode) &&
+                                 isValidId(summaryId) &&
+                                 incoming().keys().hasAll([
+                                   'publisherUid', 'studentName', 'className', 'schoolName',
+                                   'avgGrade', 'attendancePercent', 'hadirCount', 'sakitCount',
+                                   'izinCount', 'alpaCount', 'habitPercent', 'lastCheckInLabel',
+                                   'gradesSummary', 'updatedAt'
+                                 ]) &&
+                                 incoming().keys().hasOnly([
+                                   'publisherUid', 'studentName', 'className', 'schoolName',
+                                   'avgGrade', 'attendancePercent', 'hadirCount', 'sakitCount',
+                                   'izinCount', 'alpaCount', 'habitPercent', 'lastCheckInLabel',
+                                   'gradesSummary', 'updatedAt'
+                                 ]) &&
+                                 incoming().publisherUid == request.auth.uid &&
+                                 incoming().studentName is string && incoming().studentName.size() <= 120 &&
+                                 incoming().className is string && incoming().className.size() <= 40 &&
+                                 incoming().schoolName is string && incoming().schoolName.size() <= 150 &&
+                                 incoming().avgGrade is number && incoming().avgGrade >= 0 && incoming().avgGrade <= 100 &&
+                                 incoming().attendancePercent is int && incoming().attendancePercent >= 0 && incoming().attendancePercent <= 100 &&
+                                 incoming().hadirCount is int && incoming().hadirCount >= 0 && incoming().hadirCount <= 10000 &&
+                                 incoming().sakitCount is int && incoming().sakitCount >= 0 && incoming().sakitCount <= 10000 &&
+                                 incoming().izinCount is int && incoming().izinCount >= 0 && incoming().izinCount <= 10000 &&
+                                 incoming().alpaCount is int && incoming().alpaCount >= 0 && incoming().alpaCount <= 10000 &&
+                                 incoming().habitPercent is int && incoming().habitPercent >= 0 && incoming().habitPercent <= 100 &&
+                                 incoming().lastCheckInLabel is string && incoming().lastCheckInLabel.size() <= 80 &&
+                                 incoming().gradesSummary is string && incoming().gradesSummary.size() <= 800 &&
+                                 incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+        allow delete: if isSignedIn() && isValidShareCode(schoolCode) && existing().publisherUid == request.auth.uid;
+      }
+
+      match /leave_requests/{reqId} {
+        allow list, get: if isSignedIn() && isValidShareCode(schoolCode);
+        allow create: if isSignedIn() &&
+                         isValidShareCode(schoolCode) &&
+                         isValidId(reqId) &&
+                         incoming().keys().hasAll([
+                           'submitterUid', 'studentName', 'nis', 'className', 'dateIso',
+                           'requestType', 'reason', 'status', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'submitterUid', 'studentName', 'nis', 'className', 'dateIso',
+                           'requestType', 'reason', 'status', 'createdAt'
+                         ]) &&
+                         incoming().submitterUid == request.auth.uid &&
+                         incoming().studentName is string && incoming().studentName.size() >= 1 && incoming().studentName.size() <= 120 &&
+                         incoming().nis is string && incoming().nis.size() <= 24 &&
+                         incoming().className is string && incoming().className.size() <= 40 &&
+                         incoming().dateIso is string && incoming().dateIso.size() <= 16 &&
+                         incoming().requestType in ['IZIN', 'SAKIT'] &&
+                         incoming().reason is string && incoming().reason.size() <= 300 &&
+                         incoming().status == 'PENDING' &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidShareCode(schoolCode) && existing().submitterUid == request.auth.uid;
+      }
+
+      match /master_timetable/{docId} {
+        allow list: if false;
+        allow get: if isSignedIn() && isValidShareCode(schoolCode) && docId == 'current';
+        allow create, update: if isSignedIn() &&
+                                 isValidShareCode(schoolCode) &&
+                                 docId == 'current' &&
+                                 incoming().keys().hasAll([
+                                   'publisherUid', 'publisherName', 'schoolName', 'academicYear',
+                                   'entryCount', 'payloadJson', 'updatedAt'
+                                 ]) &&
+                                 incoming().keys().hasOnly([
+                                   'publisherUid', 'publisherName', 'schoolName', 'academicYear',
+                                   'entryCount', 'payloadJson', 'updatedAt'
+                                 ]) &&
+                                 incoming().publisherUid == request.auth.uid &&
+                                 incoming().publisherName is string && incoming().publisherName.size() <= 120 &&
+                                 incoming().schoolName is string && incoming().schoolName.size() <= 150 &&
+                                 incoming().academicYear is string && incoming().academicYear.size() <= 40 &&
+                                 incoming().entryCount is int && incoming().entryCount >= 0 && incoming().entryCount <= 5000 &&
+                                 incoming().payloadJson is string && incoming().payloadJson.size() >= 2 && incoming().payloadJson.size() <= 450000 &&
+                                 incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+        allow delete: if isSignedIn() && isValidShareCode(schoolCode) && docId == 'current' && existing().publisherUid == request.auth.uid;
+      }
+
+      match /bk_points/{entryId} {
+        allow list, get: if isSignedIn() && isValidShareCode(schoolCode);
+        allow create, update: if isSignedIn() &&
+                                 isValidShareCode(schoolCode) &&
+                                 isValidId(entryId) &&
+                                 incoming().keys().hasAll([
+                                   'authorUid', 'studentName', 'className', 'type',
+                                   'category', 'points', 'description', 'dateIso', 'updatedAt'
+                                 ]) &&
+                                 incoming().keys().hasOnly([
+                                   'authorUid', 'studentName', 'className', 'type',
+                                   'category', 'points', 'description', 'dateIso', 'updatedAt'
+                                 ]) &&
+                                 incoming().authorUid == request.auth.uid &&
+                                 incoming().studentName is string && incoming().studentName.size() >= 1 && incoming().studentName.size() <= 120 &&
+                                 incoming().className is string && incoming().className.size() <= 40 &&
+                                 incoming().type in ['PRESTASI', 'PELANGGARAN'] &&
+                                 incoming().category is string && incoming().category.size() <= 60 &&
+                                 incoming().points is int && incoming().points >= 0 && incoming().points <= 500 &&
+                                 incoming().description is string && incoming().description.size() <= 300 &&
+                                 incoming().dateIso is string && incoming().dateIso.size() <= 16 &&
+                                 incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+        allow delete: if isSignedIn() && isValidShareCode(schoolCode) && existing().authorUid == request.auth.uid;
+      }
+
+      match /teaching_journals/{entryId} {
+        allow list, get: if isSignedIn() && isValidShareCode(schoolCode);
+        allow create, update: if isSignedIn() &&
+                                 isValidShareCode(schoolCode) &&
+                                 isValidId(entryId) &&
+                                 incoming().keys().hasAll([
+                                   'authorUid', 'authorName', 'dateIso', 'periodLabel',
+                                   'className', 'subject', 'topic', 'reflectionNote', 'updatedAt'
+                                 ]) &&
+                                 incoming().keys().hasOnly([
+                                   'authorUid', 'authorName', 'dateIso', 'periodLabel',
+                                   'className', 'subject', 'topic', 'reflectionNote', 'updatedAt'
+                                 ]) &&
+                                 incoming().authorUid == request.auth.uid &&
+                                 incoming().authorName is string && incoming().authorName.size() <= 120 &&
+                                 incoming().dateIso is string && incoming().dateIso.size() <= 16 &&
+                                 incoming().periodLabel is string && incoming().periodLabel.size() <= 40 &&
+                                 incoming().className is string && incoming().className.size() <= 40 &&
+                                 incoming().subject is string && incoming().subject.size() <= 100 &&
+                                 incoming().topic is string && incoming().topic.size() <= 200 &&
+                                 incoming().reflectionNote is string && incoming().reflectionNote.size() <= 500 &&
+                                 incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+        allow delete: if isSignedIn() && isValidShareCode(schoolCode) && existing().authorUid == request.auth.uid;
+      }
+    }
+  }
+}

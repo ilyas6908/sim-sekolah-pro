@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SIM Sekolah Pro — SmartEdu Cloud GAS &amp; Gemini AI</title>
+  <meta name="description" content="Mode Cloud SmartEdu One × PustakaAjar BIN Deep Learning terhubung Google Apps Script Spreadsheet & Gemini AI.">
+  <meta name="theme-color" content="#0d6e66">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SIM Sekolah Pro Cloud">
+  <link rel="preconnect" href="https://script.google.com" crossorigin>
+  <link rel="dns-prefetch" href="https://script.googleusercontent.com">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png">
+  <style>
+    .hidden { display: none !important; }
+    .pro-cloud-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 16px; background: #0f172a; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif;
+      font-size: 13px; border-bottom: 1px solid #1e293b;
+    }
+    .pro-cloud-bar a {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px;
+      background: #0d6e66; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 12.5px;
+    }
+    .pro-cloud-bar a:hover { opacity: 0.92; }
+  </style>
+  <script>
+    window.__seBootErrors = [];
+    window.__seAssetErr = function (p) {
+      if (window.__seBootErrors.indexOf(p) === -1) window.__seBootErrors.push(p);
+    };
+  </script>
+  <link rel="stylesheet" href="src/app.css?v=3.0.0" onerror="__seAssetErr('src/app.css')">
+</head>
+<body>
+  <div class="pro-cloud-bar">
+    <span><strong>SIM Sekolah Pro v3.0.0</strong> • Mode Cloud Google Apps Script &amp; Generator Gemini AI</span>
+    <a href="index.html">&larr; Kembali ke Beranda SIM Sekolah Pro</a>
+  </div>
+  <div id="root"></div>
+  <div id="toasts"></div>
+  <div id="modal-root"></div>
+  <div id="busy" class="hidden">
+    <div style="text-align:center">
+      <div class="spin"></div>
+      <div id="busymsg" style="font-weight:600;color:var(--p)">Memproses...</div>
+    </div>
+  </div>
+  <div id="print-area"></div>
+
+  <div id="ljk-tur" class="ljk-tur" hidden role="dialog" aria-label="Panduan singkat LJK">
+    <div class="card">
+      <b id="ljk-tt" style="font-size:15px"></b>
+      <p id="ljk-tx" class="hint" style="margin:6px 0 12px"></p>
+      <div class="row-wrap" style="align-items:center">
+        <button class="btn sm" type="button" id="ljk-tur-close">Lewati</button>
+        <span style="flex:1"></span>
+        <button class="btn sm" type="button" id="ljk-tb">Kembali</button>
+        <button class="btn sm btn-p" type="button" id="ljk-tn">Berikutnya</button>
+      </div>
+      <p class="hint" id="ljk-tp2" style="margin:8px 0 0"></p>
+    </div>
+  </div>
+
+  <script defer src="lib/qrcode.min.js"></script>
+  <script>
+    window.SELoadLibs = (function () {
+      var MAP = {
+        xlsx: { chk: function () { return !!window.XLSX; }, src: ['lib/xlsx.full.min.js'] },
+        jszip: { chk: function () { return !!window.JSZip; }, src: ['lib/jszip.min.js'] },
+        jspdf: { chk: function () { return !!(window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API && window.jspdf.jsPDF.API.autoTable); }, src: ['lib/jspdf.umd.min.js', 'lib/jspdf.plugin.autotable.min.js'] },
+        chart: { chk: function () { return !!window.Chart; }, src: ['lib/chart.umd.min.js'] },
+        html2canvas: { chk: function () { return !!window.html2canvas; }, src: ['lib/html2canvas.min.js'] }
+      };
+      var busy = {};
+      function addScript(url) {
+        return new Promise(function (resolve, reject) {
+          var el = document.createElement('script');
+          el.src = url; el.async = true;
+          el.onload = function () { resolve(); };
+          el.onerror = function () { reject(new Error('Gagal memuat pustaka ' + url)); };
+          document.head.appendChild(el);
+        });
+      }
+      function loadOne(k) {
+        var d = MAP[k];
+        if (!d || d.chk()) return Promise.resolve();
+        if (busy[k]) return busy[k];
+        var p = Promise.resolve();
+        d.src.forEach(function (u) { p = p.then(function () { return addScript(u); }); });
+        busy[k] = p.catch(function (e) { delete busy[k]; throw e; });
+        return busy[k];
+      }
+      window.addEventListener('load', function () {
+        setTimeout(function () {
+          ['chart', 'jszip', 'xlsx', 'jspdf', 'html2canvas'].reduce(function (pr, k) {
+            return pr.then(function () { return loadOne(k).catch(function () {}); });
+          }, Promise.resolve());
+        }, 650);
+      });
+      return function (keys) {
+        var list = Array.isArray(keys) ? keys : [keys];
+        return Promise.all(list.map(loadOne));
+      };
+    })();
+  </script>
+
+  <script defer src="src/core/storage-idb.js?v=3.0.0" onerror="__seAssetErr('src/core/storage-idb.js')"></script>
+  <script defer src="src/core/api-bridge.js?v=3.0.0" onerror="__seAssetErr('src/core/api-bridge.js')"></script>
+  <script defer src="src/core/ui-kit.js?v=3.0.0" onerror="__seAssetErr('src/core/ui-kit.js')"></script>
+  <script defer src="src/modules/analisis-km.js?v=3.0.0" onerror="__seAssetErr('src/modules/analisis-km.js')"></script>
+  <script defer src="src/modules/ljk-omr.js?v=3.0.0" onerror="__seAssetErr('src/modules/ljk-omr.js')"></script>
+  <script defer src="src/modules/ljk-ui.js?v=3.0.0" onerror="__seAssetErr('src/modules/ljk-ui.js')"></script>
+  <script defer src="src/modules/kurikulum-bin-dl.js?v=3.0.0" onerror="__seAssetErr('src/modules/kurikulum-bin-dl.js')"></script>
+  <script defer src="src/modules/bin-deeplearning.js?v=3.0.0" onerror="__seAssetErr('src/modules/bin-deeplearning.js')"></script>
+  <script defer src="src/modules/smartedu-views.js?v=3.0.0" onerror="__seAssetErr('src/modules/smartedu-views.js')"></script>
+  <script defer src="src/main.js?v=3.0.0" onerror="__seAssetErr('src/main.js')"></script>
+
+  <script>
+    (function () {
+      function showBootFallback() {
+        var root = document.getElementById('root');
+        var busy = document.getElementById('busy');
+        if (busy) busy.classList.add('hidden');
+        if (!root || root.children.length > 0) return;
+        var errs = window.__seBootErrors || [];
+        var list = errs.length
+          ? '<ul style="text-align:left;margin:10px auto 14px;padding-left:20px;font-size:13px;color:#b91c1c">' +
+            errs.map(function (e) { return '<li><code>' + String(e).replace(/[<>&]/g, '') + '</code></li>'; }).join('') +
+            '</ul>'
+          : '<p style="font-size:13px;color:#475569;margin:8px 0 14px">Berkas inti aplikasi belum merespons. Periksa koneksi internet atau kelengkapan berkas di server.</p>';
+        root.innerHTML =
+          '<div style="max-width:480px;margin:48px auto;padding:24px;border-radius:12px;border:1px solid #e2e8f0;background:#ffffff;font-family:system-ui,-apple-system,sans-serif;text-align:center;box-shadow:0 4px 16px rgba(15,23,42,.08)">' +
+          '<h2 style="margin:0 0 8px;font-size:18px;color:#0f172a">Gagal Memuat Mode Cloud</h2>' +
+          '<p style="margin:0 0 8px;font-size:13px;color:#475569">' +
+          (errs.length ? 'Sebagian berkas aplikasi tidak ditemukan (404) atau gagal diunduh:' : 'Waktu tunggu pemuatan awal habis.') +
+          '</p>' + list +
+          '<button type="button" onclick="location.reload()" style="padding:10px 18px;border:0;border-radius:8px;background:#0d6e66;color:#fff;font-weight:600;font-size:14px;cursor:pointer">Muat Ulang Halaman</button>' +
+          '</div>';
+      }
+      document.addEventListener('DOMContentLoaded', function () {
+        setTimeout(function () {
+          var root = document.getElementById('root');
+          if (root && root.children.length === 0 && window.__seBootErrors && window.__seBootErrors.length > 0) {
+            showBootFallback();
+          }
+        }, 400);
+      });
+      setTimeout(function () {
+        var root = document.getElementById('root');
+        if (root && root.children.length === 0) showBootFallback();
+      }, 10000);
+    })();
+  </script>
+</body>
+</html>

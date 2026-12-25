@@ -1,0 +1,6 @@
+{
+  "name": "SIM Sekolah",
+  "description": "Sistem Informasi Manajemen Sekolah terpadu multi-portal (Admin, Kepala Sekolah, TAS/TU, Guru, dan Siswa/Orang Tua) dengan PIN keamanan, perangkat ajar, buku nilai, LJK, CBT, serta analisis remedial & pengayaan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

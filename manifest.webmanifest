@@ -1,0 +1,52 @@
+{
+  "name": "SIM Sekolah Pro — Deep Learning, OMR LJK & Manajemen Sekolah",
+  "short_name": "SIM Sekolah Pro",
+  "description": "Ekosistem Manajemen Sekolah Pro: Perangkat Ajar Deep Learning BIN VII–IX, Scanner LJK OMR Kamera, Analisis KR-20, Waka Auto-Solver, CBT, Label Rapor & Tata Kelola by Ilyas Auliya Alqarany.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#081110",
+  "theme_color": "#0d6e66",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Portal Ujian CBT",
+      "short_name": "CBT Ujian",
+      "url": "./ujian.html",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Cek Keaslian QR",
+      "short_name": "Cek QR",
+      "url": "./cek.html",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Mode Cloud GAS",
+      "short_name": "Cloud GAS",
+      "url": "./cloud.html",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}
