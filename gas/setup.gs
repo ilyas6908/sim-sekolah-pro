@@ -13,7 +13,7 @@
  * ============================================================================
  */
 
-var SETUP_VERSION_ = '2.2.0';
+var SETUP_VERSION_ = '2.2.1';
 
 /**
  * Skema 29 tabel SmartEdu (kompatibel 100% dengan versi sebelumnya — tidak mengubah nama tabel eksisting).
@@ -104,21 +104,25 @@ function setupDatabase() {
   }
   ss.setSpreadsheetTimeZone('Asia/Jakarta');
 
+  var sheetMap = {};
+  ss.getSheets().forEach(function (s) { sheetMap[s.getName()] = s; });
+
   var schema = getSchema_();
-  Object.keys(schema).forEach(function (name) { ensureSheet_(ss, name, schema[name].cols.split(',')); });
+  Object.keys(schema).forEach(function (name) { ensureSheet_(ss, name, schema[name].cols.split(','), sheetMap); });
 
   var ljkDefs = getLjkSheetDefs_();
-  Object.keys(ljkDefs).forEach(function (name) { ensureSheet_(ss, name, ljkDefs[name]); });
+  Object.keys(ljkDefs).forEach(function (name) { ensureSheet_(ss, name, ljkDefs[name], sheetMap); });
 
   var suratDefs = getSuratSheetDefs_();
-  Object.keys(suratDefs).forEach(function (name) { ensureSheet_(ss, name, suratDefs[name]); });
+  Object.keys(suratDefs).forEach(function (name) { ensureSheet_(ss, name, suratDefs[name], sheetMap); });
 
-  var def = ss.getSheetByName('Sheet1') || ss.getSheetByName('Sheet 1') || ss.getSheetByName('Lembar1');
-  if (def && ss.getSheets().length > 1) ss.deleteSheet(def);
+  var def = sheetMap['Sheet1'] || sheetMap['Sheet 1'] || sheetMap['Lembar1'];
+  if (def && Object.keys(sheetMap).length > 1) ss.deleteSheet(def);
 
   if (!props.getProperty('TOKEN_SECRET')) props.setProperty('TOKEN_SECRET', Utilities.getUuid() + Utilities.getUuid());
   if (!props.getProperty('UPLOAD_FOLDER_ID')) props.setProperty('UPLOAD_FOLDER_ID', DriveApp.createFolder('SmartEdu Uploads').getId());
   props.setProperty('SETUP_VERSION', SETUP_VERSION_);
+  if (typeof SpreadsheetApp !== 'undefined' && typeof SpreadsheetApp.flush === 'function') SpreadsheetApp.flush();
 
   MEMO_ = {}; SS_ = null;
   var created = seedBaseData_();
@@ -133,27 +137,54 @@ function setupDatabase() {
   return ss.getUrl();
 }
 
-function ensureSheet_(ss, name, cols) {
-  var sh = ss.getSheetByName(name) || ss.insertSheet(name);
+function setupSuratOnly() {
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty('SS_ID');
+  var ss = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) throw new Error('Spreadsheet belum terhubung. Jalankan setupDatabase() terlebih dahulu.');
+  var sheetMap = {};
+  ss.getSheets().forEach(function (s) { sheetMap[s.getName()] = s; });
+  var suratDefs = getSuratSheetDefs_();
+  Object.keys(suratDefs).forEach(function (name) { ensureSheet_(ss, name, suratDefs[name], sheetMap); });
+  if (typeof SpreadsheetApp !== 'undefined' && typeof SpreadsheetApp.flush === 'function') SpreadsheetApp.flush();
+  Logger.log('Tabel persuratan SuratDinas & DisposisiSurat siap dipakai.');
+  return ss.getUrl();
+}
+
+function ensureSheet_(ss, name, cols, sheetMap) {
+  var sh = (sheetMap && sheetMap[name]) ? sheetMap[name] : ss.getSheetByName(name);
+  var created = false;
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    created = true;
+    if (sheetMap) sheetMap[name] = sh;
+  }
   var lastCol = sh.getLastColumn();
   var current = lastCol > 0 ? sh.getRange(1, 1, 1, lastCol).getValues()[0].map(String).filter(function (x) { return x !== ''; }) : [];
+  var changed = false;
   if (!current.length) {
     sh.getRange(1, 1, 1, cols.length).setValues([cols]);
     current = cols.slice();
+    changed = true;
   } else {
     var missing = cols.filter(function (c) { return current.indexOf(c) < 0; });
     if (missing.length) {
       sh.getRange(1, current.length + 1, 1, missing.length).setValues([missing]);
       current = current.concat(missing);
+      changed = true;
     }
   }
+  // Fast path: sheet lama yang kolomnya sudah lengkap tidak diformat ulang agar terhindar dari timeout RPC Spreadsheet
+  if (!created && !changed) return sh;
+
   var h = sh.getRange(1, 1, 1, current.length);
   h.setFontWeight('bold').setBackground('#1e293b').setFontColor('#ffffff').setHorizontalAlignment('center');
   sh.setFrozenRows(1);
   if (sh.getLastRow() <= 1) {
-    var rows = Math.max(sh.getMaxRows() - 1, 1);
+    var rows = Math.min(Math.max(sh.getMaxRows() - 1, 1), 100);
     sh.getRange(2, 1, rows, current.length).setNumberFormat('@');
   }
+  if (!sheetMap && typeof SpreadsheetApp !== 'undefined' && typeof SpreadsheetApp.flush === 'function') SpreadsheetApp.flush();
   return sh;
 }
 
