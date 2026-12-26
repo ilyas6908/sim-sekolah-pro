@@ -98,16 +98,24 @@ object DailyAdminReportBuilder {
         if (journals.isEmpty()) {
             appendLine("- Belum ada catatan jurnal mengajar.")
         } else {
+            val totH = journals.sumOf { it.attH }
+            val totS = journals.sumOf { it.attS }
+            val totI = journals.sumOf { it.attI }
+            val totA = journals.sumOf { it.attA }
             journals.sortedByDescending { it.dateIso }.forEachIndexed { idx, j ->
                 appendLine("## ${idx + 1}. ${CalendarDateUtils.formatDisplayDate(j.dateIso)} — ${j.className} (${j.periodLabel})")
                 appendLine("- **Mapel / Materi**: ${j.subject} — ${j.topic.ifBlank { "-" }}")
+                if (j.teacherName.isNotBlank()) appendLine("- **Guru**: ${j.teacherName}${if (j.teacherNip.isNotBlank()) " (NIP: ${j.teacherNip})" else ""}")
                 if (j.learningObjective.isNotBlank()) appendLine("- **TP Dicapai**: ${j.learningObjective}")
+                appendLine("- **Rekap Kehadiran**: H ${j.attH} · S ${j.attS} · I ${j.attI} · A ${j.attA}")
                 if (j.absentSummary.isNotBlank()) appendLine("- **Ketidakhadiran**: ${j.absentSummary}")
-                if (j.challengeNote.isNotBlank()) appendLine("- **Kendala Kelas**: ${j.challengeNote}")
+                if (j.challengeNote.isNotBlank()) appendLine("- **Kendala / Catatan Kejadian**: ${j.challengeNote}")
                 if (j.reflectionNote.isNotBlank()) appendLine("- **Refleksi**: ${j.reflectionNote}")
                 if (j.photoPath.isNotBlank()) appendLine("- **Bukti Foto**: Terlampir di aplikasi")
                 appendLine()
             }
+            appendLine("---")
+            appendLine("**Total Pertemuan**: ${journals.size} • **Total Kehadiran Siswa**: H $totH · S $totS · I $totI · A $totA")
         }
     }
 

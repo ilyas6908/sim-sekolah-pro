@@ -1,15 +1,21 @@
 {
-  "version": "3.13.0",
-  "build": 50,
-  "codename": "SIM Sekolah Pro × 26. SmartEdu One — Penyatuan Model Jurnal Mengajar & Presensi 1-Form",
+  "version": "3.14.0",
+  "build": 51,
+  "codename": "SIM Sekolah Pro × 26. SmartEdu One — Drive Foto Jurnal, Pemilih TP & Pengesahan |SAH:",
   "releasedAt": "2026-12-27",
   "releaseDate": "2026-12-27",
   "highlights": [
-    "Model Jurnal Mengajar SIM Sekolah Pro kini disamakan dengan model terbaik 26. SmartEdu One: field Jam Ke- terpisah dari Kelas, Refleksi terpisah dari Catatan Kejadian, Bukti Foto Kegiatan (kompresi ringan), identitas Guru & NIP per baris, serta presensi siswa H/S/I/A terintegrasi dalam 1 form.",
-    "Cetak Jurnal Resmi (Per Pekan / Per Bulan / Semua Filter) dilengkapi opsi tampil/sembunyi Catatan Kejadian & Foto Kegiatan, total pertemuan & H·S·I·A, tanda tangan Kepsek + Guru (ruang stempel 30mm), serta Ekspor Excel (.xls).",
-    "Sinkronisasi 2 arah via UnifiedBridge.pullJournalsFromGas & pushJournalToGas terhadap tabel native teaching_journals/attendances di 26. SmartEdu One (kompatibel penuh dengan jurnal lama melalui normalizeJournalRecord)."
+    "Foto bukti kegiatan jurnal otomatis diunggah ke Google Drive melalui action uploadFile GAS saat login aktif (dengan fallback kompresi ringan lokal bila offline).",
+    "Tombol 'Pilih TP dari Bank Perangkat' di sebelah kolom Materi Jurnal langsung menarik Tujuan Pembelajaran / judul modul dari Studio RPP+ & Bank 57+ Modul Deep Learning sesuai mapel.",
+    "Supervisi Jurnal Mengajar resmi ditambahkan ke Meja Pengesahan Digital Kepala Sekolah (|SAH:<code>) dan disematkan otomatis pada cetak PDF Jurnal; layar Jurnal Android Compose kini menyertakan kolom H/S/I/A, tombol Semua Hadir & total kehadiran PDF."
   ],
   "history": [
+    {
+      "version": "3.14.0",
+      "build": 51,
+      "date": "2026-12-27",
+      "notes": "Auto-upload foto jurnal ke Google Drive (UnifiedBridge.uploadJournalPhotoToDrive), pemilih cepat TP/Materi dari Bank Perangkat (#btnPickJrnTp), Pengesahan Kepala Sekolah |SAH: untuk Supervisi Jurnal Mengajar, serta sinkronisasi form & PDF H/S/I/A Jurnal di Android Compose (DailyAdminModels, DailyAdminStore, DailyAdminScreen)."
+    },
     {
       "version": "3.13.0",
       "build": 50,

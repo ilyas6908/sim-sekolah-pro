@@ -155,6 +155,22 @@ fun DailyAdminScreen(
         var absent by remember(target) { mutableStateOf(target?.absentSummary ?: todayAbsentText) }
         var challenge by remember(target) { mutableStateOf(target?.challengeNote ?: "") }
         var reflection by remember(target) { mutableStateOf(target?.reflectionNote ?: "") }
+        val todayIsoJ = CalendarDateUtils.todayIso()
+        val classRosterCount = remember(rosterStudents, cls) {
+            rosterStudents.count { it.className.equals(cls.trim(), ignoreCase = true) }.coerceAtLeast(0)
+        }
+        val todayAttCounts = remember(attendanceEntries, cls, todayIsoJ) {
+            val rowsToday = attendanceEntries.filter { it.dateIso == todayIsoJ && it.className.equals(cls.trim(), ignoreCase = true) }
+            val h = rowsToday.count { it.status == AttendanceStatus.HADIR }
+            val s = rowsToday.count { it.status == AttendanceStatus.SAKIT }
+            val i = rowsToday.count { it.status == AttendanceStatus.IZIN }
+            val a = rowsToday.count { it.status == AttendanceStatus.ALPA }
+            listOf(if (rowsToday.isNotEmpty()) h else classRosterCount, s, i, a)
+        }
+        var attH by remember(target, cls) { mutableStateOf((target?.attH ?: todayAttCounts[0]).toString()) }
+        var attS by remember(target, cls) { mutableStateOf((target?.attS ?: todayAttCounts[1]).toString()) }
+        var attI by remember(target, cls) { mutableStateOf((target?.attI ?: todayAttCounts[2]).toString()) }
+        var attA by remember(target, cls) { mutableStateOf((target?.attA ?: todayAttCounts[3]).toString()) }
 
         AlertDialog(
             onDismissRequest = { showJournalDialog = false; editingJournal = null; pendingPhotoPath = "" },
@@ -169,7 +185,22 @@ fun DailyAdminScreen(
                     OutlinedTextField(topic, { topic = it }, label = { Text("Materi yang Diajarkan") }, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(tp, { tp = it }, label = { Text("TP / Indikator Tercapai") }, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(absent, { absent = it }, label = { Text("Siswa Tidak Hadir (Otomatis dari Presensi)") }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(challenge, { challenge = it }, label = { Text("Kendala Kelas (Opsional)") }, modifier = Modifier.fillMaxWidth())
+                    Text("Rekap Kehadiran Sesi (H · S · I · A)", style = MaterialTheme.typography.labelMedium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedTextField(attH, { v -> attH = v.filter { it.isDigit() } }, label = { Text("H") }, singleLine = true, modifier = Modifier.weight(1f))
+                        OutlinedTextField(attS, { v -> attS = v.filter { it.isDigit() } }, label = { Text("S") }, singleLine = true, modifier = Modifier.weight(1f))
+                        OutlinedTextField(attI, { v -> attI = v.filter { it.isDigit() } }, label = { Text("I") }, singleLine = true, modifier = Modifier.weight(1f))
+                        OutlinedTextField(attA, { v -> attA = v.filter { it.isDigit() } }, label = { Text("A") }, singleLine = true, modifier = Modifier.weight(1f))
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            attH = classRosterCount.coerceAtLeast(attH.toIntOrNull() ?: 0).toString()
+                            attS = "0"; attI = "0"; attA = "0"
+                            absent = "Nihil (semua hadir)"
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Semua Hadir") }
+                    OutlinedTextField(challenge, { challenge = it }, label = { Text("Kendala / Catatan Kejadian (Opsional)") }, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(reflection, { reflection = it }, label = { Text("Refleksi Singkat") }, modifier = Modifier.fillMaxWidth())
                     OutlinedButton(
                         onClick = { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
@@ -196,7 +227,13 @@ fun DailyAdminScreen(
                                 absentSummary = absent.trim(),
                                 challengeNote = challenge.trim(),
                                 reflectionNote = reflection.trim(),
-                                photoPath = pendingPhotoPath.ifBlank { target?.photoPath.orEmpty() }
+                                photoPath = pendingPhotoPath.ifBlank { target?.photoPath.orEmpty() },
+                                teacherName = target?.teacherName.orEmpty().ifBlank { profile.teacherName },
+                                teacherNip = target?.teacherNip.orEmpty().ifBlank { profile.nip },
+                                attH = attH.toIntOrNull() ?: 0,
+                                attS = attS.toIntOrNull() ?: 0,
+                                attI = attI.toIntOrNull() ?: 0,
+                                attA = attA.toIntOrNull() ?: 0
                             )
                             val updated = if (target == null) listOf(item) + snapshot.journals
                             else snapshot.journals.map { if (it.id == target.id) item else it }
@@ -473,6 +510,7 @@ fun DailyAdminScreen(
                                             }
                                         }
                                         Text("Materi: ${j.topic}", style = MaterialTheme.typography.bodySmall)
+                                        Text("Kehadiran: H ${j.attH} · S ${j.attS} · I ${j.attI} · A ${j.attA}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                                         if (j.learningObjective.isNotBlank()) Text("TP: ${j.learningObjective}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         if (j.absentSummary.isNotBlank()) Text("Absen: ${j.absentSummary}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         if (j.reflectionNote.isNotBlank()) Text("Refleksi: ${j.reflectionNote}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

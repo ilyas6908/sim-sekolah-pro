@@ -1,4 +1,4 @@
-# PRD — SIM Sekolah Pro (`v3.13.0 • Build 50`)
+# PRD — SIM Sekolah Pro (`v3.14.0 • Build 51`)
 
 ## 1. Visi & Tujuan Produk
 Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep Learning** dalam satu platform **Single Source of Truth**, lengkap dengan importer perangkat ajar multi-format seluruh mata pelajaran standar Kemendikdasmen, navigasi sinkron lintas menu, pustaka modul lintas mata pelajaran, serta sinkronisasi snapshot otomatis ke Google Apps Script / Google Sheets.
@@ -63,3 +63,8 @@ Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep
     - **Skema Kanonis Tunggal (`normalizeJournalRecord`):** Memisahkan `className` & `lessonHour`, `reflection` & `incidentNote`, menyertakan `teacherName`/`teacherNip`, `photoUrl` (kompresi ringan canvas), serta array `attendances` (`H/S/I/A`) yang otomatis tersinkron ke `state.attendance` lewat `saveJournalWithAttendance()`.
     - **Form Terpadu & Cetak Resmi Pekan/Bulan:** Peringatan hari Minggu/libur kalender, filter Bulan/Kelas/Mapel/Guru, tombol *Semua Hadir*, cetak PDF landscape (opsional Catatan Kejadian & Foto + footer total pertemuan & `H·S·I·A`), serta Ekspor Excel (`.xls`).
     - **Bridge 2 Arah (`pullJournalsFromGas` / `pushJournalToGas`):** Terhubung langsung ke sheet native `teaching_journals` & `attendances` di `26. SmartEdu One` tanpa kehilangan data jurnal lama.
+11. **Automasi Foto Drive, Pemilih TP, Pengesahan `|SAH:` & Jurnal Android (`v3.14.0`)**:
+    - **Upload Foto Drive (`uploadJournalPhotoToDrive`):** Mengunggah foto kegiatan jurnal langsung ke Google Drive (`uploadFile` GAS) dengan fallback kompresi lokal bila offline.
+    - **Pemilih Cepat TP/Materi (`#btnPickJrnTp`):** Menarik materi/TP dari Studio RPP+ & Bank 57+ Modul DL sesuai mapel.
+    - **Pengesahan Supervisi Jurnal (`approvalKey: "jurnal"`):** Terhubung ke Meja Pengesahan Kepala Sekolah (`|SAH:<code>`) dan disematkan pada cetak PDF Jurnal.
+    - **Android Compose (`DailyAdminModels/Store/Screen`):** Input `H/S/I/A` + *Semua Hadir*, persistensi `teacherName/Nip` + rekap `H·S·I·A` pada laporan SKP PDF.

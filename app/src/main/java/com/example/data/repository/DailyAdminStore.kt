@@ -88,6 +88,12 @@ class DailyAdminStore(private val rootFilesDir: File) {
                         put("challengeNote", j.challengeNote)
                         put("reflectionNote", j.reflectionNote)
                         put("photoPath", j.photoPath)
+                        put("teacherName", j.teacherName)
+                        put("teacherNip", j.teacherNip)
+                        put("attH", j.attH)
+                        put("attS", j.attS)
+                        put("attI", j.attI)
+                        put("attA", j.attA)
                     })
                 }
             }
@@ -165,7 +171,13 @@ class DailyAdminStore(private val rootFilesDir: File) {
                             absentSummary = o.optString("absentSummary"),
                             challengeNote = o.optString("challengeNote"),
                             reflectionNote = o.optString("reflectionNote"),
-                            photoPath = o.optString("photoPath")
+                            photoPath = o.optString("photoPath"),
+                            teacherName = o.optString("teacherName"),
+                            teacherNip = o.optString("teacherNip"),
+                            attH = o.optInt("attH", 0),
+                            attS = o.optInt("attS", 0),
+                            attI = o.optInt("attI", 0),
+                            attA = o.optInt("attA", 0)
                         )
                     )
                 }

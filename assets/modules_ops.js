@@ -322,6 +322,7 @@
           }).join("") + '</tbody></table></div>';
       }
 
+      var jrnAppr = typeof S.getApprovalStatus === "function" ? S.getApprovalStatus("jurnal") : null;
       html += '<datalist id="jrnClsList">' + allClassesJ.map(function (c) { return '<option value="' + S.esc(c) + '"></option>'; }).join("") + '</datalist>' +
         '<datalist id="jrnSubjList">' + allSubjJ.map(function (sb) { return '<option value="' + S.esc(sb) + '"></option>'; }).join("") + '</datalist>' +
         '<form id="jurnalForm" class="sub-card ' + ((editJrnRaw || jPreNorm) ? "edit-form-active" : "") + '" style="margin-bottom:12px;">' +
@@ -329,7 +330,9 @@
         (jPreNorm ? '<div class="edit-banner"><span>Terisi Otomatis dari Jadwal Mengajar Waka: <strong>' + S.esc(jPreNorm.className + " • Jam " + jPreNorm.lessonHour + " • " + jPreNorm.subject) + '</strong></span></div>' : "") +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
         '<h4>' + (editJrnRaw ? "Edit Jurnal Mengajar &amp; Presensi (Model Terpadu SmartEdu One)" : "Jurnal Mengajar &amp; Presensi Siswa (1-Form Terpadu • Setara SmartEdu One)") + '</h4>' +
-        '<span class="badge badge-ok" style="font-size:0.68rem;">Sinkron 2 Arah • SKP &amp; Supervisi</span></div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+        (jrnAppr && jrnAppr.approved ? '<span class="badge badge-ok" style="font-size:0.68rem;">Disahkan Kepsek • ' + S.esc(jrnAppr.code) + '</span>' : '<span class="badge badge-warn" style="font-size:0.68rem;">Belum Disahkan Kepsek</span>') +
+        '<span class="badge badge-ok" style="font-size:0.68rem;">Sinkron 2 Arah • SKP &amp; Supervisi</span></div></div>' +
         '<div class="grid-3">' +
         '<div class="field-group"><label class="field-label">Tanggal</label><input id="jDate" type="date" class="input" value="' + S.esc(initDateJ) + '" /><div id="jDateHolWarn" style="font-size:0.72rem;color:#b45309;font-weight:600;margin-top:3px;"></div></div>' +
         '<div class="field-group"><label class="field-label">Jam Ke- (terpisah)</label><input id="jHour" class="input" value="' + S.esc(initHourJ) + '" placeholder="Contoh: 1-2" /></div>' +
@@ -339,7 +342,9 @@
         '<div class="field-group"><label class="field-label">Mata Pelajaran</label><input id="jSubj" list="jrnSubjList" class="input" required value="' + S.esc(initSubjJ) + '" placeholder="IPA / Bahasa Indonesia" /></div>' +
         '<div class="field-group"><label class="field-label">Foto Kegiatan (Bukti SKP / Supervisi)</label><div style="display:flex;gap:6px;align-items:center;"><input id="jPhotoUrl" class="input" value="' + S.esc(initPhotoJ) + '" placeholder="URL foto / klik tombol kamera" /><label class="btn-outline btn-sm" style="cursor:pointer;white-space:nowrap;">Foto<input id="jPhotoFile" type="file" accept="image/*" capture="environment" style="display:none;" /></label></div></div>' +
         '</div>' +
-        '<div class="field-group"><label class="field-label">Materi / Kegiatan Pembelajaran (Wajib)</label><textarea id="jTopic" class="textarea" rows="2" required placeholder="Contoh: Ekosistem & Interaksi Makhluk Hidup">' + S.esc(editJrnRaw ? editJrnRaw.topic : "") + '</textarea></div>' +
+        '<div class="field-group"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;"><label class="field-label" style="margin:0;">Materi / Kegiatan Pembelajaran (Wajib)</label><button type="button" class="btn-outline btn-sm" id="btnPickJrnTp">Pilih TP dari Bank Perangkat</button></div>' +
+        '<div id="jrnTpPickerBox" style="display:none;margin-bottom:8px;padding:8px;border-radius:10px;border:1px solid var(--accent);background:var(--surface-soft);max-height:210px;overflow:auto;"></div>' +
+        '<textarea id="jTopic" class="textarea" rows="2" required placeholder="Contoh: Ekosistem & Interaksi Makhluk Hidup">' + S.esc(editJrnRaw ? editJrnRaw.topic : "") + '</textarea></div>' +
         '<div class="grid-2">' +
         '<div class="field-group"><label class="field-label">Refleksi Pembelajaran</label><textarea id="jRef" class="textarea" rows="2" placeholder="Capaian, antusiasme &amp; tindak lanjut...">' + S.esc(initRefJ) + '</textarea></div>' +
         '<div class="field-group"><label class="field-label">Catatan Kejadian / Kendala Kelas</label><textarea id="jInc" class="textarea" rows="2" placeholder="Opsional: kendala perangkat, perilaku siswa...">' + S.esc(initIncJ) + '</textarea></div>' +
@@ -733,6 +738,52 @@
       refreshJrnAttCounter();
     });
 
+    var btnPickTp = root.querySelector("#btnPickJrnTp");
+    var tpBox = root.querySelector("#jrnTpPickerBox");
+    if (btnPickTp && tpBox) {
+      btnPickTp.addEventListener("click", function () {
+        if (tpBox.style.display === "block") { tpBox.style.display = "none"; return; }
+        var subjQ = String((root.querySelector("#jSubj") && root.querySelector("#jSubj").value) || "").trim().toLowerCase();
+        var items = [];
+        (st.documents || []).forEach(function (d) {
+          if (!d) return;
+          var label = [d.subject, d.className || d.phase].filter(Boolean).join(" • ");
+          var tpTxt = d.tp || d.topic || d.title || "";
+          if (tpTxt) items.push({ source: "RPP+", subject: d.subject || "", label: label || "RPP+", text: tpTxt });
+        });
+        if (global.BinDeepLearningModule && typeof global.BinDeepLearningModule.queryDocuments === "function") {
+          try {
+            var qRes = global.BinDeepLearningModule.queryDocuments({ scope: "simpro_default", page: 1, limit: 200 });
+            ((qRes && qRes.rows) || []).forEach(function (m) {
+              var tpTxt = (m.judul || m.title || m.materiPokok || "").trim();
+              if (tpTxt) items.push({ source: m.jenisDokumen || "Modul DL", subject: m.mapel || m.subject || "", label: [m.mapel || "", m.kelas || ""].filter(Boolean).join(" • "), text: tpTxt });
+            });
+          } catch (errQ) {}
+        }
+        var matched = subjQ ? items.filter(function (x) { return String(x.subject || "").toLowerCase().indexOf(subjQ) >= 0 || x.text.toLowerCase().indexOf(subjQ) >= 0; }) : items;
+        var listUse = matched.length ? matched : items;
+        if (!listUse.length) {
+          tpBox.innerHTML = '<div style="font-size:0.78rem;color:var(--text-muted);">Belum ada dokumen perangkat/TP tersimpan. Tambahkan di menu RPP+ &amp; Perangkat.</div>';
+        } else {
+          tpBox.innerHTML = '<div style="font-size:0.74rem;font-weight:700;margin-bottom:6px;">Klik TP / Materi untuk mengisi otomatis (' + listUse.length + ' tersedia' + (subjQ && matched.length ? ' • cocok mapel' : '') + '):</div>' +
+            listUse.slice(0, 30).map(function (it, idx) {
+              return '<button type="button" class="btn-outline btn-sm" data-jrn-tp-idx="' + idx + '" style="display:block;width:100%;text-align:left;margin-bottom:4px;white-space:normal;">' +
+                '<span class="badge" style="font-size:0.65rem;margin-right:4px;">' + S.esc(it.source) + '</span> ' +
+                '<strong>' + S.esc(it.label) + '</strong> — ' + S.esc(it.text.slice(0, 120)) + '</button>';
+            }).join("");
+          tpBox.querySelectorAll("[data-jrn-tp-idx]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var chosen = listUse[Number(btn.getAttribute("data-jrn-tp-idx"))];
+              var topicEl = root.querySelector("#jTopic");
+              if (chosen && topicEl) topicEl.value = chosen.text;
+              tpBox.style.display = "none";
+            });
+          });
+        }
+        tpBox.style.display = "block";
+      });
+    }
+
     var jPhotoFile = root.querySelector("#jPhotoFile");
     if (jPhotoFile) jPhotoFile.addEventListener("change", function (e) {
       var f = e.target && e.target.files && e.target.files[0];
@@ -741,16 +792,28 @@
       reader.onload = function () {
         var img = new Image();
         img.onload = function () {
-          var maxW = 640;
+          var maxW = 720;
           var scale = img.width > maxW ? (maxW / img.width) : 1;
           var cvs = document.createElement("canvas");
           cvs.width = Math.max(1, Math.round(img.width * scale));
           cvs.height = Math.max(1, Math.round(img.height * scale));
           var c2d = cvs.getContext("2d");
           if (c2d) c2d.drawImage(img, 0, 0, cvs.width, cvs.height);
+          var dataUrl = cvs.toDataURL("image/jpeg", 0.65);
           var urlInp = root.querySelector("#jPhotoUrl");
-          if (urlInp) urlInp.value = cvs.toDataURL("image/jpeg", 0.62);
-          ui().toast("Foto Jurnal Siap", "Foto kegiatan berhasil dikompresi ringan & siap disimpan.", "FOTO");
+          if (urlInp) urlInp.value = dataUrl;
+          if (global.UnifiedBridge && typeof global.UnifiedBridge.uploadJournalPhotoToDrive === "function") {
+            global.UnifiedBridge.uploadJournalPhotoToDrive(dataUrl, "jurnal_" + S.todayIso() + ".jpg").then(function (up) {
+              if (up && up.ok && up.url) {
+                if (urlInp) urlInp.value = up.url;
+                ui().toast("Foto Tersimpan di Google Drive", "Tautan Drive dipakai agar ringan & tampil lintas HP.", "DRIVE");
+              } else {
+                ui().toast("Foto Jurnal Siap (Lokal)", "Foto terkompresi ringan siap disimpan di jurnal.", "FOTO");
+              }
+            });
+          } else {
+            ui().toast("Foto Jurnal Siap", "Foto kegiatan berhasil dikompresi ringan & siap disimpan.", "FOTO");
+          }
         };
         img.src = String(reader.result || "");
       };
@@ -896,7 +959,14 @@
     if (btnRunJP) btnRunJP.addEventListener("click", function () {
       var pack = collectJournalsForPrint();
       var built = S.buildJournalTablePrintHtml(pack.list, { periodLabel: pack.label, incident: pack.incident, photo: pack.photo });
-      S.openPrintReport({ title: "Jurnal Mengajar Guru (" + pack.label + ")", docType: "JURNAL MENGAJAR", bodyHtml: built.html, orient: "landscape" });
+      S.openPrintReport({
+        title: "Jurnal Mengajar Guru (" + pack.label + ")",
+        docType: "JURNAL MENGAJAR",
+        approvalKey: "jurnal",
+        qrPayload: "SIMSEKOLAH|ARSIP:JURNAL|PERIODE:" + pack.label + "|TOTAL:" + pack.list.length + "|NPSN:" + (st.school.npsn || "-"),
+        bodyHtml: built.html,
+        orient: "landscape"
+      });
     });
     var btnRunJXls = root.querySelector("#btnRunJrnExportXls");
     if (btnRunJXls) btnRunJXls.addEventListener("click", function () { exportJournalsXls(collectJournalsForPrint()); });
@@ -2454,6 +2524,7 @@
       var enforced = S.isAuthorityEnforced();
       var docs = [
         { key: "sk_jtm", title: "SK Pembagian Tugas Mengajar (SK JTM)", owner: "Waka Kurikulum / Admin", summary: st.wakaSchedule.length + " sesi jadwal • " + ((st.wakaConfig && st.wakaConfig.skNumber) || "Draft SK") },
+        { key: "jurnal", title: "Supervisi Jurnal Mengajar Mingguan / Bulanan", owner: "Guru Mapel / Wali Kelas", summary: st.journals.length + " entri jurnal mengajar (H·S·I·A & bukti foto)" },
         { key: "supervisi", title: "Bundel Supervisi Akademik & Perangkat", owner: "Guru Mapel", summary: st.documents.length + " modul/perangkat • " + st.grades.length + " nilai" },
         { key: "leger", title: "Leger Nilai Akhir & Ketuntasan KKTP", owner: "Guru / Wali Kelas", summary: st.grades.length + " siswa dinilai (KKTP " + (st.kktpThreshold || 75) + ")" },
         { key: "snp8", title: "Laporan Kesiapan Akreditasi 8 SNP", owner: "Tim Mutu Sekolah", summary: "Skor kesehatan data " + health.score + "%" },

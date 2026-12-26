@@ -1,5 +1,11 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.14.0 • Build 51
+- **Upload Foto Jurnal ke Google Drive (`unified-bridge.js`, `modules_ops.js`):** Menambahkan `UnifiedBridge.uploadJournalPhotoToDrive()` memanggil action `uploadFile` GAS saat login aktif agar URL Drive disimpan ringan dan tampil lintas HP (fallback base64 lokal bila offline).
+- **Pemilih Cepat TP / Materi dari Bank Perangkat (`modules_ops.js`):** Tombol `#btnPickJrnTp` menampilkan panel `#jrnTpPickerBox` yang menarik materi/TP dari `st.documents` (RPP+) dan `BinDeepLearningModule` (57+ modul DL & hasil impor) sesuai mapel.
+- **Pengesahan Digital Kepala Sekolah untuk Jurnal (`modules_ops.js`):** Menambahkan item `jurnal` di Meja Pengesahan Kepala Sekolah (`governance/otoritas`), badge status pengesahan di form Jurnal, dan penyematan kode `|SAH:` pada QR cetak PDF Jurnal.
+- **Sinkronisasi Layar Jurnal Android Compose (`DailyAdminModels.kt`, `DailyAdminStore.kt`, `DailyAdminScreen.kt`):** Menyimpan `teacherName`, `teacherNip`, `attH/attS/attI/attA`, menambahkan input `H/S/I/A` + tombol *Semua Hadir* di dialog catat/edit jurnal, dan total kehadiran di PDF SKP.
+
 ## v3.13.0 • Build 50
 - **Penyatuan Model Jurnal Mengajar ke Standar `26. SmartEdu One` (`store.js`, `modules_ops.js`, `app.js`, `unified-bridge.js`, `DailyAdminModels.kt`):**
   - Menambahkan helper kanonis `normalizeJournalRecord`, `computeJournalAttSummary`, `buildJournalAttendanceSeed`, `saveJournalWithAttendance`, dan `buildJournalTablePrintHtml` di `store.js` (otomatis memecah format lama `"VII-A (Jam 1-2)"` dan memetakan alias snake_case GAS).

@@ -796,7 +796,7 @@
     }
     return {
       format: 'SIM_SEKOLAH_PRO_CLOUD_V2',
-      version: '3.13.0',
+      version: '3.14.0',
       savedAt: new Date().toISOString(),
       rev: syncCfg.remoteRev || 0,
       data: exportData,
@@ -1436,7 +1436,7 @@
     }).catch(function (err) {
       var msg = (err && err.message) || String(err);
       if (/tidak dikenal.*simSyncStatus/i.test(msg)) {
-        var upgradeHint = 'Backend Google Apps Script belum diperbarui ke v3.13.0 (aksi simSyncStatus / simUpdateContactProfile belum ada). Tempel ulang gas/code.gs & Deploy New version.';
+        var upgradeHint = 'Backend Google Apps Script belum diperbarui ke v3.14.0 (aksi simSyncStatus / simUpdateContactProfile belum ada). Tempel ulang gas/code.gs & Deploy New version.';
         updateSyncConfig({ lastPullError: upgradeHint });
         if (tok) {
           return finishPullWithSnapshot(1, '', '').catch(function (e2) {
@@ -1610,6 +1610,27 @@
     });
   }
 
+  function uploadJournalPhotoToDrive(dataUrl, fileName) {
+    var sess = getCloudSession();
+    if (!global.SEApi || !global.SEApi.hasServer || !global.SEApi.hasServer() || !sess || !sess.token) {
+      return Promise.resolve({ ok: false, skipped: true, fallbackUrl: dataUrl || '' });
+    }
+    var m = /^data:([^;]+);base64,(.+)$/i.exec(String(dataUrl || ''));
+    if (!m) return Promise.resolve({ ok: false, skipped: true, fallbackUrl: dataUrl || '' });
+    return global.SEApi.call(sess.token, 'uploadFile', {
+      b64: m[2],
+      mime: m[1] || 'image/jpeg',
+      name: fileName || ('jurnal_' + Date.now() + '.jpg')
+    }).then(function (res) {
+      if (res && (res.thumb || res.url)) {
+        return { ok: true, id: res.id || '', url: res.thumb || res.url, viewUrl: res.url || res.thumb };
+      }
+      return { ok: false, fallbackUrl: dataUrl };
+    }).catch(function (err) {
+      return { ok: false, fallbackUrl: dataUrl, error: (err && err.message) || 'Gagal unggah foto ke Google Drive.' };
+    });
+  }
+
   function pushContactUpdate(contactPayload) {
     if (!contactPayload || typeof contactPayload !== 'object') return Promise.resolve({ skipped: true });
     var cfg = getSyncConfig();
@@ -1672,6 +1693,7 @@
     pushContactUpdate: pushContactUpdate,
     pullJournalsFromGas: pullJournalsFromGas,
     pushJournalToGas: pushJournalToGas,
+    uploadJournalPhotoToDrive: uploadJournalPhotoToDrive,
     checkAndPullCloudSnapshot: checkAndPullCloudSnapshot,
     notifyExternalChange: notifyExternalChange,
     initAutoCloudSync: initAutoCloudSync,
