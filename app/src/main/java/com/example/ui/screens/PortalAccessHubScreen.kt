@@ -191,9 +191,14 @@ fun PortalAccessHubScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
                     Text(
-                        if (savedWa.isNotBlank()) "No. WA tersimpan: $savedWa" else "Belum ada No. WA aktif tersimpan.",
+                        if (savedWa.isNotBlank()) {
+                            val staleNote = if (WaPhoneValidator.isStaleOver180Days(snapshot.teacherPhoneUpdatedAt.ifBlank { profile.teacherPhoneUpdatedAt }))
+                                " (⚠ Perlu konfirmasi ulang > 6 bln)" else ""
+                            "No. WA tersimpan: $savedWa$staleNote"
+                        } else "Belum ada No. WA aktif tersimpan.",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (savedWa.isNotBlank() && WaPhoneValidator.isStaleOver180Days(snapshot.teacherPhoneUpdatedAt.ifBlank { profile.teacherPhoneUpdatedAt }))
+                            MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                         if (savedWa.isNotBlank()) {
@@ -214,6 +219,22 @@ fun PortalAccessHubScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().testTag("teacher_gate_wa_input")
                     )
+                    if (WaPhoneValidator.isValid(waInput)) {
+                        OutlinedButton(
+                            onClick = {
+                                val digits = WaPhoneValidator.toWaMeDigits(waInput)
+                                val msg = android.net.Uri.encode("Tes konfirmasi No. WhatsApp aktif guru ${nameInput.trim().ifBlank { "SIM Sekolah Pro" }}.")
+                                val intent = android.content.Intent(
+                                    android.content.Intent.ACTION_VIEW,
+                                    android.net.Uri.parse("https://wa.me/$digits?text=$msg")
+                                )
+                                runCatching { context.startActivity(intent) }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Tes Kirim WA Saya")
+                        }
+                    }
                     if (!validTeacherGate) {
                         Text(
                             "Nama guru (min. 2 huruf) dan No. WA aktif (10–15 digit) wajib diisi sebelum masuk Portal Guru.",
@@ -698,7 +719,7 @@ fun PortalAccessHubScreen(
                             context = context,
                             title = "Panduan Cepat SIM Sekolah (5 Peran)",
                             docTypeLabel = "Panduan Operasional",
-                            metadataRows = listOf("Sekolah" to profile.schoolName.ifBlank { "SIM Sekolah" }, "Versi" to "v3.11.0"),
+                            metadataRows = listOf("Sekolah" to profile.schoolName.ifBlank { "SIM Sekolah" }, "Versi" to "v3.12.0"),
                             markdown = md,
                             profile = profile
                         )

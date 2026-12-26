@@ -245,4 +245,24 @@ object WaPhoneValidator {
         val norm = normalize(raw)
         return norm.length in 10..15 && (norm.startsWith("08") || norm.startsWith("62"))
     }
+
+    fun toWaMeDigits(raw: String): String {
+        val norm = normalize(raw)
+        if (!isValid(norm)) return ""
+        return if (norm.startsWith("0")) "62" + norm.drop(1) else norm
+    }
+
+    fun isStaleOver180Days(updatedAtIso: String): Boolean {
+        val clean = updatedAtIso.trim().take(10)
+        if (!Regex("""^\d{4}-\d{2}-\d{2}$""").matches(clean)) return true
+        return runCatching {
+            val parts = clean.split("-").map { it.toInt() }
+            val cal = java.util.Calendar.getInstance().apply {
+                set(parts[0], parts[1] - 1, parts[2], 0, 0, 0)
+                set(java.util.Calendar.MILLISECOND, 0)
+            }
+            val diffDays = (System.currentTimeMillis() - cal.timeInMillis) / 86_400_000L
+            diffDays > 180L
+        }.getOrDefault(true)
+    }
 }

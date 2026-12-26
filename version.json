@@ -1,15 +1,21 @@
 {
-  "version": "3.11.0",
-  "build": 48,
-  "codename": "SIM Sekolah Pro × 26. SmartEdu One — Gerbang Akses Wajib No. WA Aktif & Status Verifikasi Wajah",
+  "version": "3.12.0",
+  "build": 49,
+  "codename": "SIM Sekolah Pro × 26. SmartEdu One — Tes WA, Filter Kesiapan & Konfirmasi Ulang Semester",
   "releasedAt": "2026-12-27",
   "releaseDate": "2026-12-27",
   "highlights": [
-    "Portal Siswa & Orang Tua kini menampilkan status verifikasi wajah ('Wajah Anda sudah tersimpan ✓' vs 'Belum pernah melakukan verifikasi wajah'), mendukung perekaman/perbaruan wajah langsung maupun jalur Akses Alternatif tanpa kamera, serta mewajibkan konfirmasi No. WA Aktif (simpan nomor yang ada atau update baru).",
-    "Portal Guru, pengaktifan identitas GTK, dan formulir GTK/Siswa kini mewajibkan kelengkapan Nama & No. WhatsApp Aktif (10–15 digit 08/62) dengan pemblokiran otomatis agar tidak dapat lanjut bila data belum lengkap.",
-    "Endpoint baru simUpdateContactProfile di gas/code.gs + UnifiedBridge.pushContactUpdate menyinkronkan pembaruan No. WA & status wajah dari perangkat Siswa/Ortu/Guru ke Admin tanpa membuka kunci Master Data inti."
+    "Tombol 'Tes Kirim WA Saya' (wa.me) kini hadir di modal Portal Siswa/Ortu, Gerbang WA Guru, tab Portal Siswa/Ortu, serta dialog verifikasi Android Compose.",
+    "Ringkasan statistik & filter kelengkapan 'Belum Ada No. WA / Perlu Konfirmasi >6 Bln / Belum Verifikasi Wajah' beserta ekspor CSV belum lengkap tersedia di Daftar Siswa & Direktori GTK.",
+    "Helper getWaFreshnessInfo (>180 hari) menandai nomor lama dengan pengingat konfirmasi ulang tiap pergantian semester di Web maupun Android, dilengkapi panduan re-deploy gas/code.gs (New version) untuk simUpdateContactProfile."
   ],
   "history": [
+    {
+      "version": "3.12.0",
+      "build": 49,
+      "date": "2026-12-27",
+      "notes": "Penerapan 4 saran lanjutan: tombol Tes Kirim WA Saya (wa.me), filter & statistik kelengkapan WA/Wajah + ekspor CSV belum lengkap (Daftar Siswa & Direktori GTK), pengingat kesegaran WA > 180 hari (getWaFreshnessInfo / WaPhoneValidator.isStaleOver180Days), dan pembaruan gas/PANDUAN-DEPLOY-GAS.md."
+    },
     {
       "version": "3.11.0",
       "build": 48,

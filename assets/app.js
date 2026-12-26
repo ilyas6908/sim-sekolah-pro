@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.11.0";
-  var APP_BUILD = 48;
+  var APP_VERSION = "3.12.0";
+  var APP_BUILD = 49;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -1287,6 +1287,8 @@
   var stuExistingWaNote = document.getElementById("stuExistingWaNote");
   var btnStuUseExistingWa = document.getElementById("btnStuUseExistingWa");
   var btnStuEditNewWa = document.getElementById("btnStuEditNewWa");
+  var btnStuTestWa = document.getElementById("btnStuTestWa");
+  var stuWaFreshnessBadge = document.getElementById("stuWaFreshnessBadge");
   var stuActiveWaInp = document.getElementById("stuActiveWaInp");
   var btnStuProceedPortal = document.getElementById("btnStuProceedPortal");
 
@@ -1297,6 +1299,8 @@
   var pgGateExistingWaNote = document.getElementById("pgGateExistingWaNote");
   var btnPgUseExistingWa = document.getElementById("btnPgUseExistingWa");
   var btnPgEditNewWa = document.getElementById("btnPgEditNewWa");
+  var btnPgTestWa = document.getElementById("btnPgTestWa");
+  var pgGateFreshnessBadge = document.getElementById("pgGateFreshnessBadge");
   var pgGateWa = document.getElementById("pgGateWa");
   var pgGateError = document.getElementById("pgGateError");
   var pgGateProceedBtn = document.getElementById("pgGateProceedBtn");
@@ -1340,6 +1344,7 @@
     }
     var waVal = stuActiveWaInp ? stuActiveWaInp.value : "";
     var waValid = typeof S.isValidWaNumber === "function" ? S.isValidWaNumber(waVal) : Boolean(waVal.trim());
+    if (btnStuTestWa) btnStuTestWa.disabled = !waValid;
     var method = stuAccessMethodSel ? stuAccessMethodSel.value : "alt";
     var okAccess = method === "alt" || hasFaceNow;
     if (btnStuProceedPortal) btnStuProceedPortal.disabled = !(waValid && okAccess);
@@ -1360,10 +1365,17 @@
     if (stuAccessMethodSel) stuAccessMethodSel.value = hasFace ? "face" : "alt";
     var rawExisting = typeof S.normalizeWaNumber === "function" ? S.normalizeWaNumber(stu.parentPhone || "") : String(stu.parentPhone || "").trim();
     var validExisting = typeof S.isValidWaNumber === "function" ? S.isValidWaNumber(rawExisting) : Boolean(rawExisting);
+    var waInfo = typeof S.getWaFreshnessInfo === "function" ? S.getWaFreshnessInfo(rawExisting, stu.parentPhoneUpdatedAt) : { status: validExisting ? "fresh" : "missing", isStale: false, shortLabel: validExisting ? "WA Aktif" : "Belum WA", label: "" };
     stuGateExistingWa = validExisting ? rawExisting : "";
+    if (stuWaFreshnessBadge) {
+      stuWaFreshnessBadge.textContent = waInfo.shortLabel;
+      stuWaFreshnessBadge.style.background = waInfo.status === "fresh" ? "rgba(15,118,110,0.14)" : (waInfo.status === "stale" ? "var(--warn-soft)" : "rgba(220,38,38,0.12)");
+      stuWaFreshnessBadge.style.color = waInfo.status === "fresh" ? "var(--accent)" : (waInfo.status === "stale" ? "#b45309" : "var(--danger)");
+    }
     if (stuExistingWaNote) {
       stuExistingWaNote.innerHTML = validExisting
-        ? 'No. WA tersimpan: <strong>' + S.esc(stuGateExistingWa) + '</strong>' + (stu.parentPhoneUpdatedAt ? ' (update ' + S.esc(stu.parentPhoneUpdatedAt) + ')' : '') + '. Pastikan nomor masih aktif.'
+        ? ('No. WA tersimpan: <strong>' + S.esc(stuGateExistingWa) + '</strong>' + (stu.parentPhoneUpdatedAt ? ' (update ' + S.esc(stu.parentPhoneUpdatedAt) + ')' : '') +
+          (waInfo.isStale ? '<br><span style="color:#b45309;font-weight:700;">⚠ ' + S.esc(waInfo.label) + ' — mohon klik Simpan Ulang atau Update Nomor Baru.</span>' : '. Pastikan nomor masih aktif.'))
         : 'Belum ada No. WA aktif yang tersimpan. Wajib masukkan No. WA aktif orang tua/siswa (10–15 digit) sebelum dapat melanjutkan.';
     }
     if (btnStuUseExistingWa) btnStuUseExistingWa.style.display = validExisting ? "inline-flex" : "none";
@@ -1375,20 +1387,28 @@
   }
 
   function refreshTeacherGateUi() {
-    if (!pgGateProceedBtn) return;
     var nm = pgGateName ? pgGateName.value.trim() : "";
     var waVal = pgGateWa ? pgGateWa.value.trim() : "";
-    var ok = nm.length >= 2 && (typeof S.isValidWaNumber === "function" ? S.isValidWaNumber(waVal) : waVal.length >= 10);
-    pgGateProceedBtn.disabled = !ok;
+    var waValid = typeof S.isValidWaNumber === "function" ? S.isValidWaNumber(waVal) : waVal.length >= 10;
+    if (btnPgTestWa) btnPgTestWa.disabled = !waValid;
+    if (!pgGateProceedBtn) return;
+    pgGateProceedBtn.disabled = !(nm.length >= 2 && waValid);
   }
 
   function updateTeacherGateExistingWa(rawWa, updatedAt) {
     var norm = typeof S.normalizeWaNumber === "function" ? S.normalizeWaNumber(rawWa || "") : String(rawWa || "").trim();
     var valid = typeof S.isValidWaNumber === "function" ? S.isValidWaNumber(norm) : Boolean(norm);
+    var waInfo = typeof S.getWaFreshnessInfo === "function" ? S.getWaFreshnessInfo(norm, updatedAt) : { status: valid ? "fresh" : "missing", isStale: false, shortLabel: valid ? "WA Aktif" : "Belum WA", label: "" };
     pgGateExistingWa = valid ? norm : "";
+    if (pgGateFreshnessBadge) {
+      pgGateFreshnessBadge.textContent = waInfo.shortLabel;
+      pgGateFreshnessBadge.style.background = waInfo.status === "fresh" ? "rgba(15,118,110,0.14)" : (waInfo.status === "stale" ? "var(--warn-soft)" : "rgba(220,38,38,0.12)");
+      pgGateFreshnessBadge.style.color = waInfo.status === "fresh" ? "var(--accent)" : (waInfo.status === "stale" ? "#b45309" : "var(--danger)");
+    }
     if (pgGateExistingWaNote) {
       pgGateExistingWaNote.innerHTML = valid
-        ? 'No. WA tersimpan: <strong>' + S.esc(pgGateExistingWa) + '</strong>' + (updatedAt ? ' (update ' + S.esc(updatedAt) + ')' : '') + '. Pilih simpan yang sudah ada atau update nomor baru.'
+        ? ('No. WA tersimpan: <strong>' + S.esc(pgGateExistingWa) + '</strong>' + (updatedAt ? ' (update ' + S.esc(updatedAt) + ')' : '') +
+          (waInfo.isStale ? '<br><span style="color:#b45309;font-weight:700;">⚠ ' + S.esc(waInfo.label) + ' — mohon konfirmasi ulang nomor Anda.</span>' : '. Pilih simpan yang sudah ada atau update nomor baru.'))
         : 'Belum ada No. WA aktif yang valid tersimpan untuk guru ini. Wajib isi No. WA aktif untuk melanjutkan.';
     }
     if (btnPgUseExistingWa) btnPgUseExistingWa.style.display = valid ? "inline-flex" : "none";
@@ -1761,6 +1781,23 @@
     stuActiveWaInp.value = "";
     stuActiveWaInp.focus();
     refreshStudentStep2Ui();
+  });
+  function openWaTestLink(rawPhone, label) {
+    var digits = typeof S.formatWaMeDigits === "function" ? S.formatWaMeDigits(rawPhone) : "";
+    if (!digits) return;
+    var scName = (S.getState().school && S.getState().school.schoolName) || "SIM Sekolah Pro";
+    var msg = "Tes konfirmasi nomor WhatsApp aktif untuk " + label + " di " + scName + ".";
+    var url = "https://wa.me/" + digits + "?text=" + encodeURIComponent(msg);
+    try { window.open(url, "_blank", "noopener,noreferrer"); } catch (e) {}
+    showToast("TES WHATSAPP", "Membuka WhatsApp", "Pastikan pesan tes menuju " + rawPhone + " tampil aktif di WhatsApp Anda.");
+  }
+  btnStuTestWa?.addEventListener("click", function () {
+    if (!stuActiveWaInp || !S.isValidWaNumber(stuActiveWaInp.value)) return;
+    openWaTestLink(S.normalizeWaNumber(stuActiveWaInp.value), (stuGateStudent && stuGateStudent.name) || "Portal Siswa/Ortu");
+  });
+  btnPgTestWa?.addEventListener("click", function () {
+    if (!pgGateWa || !S.isValidWaNumber(pgGateWa.value)) return;
+    openWaTestLink(S.normalizeWaNumber(pgGateWa.value), (pgGateName && pgGateName.value.trim()) || "Portal Guru");
   });
   btnStuOpenFaceCam?.addEventListener("click", function () {
     var errEl = document.getElementById("stuLoginError");

@@ -16,8 +16,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/app.css?v=3.11.0" />
-  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.11.0" />
+  <link rel="stylesheet" href="assets/app.css?v=3.12.0" />
+  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.12.0" />
 </head>
 <body>
   <header class="topbar">
@@ -184,7 +184,7 @@
     <!-- COMPLETE 50-MENU CATALOG (100% WIRED) -->
     <section id="semua-menu">
       <div class="section-head">
-        <div class="section-kicker">Katalog Lengkap • v3.11.0 Build 48</div>
+        <div class="section-kicker">Katalog Lengkap • v3.12.0 Build 49</div>
         <h2 class="section-title">Semua Menu &amp; Modul SIM Sekolah Pro</h2>
         <p class="section-sub">Klik tombol pada setiap kartu menu untuk langsung membuka workspace fungsionalnya.</p>
       </div>
@@ -509,14 +509,18 @@
             </div>
           </div>
           <div id="stuWaVerifyBox" style="padding:10px 12px;border-radius:11px;border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 5%,var(--surface));font-size:0.8rem;">
-            <strong style="display:block;margin-bottom:4px;">No. WhatsApp Aktif Orang Tua / Siswa (Wajib)</strong>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+              <strong>No. WhatsApp Aktif Orang Tua / Siswa (Wajib)</strong>
+              <span id="stuWaFreshnessBadge" class="badge" style="font-size:0.68rem;">Memeriksa...</span>
+            </div>
             <div id="stuExistingWaNote" style="color:var(--text-muted);margin-bottom:8px;line-height:1.45;"></div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
               <button id="btnStuUseExistingWa" type="button" class="btn-outline btn-sm">Simpan No. WA yang Sudah Ada</button>
               <button id="btnStuEditNewWa" type="button" class="btn-outline btn-sm">Update No. WA Baru</button>
+              <button id="btnStuTestWa" type="button" class="btn-outline btn-sm" disabled title="Buka WhatsApp untuk memastikan nomor aktif">Tes Kirim WA Saya</button>
             </div>
             <input id="stuActiveWaInp" class="input" placeholder="Masukkan No. WA Aktif (contoh: 0812xxxxxxxx)" autocomplete="tel" />
-            <div style="font-size:0.72rem;color:var(--text-muted);margin-top:4px;">Pilih <em>Simpan yang Sudah Ada</em> jika nomor masih aktif, atau <em>Update No. WA Baru</em> agar nomor wali kelas selalu mutakhir. Data belum lengkap tidak bisa lanjut.</div>
+            <div style="font-size:0.72rem;color:var(--text-muted);margin-top:4px;">Pilih <em>Simpan yang Sudah Ada</em> jika nomor masih aktif, atau <em>Update No. WA Baru</em> agar nomor wali kelas selalu mutakhir. Nomor lama (&gt; 6 bulan) akan diminta konfirmasi ulang tiap pergantian semester.</div>
           </div>
           <div style="display:flex;gap:8px;">
             <button id="btnStuBackStep1" type="button" class="btn-outline btn-sm">Kembali</button>
@@ -543,11 +547,15 @@
           <input id="pgGateNip" class="input" placeholder="1990xxxxxxxxxxxxxx" />
         </div>
         <div style="padding:10px 12px;border-radius:11px;border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 5%,var(--surface));font-size:0.8rem;">
-          <strong style="display:block;margin-bottom:4px;">No. WhatsApp Aktif Guru (Wajib)</strong>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+            <strong>No. WhatsApp Aktif Guru (Wajib)</strong>
+            <span id="pgGateFreshnessBadge" class="badge" style="font-size:0.68rem;">Memeriksa...</span>
+          </div>
           <div id="pgGateExistingWaNote" style="color:var(--text-muted);margin-bottom:8px;line-height:1.45;"></div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
             <button id="btnPgUseExistingWa" type="button" class="btn-outline btn-sm">Simpan No. WA yang Sudah Ada</button>
             <button id="btnPgEditNewWa" type="button" class="btn-outline btn-sm">Update No. WA Baru</button>
+            <button id="btnPgTestWa" type="button" class="btn-outline btn-sm" disabled title="Buka WhatsApp untuk memastikan nomor aktif">Tes Kirim WA Saya</button>
           </div>
           <input id="pgGateWa" class="input" placeholder="Masukkan No. WA Aktif (contoh: 0812xxxxxxxx)" autocomplete="tel" />
           <div style="font-size:0.72rem;color:var(--text-muted);margin-top:4px;">Jika Nama atau No. WhatsApp aktif belum diisi dengan benar, Anda belum dapat melanjutkan ke langkah selanjutnya.</div>
@@ -608,7 +616,7 @@
       <p><strong id="footerAttribution">SIM Sekolah Pro by Ilyas Auliya Alqarany @2026</strong></p>
       <p id="footerSchoolLine">Platform Multi-Sekolah • Permendikdasmen No. 10 &amp; 13/2025 • BSKAP No. 046/H/KR/2025</p>
       <p id="footerTeacherLine"></p>
-      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.11.0 • Build 48</span> • Cek Update</button></p>
+      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.12.0 • Build 49</span> • Cek Update</button></p>
     </div>
   </footer>
   </div>
@@ -618,7 +626,7 @@
 
   <div id="updateToast" class="update-toast" role="status" aria-live="polite">
     <div class="update-toast-head">
-      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.11.0</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
+      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.12.0</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
       <button id="updateToastCloseBtn" class="wa-close-btn" type="button">&times;</button>
     </div>
     <div id="updateToastMsg" style="font-size:0.82rem;color:var(--text-muted);"></div>

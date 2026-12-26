@@ -1456,6 +1456,22 @@
     } else {
       var editGtk = ctx.editGtkId ? st.staff.find(function (x) { return x.id === ctx.editGtkId; }) : null;
       if (ctx.editGtkId && !editGtk) ctx.editGtkId = null;
+      var gtkReadyFilter = String(ctx.gtkReadyFilter || "ALL");
+      var gFresh = 0, gStale = 0, gMissing = 0;
+      st.staff.forEach(function (g) {
+        var gi = typeof S.getWaFreshnessInfo === "function" ? S.getWaFreshnessInfo(g.phone, g.phoneUpdatedAt) : { status: g.phone ? "fresh" : "missing" };
+        if (gi.status === "fresh") gFresh++;
+        else if (gi.status === "stale") gStale++;
+        else gMissing++;
+      });
+      var gPct = Math.round(((gFresh + gStale) / (st.staff.length || 1)) * 100);
+      var filteredStaff = st.staff.filter(function (g) {
+        var gi = typeof S.getWaFreshnessInfo === "function" ? S.getWaFreshnessInfo(g.phone, g.phoneUpdatedAt) : { status: g.phone ? "fresh" : "missing" };
+        if (gtkReadyFilter === "NO_WA") return gi.status === "missing";
+        if (gtkReadyFilter === "STALE_WA") return gi.status === "stale";
+        if (gtkReadyFilter === "FRESH_WA") return gi.status === "fresh";
+        return true;
+      });
       html += '<form id="gtkForm" class="sub-card ' + (editGtk ? "edit-form-active" : "") + '" style="margin-bottom:12px;">' +
         (editGtk ? '<div class="edit-banner"><span>Mengedit Data GTK: ' + S.esc(editGtk.name) + '</span><button type="button" class="btn-outline btn-sm" id="btnCancelEditGtk">Batal Edit</button></div>' : "") +
         '<h4>' + (editGtk ? "Edit Data Guru, Wali Kelas &amp; Tendik" : "Direktori Guru, Wali Kelas &amp; Tendik (GTK)") + '</h4>' +
@@ -1474,18 +1490,42 @@
         '<button type="button" class="btn-outline btn-sm" id="btnExportGtkCsv">Ekspor CSV GTK</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnPrintGtkCards">' + ico("idCard", 14) + ' Cetak Kartu Pegawai QR PDF</button>' +
         '</div></form>' +
+        '<div id="gtkReadinessStrip" class="sub-card" style="margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:0.8rem;">' +
+        '<div style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;">' +
+        '<strong>Kelengkapan WA GTK:</strong>' +
+        '<span class="badge badge-ok">Terisi: ' + gPct + '% (' + (gFresh + gStale) + '/' + st.staff.length + ')</span>' +
+        '<span class="badge" style="background:rgba(220,38,38,0.12);color:var(--danger);cursor:pointer;" data-gtk-qready="NO_WA">Belum WA: ' + gMissing + '</span>' +
+        '<span class="badge badge-warn" style="cursor:pointer;" data-gtk-qready="STALE_WA">Konfirmasi &gt;6 Bln: ' + gStale + '</span>' +
+        '</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+        '<select id="gtkReadyFilter" class="select" style="width:190px;">' +
+        '<option value="ALL"' + (gtkReadyFilter === "ALL" ? " selected" : "") + '>Semua GTK (' + st.staff.length + ')</option>' +
+        '<option value="NO_WA"' + (gtkReadyFilter === "NO_WA" ? " selected" : "") + '>Belum Ada No. WA (' + gMissing + ')</option>' +
+        '<option value="STALE_WA"' + (gtkReadyFilter === "STALE_WA" ? " selected" : "") + '>Perlu Konfirmasi &gt;6 Bln (' + gStale + ')</option>' +
+        '<option value="FRESH_WA"' + (gtkReadyFilter === "FRESH_WA" ? " selected" : "") + '>WA Aktif Terbaru (' + gFresh + ')</option>' +
+        '</select>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnExportGtkIncompleteCsv">Ekspor Belum Lengkap</button>' +
+        '</div></div>' +
         '<div class="table-wrap"><table class="data-table"><thead><tr><th>Nama &amp; NIP</th><th>Peran</th><th>Mapel / Wali</th><th>No. WA Aktif</th><th>Aksi</th></tr></thead><tbody>' +
-        st.staff.map(function (g) {
-          var waOk = typeof S.isValidWaNumber === "function" ? S.isValidWaNumber(g.phone) : Boolean(g.phone);
+        (filteredStaff.length ? filteredStaff.map(function (g) {
+          var gi = typeof S.getWaFreshnessInfo === "function" ? S.getWaFreshnessInfo(g.phone, g.phoneUpdatedAt) : { status: g.phone ? "fresh" : "missing", waMeDigits: "", updatedAt: g.phoneUpdatedAt || "" };
+          var badgeHtml = gi.status === "fresh"
+            ? '<span class="badge badge-ok">WA Aktif' + (g.phoneUpdatedAt ? ' • ' + S.esc(g.phoneUpdatedAt) : '') + '</span>'
+            : (gi.status === "stale"
+              ? '<span class="badge badge-warn">Konfirmasi &gt;6 bln</span>'
+              : '<span class="badge" style="background:rgba(220,38,38,0.12);color:var(--danger);">WA Belum Lengkap</span>');
+          var tesGtk = gi.waMeDigits
+            ? ' <a href="https://wa.me/' + S.esc(gi.waMeDigits) + '?text=' + encodeURIComponent("Halo Bapak/Ibu " + g.name + ", tes konfirmasi No. WhatsApp aktif SIM Sekolah Pro.") + '" target="_blank" rel="noopener noreferrer" style="font-size:0.7rem;font-weight:700;color:var(--accent);text-decoration:underline;">Tes WA</a>'
+            : '';
           return '<tr><td><strong>' + S.esc(g.name) + '</strong><br><small>NIP: ' + S.esc(g.nip || "-") + '</small></td>' +
             '<td><span class="badge">' + S.esc(g.role) + '</span></td><td>' + S.esc(g.subject || "-") + ' • Wali: ' + S.esc(g.classWali || "-") + '</td>' +
-            '<td><strong>' + S.esc(g.phone || "-") + '</strong><br>' + (waOk ? '<span class="badge badge-ok">WA Aktif' + (g.phoneUpdatedAt ? ' • ' + S.esc(g.phoneUpdatedAt) : '') + '</span>' : '<span class="badge badge-warn">WA Belum Lengkap</span>') + '</td>' +
+            '<td><strong>' + S.esc(g.phone || "-") + '</strong>' + tesGtk + '<br>' + badgeHtml + '</td>' +
             '<td><div class="action-row">' +
             '<button type="button" class="btn-outline btn-sm" data-activate-gtk="' + S.esc(g.id) + '">Jadikan Aktif</button>' +
             '<button type="button" class="btn-outline btn-sm" data-edit-gtk="' + S.esc(g.id) + '">' + ico("edit", 13) + ' Edit</button>' +
             '<button type="button" class="btn-danger btn-sm" data-del-gtk="' + S.esc(g.id) + '">' + ico("trash", 13) + ' Hapus</button>' +
             '</div></td></tr>';
-        }).join("") + '</tbody></table></div>';
+        }).join("") : '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:16px;">Tidak ada data GTK yang cocok dengan filter.</td></tr>') + '</tbody></table></div>';
     }
 
     root.innerHTML = html;
@@ -1668,7 +1708,29 @@
 
     var btnGtkCsv = root.querySelector("#btnExportGtkCsv");
     if (btnGtkCsv) btnGtkCsv.addEventListener("click", function () {
-      S.exportCsv("direktori_gtk.csv", ["Nama", "NIP", "Peran", "Mapel", "WaliKelas", "WA"], st.staff.map(function (g) { return [g.name, g.nip, g.role, g.subject, g.classWali, g.phone]; }));
+      S.exportCsv("direktori_gtk.csv", ["Nama", "NIP", "Peran", "Mapel", "WaliKelas", "WA", "TglUpdateWA"], st.staff.map(function (g) { return [g.name, g.nip, g.role, g.subject, g.classWali, g.phone, g.phoneUpdatedAt || ""]; }));
+    });
+    var gtkReadyPick = root.querySelector("#gtkReadyFilter");
+    if (gtkReadyPick) gtkReadyPick.addEventListener("change", function () { ctx.gtkReadyFilter = gtkReadyPick.value; ctx.render(); });
+    root.querySelectorAll("[data-gtk-qready]").forEach(function (el) {
+      el.addEventListener("click", function () {
+        var val = el.getAttribute("data-gtk-qready");
+        ctx.gtkReadyFilter = ctx.gtkReadyFilter === val ? "ALL" : val;
+        ctx.render();
+      });
+    });
+    var btnGtkIncCsv = root.querySelector("#btnExportGtkIncompleteCsv");
+    if (btnGtkIncCsv) btnGtkIncCsv.addEventListener("click", function () {
+      var inc = st.staff.filter(function (g) {
+        var gi = typeof S.getWaFreshnessInfo === "function" ? S.getWaFreshnessInfo(g.phone, g.phoneUpdatedAt) : { status: g.phone ? "fresh" : "missing" };
+        return gi.status !== "fresh";
+      });
+      if (!inc.length) { ui().toast("WA GTK Lengkap", "Seluruh GTK memiliki nomor WA aktif terbaru.", "SUKSES"); return; }
+      S.exportCsv("gtk_belum_lengkap_wa.csv", ["Nama", "NIP", "Peran", "WA", "StatusWA", "TglUpdateWA"], inc.map(function (g) {
+        var gi = typeof S.getWaFreshnessInfo === "function" ? S.getWaFreshnessInfo(g.phone, g.phoneUpdatedAt) : { shortLabel: "-" };
+        return [g.name, g.nip, g.role, g.phone || "", gi.shortLabel, g.phoneUpdatedAt || ""];
+      }));
+      ui().toast("Ekspor Selesai", inc.length + " GTK yang belum/perlu konfirmasi WA diunduh.", "CSV");
     });
 
     var btnGtkCards = root.querySelector("#btnPrintGtkCards");
@@ -2346,11 +2408,16 @@
           '<div class="sub-card" style="margin-bottom:10px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;font-size:0.8rem;">' +
           '<div>' +
           '<div style="margin-bottom:4px;"><strong>Status Wajah:</strong> ' + (hasFaceStu ? '<span class="badge badge-ok">Wajah Anda sudah tersimpan ✓' + (stuForCard.faceEnrolledAt ? ' (' + S.esc(stuForCard.faceEnrolledAt) + ')' : '') + '</span>' : '<span class="badge badge-warn">Belum pernah verifikasi wajah</span>') + '</div>' +
-          '<div><strong>No. WA Aktif Ortu/Siswa:</strong> ' + (hasWaStu ? '<span class="badge badge-ok">' + S.esc(stuForCard.parentPhone) + (stuForCard.parentPhoneUpdatedAt ? ' • Update ' + S.esc(stuForCard.parentPhoneUpdatedAt) : '') + '</span>' : '<span class="badge badge-danger">Belum diisi — wajib lengkapi!</span>') + '</div>' +
+          (function () {
+            var ortuWaInfo = typeof S.getWaFreshnessInfo === "function" ? S.getWaFreshnessInfo(stuForCard.parentPhone, stuForCard.parentPhoneUpdatedAt) : { status: hasWaStu ? "fresh" : "missing", label: "", waMeDigits: "" };
+            var clsB = ortuWaInfo.status === "fresh" ? "badge-ok" : (ortuWaInfo.status === "stale" ? "badge-warn" : "badge-danger");
+            return '<div><strong>No. WA Aktif Ortu/Siswa:</strong> <span class="badge ' + clsB + '">' + (hasWaStu ? S.esc(stuForCard.parentPhone) + ' • ' + S.esc(ortuWaInfo.label) : 'Belum diisi — wajib lengkapi!') + '</span></div>';
+          })() +
           '</div>' +
           '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
           '<input id="ortuQuickWaInp" class="input" style="width:175px;" value="' + S.esc(stuForCard.parentPhone || "") + '" placeholder="No. WA aktif 08..." />' +
           '<button type="button" class="btn-primary btn-sm" id="btnOrtuSaveWa">Simpan / Update No. WA</button>' +
+          '<button type="button" class="btn-outline btn-sm" id="btnOrtuTestWa">Tes WA</button>' +
           '<button type="button" class="btn-outline btn-sm" id="btnOrtuOpenVerifyModal">' + (hasFaceStu ? "Perbarui Wajah" : "Rekam Wajah Sekarang") + '</button>' +
           '</div></div>' +
           '<div class="grid-3">' +
@@ -2956,10 +3023,25 @@
         ctx.render();
       });
     }
+    var btnOrtuTestWa = root.querySelector("#btnOrtuTestWa");
+    if (btnOrtuTestWa) {
+      btnOrtuTestWa.addEventListener("click", function () {
+        var inpEl = root.querySelector("#ortuQuickWaInp");
+        var raw = inpEl ? inpEl.value : "";
+        if (typeof S.isValidWaNumber === "function" && !S.isValidWaNumber(raw)) {
+          ui().toast("No. WA Belum Valid", "Masukkan No. WA aktif 10–15 digit terlebih dahulu untuk tes kirim.", "VALIDASI");
+          return;
+        }
+        var digits = typeof S.formatWaMeDigits === "function" ? S.formatWaMeDigits(raw) : "";
+        if (digits && typeof global.open === "function") {
+          global.open("https://wa.me/" + digits + "?text=" + encodeURIComponent("Tes konfirmasi No. WhatsApp aktif Portal Siswa/Orang Tua."), "_blank", "noopener,noreferrer");
+        }
+      });
+    }
     var btnOrtuVerifyModal = root.querySelector("#btnOrtuOpenVerifyModal");
     if (btnOrtuVerifyModal) {
       btnOrtuVerifyModal.addEventListener("click", function () {
-        if (typeof global.SimOpenPortalModal === "function") global.SimOpenPortalModal("SISWA_ORTU");
+        if (typeof global.SimOpenPortalModal === "function") global.SimOpenPortalModal("SISWA_ORTU", { directStep2: true });
       });
     }
 

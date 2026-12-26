@@ -1,4 +1,4 @@
-# PRD — SIM Sekolah Pro (`v3.11.0 • Build 48`)
+# PRD — SIM Sekolah Pro (`v3.12.0 • Build 49`)
 
 ## 1. Visi & Tujuan Produk
 Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep Learning** dalam satu platform **Single Source of Truth**, lengkap dengan importer perangkat ajar multi-format seluruh mata pelajaran standar Kemendikdasmen, navigasi sinkron lintas menu, pustaka modul lintas mata pelajaran, serta sinkronisasi snapshot otomatis ke Google Apps Script / Google Sheets.
@@ -55,3 +55,7 @@ Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep
    - **Portal Siswa & Orang Tua:** Langkah konfirmasi menampilkan status biometrik lokal (*"Wajah Anda sudah tersimpan ✓"* beserta tanggal vs *"Belum pernah melakukan verifikasi wajah"*), opsi rekam kamera / unggah foto maupun **Akses Alternatif (Selain Verifikasi Wajah)**, serta konfirmasi **No. WA Aktif** (**"Simpan No. WA yang Sudah Ada"** / **"Update No. WA Baru"**) dengan blokir lanjut bila belum lengkap.
    - **Portal Guru & Data GTK:** Gerbang wajib No. WA Aktif (`10–15` digit `08`/`62`) saat login Portal Guru, aktivasi jadwal distribusi Waka, dialog Identitas Sekolah/Guru, dan form GTK (`tu_ops`), di Android Jetpack Compose maupun Web.
    - **Sinkron Kontak Aman (`simUpdateContactProfile`):** Pembaruan No. WA & status wajah dari perangkat Guru/Siswa langsung memperbarui direktori Admin dan sheet `students` tanpa melonggarkan penguncian Master Data inti (`Admin-Only Core Data`).
+9. **Tes WA Mandiri, Filter Kesiapan WA/Wajah & Konfirmasi Ulang Semester (`v3.12.0`)**:
+   - **Tes Kirim WA Saya (`wa.me`):** Tersedia di modal Portal Siswa/Ortu, Gerbang WA Guru, kartu `governance/ortu`, tautan `Tes WA` per baris siswa/GTK, serta dialog verifikasi Android Compose.
+   - **Filter & Statistik Kelengkapan + Ekspor CSV:** Strip kesiapan WA/wajah & dropdown filter (`Belum WA`, `Perlu Konfirmasi >6 Bln`, `Belum Wajah`, `Wajah Tersimpan`, `Lengkap`) di Daftar Siswa & Direktori GTK beserta ekspor CSV daftar belum lengkap.
+   - **Pengingat Konfirmasi Ulang > 180 Hari (`getWaFreshnessInfo`):** Nomor WA yang belum tercatat tanggal pembaruannya atau lebih dari 6 bulan otomatis diberi lencana amber agar dikonfirmasi ulang saat pergantian semester.

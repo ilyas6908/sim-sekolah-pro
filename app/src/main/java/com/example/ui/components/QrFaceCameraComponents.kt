@@ -716,6 +716,23 @@ fun FaceVerificationDialog(
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth().testTag("face_verify_wa_input")
                         )
+                        val waContext = LocalContext.current
+                        if (waValid) {
+                            OutlinedButton(
+                                onClick = {
+                                    val digits = WaPhoneValidator.toWaMeDigits(waInput)
+                                    val msg = android.net.Uri.encode("Tes konfirmasi No. WhatsApp aktif Portal Siswa/Orang Tua untuk ${student.name}.")
+                                    val intent = android.content.Intent(
+                                        android.content.Intent.ACTION_VIEW,
+                                        android.net.Uri.parse("https://wa.me/$digits?text=$msg")
+                                    )
+                                    runCatching { waContext.startActivity(intent) }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Tes Kirim WA Saya")
+                            }
+                        }
                         if (!waValid) {
                             Text(
                                 "Data belum lengkap: masukkan No. WA aktif 10–15 digit untuk dapat melanjutkan.",

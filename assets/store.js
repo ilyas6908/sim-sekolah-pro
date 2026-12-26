@@ -92,8 +92,8 @@
 
   function defaultState() {
     return {
-      version: "3.11.0",
-      build: 48,
+      version: "3.12.0",
+      build: 49,
       accentTheme: "teal",
       kktpThreshold: 75,
       weights: { formatif: 25, tugas: 15, praktik: 15, sts: 20, sas: 20, proyek: 5 },
@@ -502,8 +502,8 @@
         }
       });
     }
-    base.version = "3.11.0";
-    base.build = 48;
+    base.version = "3.12.0";
+    base.build = 49;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements"].forEach(function (colKey) {
       if (!Array.isArray(base[colKey])) base[colKey] = [];
@@ -775,6 +775,61 @@
     var n = normalizeWaNumber(raw);
     if (!n) return "";
     return n.indexOf("0") === 0 ? ("62" + n.slice(1)) : n;
+  }
+
+  function getWaFreshnessInfo(rawPhone, updatedAtIso) {
+    var norm = normalizeWaNumber(rawPhone || "");
+    var valid = isValidWaNumber(norm);
+    var waMeDigits = valid ? formatWaMeDigits(norm) : "";
+    var stamp = String(updatedAtIso || "").trim();
+    if (!valid) {
+      return {
+        status: "missing",
+        isValid: false,
+        isStale: false,
+        daysOld: null,
+        normalized: norm,
+        waMeDigits: "",
+        updatedAt: stamp,
+        label: "Belum ada No. WA aktif",
+        shortLabel: "Belum WA"
+      };
+    }
+    var daysOld = null;
+    if (/^\d{4}-\d{2}-\d{2}/.test(stamp)) {
+      var thenMs = Date.parse(stamp.slice(0, 10) + "T00:00:00Z");
+      var nowMs = Date.parse(todayIso() + "T00:00:00Z");
+      if (!isNaN(thenMs) && !isNaN(nowMs)) {
+        daysOld = Math.max(0, Math.floor((nowMs - thenMs) / 86400000));
+      }
+    }
+    var stale = daysOld === null || daysOld > 180;
+    if (stale) {
+      return {
+        status: "stale",
+        isValid: true,
+        isStale: true,
+        daysOld: daysOld,
+        normalized: norm,
+        waMeDigits: waMeDigits,
+        updatedAt: stamp,
+        label: daysOld === null
+          ? "Perlu Konfirmasi Ulang (tanggal update belum tercatat)"
+          : ("Perlu Konfirmasi Ulang (" + daysOld + " hari • > 6 bln)"),
+        shortLabel: "Konfirmasi >6 bln"
+      };
+    }
+    return {
+      status: "fresh",
+      isValid: true,
+      isStale: false,
+      daysOld: daysOld,
+      normalized: norm,
+      waMeDigits: waMeDigits,
+      updatedAt: stamp,
+      label: daysOld === 0 ? "WA Aktif • Diperbarui hari ini" : ("WA Aktif • Update " + stamp),
+      shortLabel: "WA Aktif"
+    };
   }
 
   function verifyStudentCredentials(nisOrNisn, dob) {
@@ -3052,6 +3107,7 @@
     normalizeWaNumber: normalizeWaNumber,
     isValidWaNumber: isValidWaNumber,
     formatWaMeDigits: formatWaMeDigits,
+    getWaFreshnessInfo: getWaFreshnessInfo,
     verifyStudentCredentials: verifyStudentCredentials,
     isStudentAccessComplete: isStudentAccessComplete,
     completeStudentPortalAccess: completeStudentPortalAccess,

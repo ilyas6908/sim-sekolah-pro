@@ -422,12 +422,34 @@
 
     var q = String(ctx.stuQuery || "").trim().toLowerCase();
     var clsFilter = String(ctx.stuClass || "ALL");
+    var readyFilter = String(ctx.stuReadyFilter || "ALL");
     var tScope = typeof S.getTeacherScope === "function" ? S.getTeacherScope() : { hasScope: false, classes: [] };
     var classList = Array.from(new Set(st.students.map(function (x) { return x.className; }).filter(Boolean))).sort();
-    var filtered = st.students.filter(function (s) {
-      var matchCls = clsFilter === "ALL" || (clsFilter === "__SCOPE__" ? (tScope.classes.length ? tScope.classes.indexOf(s.className) >= 0 : true) : s.className === clsFilter);
+    var baseClassStu = st.students.filter(function (s) {
+      return clsFilter === "ALL" || (clsFilter === "__SCOPE__" ? (tScope.classes.length ? tScope.classes.indexOf(s.className) >= 0 : true) : s.className === clsFilter);
+    });
+    var waFreshCnt = 0, waStaleCnt = 0, waMissingCnt = 0, faceOkCnt = 0;
+    baseClassStu.forEach(function (s) {
+      var info = typeof S.getWaFreshnessInfo === "function" ? S.getWaFreshnessInfo(s.parentPhone, s.parentPhoneUpdatedAt) : { status: s.parentPhone ? "fresh" : "missing" };
+      if (info.status === "fresh") waFreshCnt++;
+      else if (info.status === "stale") waStaleCnt++;
+      else waMissingCnt++;
+      if (s.faceEnrolled || s.faceTemplateHash || s.faceTemplateJson) faceOkCnt++;
+    });
+    var denomStu = baseClassStu.length || 1;
+    var waValidPct = Math.round(((waFreshCnt + waStaleCnt) / denomStu) * 100);
+    var faceReadyPct = Math.round((faceOkCnt / denomStu) * 100);
+    var filtered = baseClassStu.filter(function (s) {
+      var info = typeof S.getWaFreshnessInfo === "function" ? S.getWaFreshnessInfo(s.parentPhone, s.parentPhoneUpdatedAt) : { status: s.parentPhone ? "fresh" : "missing", isValid: Boolean(s.parentPhone) };
+      var faceOk = Boolean(s.faceEnrolled || s.faceTemplateHash || s.faceTemplateJson);
+      var matchReady = readyFilter === "ALL" ||
+        (readyFilter === "NO_WA" && info.status === "missing") ||
+        (readyFilter === "STALE_WA" && info.status === "stale") ||
+        (readyFilter === "NO_FACE" && !faceOk) ||
+        (readyFilter === "FACE_OK" && faceOk) ||
+        (readyFilter === "COMPLETE" && info.isValid && faceOk);
       var matchQ = !q || [s.name, s.nis, s.nisn, s.className, s.parentPhone].join(" ").toLowerCase().indexOf(q) >= 0;
-      return matchCls && matchQ;
+      return matchReady && matchQ;
     });
     var malformedCount = canEditStu && typeof S.countMalformedStudents === "function" ? S.countMalformedStudents() : 0;
 
@@ -458,6 +480,17 @@
       '<div class="kpi-box"><div class="kpi-label">Total Siswa Terdata</div><div class="kpi-val">' + st.students.length + '</div></div>' +
       '<div class="kpi-box"><div class="kpi-label">Siswa Aktif / PPDB</div><div class="kpi-val">' + st.students.filter(function (x) { return x.status !== "Pindah/Lulus"; }).length + '</div></div>' +
       '<div class="kpi-box"><div class="kpi-label">Jumlah Rombel / Kelas</div><div class="kpi-val">' + classList.length + '</div></div>' +
+      '</div>' +
+      '<div id="stuReadinessStrip" class="sub-card" style="margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:0.8rem;">' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
+      '<strong>Kesiapan Kontak &amp; Wajah' + (clsFilter !== "ALL" ? ' (' + S.esc(clsFilter === "__SCOPE__" ? "Kelas Ampu" : clsFilter) + ')' : '') + ':</strong>' +
+      '<span class="badge badge-ok">WA Terisi: ' + waValidPct + '% (' + (waFreshCnt + waStaleCnt) + '/' + baseClassStu.length + ')</span>' +
+      '<span class="badge" style="background:rgba(220,38,38,0.12);color:var(--danger);cursor:pointer;" data-stu-qready="NO_WA">Belum WA: ' + waMissingCnt + '</span>' +
+      '<span class="badge badge-warn" style="cursor:pointer;" data-stu-qready="STALE_WA">Konfirmasi &gt;6 Bln: ' + waStaleCnt + '</span>' +
+      '<span class="badge" style="background:rgba(15,118,110,0.12);color:var(--accent);cursor:pointer;" data-stu-qready="FACE_OK">Wajah Tersimpan: ' + faceReadyPct + '% (' + faceOkCnt + ')</span>' +
+      '<span class="badge" style="cursor:pointer;" data-stu-qready="NO_FACE">Belum Wajah: ' + Math.max(0, baseClassStu.length - faceOkCnt) + '</span>' +
+      '</div>' +
+      '<button type="button" class="btn-outline btn-sm" id="btnExportStuIncompleteCsv">Ekspor Belum Lengkap CSV</button>' +
       '</div>' +
       (malformedCount > 0
         ? '<div class="sub-card" style="margin-bottom:14px;background:var(--warn-soft);border-color:rgba(180,83,9,0.35);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">' +
@@ -496,6 +529,14 @@
       (tScope.hasScope && tScope.classes.length ? '<option value="__SCOPE__" ' + (clsFilter === "__SCOPE__" ? "selected" : "") + '>Kelas Ampu Saya (' + S.esc(tScope.classes.join(", ")) + ')</option>' : '') +
       classList.map(function (c) { return '<option value="' + S.esc(c) + '" ' + (clsFilter === c ? "selected" : "") + '>' + S.esc(c) + '</option>'; }).join("") +
       '</select>' +
+      '<select id="stuReadyFilter" class="select" style="width:195px;">' +
+      '<option value="ALL"' + (readyFilter === "ALL" ? " selected" : "") + '>Semua Status WA/Wajah</option>' +
+      '<option value="NO_WA"' + (readyFilter === "NO_WA" ? " selected" : "") + '>Belum Ada No. WA (' + waMissingCnt + ')</option>' +
+      '<option value="STALE_WA"' + (readyFilter === "STALE_WA" ? " selected" : "") + '>Perlu Konfirmasi &gt;6 Bln (' + waStaleCnt + ')</option>' +
+      '<option value="NO_FACE"' + (readyFilter === "NO_FACE" ? " selected" : "") + '>Belum Verifikasi Wajah (' + Math.max(0, baseClassStu.length - faceOkCnt) + ')</option>' +
+      '<option value="FACE_OK"' + (readyFilter === "FACE_OK" ? " selected" : "") + '>Wajah Tersimpan (' + faceOkCnt + ')</option>' +
+      '<option value="COMPLETE"' + (readyFilter === "COMPLETE" ? " selected" : "") + '>Lengkap (WA + Wajah)</option>' +
+      '</select>' +
       (tScope.hasScope && tScope.classes.length ? '<button type="button" id="btnStuToggleScope" class="ws-subtab ' + (clsFilter === "__SCOPE__" ? "is-active" : "") + '" title="Tampilkan hanya kelas ampu guru">' + ico("users", 13) + ' Kelas Ampu Saya</button>' : '') +
       '<span style="font-size:0.8rem;color:var(--text-muted);">Menampilkan <strong>' + filtered.length + '</strong> dari ' + st.students.length + ' siswa</span>' +
       '</div>' +
@@ -507,12 +548,20 @@
       '</div></div>' +
       '<div class="table-wrap"><table class="data-table"><thead><tr><th>NIS / NISN</th><th>Nama Siswa</th><th>L/P</th><th>Kelas</th><th>Tgl Lahir</th><th>WA Ortu &amp; Wajah</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
       (filtered.length ? filtered.map(function (s) {
-        var waOk = typeof S.isValidWaNumber === "function" ? S.isValidWaNumber(s.parentPhone) : Boolean(s.parentPhone);
-        var faceOk = Boolean(s.faceEnrolled || s.faceTemplateHash);
+        var waInfo = typeof S.getWaFreshnessInfo === "function" ? S.getWaFreshnessInfo(s.parentPhone, s.parentPhoneUpdatedAt) : { status: s.parentPhone ? "fresh" : "missing", isValid: Boolean(s.parentPhone), waMeDigits: "", shortLabel: s.parentPhone ? "WA Aktif" : "Belum WA" };
+        var faceOk = Boolean(s.faceEnrolled || s.faceTemplateHash || s.faceTemplateJson);
+        var waBadgeHtml = waInfo.status === "fresh"
+          ? ' <span class="badge" style="background:rgba(15,118,110,0.12);color:var(--accent);font-size:0.68rem;">WA Aktif</span>'
+          : (waInfo.status === "stale"
+            ? ' <span class="badge badge-warn" style="font-size:0.68rem;">Konfirmasi &gt;6 bln</span>'
+            : ' <span class="badge" style="background:rgba(220,38,38,0.12);color:var(--danger);font-size:0.68rem;">Belum WA</span>');
+        var tesWaHtml = waInfo.waMeDigits
+          ? ' <a href="https://wa.me/' + S.esc(waInfo.waMeDigits) + '?text=' + encodeURIComponent("Halo Bapak/Ibu Orang Tua dari " + s.name + " (" + (s.className || "-") + "), mohon konfirmasi bahwa nomor WhatsApp ini masih aktif. Terima kasih.") + '" target="_blank" rel="noopener noreferrer" style="font-size:0.68rem;font-weight:700;color:var(--accent);text-decoration:underline;">Tes WA</a>'
+          : '';
         return '<tr><td><strong>' + S.esc(s.nis || "-") + '</strong><br><span style="color:var(--text-muted)">' + S.esc(s.nisn || "-") + '</span></td>' +
           '<td><strong>' + S.esc(s.name) + '</strong></td><td>' + S.esc(s.gender || "L") + '</td><td>' + S.esc(s.className || "-") + '</td>' +
           '<td>' + S.esc(s.birthDate || "-") + '</td><td>' +
-          '<div>' + S.esc(s.parentPhone || "-") + (waOk ? ' <span class="badge" style="background:rgba(15,118,110,0.12);color:var(--accent);font-size:0.68rem;">WA Aktif</span>' : ' <span class="badge" style="background:var(--warn-soft);color:#b45309;font-size:0.68rem;">Belum WA</span>') + '</div>' +
+          '<div>' + S.esc(s.parentPhone || "-") + waBadgeHtml + tesWaHtml + '</div>' +
           '<div style="margin-top:2px;font-size:0.7rem;color:' + (faceOk ? 'var(--accent)' : 'var(--text-muted)') + ';">' + (faceOk ? 'Wajah tersimpan ✓' : 'Belum verifikasi wajah') + '</div>' +
           '</td>' +
           '<td><span class="badge">' + S.esc(s.status || "Aktif") + '</span></td>' +
@@ -591,6 +640,37 @@
       clsPick.addEventListener("change", function () {
         ctx.stuClass = clsPick.value;
         ctx.render();
+      });
+    }
+    var readyPick = root.querySelector("#stuReadyFilter");
+    if (readyPick) {
+      readyPick.addEventListener("change", function () {
+        ctx.stuReadyFilter = readyPick.value;
+        ctx.render();
+      });
+    }
+    root.querySelectorAll("[data-stu-qready]").forEach(function (el) {
+      el.addEventListener("click", function () {
+        var val = el.getAttribute("data-stu-qready");
+        ctx.stuReadyFilter = ctx.stuReadyFilter === val ? "ALL" : val;
+        ctx.render();
+      });
+    });
+    var btnExpIncStu = root.querySelector("#btnExportStuIncompleteCsv");
+    if (btnExpIncStu) {
+      btnExpIncStu.addEventListener("click", function () {
+        var inc = baseClassStu.filter(function (s) {
+          var info = typeof S.getWaFreshnessInfo === "function" ? S.getWaFreshnessInfo(s.parentPhone, s.parentPhoneUpdatedAt) : { status: s.parentPhone ? "fresh" : "missing" };
+          var faceOk = Boolean(s.faceEnrolled || s.faceTemplateHash || s.faceTemplateJson);
+          return info.status !== "fresh" || !faceOk;
+        });
+        if (!inc.length) { ui().toast("Data Lengkap", "Semua siswa pada filter ini memiliki WA aktif terbaru & wajah tersimpan.", "SUKSES"); return; }
+        S.exportCsv("siswa_belum_lengkap_wa_wajah.csv", ["NIS", "Nama", "Kelas", "WAOrtu", "StatusWA", "TglUpdateWA", "StatusWajah"], inc.map(function (s) {
+          var info = typeof S.getWaFreshnessInfo === "function" ? S.getWaFreshnessInfo(s.parentPhone, s.parentPhoneUpdatedAt) : { shortLabel: "-" };
+          var faceOk = Boolean(s.faceEnrolled || s.faceTemplateHash || s.faceTemplateJson);
+          return [s.nis, s.name, s.className, s.parentPhone || "", info.shortLabel, s.parentPhoneUpdatedAt || "", faceOk ? "Tersimpan" : "Belum"];
+        }));
+        ui().toast("Ekspor Selesai", inc.length + " siswa yang perlu dilengkapi/dikonfirmasi WA atau wajah diunduh.", "CSV");
       });
     }
     var btnStuScope = root.querySelector("#btnStuToggleScope");

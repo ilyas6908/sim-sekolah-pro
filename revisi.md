@@ -1,5 +1,11 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.12.0 • Build 49
+- **Tombol `Tes Kirim WA Saya` (`index.html`, `app.js`, `modules_core.js`, `modules_ops.js`, `QrFaceCameraComponents.kt`, `PortalAccessHubScreen.kt`):** Membuka `https://wa.me/62...` untuk memastikan nomor aktif langsung dari modal Portal Siswa/Ortu, Gerbang WA Guru, kartu `governance/ortu`, baris Daftar Siswa/GTK, dan Android Compose.
+- **Filter & Statistik Kelengkapan WA/Wajah (`modules_core.js`, `modules_ops.js`):** Menambahkan strip persentase kesiapan, filter cepat klik & dropdown (`NO_WA`, `STALE_WA`, `NO_FACE`, `FACE_OK`, `COMPLETE` / `FRESH_WA`), serta tombol ekspor CSV siswa/GTK yang belum lengkap.
+- **Pengingat Konfirmasi Ulang Semester > 180 Hari (`store.js`, `app.js`, `PortalAccessModels.kt`, `PortalAccessHubScreen.kt`):** Helper `getWaFreshnessInfo()` dan `WaPhoneValidator.isStaleOver180Days()` menandai nomor WA berusia > 6 bulan dengan lencana peringatan agar dikonfirmasi ulang saat pergantian semester.
+- **Panduan Re-Deploy GAS (`gas/PANDUAN-DEPLOY-GAS.md`):** Pembaruan langkah `Manage deployments → Edit → New version` agar endpoint `simUpdateContactProfile` aktif di server Apps Script sekolah.
+
 ## v3.11.0 • Build 48
 - **Portal Siswa & Orang Tua — Status Wajah, Akses Alternatif & Wajib No. WA Aktif (`index.html`, `store.js`, `app.js`, `modules_core.js`, `modules_ops.js`, `QrFaceCameraComponents.kt`, `PortalAccessHubScreen.kt`, `ParentStudentPortalScreen.kt`):**
   - Menambahkan alur 2 langkah di modal login `SISWA_ORTU` Web & `FaceVerificationDialog` Android yang menampilkan status *"Wajah Anda sudah tersimpan ✓"* atau *"Belum pernah melakukan verifikasi wajah"*, mendukung perekaman wajah langsung (WebRTC/file & ML Kit) sekaligus jalur **Akses Alternatif (Selain Verifikasi Wajah)**, serta konfirmasi **No. WA Aktif** (**Simpan yang Sudah Ada** / **Update No. WA Baru**) dan memblokir tombol Lanjut jika data belum lengkap.
