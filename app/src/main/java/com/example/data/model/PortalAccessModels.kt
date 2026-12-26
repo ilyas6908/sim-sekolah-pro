@@ -94,7 +94,9 @@ data class PortalAccessSnapshot(
     val schoolStartTimeHm: String = "07:00",
     val kioskPinEnabled: Boolean = true,
     val autoLockMinutes: Int = 0, // 0 = nonaktif, 5/15/30 menit idle
-    val announcements: List<SchoolAnnouncementItem> = emptyList()
+    val announcements: List<SchoolAnnouncementItem> = emptyList(),
+    val teacherPhone: String = "",
+    val teacherPhoneUpdatedAt: String = ""
 ) {
     val hasRecoveryCode: Boolean get() = recoverySaltHex.isNotBlank() && recoveryCodeHashHex.isNotBlank()
     fun pinConfigFor(role: AppPortalRole): PortalPinConfig =
@@ -228,5 +230,19 @@ object StudentPortalMatcher {
             val stDob = normalizeDateIso(st.birthDateIso)
             idMatch && stDob.isNotEmpty() && stDob == normDob
         }
+    }
+}
+
+object WaPhoneValidator {
+    fun normalize(raw: String): String {
+        val cleaned = raw.trim().replace(Regex("[\\s().-]+"), "").removePrefix("+")
+        val digits = cleaned.filter { it.isDigit() }
+        if (digits.isEmpty()) return ""
+        return if (digits.startsWith("62")) "0" + digits.drop(2) else digits
+    }
+
+    fun isValid(raw: String): Boolean {
+        val norm = normalize(raw)
+        return norm.length in 10..15 && (norm.startsWith("08") || norm.startsWith("62"))
     }
 }

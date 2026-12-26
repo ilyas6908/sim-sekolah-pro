@@ -16,8 +16,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/app.css?v=3.10.0" />
-  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.10.0" />
+  <link rel="stylesheet" href="assets/app.css?v=3.11.0" />
+  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.11.0" />
 </head>
 <body>
   <header class="topbar">
@@ -184,7 +184,7 @@
     <!-- COMPLETE 50-MENU CATALOG (100% WIRED) -->
     <section id="semua-menu">
       <div class="section-head">
-        <div class="section-kicker">Katalog Lengkap • v3.10.0 Build 47</div>
+        <div class="section-kicker">Katalog Lengkap • v3.11.0 Build 48</div>
         <h2 class="section-title">Semua Menu &amp; Modul SIM Sekolah Pro</h2>
         <p class="section-sub">Klik tombol pada setiap kartu menu untuk langsung membuka workspace fungsionalnya.</p>
       </div>
@@ -396,6 +396,7 @@
           <div class="school-form-field full"><label>Alamat Sekolah</label><input id="inputSchoolAddress" class="input" maxlength="160" /></div>
           <div class="school-form-field"><label>Nama Guru</label><input id="inputTeacherName" class="input" maxlength="80" /></div>
           <div class="school-form-field"><label>NIP Guru</label><input id="inputTeacherNip" class="input" maxlength="40" /></div>
+          <div class="school-form-field full"><label>No. WhatsApp Aktif Guru (Wajib saat masuk Portal Guru)</label><input id="inputTeacherPhone" class="input" maxlength="24" placeholder="Contoh: 0812xxxxxxxx" /></div>
           <div class="school-form-field"><label>Nama Kepala Sekolah</label><input id="inputPrincipalName" class="input" maxlength="80" /></div>
           <div class="school-form-field"><label>NIP Kepala Sekolah</label><input id="inputPrincipalNip" class="input" maxlength="40" /></div>
           <div class="school-form-field"><label>Tahun Pelajaran</label><input id="inputAcademicYear" class="input" maxlength="20" placeholder="2026/2027" /></div>
@@ -469,16 +470,90 @@
         </div>
       </div>
       <form id="portalStudentForm" style="display:none;flex-direction:column;gap:10px;">
-        <div class="school-form-field">
-          <label for="stuLoginNis">NIS / NISN Siswa</label>
-          <input id="stuLoginNis" class="input" required placeholder="Contoh: 2401001" autocomplete="off" />
+        <div id="stuStep1Area" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="school-form-field">
+            <label for="stuLoginNis">NIS / NISN Siswa</label>
+            <input id="stuLoginNis" class="input" placeholder="Contoh: 2401001" autocomplete="off" />
+          </div>
+          <div class="school-form-field">
+            <label for="stuLoginDob">Tanggal Lahir Siswa (HH-BB-TTTT)</label>
+            <input id="stuLoginDob" class="input" placeholder="Contoh: 15-08-2013" autocomplete="off" />
+          </div>
+          <button id="btnStuCheckId" type="button" class="btn-primary">Lanjut Verifikasi Status Wajah &amp; No. WA &rarr;</button>
         </div>
-        <div class="school-form-field">
-          <label for="stuLoginDob">Tanggal Lahir Siswa (HH-BB-TTTT)</label>
-          <input id="stuLoginDob" class="input" required placeholder="Contoh: 15-08-2013" autocomplete="off" />
+        <div id="stuStep2Area" style="display:none;flex-direction:column;gap:10px;">
+          <div id="stuStep2Banner" style="padding:9px 11px;border-radius:10px;background:var(--surface-soft);font-size:0.81rem;"></div>
+          <div id="stuFaceStatusBox" style="padding:10px 12px;border-radius:11px;border:1px solid var(--border);background:var(--surface-soft);font-size:0.8rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+              <strong>Status Verifikasi Wajah</strong>
+              <span id="stuFaceStatusBadge" class="badge">Memeriksa...</span>
+            </div>
+            <div id="stuFaceStatusDesc" style="color:var(--text-muted);line-height:1.45;margin-bottom:8px;"></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <button id="btnStuOpenFaceCam" type="button" class="btn-outline btn-sm">Rekam / Verifikasi Wajah</button>
+              <label class="btn-outline btn-sm" style="cursor:pointer;">Kamera HP / Foto<input id="stuFaceFileFallback" type="file" accept="image/*" capture="user" style="display:none;" /></label>
+            </div>
+            <div id="stuFaceCamWrap" style="display:none;margin-top:8px;text-align:center;">
+              <video id="stuFaceVideo" autoplay playsinline muted style="width:100%;max-height:200px;border-radius:10px;background:#0f172a;object-fit:cover;"></video>
+              <div style="display:flex;gap:6px;justify-content:center;margin-top:6px;">
+                <button id="btnStuCaptureFace" type="button" class="btn-primary btn-sm">Ambil &amp; Simpan Wajah</button>
+                <button id="btnStuCloseFaceCam" type="button" class="btn-outline btn-sm">Tutup Kamera</button>
+              </div>
+            </div>
+            <div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);">
+              <label style="display:block;font-size:0.76rem;font-weight:700;margin-bottom:4px;">Metode Akses Portal:</label>
+              <select id="stuAccessMethodSel" class="select">
+                <option value="alt">Akses Alternatif (Selain Verifikasi Wajah) — Khusus Ortu / Tanpa Kamera</option>
+                <option value="face">Dengan Verifikasi Wajah Tersimpan</option>
+              </select>
+            </div>
+          </div>
+          <div id="stuWaVerifyBox" style="padding:10px 12px;border-radius:11px;border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 5%,var(--surface));font-size:0.8rem;">
+            <strong style="display:block;margin-bottom:4px;">No. WhatsApp Aktif Orang Tua / Siswa (Wajib)</strong>
+            <div id="stuExistingWaNote" style="color:var(--text-muted);margin-bottom:8px;line-height:1.45;"></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+              <button id="btnStuUseExistingWa" type="button" class="btn-outline btn-sm">Simpan No. WA yang Sudah Ada</button>
+              <button id="btnStuEditNewWa" type="button" class="btn-outline btn-sm">Update No. WA Baru</button>
+            </div>
+            <input id="stuActiveWaInp" class="input" placeholder="Masukkan No. WA Aktif (contoh: 0812xxxxxxxx)" autocomplete="tel" />
+            <div style="font-size:0.72rem;color:var(--text-muted);margin-top:4px;">Pilih <em>Simpan yang Sudah Ada</em> jika nomor masih aktif, atau <em>Update No. WA Baru</em> agar nomor wali kelas selalu mutakhir. Data belum lengkap tidak bisa lanjut.</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button id="btnStuBackStep1" type="button" class="btn-outline btn-sm">Kembali</button>
+            <button id="btnStuProceedPortal" type="submit" class="btn-primary" style="flex:1;" disabled>Simpan &amp; Lanjut ke Portal Siswa/Ortu</button>
+          </div>
         </div>
         <div id="stuLoginError" style="display:none;font-size:0.78rem;color:var(--danger);font-weight:700;"></div>
-        <button type="submit" class="btn-primary">Masuk Portal Siswa &amp; Orang Tua</button>
+      </form>
+      <form id="portalTeacherGate" style="display:none;flex-direction:column;gap:10px;">
+        <div style="padding:9px 11px;border-radius:10px;background:var(--surface-soft);font-size:0.8rem;line-height:1.45;">
+          <strong>Konfirmasi Data Guru &amp; No. WA Aktif (Wajib)</strong><br />
+          Lengkapi nama GTK serta <strong>No. WhatsApp Aktif</strong> (pilih simpan nomor yang sudah ada atau update nomor baru) sebelum masuk ke ruang kerja Guru.
+        </div>
+        <div id="pgGateGtkWrap" class="school-form-field" style="display:none;">
+          <label for="pgGateGtkSel">Pilih Nama Anda dari Direktori GTK</label>
+          <select id="pgGateGtkSel" class="select"></select>
+        </div>
+        <div class="school-form-field">
+          <label for="pgGateName">Nama Lengkap Guru (Wajib)</label>
+          <input id="pgGateName" class="input" placeholder="Contoh: Ibu Rina Sari, S.Pd." />
+        </div>
+        <div class="school-form-field">
+          <label for="pgGateNip">NIP / NUPTK (Opsional)</label>
+          <input id="pgGateNip" class="input" placeholder="1990xxxxxxxxxxxxxx" />
+        </div>
+        <div style="padding:10px 12px;border-radius:11px;border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 5%,var(--surface));font-size:0.8rem;">
+          <strong style="display:block;margin-bottom:4px;">No. WhatsApp Aktif Guru (Wajib)</strong>
+          <div id="pgGateExistingWaNote" style="color:var(--text-muted);margin-bottom:8px;line-height:1.45;"></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            <button id="btnPgUseExistingWa" type="button" class="btn-outline btn-sm">Simpan No. WA yang Sudah Ada</button>
+            <button id="btnPgEditNewWa" type="button" class="btn-outline btn-sm">Update No. WA Baru</button>
+          </div>
+          <input id="pgGateWa" class="input" placeholder="Masukkan No. WA Aktif (contoh: 0812xxxxxxxx)" autocomplete="tel" />
+          <div style="font-size:0.72rem;color:var(--text-muted);margin-top:4px;">Jika Nama atau No. WhatsApp aktif belum diisi dengan benar, Anda belum dapat melanjutkan ke langkah selanjutnya.</div>
+        </div>
+        <div id="pgGateError" style="display:none;font-size:0.78rem;color:var(--danger);font-weight:700;"></div>
+        <button id="pgGateProceedBtn" type="submit" class="btn-primary" disabled>Simpan &amp; Lanjut ke Workspace Guru</button>
       </form>
       <div id="portalGasBox" class="portal-gas-box">
         <button id="btnTogglePortalGas" type="button" class="btn-outline btn-sm" style="width:100%;">Atau Masuk Pakai Akun Cloud GAS (Server Sekolah)</button>
@@ -533,7 +608,7 @@
       <p><strong id="footerAttribution">SIM Sekolah Pro by Ilyas Auliya Alqarany @2026</strong></p>
       <p id="footerSchoolLine">Platform Multi-Sekolah • Permendikdasmen No. 10 &amp; 13/2025 • BSKAP No. 046/H/KR/2025</p>
       <p id="footerTeacherLine"></p>
-      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.10.0 • Build 47</span> • Cek Update</button></p>
+      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.11.0 • Build 48</span> • Cek Update</button></p>
     </div>
   </footer>
   </div>
@@ -543,7 +618,7 @@
 
   <div id="updateToast" class="update-toast" role="status" aria-live="polite">
     <div class="update-toast-head">
-      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.10.0</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
+      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.11.0</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
       <button id="updateToastCloseBtn" class="wa-close-btn" type="button">&times;</button>
     </div>
     <div id="updateToastMsg" style="font-size:0.82rem;color:var(--text-muted);"></div>

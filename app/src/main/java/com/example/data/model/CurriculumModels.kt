@@ -75,6 +75,8 @@ data class TeacherProfile(
     val academicYear: String = "2026/2027",
     val principalName: String = DEFAULT_PRINCIPAL_NAME,
     val principalNip: String = DEFAULT_PRINCIPAL_NIP,
+    val teacherPhone: String = "",
+    val teacherPhoneUpdatedAt: String = "",
     val createdAt: Timestamp? = null,
     val updatedAt: Timestamp? = null
 ) {

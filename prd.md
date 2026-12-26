@@ -1,4 +1,4 @@
-# PRD — SIM Sekolah Pro (`v3.10.0 • Build 47`)
+# PRD — SIM Sekolah Pro (`v3.11.0 • Build 48`)
 
 ## 1. Visi & Tujuan Produk
 Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep Learning** dalam satu platform **Single Source of Truth**, lengkap dengan importer perangkat ajar multi-format seluruh mata pelajaran standar Kemendikdasmen, navigasi sinkron lintas menu, pustaka modul lintas mata pelajaran, serta sinkronisasi snapshot otomatis ke Google Apps Script / Google Sheets.
@@ -51,3 +51,7 @@ Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep
    - **Buku Induk Alumni & Cetak SKL Lintas Tahun:** Serapan otomatis lulusan kelas akhir saat kenaikan kelas + form CRUD alumni/mutasi keluar + cetak SKL ber-QR di *Siswa & Buku Induk → Buku Induk Alumni*.
    - **Transkrip Nilai Gabungan Lintas Semester (1–6):** Agregasi historis seluruh `periodVault` untuk siswa/alumni + cetak PDF Transkrip / Nilai Ijazah di *Nilai → 6. Transkrip Lintas Semester*.
    - **Mode Kiosk Piket Ruang Guru:** Wallboard real-time kelas berjalan, guru pengganti, timeline bel, & ticker pengumuman via `#wsKioskBtn` / `Ctrl+K`.
+8. **Gerbang Akses Wajib No. WA Aktif & Status Verifikasi Wajah (`v3.11.0`)**:
+   - **Portal Siswa & Orang Tua:** Langkah konfirmasi menampilkan status biometrik lokal (*"Wajah Anda sudah tersimpan ✓"* beserta tanggal vs *"Belum pernah melakukan verifikasi wajah"*), opsi rekam kamera / unggah foto maupun **Akses Alternatif (Selain Verifikasi Wajah)**, serta konfirmasi **No. WA Aktif** (**"Simpan No. WA yang Sudah Ada"** / **"Update No. WA Baru"**) dengan blokir lanjut bila belum lengkap.
+   - **Portal Guru & Data GTK:** Gerbang wajib No. WA Aktif (`10–15` digit `08`/`62`) saat login Portal Guru, aktivasi jadwal distribusi Waka, dialog Identitas Sekolah/Guru, dan form GTK (`tu_ops`), di Android Jetpack Compose maupun Web.
+   - **Sinkron Kontak Aman (`simUpdateContactProfile`):** Pembaruan No. WA & status wajah dari perangkat Guru/Siswa langsung memperbarui direktori Admin dan sheet `students` tanpa melonggarkan penguncian Master Data inti (`Admin-Only Core Data`).

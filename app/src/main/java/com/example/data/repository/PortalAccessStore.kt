@@ -102,7 +102,9 @@ class PortalAccessStore(private val filesDir: File) {
                 schoolStartTimeHm = startHm,
                 kioskPinEnabled = kioskPin,
                 autoLockMinutes = autoLockMinutes,
-                announcements = announcements
+                announcements = announcements,
+                teacherPhone = root.optString("teacherPhone", ""),
+                teacherPhoneUpdatedAt = root.optString("teacherPhoneUpdatedAt", "")
             )
         }.getOrDefault(PortalAccessSnapshot())
     }
@@ -117,6 +119,8 @@ class PortalAccessStore(private val filesDir: File) {
             put("schoolStartTimeHm", snapshot.schoolStartTimeHm)
             put("kioskPinEnabled", snapshot.kioskPinEnabled)
             put("autoLockMinutes", snapshot.autoLockMinutes)
+            put("teacherPhone", snapshot.teacherPhone)
+            put("teacherPhoneUpdatedAt", snapshot.teacherPhoneUpdatedAt)
             put("announcements", JSONArray().apply {
                 snapshot.announcements.take(40).forEach { an ->
                     put(JSONObject().apply {

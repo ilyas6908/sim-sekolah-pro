@@ -1,15 +1,21 @@
 {
-  "version": "3.10.0",
-  "build": 47,
-  "codename": "SIM Sekolah Pro × 26. SmartEdu One — Tata Naskah Dinas & Persuratan Resmi Nasional",
-  "releasedAt": "2026-12-26",
-  "releaseDate": "2026-12-26",
+  "version": "3.11.0",
+  "build": 48,
+  "codename": "SIM Sekolah Pro × 26. SmartEdu One — Gerbang Akses Wajib No. WA Aktif & Status Verifikasi Wajah",
+  "releasedAt": "2026-12-27",
+  "releaseDate": "2026-12-27",
   "highlights": [
-    "Modul Persuratan Resmi Nasional bersama (src/modules/surat-resmi.js) terpasang di SIM Sekolah Pro (TU/TAS -> E-Disposisi & Surat Resmi) maupun 26. SmartEdu One (cloud.html + GAS SuratDinas/DisposisiSurat).",
-    "10 Template Tata Naskah Dinas standar Permendikbudristek/ANRI/Permendagri (Undangan, Ket. Siswa Aktif, Mutasi, SK Kepala Sekolah, Surat Tugas SPT, SPPD, Pengantar, Edaran, Panggilan Ortu, Berita Acara) lengkap pratinjau, cetak PDF A4/F4 + QR, ekspor Word (.doc), & Buku Agenda Keluar/Masuk.",
-    "Kode klasifikasi ganda (nasional 400.3.* & daerah 421.3) serta pola dan nomor surat 100% dapat diisi/ubah sendiri sesuai kebijakan sekolah, dilengkapi dukungan peran TAS di 26. SmartEdu One (GAS) serta penyelarasan Surat Panggilan BK, Surat Mutasi, dan SK JTM."
+    "Portal Siswa & Orang Tua kini menampilkan status verifikasi wajah ('Wajah Anda sudah tersimpan ✓' vs 'Belum pernah melakukan verifikasi wajah'), mendukung perekaman/perbaruan wajah langsung maupun jalur Akses Alternatif tanpa kamera, serta mewajibkan konfirmasi No. WA Aktif (simpan nomor yang ada atau update baru).",
+    "Portal Guru, pengaktifan identitas GTK, dan formulir GTK/Siswa kini mewajibkan kelengkapan Nama & No. WhatsApp Aktif (10–15 digit 08/62) dengan pemblokiran otomatis agar tidak dapat lanjut bila data belum lengkap.",
+    "Endpoint baru simUpdateContactProfile di gas/code.gs + UnifiedBridge.pushContactUpdate menyinkronkan pembaruan No. WA & status wajah dari perangkat Siswa/Ortu/Guru ke Admin tanpa membuka kunci Master Data inti."
   ],
   "history": [
+    {
+      "version": "3.11.0",
+      "build": 48,
+      "date": "2026-12-27",
+      "notes": "Gerbang Akses Wajib No. WA Aktif + Status Verifikasi Wajah ('Wajah Anda sudah tersimpan' / 'Belum pernah verifikasi wajah') & Akses Alternatif pada Web (store.js, unified-bridge.js, gas/code.gs, index.html, app.js, modules_core.js, modules_ops.js) dan Android Compose (PortalAccessModels, PortalAccessStore, CurriculumModels, QrFaceCameraComponents, PortalAccessHubScreen, ParentStudentPortalScreen, MainActivity), serta pembaruan Menu Petunjuk Peran."
+    },
     {
       "version": "3.10.0",
       "build": 47,

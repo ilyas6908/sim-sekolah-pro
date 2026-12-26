@@ -1,5 +1,14 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.11.0 • Build 48
+- **Portal Siswa & Orang Tua — Status Wajah, Akses Alternatif & Wajib No. WA Aktif (`index.html`, `store.js`, `app.js`, `modules_core.js`, `modules_ops.js`, `QrFaceCameraComponents.kt`, `PortalAccessHubScreen.kt`, `ParentStudentPortalScreen.kt`):**
+  - Menambahkan alur 2 langkah di modal login `SISWA_ORTU` Web & `FaceVerificationDialog` Android yang menampilkan status *"Wajah Anda sudah tersimpan ✓"* atau *"Belum pernah melakukan verifikasi wajah"*, mendukung perekaman wajah langsung (WebRTC/file & ML Kit) sekaligus jalur **Akses Alternatif (Selain Verifikasi Wajah)**, serta konfirmasi **No. WA Aktif** (**Simpan yang Sudah Ada** / **Update No. WA Baru**) dan memblokir tombol Lanjut jika data belum lengkap.
+  - Menampilkan badge WA aktif & status wajah pada tabel **Daftar Siswa**, sub-tab **Portal Siswa & Orang Tua** (`governance/ortu`), serta profil header Android.
+- **Gerbang Wajib No. WA Aktif Guru & Direktori GTK (`index.html`, `store.js`, `app.js`, `modules_ops.js`, `PortalAccessModels.kt`, `PortalAccessStore.kt`, `CurriculumModels.kt`, `PortalAccessHubScreen.kt`, `MainActivity.kt`):**
+  - Menambahkan gerbang `#portalTeacherGate` (Web) dan `TeacherWaGateDialog` (Android) sebelum memasuki workspace `GURU`, wajib No. WA Aktif di `#gtkForm` / edit modal GTK, panel aktivasi jadwal terdistribusi `#guruDistPickWrap`, serta dialog Identitas Guru (`#inputTeacherPhone`).
+- **Sinkron Kontak Aman & Pembaruan Petunjuk (`unified-bridge.js`, `gas/code.gs`, `modules_ops.js`, `PortalAccessHubScreen.kt`):**
+  - Menambahkan endpoint `simUpdateContactProfile` (`simUpdateContactProfile_`) untuk memperbarui nomor WA & flag wajah siswa/guru ke `SimProSnapshots` dan native `students` tanpa melonggarkan kunci Master Data inti Admin, serta memperbarui Menu Petunjuk Peran & Panduan PDF 5 Peran.
+
 ## v3.10.0 • Build 47
 - **Bel Sekolah Otomatis & Pengingat Pergantian Jam (`store.js`, `pro-addons.js`):** Generator nada bel offline (Web Audio Chime + `SpeechSynthesis` Bahasa Indonesia + notifikasi in-app/browser), dukungan preset Senin–Kamis / Jumat / Sabtu / Ramadan, pengingat guru 5 menit sebelum mengajar, serta tombol Uji Bel di *Waka Akademik → Preset Bel*.
 - **Rekap Kehadiran Mengajar Guru Otomatis (`store.js`, `pro-addons.js`):** Tab *Waka Akademik → 6. Rekap Mengajar Guru* yang membandingkan beban JTM terjadwal dengan `journals` + tugas `substitutes` per guru secara otomatis lengkap persentase kepatuhan, ekspor CSV, & Laporan Supervisi PDF ber-QR.

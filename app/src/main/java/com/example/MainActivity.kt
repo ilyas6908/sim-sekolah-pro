@@ -1804,6 +1804,7 @@ private fun AuthenticatedAppShell(
                             profile = activeProfile,
                             schoolLogo = schoolAssets.logo,
                             masterStudents = schoolOpsSnapshot.masterStudents,
+                            staffList = schoolStaffSnapshot.staffList,
                             canNavigateBack = true,
                             onEnterRolePortal = { role ->
                                 when (role) {
@@ -1823,6 +1824,43 @@ private fun AuthenticatedAppShell(
                             onUpdateSnapshot = { next ->
                                 portalSnapshot = next
                                 scope.launch { portalAccessStore.save(currentUserId, next) }
+                            },
+                            onUpdateStudentRecord = { updatedStu ->
+                                val nextOps = schoolOpsSnapshot.copy(
+                                    masterStudents = schoolOpsSnapshot.masterStudents.map { if (it.id == updatedStu.id) updatedStu else it }
+                                )
+                                schoolOpsSnapshot = nextOps
+                                if (selectedParentStudent?.id == updatedStu.id) {
+                                    selectedParentStudent = updatedStu
+                                }
+                                scope.launch { schoolOpsStore.save(currentUserId, nextOps) }
+                            },
+                            onUpdateTeacherContact = { staffId, tName, tNip, cleanWa ->
+                                val today = CalendarDateUtils.todayIso()
+                                val nextSnap = portalSnapshot.copy(
+                                    teacherPhone = cleanWa,
+                                    teacherPhoneUpdatedAt = today
+                                )
+                                portalSnapshot = nextSnap
+                                val updatedProfile = activeProfile.copy(
+                                    teacherName = tName,
+                                    nip = tNip.ifBlank { activeProfile.nip },
+                                    teacherPhone = cleanWa,
+                                    teacherPhoneUpdatedAt = today
+                                )
+                                viewModel.saveTeacherProfile(updatedProfile)
+                                val nextStaff = schoolStaffSnapshot.copy(
+                                    staffList = schoolStaffSnapshot.staffList.map { st ->
+                                        if ((staffId.isNotBlank() && st.id == staffId) || st.name.equals(tName, ignoreCase = true)) {
+                                            st.copy(phone = cleanWa, nipOrNuptk = tNip.ifBlank { st.nipOrNuptk })
+                                        } else st
+                                    }
+                                )
+                                schoolStaffSnapshot = nextStaff
+                                scope.launch {
+                                    portalAccessStore.save(currentUserId, nextSnap)
+                                    schoolStaffStore.save(currentUserId, nextStaff)
+                                }
                             },
                             onBack = { navController.popBackStack() }
                         )
@@ -1911,6 +1949,7 @@ private fun AuthenticatedAppShell(
                                 profile = activeProfile,
                                 schoolLogo = schoolAssets.logo,
                                 masterStudents = schoolOpsSnapshot.masterStudents,
+                                staffList = schoolStaffSnapshot.staffList,
                                 canNavigateBack = true,
                                 onEnterRolePortal = { role ->
                                     when (role) {
@@ -1926,6 +1965,43 @@ private fun AuthenticatedAppShell(
                                 onUpdateSnapshot = { next ->
                                     portalSnapshot = next
                                     scope.launch { portalAccessStore.save(currentUserId, next) }
+                                },
+                                onUpdateStudentRecord = { updatedStu ->
+                                    val nextOps = schoolOpsSnapshot.copy(
+                                        masterStudents = schoolOpsSnapshot.masterStudents.map { if (it.id == updatedStu.id) updatedStu else it }
+                                    )
+                                    schoolOpsSnapshot = nextOps
+                                    if (selectedParentStudent?.id == updatedStu.id) {
+                                        selectedParentStudent = updatedStu
+                                    }
+                                    scope.launch { schoolOpsStore.save(currentUserId, nextOps) }
+                                },
+                                onUpdateTeacherContact = { staffId, tName, tNip, cleanWa ->
+                                    val today = CalendarDateUtils.todayIso()
+                                    val nextSnap = portalSnapshot.copy(
+                                        teacherPhone = cleanWa,
+                                        teacherPhoneUpdatedAt = today
+                                    )
+                                    portalSnapshot = nextSnap
+                                    val updatedProfile = activeProfile.copy(
+                                        teacherName = tName,
+                                        nip = tNip.ifBlank { activeProfile.nip },
+                                        teacherPhone = cleanWa,
+                                        teacherPhoneUpdatedAt = today
+                                    )
+                                    viewModel.saveTeacherProfile(updatedProfile)
+                                    val nextStaff = schoolStaffSnapshot.copy(
+                                        staffList = schoolStaffSnapshot.staffList.map { st ->
+                                            if ((staffId.isNotBlank() && st.id == staffId) || st.name.equals(tName, ignoreCase = true)) {
+                                                st.copy(phone = cleanWa, nipOrNuptk = tNip.ifBlank { st.nipOrNuptk })
+                                            } else st
+                                        }
+                                    )
+                                    schoolStaffSnapshot = nextStaff
+                                    scope.launch {
+                                        portalAccessStore.save(currentUserId, nextSnap)
+                                        schoolStaffStore.save(currentUserId, nextStaff)
+                                    }
                                 },
                                 onBack = { navController.popBackStack() }
                             )

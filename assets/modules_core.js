@@ -505,11 +505,16 @@
       '<button type="button" class="btn-outline btn-sm" id="btnPrintBukuInduk">' + ico("printer", 14) + ' Cetak Buku Induk PDF</button>' +
       (canDelStu && st.students.length ? '<button type="button" class="btn-danger btn-sm" id="btnClearStuAll">' + ico("trash", 13) + ' Kosongkan Daftar</button>' : "") +
       '</div></div>' +
-      '<div class="table-wrap"><table class="data-table"><thead><tr><th>NIS / NISN</th><th>Nama Siswa</th><th>L/P</th><th>Kelas</th><th>Tgl Lahir</th><th>WA Ortu</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
+      '<div class="table-wrap"><table class="data-table"><thead><tr><th>NIS / NISN</th><th>Nama Siswa</th><th>L/P</th><th>Kelas</th><th>Tgl Lahir</th><th>WA Ortu &amp; Wajah</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
       (filtered.length ? filtered.map(function (s) {
+        var waOk = typeof S.isValidWaNumber === "function" ? S.isValidWaNumber(s.parentPhone) : Boolean(s.parentPhone);
+        var faceOk = Boolean(s.faceEnrolled || s.faceTemplateHash);
         return '<tr><td><strong>' + S.esc(s.nis || "-") + '</strong><br><span style="color:var(--text-muted)">' + S.esc(s.nisn || "-") + '</span></td>' +
           '<td><strong>' + S.esc(s.name) + '</strong></td><td>' + S.esc(s.gender || "L") + '</td><td>' + S.esc(s.className || "-") + '</td>' +
-          '<td>' + S.esc(s.birthDate || "-") + '</td><td>' + S.esc(s.parentPhone || "-") + '</td>' +
+          '<td>' + S.esc(s.birthDate || "-") + '</td><td>' +
+          '<div>' + S.esc(s.parentPhone || "-") + (waOk ? ' <span class="badge" style="background:rgba(15,118,110,0.12);color:var(--accent);font-size:0.68rem;">WA Aktif</span>' : ' <span class="badge" style="background:var(--warn-soft);color:#b45309;font-size:0.68rem;">Belum WA</span>') + '</div>' +
+          '<div style="margin-top:2px;font-size:0.7rem;color:' + (faceOk ? 'var(--accent)' : 'var(--text-muted)') + ';">' + (faceOk ? 'Wajah tersimpan ✓' : 'Belum verifikasi wajah') + '</div>' +
+          '</td>' +
           '<td><span class="badge">' + S.esc(s.status || "Aktif") + '</span></td>' +
           '<td><div class="action-row">' +
           (canEditStu ? '<button type="button" class="btn-outline btn-sm" data-edit-stu="' + S.esc(s.id) + '">' + ico("edit", 13) + ' Edit</button>' : '') +
@@ -622,6 +627,12 @@
     if (stuFormEl) stuFormEl.addEventListener("submit", function (e) {
       e.preventDefault();
       if (!canEditStu) { ui().toast("Otoritas Ditolak", "Hanya Admin/TU yang berhak mengubah data siswa.", "PERINGATAN"); return; }
+      var rawWa = root.querySelector("#stuWa").value.trim();
+      if (rawWa && typeof S.isValidWaNumber === "function" && !S.isValidWaNumber(rawWa)) {
+        ui().toast("Nomor WA Tidak Valid", "Masukkan No. WA aktif 10–15 digit (misal 081234567890) atau kosongkan sementara.", "PERINGATAN");
+        return;
+      }
+      var cleanWa = rawWa && typeof S.normalizeWaNumber === "function" ? S.normalizeWaNumber(rawWa) : rawWa;
       var rec = {
         id: editStu ? editStu.id : S.uid("stu"),
         name: root.querySelector("#stuName").value.trim(),
@@ -629,7 +640,11 @@
         nisn: root.querySelector("#stuNisn").value.trim(),
         className: root.querySelector("#stuClass").value.trim(),
         birthDate: root.querySelector("#stuDob").value.trim(),
-        parentPhone: root.querySelector("#stuWa").value.trim(),
+        parentPhone: cleanWa,
+        parentPhoneUpdatedAt: cleanWa ? ((editStu && editStu.parentPhone === cleanWa && editStu.parentPhoneUpdatedAt) ? editStu.parentPhoneUpdatedAt : S.todayIso()) : (editStu ? (editStu.parentPhoneUpdatedAt || "") : ""),
+        faceEnrolled: editStu ? Boolean(editStu.faceEnrolled) : false,
+        faceEnrolledAt: editStu ? (editStu.faceEnrolledAt || "") : "",
+        faceTemplateHash: editStu ? (editStu.faceTemplateHash || "") : "",
         gender: root.querySelector("#stuGender").value,
         status: root.querySelector("#stuStatus").value
       };
@@ -762,6 +777,11 @@
                 setErr("Nama Lengkap Siswa dan NIS wajib diisi.");
                 return false;
               }
+              if (vals.parentPhone && typeof S.isValidWaNumber === "function" && !S.isValidWaNumber(vals.parentPhone)) {
+                setErr("No. WA Orang Tua tidak valid. Gunakan nomor aktif 10–15 digit (misal 081234567890).");
+                return false;
+              }
+              var cleanWa = vals.parentPhone && typeof S.normalizeWaNumber === "function" ? S.normalizeWaNumber(vals.parentPhone) : (vals.parentPhone || "");
               var rec = {
                 id: target.id,
                 nis: vals.nis,
@@ -770,7 +790,11 @@
                 className: vals.className || "VII-A",
                 gender: vals.gender === "P" ? "P" : "L",
                 birthDate: vals.birthDate || "",
-                parentPhone: vals.parentPhone || "",
+                parentPhone: cleanWa,
+                parentPhoneUpdatedAt: cleanWa ? ((target.parentPhone === cleanWa && target.parentPhoneUpdatedAt) ? target.parentPhoneUpdatedAt : S.todayIso()) : (target.parentPhoneUpdatedAt || ""),
+                faceEnrolled: Boolean(target.faceEnrolled),
+                faceEnrolledAt: target.faceEnrolledAt || "",
+                faceTemplateHash: target.faceTemplateHash || "",
                 status: vals.status || "Aktif"
               };
               S.mutate(function (s) {

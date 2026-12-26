@@ -92,8 +92,8 @@
 
   function defaultState() {
     return {
-      version: "3.10.0",
-      build: 47,
+      version: "3.11.0",
+      build: 48,
       accentTheme: "teal",
       kktpThreshold: 75,
       weights: { formatif: 25, tugas: 15, praktik: 15, sts: 20, sas: 20, proyek: 5 },
@@ -104,6 +104,8 @@
         schoolCity: "",
         teacherName: "",
         teacherNip: "",
+        teacherPhone: "",
+        teacherPhoneUpdatedAt: "",
         principalName: "",
         principalNip: "",
         academicYear: "2026/2027",
@@ -500,8 +502,8 @@
         }
       });
     }
-    base.version = "3.10.0";
-    base.build = 47;
+    base.version = "3.11.0";
+    base.build = 48;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements"].forEach(function (colKey) {
       if (!Array.isArray(base[colKey])) base[colKey] = [];
@@ -519,6 +521,8 @@
       base.school.address = legacySchool.address || base.school.address;
       base.school.teacherName = legacySchool.teacherName || base.school.teacherName;
       base.school.teacherNip = legacySchool.teacherNip || base.school.teacherNip;
+      base.school.teacherPhone = legacySchool.teacherPhone || base.school.teacherPhone || "";
+      base.school.teacherPhoneUpdatedAt = legacySchool.teacherPhoneUpdatedAt || base.school.teacherPhoneUpdatedAt || "";
       base.school.principalName = legacySchool.principalName || base.school.principalName;
       base.school.principalNip = legacySchool.principalNip || base.school.principalNip;
     }
@@ -561,6 +565,8 @@
         address: state.school.address,
         teacherName: state.school.teacherName,
         teacherNip: state.school.teacherNip,
+        teacherPhone: state.school.teacherPhone || "",
+        teacherPhoneUpdatedAt: state.school.teacherPhoneUpdatedAt || "",
         principalName: state.school.principalName,
         principalNip: state.school.principalNip
       }));
@@ -749,6 +755,28 @@
     return s;
   }
 
+  function normalizeWaNumber(raw) {
+    var d = String(raw || "").trim().replace(/[^0-9+]/g, "").replace(/^\+/, "");
+    if (!d) return "";
+    if (d.indexOf("620") === 0) d = "0" + d.slice(3);
+    else if (d.indexOf("628") === 0) d = "0" + d.slice(2);
+    else if (d.indexOf("8") === 0 && d.length >= 9) d = "0" + d;
+    return d;
+  }
+
+  function isValidWaNumber(raw) {
+    var n = normalizeWaNumber(raw);
+    if (!/^08\d{8,13}$/.test(n)) return false;
+    if (/^08(\d)\1{6,}$/.test(n)) return false;
+    return true;
+  }
+
+  function formatWaMeDigits(raw) {
+    var n = normalizeWaNumber(raw);
+    if (!n) return "";
+    return n.indexOf("0") === 0 ? ("62" + n.slice(1)) : n;
+  }
+
   function verifyStudentCredentials(nisOrNisn, dob) {
     var q = String(nisOrNisn || "").trim();
     var dobNorm = normalizeDobStr(dob);
@@ -760,16 +788,189 @@
     if (stu.birthDate && normalizeDobStr(stu.birthDate) !== dobNorm) {
       return { ok: false, error: "Tanggal lahir tidak sesuai dengan data Buku Induk." };
     }
-    var sess = { studentId: stu.id, nis: stu.nis || q, nisn: stu.nisn || "", name: stu.name, className: stu.className || "", verifiedAt: new Date().toISOString() };
+    var hasFace = Boolean(stu.faceEnrolled || stu.faceTemplateHash || stu.faceTemplateJson);
+    var existingSess = safeParse(STUDENT_PORTAL_KEY, null);
+    var alreadyWaVerified = Boolean(existingSess && existingSess.studentId === stu.id && existingSess.waVerified && isValidWaNumber(stu.parentPhone));
+    var sess = {
+      studentId: stu.id,
+      nis: stu.nis || q,
+      nisn: stu.nisn || "",
+      name: stu.name,
+      className: stu.className || "",
+      parentPhone: normalizeWaNumber(stu.parentPhone || ""),
+      parentPhoneUpdatedAt: stu.parentPhoneUpdatedAt || "",
+      faceEnrolled: hasFace,
+      faceEnrolledAt: stu.faceEnrolledAt || "",
+      waVerified: alreadyWaVerified,
+      verifiedAt: new Date().toISOString()
+    };
     try { localStorage.setItem(STUDENT_PORTAL_KEY, JSON.stringify(sess)); } catch (e) {}
     return { ok: true, student: sess };
+  }
+
+  function isStudentAccessComplete(stuOrId) {
+    var sid = typeof stuOrId === "string" ? stuOrId : (stuOrId && (stuOrId.studentId || stuOrId.id || ""));
+    var stu = sid ? state.students.find(function (x) { return x.id === sid; }) : null;
+    if (!stu) return false;
+    var sess = safeParse(STUDENT_PORTAL_KEY, null);
+    return Boolean(isValidWaNumber(stu.parentPhone) && sess && sess.studentId === stu.id && sess.waVerified);
+  }
+
+  function completeStudentPortalAccess(studentId, opts) {
+    opts = opts || {};
+    var stu = state.students.find(function (x) { return x.id === studentId; });
+    if (!stu) return { ok: false, error: "Data siswa tidak ditemukan di Buku Induk." };
+    var waNorm = normalizeWaNumber(opts.waNumber || stu.parentPhone || "");
+    if (!isValidWaNumber(waNorm)) {
+      return { ok: false, error: "Masukkan No. WhatsApp aktif (10–15 digit, diawali 08 atau 62) agar selalu terhubung dengan wali kelas." };
+    }
+    var method = opts.accessMethod === "face" ? "face" : "alt";
+    var hasStoredFace = Boolean(stu.faceEnrolled || stu.faceTemplateHash || stu.faceTemplateJson);
+    var nextFaceEnrolled = Boolean(hasStoredFace || opts.faceCaptured || opts.faceTemplateHash);
+    if (method === "face" && !nextFaceEnrolled) {
+      return { ok: false, error: "Wajah belum direkam. Rekam wajah terlebih dahulu atau pilih jalur Akses Alternatif (Tanpa Verifikasi Wajah)." };
+    }
+    var stamp = todayIso();
+    var nextFaceDate = (opts.faceCaptured || opts.faceTemplateHash) ? stamp : (stu.faceEnrolledAt || (hasStoredFace ? stamp : ""));
+    var nextFaceHash = String(opts.faceTemplateHash || stu.faceTemplateHash || "");
+    mutate(function (s) {
+      s.students = (s.students || []).map(function (x) {
+        if (x.id !== stu.id) return x;
+        return Object.assign({}, x, {
+          parentPhone: waNorm,
+          parentPhoneUpdatedAt: stamp,
+          faceEnrolled: nextFaceEnrolled,
+          faceEnrolledAt: nextFaceDate,
+          faceTemplateHash: nextFaceHash
+        });
+      });
+    }, "Verifikasi Akses & WA Ortu", stu.name + " (" + waNorm + ")");
+    var sess = {
+      studentId: stu.id,
+      nis: stu.nis || "",
+      nisn: stu.nisn || "",
+      name: stu.name,
+      className: stu.className || "",
+      parentPhone: waNorm,
+      parentPhoneUpdatedAt: stamp,
+      faceEnrolled: nextFaceEnrolled,
+      faceEnrolledAt: nextFaceDate,
+      accessMethod: method,
+      waVerified: true,
+      verifiedAt: new Date().toISOString()
+    };
+    try { localStorage.setItem(STUDENT_PORTAL_KEY, JSON.stringify(sess)); } catch (e) {}
+    if (global.UnifiedBridge && typeof global.UnifiedBridge.pushContactUpdate === "function") {
+      try {
+        global.UnifiedBridge.pushContactUpdate({
+          type: "student",
+          studentId: stu.id,
+          nis: stu.nis || "",
+          nisn: stu.nisn || "",
+          birthDate: stu.birthDate || "",
+          parentPhone: waNorm,
+          parentPhoneUpdatedAt: stamp,
+          faceEnrolled: nextFaceEnrolled,
+          faceEnrolledAt: nextFaceDate,
+          faceTemplateHash: nextFaceHash
+        });
+      } catch (e2) {}
+    }
+    return { ok: true, student: sess };
+  }
+
+  function getActiveTeacherRecord() {
+    var ub = global.UnifiedBridge;
+    var myCfg = (ub && typeof ub.getMyTeacherIdentity === "function") ? ub.getMyTeacherIdentity() : null;
+    var tName = String((myCfg && myCfg.name) || (state.school && state.school.teacherName) || "").trim();
+    var tId = (myCfg && myCfg.staffId) || "";
+    var tNip = (myCfg && myCfg.nip) || (state.school && state.school.teacherNip) || "";
+    var staffMatch = matchTeacherToStaff(tName, tId, tNip, state.staff);
+    var tPhone = normalizeWaNumber((staffMatch && staffMatch.phone) || (myCfg && myCfg.phone) || (state.school && state.school.teacherPhone) || "");
+    var tPhoneUpdatedAt = (staffMatch && staffMatch.phoneUpdatedAt) || (myCfg && myCfg.phoneUpdatedAt) || (state.school && state.school.teacherPhoneUpdatedAt) || "";
+    return {
+      staffId: (staffMatch && staffMatch.id) || tId || "",
+      name: (staffMatch && staffMatch.name) || tName || "",
+      nip: (staffMatch && staffMatch.nip) || tNip || "",
+      phone: tPhone,
+      phoneUpdatedAt: tPhoneUpdatedAt,
+      staffMatch: staffMatch || null
+    };
+  }
+
+  function isTeacherAccessComplete() {
+    var rec = getActiveTeacherRecord();
+    return Boolean(rec.name && rec.name.trim().length >= 2 && isValidWaNumber(rec.phone));
+  }
+
+  function completeTeacherPortalAccess(opts) {
+    opts = opts || {};
+    var staffList = Array.isArray(state.staff) ? state.staff : [];
+    var picked = opts.staffId ? staffList.find(function (m) { return m && m.id === opts.staffId; }) : null;
+    var tName = String(opts.teacherName || (picked && picked.name) || "").trim();
+    var tNip = String(opts.teacherNip || (picked && picked.nip) || "").trim();
+    var waNorm = normalizeWaNumber(opts.waNumber || (picked && picked.phone) || "");
+    if (!tName || tName.length < 2) {
+      return { ok: false, error: "Nama lengkap guru wajib diisi / dipilih sebelum melanjutkan." };
+    }
+    if (!isValidWaNumber(waNorm)) {
+      return { ok: false, error: "No. WhatsApp aktif guru wajib diisi dengan format benar (10–15 digit, contoh 0812xxxxxxxx) untuk dapat melanjutkan." };
+    }
+    var stamp = todayIso();
+    var matched = picked || matchTeacherToStaff(tName, "", tNip, staffList);
+    mutate(function (s) {
+      s.school.teacherName = (matched && matched.name) || tName;
+      if (tNip) s.school.teacherNip = tNip;
+      s.school.teacherPhone = waNorm;
+      s.school.teacherPhoneUpdatedAt = stamp;
+      if (matched) {
+        s.staff = (s.staff || []).map(function (m) {
+          if (m.id !== matched.id) return m;
+          return Object.assign({}, m, { phone: waNorm, phoneUpdatedAt: stamp });
+        });
+      }
+    }, "Konfirmasi Data & WA Guru", tName + " (" + waNorm + ")");
+    if (global.UnifiedBridge && typeof global.UnifiedBridge.setMyTeacherIdentity === "function") {
+      global.UnifiedBridge.setMyTeacherIdentity({
+        id: (matched && matched.id) || "",
+        name: (matched && matched.name) || tName,
+        nip: (matched && matched.nip) || tNip || "-",
+        phone: waNorm,
+        phoneUpdatedAt: stamp
+      });
+    }
+    if (global.UnifiedBridge && typeof global.UnifiedBridge.pushContactUpdate === "function") {
+      try {
+        global.UnifiedBridge.pushContactUpdate({
+          type: "teacher",
+          staffId: (matched && matched.id) || "",
+          name: (matched && matched.name) || tName,
+          nip: (matched && matched.nip) || tNip || "",
+          phone: waNorm,
+          phoneUpdatedAt: stamp
+        });
+      } catch (e3) {}
+    }
+    return {
+      ok: true,
+      teacher: { staffId: (matched && matched.id) || "", name: (matched && matched.name) || tName, nip: (matched && matched.nip) || tNip, phone: waNorm, phoneUpdatedAt: stamp }
+    };
   }
 
   function getVerifiedStudentSession() {
     var sess = safeParse(STUDENT_PORTAL_KEY, null);
     if (!sess || !sess.studentId) return null;
     var exists = state.students.find(function (x) { return x.id === sess.studentId; });
-    return exists ? Object.assign({}, sess, { name: exists.name, nis: exists.nis, className: exists.className }) : null;
+    if (!exists) return null;
+    return Object.assign({}, sess, {
+      name: exists.name,
+      nis: exists.nis,
+      className: exists.className,
+      parentPhone: exists.parentPhone || sess.parentPhone || "",
+      parentPhoneUpdatedAt: exists.parentPhoneUpdatedAt || sess.parentPhoneUpdatedAt || "",
+      faceEnrolled: Boolean(exists.faceEnrolled || exists.faceTemplateHash || exists.faceTemplateJson || sess.faceEnrolled),
+      faceEnrolledAt: exists.faceEnrolledAt || sess.faceEnrolledAt || ""
+    });
   }
 
   function clearVerifiedStudentSession() {
@@ -2848,7 +3049,15 @@
     canRole: canRole,
     getAllowedWorkspaces: getAllowedWorkspaces,
     canAccessWorkspace: canAccessWorkspace,
+    normalizeWaNumber: normalizeWaNumber,
+    isValidWaNumber: isValidWaNumber,
+    formatWaMeDigits: formatWaMeDigits,
     verifyStudentCredentials: verifyStudentCredentials,
+    isStudentAccessComplete: isStudentAccessComplete,
+    completeStudentPortalAccess: completeStudentPortalAccess,
+    getActiveTeacherRecord: getActiveTeacherRecord,
+    isTeacherAccessComplete: isTeacherAccessComplete,
+    completeTeacherPortalAccess: completeTeacherPortalAccess,
     getVerifiedStudentSession: getVerifiedStudentSession,
     clearVerifiedStudentSession: clearVerifiedStudentSession,
     getTeacherScope: getTeacherScope,

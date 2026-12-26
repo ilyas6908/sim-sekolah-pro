@@ -251,6 +251,11 @@ fun ParentStudentPortalScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        Text(
+                            "WA Aktif: ${student.parentPhone.ifBlank { "Belum diisi" }} • Status Wajah: ${if (student.faceTemplateJson.isNotBlank()) "Sudah tersimpan ✓" else "Akses Alternatif"}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                     }
                 }
             }

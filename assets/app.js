@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.10.0";
-  var APP_BUILD = 47;
+  var APP_VERSION = "3.11.0";
+  var APP_BUILD = 48;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -318,7 +318,9 @@
     var dist = S.getMyDistributedSchedule();
     var staffList = Array.isArray(st.staff) ? st.staff : [];
     var matchedGtk = S.matchTeacherToStaff(dist.teacherName, dist.staffId, dist.nip, staffList);
-    var needGtkPick = (role === "GURU" && staffList.length > 0 && !myIdCfg && (!matchedGtk || (st.wakaSchedule && st.wakaSchedule.length > 0 && !dist.weeklySlots.length)));
+    var tRec = typeof S.getActiveTeacherRecord === "function" ? S.getActiveTeacherRecord() : null;
+    var tWaOk = typeof S.isTeacherAccessComplete === "function" ? S.isTeacherAccessComplete() : true;
+    var needGtkPick = (role === "GURU" && (!tWaOk || (staffList.length > 0 && !myIdCfg && (!matchedGtk || (st.wakaSchedule && st.wakaSchedule.length > 0 && !dist.weeklySlots.length)))));
     var hasSchedData = (st.wakaSchedule && st.wakaSchedule.length > 0) || (st.substitutes && st.substitutes.length > 0);
     if (role !== "GURU" && !dist.weeklySlots.length && !dist.substituteAssignments.length) {
       host.style.display = "none";
@@ -339,6 +341,7 @@
       '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
       '<span class="badge badge-ok">JADWAL TERDISTRIBUSI WAKA</span>' +
       '<strong>' + (dist.teacherName ? S.esc(dist.teacherName) : "Jadwal Mengajar Guru") + '</strong>' +
+      (tRec && tRec.phone ? '<span class="badge" style="background:rgba(15,118,110,0.12);color:var(--accent);">WA: ' + S.esc(tRec.phone) + '</span>' : (role === "GURU" ? '<span class="badge" style="background:var(--warn-soft);color:#b45309;">WA Guru Belum Lengkap</span>' : '')) +
       '<span style="font-size:0.78rem;color:var(--text-muted);">' + S.esc(dist.todayName + " • " + dist.activePresetLabel) + ' &bull; Total Beban: <strong>' + dist.totalJp + ' JP/mgg</strong></span>' +
       '</div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">' +
@@ -349,15 +352,19 @@
 
     if (needGtkPick) {
       html += '<div id="guruDistPickWrap" style="margin-top:10px;padding:9px 11px;border-radius:10px;background:var(--surface);border:1px solid var(--accent);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">' +
-        '<div style="font-size:0.8rem;"><strong>Pilih Nama Anda (1x Saja):</strong> agar jadwal pelajaran dari Waka &amp; tanda tangan NIP langsung tampil otomatis.</div>' +
+        '<div style="font-size:0.8rem;"><strong>Lengkapi Nama &amp; No. WA Aktif Guru (Wajib):</strong> agar jadwal dari Waka, tanda tangan NIP &amp; kontak wali kelas selalu sinkron.</div>' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
-        '<select id="distQuickGtkSel" class="select" style="min-width:200px;">' +
-        '<option value="">-- Pilih Nama Anda dari Daftar GTK --</option>' +
-        staffList.map(function (m) {
-          var sel = matchedGtk && matchedGtk.id === m.id;
-          return '<option value="' + S.esc(m.id) + '"' + (sel ? ' selected' : '') + '>' + S.esc(m.name) + (m.subject ? ' • ' + S.esc(m.subject) : '') + '</option>';
-        }).join("") +
-        '</select><button type="button" class="btn-primary btn-sm" id="btnDistQuickGtkApply">Aktifkan Jadwal Saya</button></div></div>';
+        (staffList.length
+          ? '<select id="distQuickGtkSel" class="select" style="min-width:200px;">' +
+            '<option value="">-- Pilih Nama Anda dari Daftar GTK --</option>' +
+            staffList.map(function (m) {
+              var sel = matchedGtk && matchedGtk.id === m.id;
+              return '<option value="' + S.esc(m.id) + '"' + (sel ? ' selected' : '') + '>' + S.esc(m.name) + (m.subject ? ' • ' + S.esc(m.subject) : '') + '</option>';
+            }).join("") +
+            '</select>'
+          : '<input id="distQuickTeacherName" class="input" style="min-width:190px;" value="' + S.esc((tRec && tRec.name) || "") + '" placeholder="Nama Lengkap Guru..." />') +
+        '<input id="distQuickGtkWa" class="input" style="min-width:165px;" value="' + S.esc((tRec && tRec.phone) || "") + '" placeholder="No. WA Aktif (0812xxxx)" />' +
+        '<button type="button" class="btn-primary btn-sm" id="btnDistQuickGtkApply">Simpan &amp; Aktifkan</button></div></div>';
     }
 
     if (!collapsed) {
@@ -404,9 +411,35 @@
       wsCtx.wakaMyTeacherOnly = true;
       openWorkspace("waka", "jadwal", true);
     });
-    host.querySelector("#btnDistQuickGtkApply")?.addEventListener("click", function () {
+    host.querySelector("#distQuickGtkSel")?.addEventListener("change", function () {
       var val = (host.querySelector("#distQuickGtkSel") || {}).value;
       var chosen = staffList.find(function (m) { return m.id === val; });
+      var waInp = host.querySelector("#distQuickGtkWa");
+      if (chosen && waInp && chosen.phone) waInp.value = chosen.phone;
+    });
+    host.querySelector("#btnDistQuickGtkApply")?.addEventListener("click", function () {
+      var selEl = host.querySelector("#distQuickGtkSel");
+      var nameInp = host.querySelector("#distQuickTeacherName");
+      var waInp = host.querySelector("#distQuickGtkWa");
+      var val = selEl ? selEl.value : "";
+      var chosen = staffList.find(function (m) { return m.id === val; });
+      var typedName = nameInp ? nameInp.value.trim() : "";
+      var waRaw = waInp ? waInp.value.trim() : "";
+      if (typeof S.completeTeacherPortalAccess === "function") {
+        var res = S.completeTeacherPortalAccess({
+          staffId: chosen ? chosen.id : "",
+          teacherName: chosen ? chosen.name : typedName,
+          teacherNip: chosen ? chosen.nip : "",
+          waNumber: waRaw
+        });
+        if (!res.ok) {
+          if (typeof SimUI !== "undefined") SimUI.toast("Data Guru Belum Lengkap", res.error, "PERINGATAN");
+          return;
+        }
+        if (typeof SimUI !== "undefined") SimUI.toast("Identitas & WA Diaktifkan", "Jadwal & No. WA untuk " + res.teacher.name + " tersimpan & disinkronkan.", "JADWAL");
+        renderWorkspace();
+        return;
+      }
       if (!chosen) return;
       if (ub && typeof ub.setMyTeacherIdentity === "function") ub.setMyTeacherIdentity(chosen);
       else S.mutate(function (s) { s.school.teacherName = chosen.name; s.school.teacherNip = chosen.nip || "-"; });
@@ -859,16 +892,19 @@
     var cityEl = document.getElementById("inputSchoolCity");
     var inpTeacher = document.getElementById("inputTeacherName");
     var inpTeacherNip = document.getElementById("inputTeacherNip");
+    var inpTeacherPhone = document.getElementById("inputTeacherPhone");
     var inpPrin = document.getElementById("inputPrincipalName");
     var inpPrinNip = document.getElementById("inputPrincipalNip");
     var inpAcadYr = document.getElementById("inputAcademicYear");
     var inpSem = document.getElementById("inputSemester");
+    var tActiveRec = typeof S.getActiveTeacherRecord === "function" ? S.getActiveTeacherRecord() : null;
     if (inpSchool) { inpSchool.value = sc.schoolName || ""; inpSchool.readOnly = isLocked; }
     if (inpNpsn) { inpNpsn.value = sc.npsn || ""; inpNpsn.readOnly = isLocked; }
     if (inpAddr) { inpAddr.value = sc.address || ""; inpAddr.readOnly = isLocked; }
     if (cityEl) { cityEl.value = sc.schoolCity || ""; cityEl.readOnly = isLocked; }
-    if (inpTeacher) inpTeacher.value = sc.teacherName || "";
-    if (inpTeacherNip) inpTeacherNip.value = sc.teacherNip || "";
+    if (inpTeacher) inpTeacher.value = (tActiveRec && tActiveRec.name) || sc.teacherName || "";
+    if (inpTeacherNip) inpTeacherNip.value = (tActiveRec && tActiveRec.nip) || sc.teacherNip || "";
+    if (inpTeacherPhone) inpTeacherPhone.value = (tActiveRec && tActiveRec.phone) || sc.teacherPhone || "";
     if (inpPrin) { inpPrin.value = sc.principalName || ""; inpPrin.readOnly = isLocked; }
     if (inpPrinNip) { inpPrinNip.value = sc.principalNip || ""; inpPrinNip.readOnly = isLocked; }
     if (inpAcadYr) { inpAcadYr.value = sc.academicYear || "2026/2027"; inpAcadYr.readOnly = isLocked; }
@@ -879,7 +915,7 @@
     if (lockBanner) {
       if (isLocked) {
         lockBanner.style.display = "block";
-        lockBanner.innerHTML = "<strong>Otoritas Terkunci (" + S.esc(S.roleDisplayLabel ? S.roleDisplayLabel() : "Non-Admin") + "):</strong> Nama Sekolah, NPSN, Alamat, Logo &amp; Kepala Sekolah hanya dapat diubah oleh Admin Lembaga. Anda tetap dapat memilih nama &amp; NIP Anda sendiri di bawah.";
+        lockBanner.innerHTML = "<strong>Otoritas Terkunci (" + S.esc(S.roleDisplayLabel ? S.roleDisplayLabel() : "Non-Admin") + "):</strong> Nama Sekolah, NPSN, Alamat, Logo &amp; Kepala Sekolah hanya dapat diubah oleh Admin Lembaga. Anda tetap wajib melengkapi Nama, NIP &amp; No. WA Aktif Anda di bawah.";
       } else {
         lockBanner.style.display = "none";
       }
@@ -902,14 +938,7 @@
       }
     }
 
-    var wsKioskBtn = document.getElementById("wsKioskBtn");
-  if (wsKioskBtn) wsKioskBtn.addEventListener("click", function () {
-    if (global.SimProAddons && typeof global.SimProAddons.openKiosk === "function") {
-      global.SimProAddons.openKiosk();
-    }
-  });
-
-  refreshSchoolIdentity();
+    refreshSchoolIdentity();
     if (schoolModal) schoolModal.classList.add("is-open");
   }
   function closeSchoolModal() { if (schoolModal) schoolModal.classList.remove("is-open"); }
@@ -920,10 +949,12 @@
     if (!chosen) return;
     document.getElementById("inputTeacherName").value = chosen.name || "";
     document.getElementById("inputTeacherNip").value = chosen.nip || "";
+    var pEl = document.getElementById("inputTeacherPhone");
+    if (pEl) pEl.value = chosen.phone || "";
     if (global.UnifiedBridge && global.UnifiedBridge.setMyTeacherIdentity) {
       global.UnifiedBridge.setMyTeacherIdentity(chosen);
     }
-    SimUI.toast("Identitas Dipilih", "Nama guru pada perangkat ini disetel ke " + chosen.name + ".");
+    SimUI.toast("Identitas Dipilih", "Nama guru pada perangkat ini disetel ke " + chosen.name + (chosen.phone ? " (WA: " + chosen.phone + ")" : " — silakan lengkapi No. WA Aktif") + ".");
   });
 
   [document.getElementById("openSchoolModalBtn"), document.getElementById("overflowSchoolBtn"), document.getElementById("brandSub"), document.getElementById("schoolStatCard")].filter(Boolean).forEach(function (el) {
@@ -944,11 +975,27 @@
     );
     var tName = document.getElementById("inputTeacherName").value.trim();
     var tNip = document.getElementById("inputTeacherNip").value.trim();
-    if (isLocked && ub && typeof ub.setMyTeacherIdentity === "function") {
-      ub.setMyTeacherIdentity({ name: tName, nip: tNip });
+    var tPhoneEl = document.getElementById("inputTeacherPhone");
+    var tPhoneRaw = tPhoneEl ? tPhoneEl.value.trim() : "";
+    if (isLocked) {
+      if (typeof S.completeTeacherPortalAccess === "function") {
+        var tr = S.completeTeacherPortalAccess({ teacherName: tName, teacherNip: tNip, waNumber: tPhoneRaw });
+        if (!tr.ok) {
+          SimUI.toast("Data Guru Belum Lengkap", tr.error, "PERINGATAN");
+          return;
+        }
+      } else if (ub && typeof ub.setMyTeacherIdentity === "function") {
+        ub.setMyTeacherIdentity({ name: tName, nip: tNip, phone: tPhoneRaw });
+      }
       closeSchoolModal();
+      renderWorkspace();
       return;
     }
+    if (tPhoneRaw && typeof S.isValidWaNumber === "function" && !S.isValidWaNumber(tPhoneRaw)) {
+      SimUI.toast("No. WA Tidak Valid", "Masukkan No. WhatsApp guru 10–15 digit (misal 0812xxxxxxxx) atau kosongkan sementara.", "PERINGATAN");
+      return;
+    }
+    var cleanTPhone = tPhoneRaw && typeof S.normalizeWaNumber === "function" ? S.normalizeWaNumber(tPhoneRaw) : tPhoneRaw;
     var nextAyRaw = document.getElementById("inputAcademicYear") ? document.getElementById("inputAcademicYear").value.trim() : "";
     var nextSemRaw = document.getElementById("inputSemester") ? document.getElementById("inputSemester").value : "";
     var curSc = S.getState().school || {};
@@ -965,6 +1012,8 @@
       if (cityEl) s.school.schoolCity = cityEl.value.trim();
       s.school.teacherName = tName;
       s.school.teacherNip = tNip;
+      s.school.teacherPhone = cleanTPhone;
+      if (cleanTPhone) s.school.teacherPhoneUpdatedAt = S.todayIso();
       s.school.principalName = document.getElementById("inputPrincipalName").value.trim();
       s.school.principalNip = document.getElementById("inputPrincipalNip").value.trim();
     }, "Perbarui Identitas Sekolah");
@@ -1214,13 +1263,50 @@
 
   document.getElementById("menuSearchInput")?.addEventListener("input", renderAllMenus);
 
-  // Portal PIN Modal
+  // Portal PIN + 2-Step Student/Ortu (Wajah + WA) + Guru WA Gate Modal
   var portalBackdrop = document.getElementById("portalModalBackdrop");
   var portalPinArea = document.getElementById("portalPinArea");
   var portalPinDots = document.getElementById("portalPinDots");
   var portalPinErr = document.getElementById("portalPinError");
   var portalPinPad = document.getElementById("portalPinPad");
   var portalStudentForm = document.getElementById("portalStudentForm");
+  var portalTeacherGate = document.getElementById("portalTeacherGate");
+
+  var stuStep1Area = document.getElementById("stuStep1Area");
+  var stuStep2Area = document.getElementById("stuStep2Area");
+  var stuStep2Banner = document.getElementById("stuStep2Banner");
+  var stuFaceStatusBadge = document.getElementById("stuFaceStatusBadge");
+  var stuFaceStatusDesc = document.getElementById("stuFaceStatusDesc");
+  var btnStuOpenFaceCam = document.getElementById("btnStuOpenFaceCam");
+  var stuFaceFileFallback = document.getElementById("stuFaceFileFallback");
+  var stuFaceCamWrap = document.getElementById("stuFaceCamWrap");
+  var stuFaceVideo = document.getElementById("stuFaceVideo");
+  var btnStuCaptureFace = document.getElementById("btnStuCaptureFace");
+  var btnStuCloseFaceCam = document.getElementById("btnStuCloseFaceCam");
+  var stuAccessMethodSel = document.getElementById("stuAccessMethodSel");
+  var stuExistingWaNote = document.getElementById("stuExistingWaNote");
+  var btnStuUseExistingWa = document.getElementById("btnStuUseExistingWa");
+  var btnStuEditNewWa = document.getElementById("btnStuEditNewWa");
+  var stuActiveWaInp = document.getElementById("stuActiveWaInp");
+  var btnStuProceedPortal = document.getElementById("btnStuProceedPortal");
+
+  var pgGateGtkWrap = document.getElementById("pgGateGtkWrap");
+  var pgGateGtkSel = document.getElementById("pgGateGtkSel");
+  var pgGateName = document.getElementById("pgGateName");
+  var pgGateNip = document.getElementById("pgGateNip");
+  var pgGateExistingWaNote = document.getElementById("pgGateExistingWaNote");
+  var btnPgUseExistingWa = document.getElementById("btnPgUseExistingWa");
+  var btnPgEditNewWa = document.getElementById("btnPgEditNewWa");
+  var pgGateWa = document.getElementById("pgGateWa");
+  var pgGateError = document.getElementById("pgGateError");
+  var pgGateProceedBtn = document.getElementById("pgGateProceedBtn");
+
+  var stuGateStudent = null;
+  var stuGateStream = null;
+  var stuGateCapturedHash = "";
+  var stuGateExistingWa = "";
+  var portalTeacherTarget = null;
+  var pgGateExistingWa = "";
 
   var pinResetAuthBox = document.getElementById("pinResetAuthBox");
   var pinResetAuthHint = document.getElementById("pinResetAuthHint");
@@ -1228,12 +1314,133 @@
   var pinResetAuthVerifyBtn = document.getElementById("pinResetAuthVerifyBtn");
   var pinResetAuthCancelBtn = document.getElementById("pinResetAuthCancelBtn");
 
+  function stopStuFaceCam() {
+    if (stuGateStream) {
+      try { stuGateStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+      stuGateStream = null;
+    }
+    if (stuFaceVideo) stuFaceVideo.srcObject = null;
+    if (stuFaceCamWrap) stuFaceCamWrap.style.display = "none";
+  }
+
+  function refreshStudentStep2Ui() {
+    if (!stuGateStudent) return;
+    var hasFaceNow = Boolean(stuGateStudent.faceEnrolled || stuGateStudent.faceTemplateHash || stuGateStudent.faceTemplateJson || stuGateCapturedHash);
+    if (stuFaceStatusBadge) {
+      stuFaceStatusBadge.textContent = hasFaceNow ? "Wajah Anda sudah tersimpan ✓" : "Belum pernah melakukan verifikasi wajah";
+      stuFaceStatusBadge.style.background = hasFaceNow ? "rgba(15,118,110,0.14)" : "var(--warn-soft)";
+      stuFaceStatusBadge.style.color = hasFaceNow ? "var(--accent)" : "#b45309";
+    }
+    if (stuFaceStatusDesc) {
+      stuFaceStatusDesc.textContent = hasFaceNow
+        ? (stuGateCapturedHash
+          ? "Foto verifikasi wajah baru berhasil direkam untuk sesi ini. Anda dapat lanjut memakai verifikasi wajah atau jalur alternatif."
+          : "Tersimpan pada " + (stuGateStudent.faceEnrolledAt || "Buku Induk") + ". Anda bisa langsung masuk atau rekam ulang wajah.")
+        : "Wajah belum pernah direkam di sekolah. Klik 'Rekam / Verifikasi Wajah' / 'Kamera HP', atau pilih Akses Alternatif (Selain Verifikasi Wajah).";
+    }
+    var waVal = stuActiveWaInp ? stuActiveWaInp.value : "";
+    var waValid = typeof S.isValidWaNumber === "function" ? S.isValidWaNumber(waVal) : Boolean(waVal.trim());
+    var method = stuAccessMethodSel ? stuAccessMethodSel.value : "alt";
+    var okAccess = method === "alt" || hasFaceNow;
+    if (btnStuProceedPortal) btnStuProceedPortal.disabled = !(waValid && okAccess);
+  }
+
+  function populateStudentStep2(stu) {
+    stuGateStudent = stu;
+    stuGateCapturedHash = "";
+    stopStuFaceCam();
+    if (stuStep1Area) stuStep1Area.style.display = "none";
+    if (stuStep2Area) stuStep2Area.style.display = "flex";
+    var errEl = document.getElementById("stuLoginError");
+    if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
+    if (stuStep2Banner) {
+      stuStep2Banner.innerHTML = '<strong>' + S.esc(stu.name || "-") + '</strong> &bull; Kelas ' + S.esc(stu.className || "-") + ' &bull; NIS ' + S.esc(stu.nis || "-");
+    }
+    var hasFace = Boolean(stu.faceEnrolled || stu.faceTemplateHash || stu.faceTemplateJson);
+    if (stuAccessMethodSel) stuAccessMethodSel.value = hasFace ? "face" : "alt";
+    var rawExisting = typeof S.normalizeWaNumber === "function" ? S.normalizeWaNumber(stu.parentPhone || "") : String(stu.parentPhone || "").trim();
+    var validExisting = typeof S.isValidWaNumber === "function" ? S.isValidWaNumber(rawExisting) : Boolean(rawExisting);
+    stuGateExistingWa = validExisting ? rawExisting : "";
+    if (stuExistingWaNote) {
+      stuExistingWaNote.innerHTML = validExisting
+        ? 'No. WA tersimpan: <strong>' + S.esc(stuGateExistingWa) + '</strong>' + (stu.parentPhoneUpdatedAt ? ' (update ' + S.esc(stu.parentPhoneUpdatedAt) + ')' : '') + '. Pastikan nomor masih aktif.'
+        : 'Belum ada No. WA aktif yang tersimpan. Wajib masukkan No. WA aktif orang tua/siswa (10–15 digit) sebelum dapat melanjutkan.';
+    }
+    if (btnStuUseExistingWa) btnStuUseExistingWa.style.display = validExisting ? "inline-flex" : "none";
+    if (stuActiveWaInp) {
+      stuActiveWaInp.readOnly = false;
+      stuActiveWaInp.value = validExisting ? stuGateExistingWa : "";
+    }
+    refreshStudentStep2Ui();
+  }
+
+  function refreshTeacherGateUi() {
+    if (!pgGateProceedBtn) return;
+    var nm = pgGateName ? pgGateName.value.trim() : "";
+    var waVal = pgGateWa ? pgGateWa.value.trim() : "";
+    var ok = nm.length >= 2 && (typeof S.isValidWaNumber === "function" ? S.isValidWaNumber(waVal) : waVal.length >= 10);
+    pgGateProceedBtn.disabled = !ok;
+  }
+
+  function updateTeacherGateExistingWa(rawWa, updatedAt) {
+    var norm = typeof S.normalizeWaNumber === "function" ? S.normalizeWaNumber(rawWa || "") : String(rawWa || "").trim();
+    var valid = typeof S.isValidWaNumber === "function" ? S.isValidWaNumber(norm) : Boolean(norm);
+    pgGateExistingWa = valid ? norm : "";
+    if (pgGateExistingWaNote) {
+      pgGateExistingWaNote.innerHTML = valid
+        ? 'No. WA tersimpan: <strong>' + S.esc(pgGateExistingWa) + '</strong>' + (updatedAt ? ' (update ' + S.esc(updatedAt) + ')' : '') + '. Pilih simpan yang sudah ada atau update nomor baru.'
+        : 'Belum ada No. WA aktif yang valid tersimpan untuk guru ini. Wajib isi No. WA aktif untuk melanjutkan.';
+    }
+    if (btnPgUseExistingWa) btnPgUseExistingWa.style.display = valid ? "inline-flex" : "none";
+    if (pgGateWa) {
+      pgGateWa.readOnly = false;
+      pgGateWa.value = valid ? pgGateExistingWa : "";
+    }
+    refreshTeacherGateUi();
+  }
+
+  function openTeacherGate(targetPortal) {
+    portalTeacherTarget = targetPortal || PORTALS.find(function (x) { return x.id === "GURU"; }) || modalRole;
+    modalRole = portalTeacherTarget;
+    if (portalPinArea) portalPinArea.style.display = "none";
+    if (portalStudentForm) portalStudentForm.style.display = "none";
+    if (portalTeacherGate) portalTeacherGate.style.display = "flex";
+    if (pgGateError) { pgGateError.style.display = "none"; pgGateError.textContent = ""; }
+    var titleEl = document.getElementById("portalModalTitle");
+    var descEl = document.getElementById("portalModalDesc");
+    if (titleEl) titleEl.textContent = "Konfirmasi Data Guru & No. WA Aktif";
+    if (descEl) descEl.textContent = "Wajib melengkapi identitas guru dan No. WA aktif sebelum mengakses Portal Guru.";
+    var staffList = (S.getState().staff || []).filter(function (m) { return !/kepala sekolah/i.test(String(m.role || "")); });
+    var tRec = typeof S.getActiveTeacherRecord === "function" ? S.getActiveTeacherRecord() : { staffId: "", name: "", nip: "", phone: "", phoneUpdatedAt: "" };
+    if (pgGateGtkWrap && pgGateGtkSel) {
+      if (staffList.length) {
+        pgGateGtkWrap.style.display = "flex";
+        pgGateGtkSel.innerHTML = '<option value="">-- Pilih Nama Anda dari Daftar GTK (' + staffList.length + ') --</option>' +
+          staffList.map(function (m) {
+            var sel = (tRec.staffId && tRec.staffId === m.id) || (tRec.name && m.name && tRec.name.toLowerCase() === m.name.toLowerCase());
+            return '<option value="' + S.esc(m.id) + '"' + (sel ? ' selected' : '') + '>' + S.esc(m.name) + (m.subject ? ' • ' + S.esc(m.subject) : '') + '</option>';
+          }).join("");
+      } else {
+        pgGateGtkWrap.style.display = "none";
+        pgGateGtkSel.innerHTML = "";
+      }
+    }
+    if (pgGateName) pgGateName.value = tRec.name || "";
+    if (pgGateNip) pgGateNip.value = tRec.nip || "";
+    updateTeacherGateExistingWa(tRec.phone, tRec.phoneUpdatedAt);
+    if (portalBackdrop) portalBackdrop.classList.add("is-open");
+  }
+
   function hidePinResetAuth() {
     if (pinResetAuthBox) pinResetAuthBox.style.display = "none";
     if (pinResetAuthInp) pinResetAuthInp.value = "";
   }
 
   function closePortalModal() {
+    stopStuFaceCam();
+    stuGateStudent = null;
+    stuGateCapturedHash = "";
+    portalTeacherTarget = null;
     portalBackdrop?.classList.remove("is-open");
     hidePinResetAuth();
     modalRole = null;
@@ -1261,15 +1468,22 @@
     openWorkspace(p.ws, p.sub, true);
   }
 
-  function openPortalModal(roleId) {
+  function openPortalModal(roleId, opts) {
+    opts = opts || {};
     var p = PORTALS.find(function (x) { return x.id === roleId; });
     if (!p || !portalBackdrop) return;
+    stopStuFaceCam();
+    stuGateStudent = null;
+    stuGateCapturedHash = "";
+    portalTeacherTarget = null;
     modalRole = p; pinBuf = "";
     hidePinResetAuth();
     document.getElementById("portalModalTitle").textContent = p.title;
     if (portalPinErr) portalPinErr.textContent = "";
     var stuErr = document.getElementById("stuLoginError");
     if (stuErr) { stuErr.style.display = "none"; stuErr.textContent = ""; }
+    if (pgGateError) { pgGateError.style.display = "none"; pgGateError.textContent = ""; }
+    if (portalTeacherGate) portalTeacherGate.style.display = "none";
     var portalGasBox = document.getElementById("portalGasBox");
     var portalGasForm = document.getElementById("portalGasForm");
     var pgErr = document.getElementById("pgError");
@@ -1283,14 +1497,29 @@
     if (pgUser) pgUser.placeholder = p.studentLogin ? "Username CBT / NISN GAS" : "Username / NIP GAS";
     if (btnToggleGas) btnToggleGas.textContent = p.studentLogin ? "Atau Masuk Pakai Akun Cloud GAS Siswa (Server Sekolah)" : "Atau Masuk Pakai Akun Cloud GAS (Server Sekolah)";
     if (p.studentLogin) {
-      document.getElementById("portalModalDesc").textContent = "Masuk menggunakan NIS/NISN & Tanggal Lahir sesuai Buku Induk Sekolah.";
+      document.getElementById("portalModalDesc").textContent = "Masuk menggunakan NIS/NISN & Tanggal Lahir, lalu cek status wajah & konfirmasi No. WA aktif.";
       portalPinArea.style.display = "none";
       portalStudentForm.style.display = "flex";
+      var curSess = opts.directStep2 && typeof S.getVerifiedStudentSession === "function" ? S.getVerifiedStudentSession() : null;
+      var curStu = curSess ? (S.getState().students || []).find(function (x) { return x.id === curSess.studentId; }) : null;
+      if (curStu) {
+        populateStudentStep2(curStu);
+      } else {
+        if (stuStep1Area) stuStep1Area.style.display = "flex";
+        if (stuStep2Area) stuStep2Area.style.display = "none";
+      }
     } else {
       var pol = typeof S.getAuthorityPolicy === "function" ? S.getAuthorityPolicy() : {};
       var needPin = Boolean(p.requiresPin || (p.id === "GURU" && pol.requirePinForGuru));
       var hasPin = !!portalState.pins[p.id];
-      if (!hasPin && !needPin) { activatePortalRole(p); return; }
+      if (!hasPin && !needPin) {
+        if (p.id === "GURU" && typeof S.isTeacherAccessComplete === "function" && (!S.isTeacherAccessComplete() || opts.openGate)) {
+          openTeacherGate(p);
+          return;
+        }
+        activatePortalRole(p);
+        return;
+      }
       isPinSetup = !hasPin;
       document.getElementById("portalModalDesc").textContent = isPinSetup
         ? "Buat PIN keamanan 6 digit untuk " + p.shortLabel + " (hash SHA-256)."
@@ -1303,6 +1532,7 @@
     }
     portalBackdrop.classList.add("is-open");
   }
+  global.SimOpenPortalModal = openPortalModal;
 
   if (portalPinPad) {
     ["1","2","3","4","5","6","7","8","9","C","0","←"].forEach(function (k) {
@@ -1325,11 +1555,19 @@
                 s.authorityPolicy.strictConfigured = true;
               }, "Aktifkan PIN & Otoritas Admin");
             }
+            if (global.UnifiedBridge && typeof global.UnifiedBridge.notifyExternalChange === "function") global.UnifiedBridge.notifyExternalChange("portal_pins");
+            if (target.id === "GURU" && typeof S.isTeacherAccessComplete === "function" && !S.isTeacherAccessComplete()) {
+              openTeacherGate(target);
+              return;
+            }
             closePortalModal();
             activatePortalRole(target);
-            if (global.UnifiedBridge && typeof global.UnifiedBridge.notifyExternalChange === "function") global.UnifiedBridge.notifyExternalChange("portal_pins");
           } else if (portalState.pins[modalRole.id] === hashed) {
             var target2 = modalRole;
+            if (target2.id === "GURU" && typeof S.isTeacherAccessComplete === "function" && !S.isTeacherAccessComplete()) {
+              openTeacherGate(target2);
+              return;
+            }
             closePortalModal();
             activatePortalRole(target2);
           } else {
@@ -1443,12 +1681,9 @@
                  (userObj.name && String(s.name || "").trim().toLowerCase() === String(userObj.name).trim().toLowerCase());
         });
         if (matchedStu) {
-          try {
-            localStorage.setItem(S.STUDENT_PORTAL_KEY, JSON.stringify({
-              verified: true, studentId: matchedStu.id, nis: matchedStu.nis || "", nisn: matchedStu.nisn || "",
-              name: matchedStu.name || userObj.name || u, className: matchedStu.className || "", verifiedAt: new Date().toISOString()
-            }));
-          } catch (err) {}
+          populateStudentStep2(matchedStu);
+          showToast("CLOUD GAS", "Akun GAS Terverifikasi", "Lanjutkan cek status wajah & No. WA aktif orang tua.");
+          return;
         }
         closePortalModal();
         activatePortalRole(targetModal);
@@ -1467,6 +1702,11 @@
         if (global.UnifiedBridge && typeof global.UnifiedBridge.checkAndPullCloudSnapshot === "function") {
           global.UnifiedBridge.checkAndPullCloudSnapshot({ force: true }).catch(function () {});
         }
+        if (targetRole.id === "GURU" && typeof S.isTeacherAccessComplete === "function" && !S.isTeacherAccessComplete()) {
+          openTeacherGate(targetRole);
+          showToast("CLOUD GAS", "Login Cloud Berhasil", "Lengkapi No. WA Aktif guru sebelum melanjutkan.");
+          return;
+        }
         closePortalModal();
         activatePortalRole(targetRole);
         showToast("CLOUD GAS", "Login Cloud Berhasil", "Terhubung sebagai " + (usr.name || u) + " (" + gRole + ").");
@@ -1479,24 +1719,164 @@
       if (errEl) { errEl.textContent = "Modul Cloud GAS Bridge belum siap."; errEl.style.display = "block"; }
     }
   });
-  portalStudentForm?.addEventListener("submit", function (e) {
-    e.preventDefault();
-    var p = PORTALS.find(function (x) { return x.id === "SISWA_ORTU"; });
+
+  function runStudentStep1Check() {
     var nisEl = document.getElementById("stuLoginNis");
     var dobEl = document.getElementById("stuLoginDob");
     var errEl = document.getElementById("stuLoginError");
-    if (nisEl && dobEl && typeof S.verifyStudentCredentials === "function") {
-      var res = S.verifyStudentCredentials(nisEl.value, dobEl.value);
-      if (!res.ok) {
-        if (errEl) { errEl.textContent = res.error; errEl.style.display = "block"; }
-        return;
-      }
-      if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
-      nisEl.value = "";
-      dobEl.value = "";
+    if (!nisEl || !dobEl || typeof S.verifyStudentCredentials !== "function") return;
+    var res = S.verifyStudentCredentials(nisEl.value, dobEl.value);
+    if (!res.ok) {
+      if (errEl) { errEl.textContent = res.error; errEl.style.display = "block"; }
+      return;
     }
+    if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
+    var matchedStu = (S.getState().students || []).find(function (x) { return x.id === res.student.id; }) || res.student;
+    populateStudentStep2(matchedStu);
+  }
+
+  document.getElementById("btnStuCheckId")?.addEventListener("click", runStudentStep1Check);
+  document.getElementById("btnStuBackStep1")?.addEventListener("click", function () {
+    stopStuFaceCam();
+    stuGateStudent = null;
+    if (stuStep2Area) stuStep2Area.style.display = "none";
+    if (stuStep1Area) stuStep1Area.style.display = "flex";
+    var errEl = document.getElementById("stuLoginError");
+    if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
+  });
+  stuAccessMethodSel?.addEventListener("change", refreshStudentStep2Ui);
+  stuActiveWaInp?.addEventListener("input", refreshStudentStep2Ui);
+  btnStuUseExistingWa?.addEventListener("click", function () {
+    if (!stuGateExistingWa || !stuActiveWaInp) return;
+    stuActiveWaInp.value = stuGateExistingWa;
+    stuActiveWaInp.readOnly = true;
+    var errEl = document.getElementById("stuLoginError");
+    if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
+    refreshStudentStep2Ui();
+    showToast("WA ORTU", "Nomor WA Lama Dipilih", "Nomor " + stuGateExistingWa + " siap disimpan & dilanjutkan.");
+  });
+  btnStuEditNewWa?.addEventListener("click", function () {
+    if (!stuActiveWaInp) return;
+    stuActiveWaInp.readOnly = false;
+    stuActiveWaInp.value = "";
+    stuActiveWaInp.focus();
+    refreshStudentStep2Ui();
+  });
+  btnStuOpenFaceCam?.addEventListener("click", function () {
+    var errEl = document.getElementById("stuLoginError");
+    if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (errEl) { errEl.textContent = "Kamera browser tidak tersedia pada perangkat ini. Gunakan 'Kamera HP / Foto' atau pilih Akses Alternatif."; errEl.style.display = "block"; }
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false }).then(function (stream) {
+      stuGateStream = stream;
+      if (stuFaceVideo) {
+        stuFaceVideo.srcObject = stream;
+        if (typeof stuFaceVideo.play === "function") stuFaceVideo.play().catch(function () {});
+      }
+      if (stuFaceCamWrap) stuFaceCamWrap.style.display = "block";
+    }).catch(function () {
+      if (errEl) { errEl.textContent = "Izin kamera ditolak atau sedang dipakai aplikasi lain. Silakan pakai 'Kamera HP / Foto' atau jalur Akses Alternatif."; errEl.style.display = "block"; }
+    });
+  });
+  btnStuCloseFaceCam?.addEventListener("click", stopStuFaceCam);
+  btnStuCaptureFace?.addEventListener("click", async function () {
+    if (!stuFaceVideo) return;
+    var cvs = document.createElement("canvas");
+    cvs.width = stuFaceVideo.videoWidth || 320;
+    cvs.height = stuFaceVideo.videoHeight || 240;
+    var ctx2d = cvs.getContext("2d");
+    if (ctx2d) ctx2d.drawImage(stuFaceVideo, 0, 0, cvs.width, cvs.height);
+    var dataUrl = cvs.toDataURL("image/jpeg", 0.55);
+    stuGateCapturedHash = (await sha256Hex("FACE:" + dataUrl.slice(0, 1200) + ":" + Date.now())).slice(0, 24);
+    stopStuFaceCam();
+    if (stuAccessMethodSel) stuAccessMethodSel.value = "face";
+    refreshStudentStep2Ui();
+    showToast("VERIFIKASI WAJAH", "Wajah Tersimpan", "Status verifikasi wajah berhasil direkam.");
+  });
+  stuFaceFileFallback?.addEventListener("change", async function (e) {
+    var file = e.target && e.target.files && e.target.files[0];
+    if (!file) return;
+    stuGateCapturedHash = (await sha256Hex("FACEFILE:" + file.name + ":" + file.size + ":" + Date.now())).slice(0, 24);
+    if (stuAccessMethodSel) stuAccessMethodSel.value = "face";
+    refreshStudentStep2Ui();
+    showToast("VERIFIKASI WAJAH", "Foto Wajah Tersimpan", "Status verifikasi wajah berhasil direkam.");
+    e.target.value = "";
+  });
+
+  portalStudentForm?.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (!stuGateStudent) {
+      runStudentStep1Check();
+      return;
+    }
+    var p = PORTALS.find(function (x) { return x.id === "SISWA_ORTU"; });
+    var errEl = document.getElementById("stuLoginError");
+    var res = typeof S.completeStudentPortalAccess === "function"
+      ? S.completeStudentPortalAccess(stuGateStudent.id, {
+          waNumber: stuActiveWaInp ? stuActiveWaInp.value : "",
+          accessMethod: stuAccessMethodSel ? stuAccessMethodSel.value : "alt",
+          faceCaptured: Boolean(stuGateCapturedHash),
+          faceTemplateHash: stuGateCapturedHash
+        })
+      : { ok: false, error: "Modul validasi akses siswa tidak tersedia." };
+    if (!res.ok) {
+      if (errEl) { errEl.textContent = res.error; errEl.style.display = "block"; }
+      return;
+    }
+    if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
+    var nisEl = document.getElementById("stuLoginNis");
+    var dobEl = document.getElementById("stuLoginDob");
+    if (nisEl) nisEl.value = "";
+    if (dobEl) dobEl.value = "";
     closePortalModal();
     activatePortalRole(p);
+    showToast("PORTAL SISWA & ORTU", "Akses & No. WA Tersimpan", "Nomor WA aktif " + res.student.parentPhone + " tersimpan & disinkronkan.");
+  });
+
+  pgGateGtkSel?.addEventListener("change", function () {
+    var chosen = (S.getState().staff || []).find(function (m) { return m.id === pgGateGtkSel.value; });
+    if (!chosen) return;
+    if (pgGateName) pgGateName.value = chosen.name || "";
+    if (pgGateNip) pgGateNip.value = chosen.nip || "";
+    updateTeacherGateExistingWa(chosen.phone || "", chosen.phoneUpdatedAt || "");
+  });
+  [pgGateName, pgGateWa].filter(Boolean).forEach(function (inp) {
+    inp.addEventListener("input", refreshTeacherGateUi);
+  });
+  btnPgUseExistingWa?.addEventListener("click", function () {
+    if (!pgGateExistingWa || !pgGateWa) return;
+    pgGateWa.value = pgGateExistingWa;
+    pgGateWa.readOnly = true;
+    if (pgGateError) { pgGateError.style.display = "none"; pgGateError.textContent = ""; }
+    refreshTeacherGateUi();
+  });
+  btnPgEditNewWa?.addEventListener("click", function () {
+    if (!pgGateWa) return;
+    pgGateWa.readOnly = false;
+    pgGateWa.value = "";
+    pgGateWa.focus();
+    refreshTeacherGateUi();
+  });
+  portalTeacherGate?.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var res = typeof S.completeTeacherPortalAccess === "function"
+      ? S.completeTeacherPortalAccess({
+          staffId: pgGateGtkSel ? pgGateGtkSel.value : "",
+          teacherName: pgGateName ? pgGateName.value : "",
+          teacherNip: pgGateNip ? pgGateNip.value : "",
+          waNumber: pgGateWa ? pgGateWa.value : ""
+        })
+      : { ok: false, error: "Modul validasi data guru tidak tersedia." };
+    if (!res.ok) {
+      if (pgGateError) { pgGateError.textContent = res.error; pgGateError.style.display = "block"; }
+      return;
+    }
+    var target = portalTeacherTarget || PORTALS.find(function (x) { return x.id === "GURU"; });
+    closePortalModal();
+    activatePortalRole(target);
+    showToast("PORTAL GURU", "Data & No. WA Guru Tersimpan", "Selamat bertugas, " + res.teacher.name + " (WA: " + res.teacher.phone + ").");
   });
 
   // =========================================================================

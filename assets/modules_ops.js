@@ -1465,7 +1465,7 @@
         '<select id="gRole" class="select">' + ["Guru Mapel", "Wali Kelas", "Kepala Sekolah", "TAS / Tendik"].map(function (r) { return '<option ' + (editGtk && editGtk.role === r ? "selected" : "") + '>' + r + '</option>'; }).join("") + '</select>' +
         '<input id="gSubj" class="input" value="' + S.esc(editGtk ? editGtk.subject : "") + '" placeholder="Mapel / Unit" />' +
         '<input id="gWali" class="input" value="' + S.esc(editGtk ? editGtk.classWali : "") + '" placeholder="Wali Kelas (mis VII-A)" />' +
-        '<input id="gPhone" class="input" value="' + S.esc(editGtk ? editGtk.phone : "") + '" placeholder="No. WhatsApp" />' +
+        '<input id="gPhone" class="input" required value="' + S.esc(editGtk ? editGtk.phone : "") + '" placeholder="No. WA Aktif (wajib 08...)" />' +
         '</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">' +
         '<button type="submit" class="btn-primary btn-sm">' + ico(editGtk ? "checkCircle" : "plus", 14) + (editGtk ? " Simpan Perubahan GTK" : " Simpan GTK") + '</button>' +
         '<select id="gtkImportMode" class="select" style="width:155px;" title="Mode impor GTK"><option value="append">Impor: Tambah Baru</option><option value="replace">Impor: Ganti Semua</option></select>' +
@@ -1474,10 +1474,12 @@
         '<button type="button" class="btn-outline btn-sm" id="btnExportGtkCsv">Ekspor CSV GTK</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnPrintGtkCards">' + ico("idCard", 14) + ' Cetak Kartu Pegawai QR PDF</button>' +
         '</div></form>' +
-        '<div class="table-wrap"><table class="data-table"><thead><tr><th>Nama &amp; NIP</th><th>Peran</th><th>Mapel / Wali</th><th>Aksi</th></tr></thead><tbody>' +
+        '<div class="table-wrap"><table class="data-table"><thead><tr><th>Nama &amp; NIP</th><th>Peran</th><th>Mapel / Wali</th><th>No. WA Aktif</th><th>Aksi</th></tr></thead><tbody>' +
         st.staff.map(function (g) {
+          var waOk = typeof S.isValidWaNumber === "function" ? S.isValidWaNumber(g.phone) : Boolean(g.phone);
           return '<tr><td><strong>' + S.esc(g.name) + '</strong><br><small>NIP: ' + S.esc(g.nip || "-") + '</small></td>' +
             '<td><span class="badge">' + S.esc(g.role) + '</span></td><td>' + S.esc(g.subject || "-") + ' • Wali: ' + S.esc(g.classWali || "-") + '</td>' +
+            '<td><strong>' + S.esc(g.phone || "-") + '</strong><br>' + (waOk ? '<span class="badge badge-ok">WA Aktif' + (g.phoneUpdatedAt ? ' • ' + S.esc(g.phoneUpdatedAt) : '') + '</span>' : '<span class="badge badge-warn">WA Belum Lengkap</span>') + '</td>' +
             '<td><div class="action-row">' +
             '<button type="button" class="btn-outline btn-sm" data-activate-gtk="' + S.esc(g.id) + '">Jadikan Aktif</button>' +
             '<button type="button" class="btn-outline btn-sm" data-edit-gtk="' + S.esc(g.id) + '">' + ico("edit", 13) + ' Edit</button>' +
@@ -1525,13 +1527,19 @@
     if (gtkForm) gtkForm.addEventListener("submit", function (e) {
       e.preventDefault();
       if (!canManageGtk) { ui().toast("Akses Dibatasi", "Data GTK hanya dapat dikelola oleh Admin Lembaga.", "OTORITAS"); return; }
+      var rawPhone = root.querySelector("#gPhone").value.trim();
+      if (typeof S.isValidWaNumber === "function" && !S.isValidWaNumber(rawPhone)) {
+        ui().toast("No. WA Guru Belum Lengkap", "Masukkan No. WhatsApp aktif (10–15 digit awalan 08/62) sebelum menyimpan GTK.", "VALIDASI");
+        return;
+      }
+      var normPhone = typeof S.normalizeWaNumber === "function" ? S.normalizeWaNumber(rawPhone) : rawPhone;
       var gId = ctx.editGtkId;
       var oldRec = gId ? st.staff.find(function (x) { return x.id === gId; }) : null;
       ctx.editGtkId = null;
       var rec = {
         id: gId || S.uid("gtk"), name: root.querySelector("#gName").value.trim(), nip: root.querySelector("#gNip").value.trim(),
         role: root.querySelector("#gRole").value, subject: root.querySelector("#gSubj").value.trim(),
-        classWali: root.querySelector("#gWali").value.trim(), phone: root.querySelector("#gPhone").value.trim()
+        classWali: root.querySelector("#gWali").value.trim(), phone: normPhone, phoneUpdatedAt: normPhone ? S.todayIso() : ""
       };
       S.mutate(function (s) {
         if (gId) {
@@ -1597,9 +1605,15 @@
             ],
             onSave: function (vals, setErr) {
               if (!vals.name) { setErr("Nama GTK wajib diisi."); return false; }
+              if (typeof S.isValidWaNumber === "function" && !S.isValidWaNumber(vals.phone)) {
+                setErr("Masukkan No. WA aktif yang valid (contoh: 081234567890, 10–15 digit) agar GTK dapat lanjut memakai portal.");
+                return false;
+              }
+              var cleanPhone = typeof S.normalizeWaNumber === "function" ? S.normalizeWaNumber(vals.phone) : String(vals.phone || "").trim();
               var rec = {
                 id: g.id, name: vals.name, nip: vals.nip || "", role: vals.role || "Guru Mapel",
-                subject: vals.subject || "", classWali: vals.classWali || "", phone: vals.phone || ""
+                subject: vals.subject || "", classWali: vals.classWali || "", phone: cleanPhone,
+                phoneUpdatedAt: S.todayIso()
               };
               S.mutate(function (s) {
                 s.staff = s.staff.map(function (x) { return x.id === g.id ? rec : x; });
@@ -2322,11 +2336,24 @@
         var hCnt = attStu.filter(function (a) { return a.status === "H" || a.status === "T"; }).length;
         var siCnt = attStu.filter(function (a) { return a.status === "S" || a.status === "I"; }).length;
         var qrStu = "SIMSEKOLAH|LAPORAN|NIS:" + stuForCard.nis + "|RATA:" + scoreStu;
+        var hasFaceStu = Boolean(stuForCard.faceEnrolled || stuForCard.faceTemplateHash || stuForCard.faceTemplateJson);
+        var hasWaStu = typeof S.isValidWaNumber === "function" ? S.isValidWaNumber(stuForCard.parentPhone) : Boolean(stuForCard.parentPhone);
         cardHtml = '<div class="panel-card" style="margin-bottom:14px;border-color:var(--ok);">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
           '<div><span class="badge badge-ok">Terverifikasi NIS • ' + S.esc(stuForCard.nis) + '</span> <h4 style="display:inline-block;margin:0 0 0 6px;">' + S.esc(stuForCard.name) + ' (' + S.esc(stuForCard.className) + ')</h4></div>' +
           '<div style="display:flex;gap:6px;flex-wrap:wrap;"><a class="btn-outline btn-sm" href="ujian.html">Buka Ujian CBT</a><button type="button" class="btn-outline btn-sm" id="btnStuPortalLogout">Keluar Akun Siswa</button></div>' +
-          '</div><div class="grid-3">' +
+          '</div>' +
+          '<div class="sub-card" style="margin-bottom:10px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;font-size:0.8rem;">' +
+          '<div>' +
+          '<div style="margin-bottom:4px;"><strong>Status Wajah:</strong> ' + (hasFaceStu ? '<span class="badge badge-ok">Wajah Anda sudah tersimpan ✓' + (stuForCard.faceEnrolledAt ? ' (' + S.esc(stuForCard.faceEnrolledAt) + ')' : '') + '</span>' : '<span class="badge badge-warn">Belum pernah verifikasi wajah</span>') + '</div>' +
+          '<div><strong>No. WA Aktif Ortu/Siswa:</strong> ' + (hasWaStu ? '<span class="badge badge-ok">' + S.esc(stuForCard.parentPhone) + (stuForCard.parentPhoneUpdatedAt ? ' • Update ' + S.esc(stuForCard.parentPhoneUpdatedAt) : '') + '</span>' : '<span class="badge badge-danger">Belum diisi — wajib lengkapi!</span>') + '</div>' +
+          '</div>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+          '<input id="ortuQuickWaInp" class="input" style="width:175px;" value="' + S.esc(stuForCard.parentPhone || "") + '" placeholder="No. WA aktif 08..." />' +
+          '<button type="button" class="btn-primary btn-sm" id="btnOrtuSaveWa">Simpan / Update No. WA</button>' +
+          '<button type="button" class="btn-outline btn-sm" id="btnOrtuOpenVerifyModal">' + (hasFaceStu ? "Perbarui Wajah" : "Rekam Wajah Sekarang") + '</button>' +
+          '</div></div>' +
+          '<div class="grid-3">' +
           '<div class="kpi-box"><div class="kpi-label">Nilai Akhir Terbobot</div><div class="kpi-val">' + scoreStu + '</div></div>' +
           '<div class="kpi-box"><div class="kpi-label">Status KKTP (' + st.kktpThreshold + ')</div><div class="kpi-val" style="font-size:1rem;">' + (scoreStu >= st.kktpThreshold ? "Tuntas" : "Pendampingan") + '</div></div>' +
           '<div class="kpi-box"><div class="kpi-label">Kehadiran Tercatat</div><div class="kpi-val" style="font-size:1rem;">' + hCnt + ' Hadir • ' + siCnt + ' S/I</div></div>' +
@@ -2917,6 +2944,25 @@
       });
     }
 
+    var btnOrtuSaveWa = root.querySelector("#btnOrtuSaveWa");
+    if (btnOrtuSaveWa && typeof S.completeStudentPortalAccess === "function") {
+      btnOrtuSaveWa.addEventListener("click", function () {
+        var curSess = S.getVerifiedStudentSession ? S.getVerifiedStudentSession() : null;
+        var inpEl = root.querySelector("#ortuQuickWaInp");
+        if (!curSess || !inpEl) return;
+        var res = S.completeStudentPortalAccess(curSess.studentId, { waNumber: inpEl.value, accessMethod: "alt" });
+        if (!res.ok) { ui().toast("No. WA Belum Valid", res.error, "VALIDASI"); return; }
+        ui().toast("No. WA Diperbarui", "No. WA aktif " + res.student.parentPhone + " disimpan & disinkronkan agar selalu terbarui.", "TERSIMPAN");
+        ctx.render();
+      });
+    }
+    var btnOrtuVerifyModal = root.querySelector("#btnOrtuOpenVerifyModal");
+    if (btnOrtuVerifyModal) {
+      btnOrtuVerifyModal.addEventListener("click", function () {
+        if (typeof global.SimOpenPortalModal === "function") global.SimOpenPortalModal("SISWA_ORTU");
+      });
+    }
+
     var wpForm = root.querySelector("#webParentForm");
     if (wpForm) wpForm.addEventListener("submit", function (e) {
       e.preventDefault();
@@ -2929,14 +2975,21 @@
         return;
       }
       var stu = resStu.student;
+      var hasFace = Boolean(stu.faceEnrolled);
       var grd = st.grades.find(function (g) { return g.studentId === stu.studentId; });
       var score = grd ? S.computeWeightedFinal(grd) : 0;
       var qr = "SIMSEKOLAH|LAPORAN|NIS:" + stu.nis + "|RATA:" + score;
       box.innerHTML = '<div class="panel-card"><h4>Laporan Kemajuan: ' + S.esc(stu.name) + ' (' + S.esc(stu.className) + ')</h4>' +
+        '<p>Status Wajah: <strong>' + (hasFace ? "Wajah Anda sudah tersimpan ✓" : "Belum pernah verifikasi wajah") + '</strong> &bull; No. WA Terdaftar: <strong>' + S.esc(stu.parentPhone || "Belum diisi") + '</strong></p>' +
         '<p>Nilai Akhir Terbobot: <strong>' + score + '</strong> • Status KKTP: <strong>' + (score >= st.kktpThreshold ? "Tuntas" : "Perlu Pendampingan") + '</strong></p>' +
-        '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">' +
+        '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center;">' +
+        '<button type="button" class="btn-primary btn-sm" id="btnWpConfirmModal">Lengkapi / Update No. WA &amp; Verifikasi Wajah</button>' +
         '<a class="btn-outline btn-sm" href="cek.html?data=' + encodeURIComponent(qr) + '">Verifikasi QR di cek.html</a>' +
         '</div></div>';
+      var btnWpMod = box.querySelector("#btnWpConfirmModal");
+      if (btnWpMod) btnWpMod.addEventListener("click", function () {
+        if (typeof global.SimOpenPortalModal === "function") global.SimOpenPortalModal("SISWA_ORTU");
+      });
     });
 
     var lvForm = root.querySelector("#leaveSubmitForm");
@@ -3169,28 +3222,28 @@
       ico: "book",
       tagline: "Tinggal pakai data Siswa, Guru/TAS & Jadwal dari Admin (Read-Only), fokus kelola RPP+, Presensi, Nilai, LJK OMR, Bank Soal & Wali Kelas.",
       steps: [
-        { title: "Buka Link Undangan Guru & Pilih Nama Sendiri", desc: "Buka tautan dari Admin agar data Siswa, GTK & Jadwal langsung terisi otomatis, lalu pilih nama Anda di Identitas Sekolah agar TTD memakai NIP Anda.", action: "school", btn: "Pilih Nama Saya" },
+        { title: "Buka Link Guru, Pilih Nama & Wajib Isi No. WA Aktif", desc: "Saat membuka Portal Guru, pilih nama Anda dan masukkan No. WhatsApp aktif (Simpan nomor yang sudah ada atau Update baru). Jika No. WA aktif belum lengkap, sistem menahan sebelum lanjut ke ruang kerja.", action: "school", btn: "Lengkapi Identitas & WA" },
         { title: "Susun / Impor Perangkat Ajar Semua Mapel", desc: "Buka Studio RPP+, Pustaka 57+ Modul DL, atau impor file ATP/CP/KKTP/Prota/Promes (PDF, Word, Excel).", ws: "rpp", sub: "impor", btn: "Buka Studio & Impor" },
         { title: "Catat Presensi Harian, Kiosk QR & Izin Ortu", desc: "Lakukan absensi H/T/I/S/A, nyalakan Kiosk suara TTS, dan setujui pengajuan izin online orang tua.", ws: "attendance", sub: "daily", btn: "Buka Presensi QR" },
         { title: "Input Nilai, Scan LJK OMR & Bank Soal CBT", desc: "Catat nilai formatif, jalankan katrol nilai, pindai LJK kamera, atau rilis ujian CBT dari Bank Soal.", ws: "gradebook", sub: "omr", btn: "Buka Nilai & LJK" },
         { title: "Isi Jurnal Harian, 7 Kebiasaan, BK & Cetak Rapor", desc: "Catat jurnal mengajar SKP, ceklis 7 Kebiasaan, pantau poin BK serta cetak Label & Tanda Terima Rapor.", ws: "habits_wali", sub: "jurnal", btn: "Buka Jurnal & Wali" }
       ],
-      can: ["Pakai langsung daftar Siswa, GTK (Guru/TAS) & Jadwal dari Admin + cetak Kartu Pelajar, Jadwal PDF & Rapor", "Kelola penuh Studio RPP+, Pustaka 57 Modul & Impor Perangkat Ajar", "Kelola Presensi QR, Persetujuan Izin Siswa, Nilai, LJK/OMR, Bank Soal CBT & Wali Kelas", "Tarik update terbaru dari Admin otomatis tanpa menimpa jurnal/nilai pribadi"],
-      cant: ["Tidak dapat mengubah/menghapus Data Inti Sekolah: Data Siswa, Data Guru/GTK, Data TAS, Identitas/Logo Sekolah, Jadwal Waka Induk, Bobot KKTP & Pengaturan Cloud Admin"]
+      can: ["Pakai langsung daftar Siswa, GTK (Guru/TAS) & Jadwal dari Admin + perbarui No. WA aktif pribadi ke Direktori GTK", "Kelola penuh Studio RPP+, Pustaka 57 Modul & Impor Perangkat Ajar", "Kelola Presensi QR, Persetujuan Izin Siswa, Nilai, LJK/OMR, Bank Soal CBT & Wali Kelas", "Tarik update terbaru dari Admin otomatis tanpa menimpa jurnal/nilai pribadi"],
+      cant: ["Tidak dapat masuk sebelum Nama & No. WA aktif Guru terisi lengkap", "Tidak dapat mengubah/menghapus Data Inti Sekolah: Data Siswa, Data Guru/TAS lain, Identitas/Logo Sekolah, Jadwal Waka Induk, Bobot KKTP & Pengaturan Cloud Admin"]
     },
     SISWA_ORTU: {
       title: "Siswa & Orang Tua / Wali",
       ico: "users",
-      tagline: "Akses aman khusus siswa & orang tua: Ujian CBT Online/Paket, pantau nilai & kehadiran anak, kirim izin online, baca pengumuman & cek QR.",
+      tagline: "Akses aman khusus siswa & orang tua: masuk selain verifikasi wajah dengan status wajah tersimpan/belum & wajib konfirmasi/update No. WA aktif.",
       steps: [
-        { title: "Masuk Portal Siswa/Ortu (NIS/NISN + Tgl Lahir)", desc: "Buka Link Portal Siswa & Ortu dari Admin, lalu masukkan NIS/NISN dan Tanggal Lahir sesuai Buku Induk sekolah.", ws: "governance", sub: "ortu", btn: "Buka Portal Siswa" },
-        { title: "Lihat Nilai Akhir, KKTP & Kehadiran Anak", desc: "Pantau ketercapaian KKTP serta rekap Hadir/Sakit/Izin beserta tautan verifikasi QR rapor.", ws: "governance", sub: "ortu", btn: "Cek Laporan Anak" },
-        { title: "Ajukan Surat Izin / Sakit Online", desc: "Kirim permohonan izin/sakit langsung ke aplikasi Wali Kelas tanpa perlu datang ke sekolah.", ws: "governance", sub: "ortu", btn: "Ajukan Izin Online" },
-        { title: "Masuk Ruang Ujian CBT (Online & Paket)", desc: "Gunakan link Ujian CBT Online (cloud.html?mode=siswa) memakai username/password kartu peserta, atau ujian.html untuk paket .cbt.json.", href: "ujian.html", btn: "Buka Ruang Ujian CBT" },
-        { title: "Baca Pengumuman & Cek Keaslian QR", desc: "Pantau pengumuman resmi sekolah atau validasi keaslian surat & rapor QR melalui cek.html.", href: "cek.html", btn: "Buka Cek QR" }
+        { title: "1. Masuk Portal Siswa/Ortu (NIS/NISN + Tgl Lahir)", desc: "Buka Link Portal Siswa & Ortu dari Admin, masukkan NIS/NISN serta Tanggal Lahir sesuai Buku Induk untuk melihat status wajah dan kontak Anda.", ws: "governance", sub: "ortu", btn: "Buka Portal Siswa" },
+        { title: "2. Cek Status Wajah & Jalur Akses Alternatif", desc: "Sistem menampilkan status 'Wajah Anda sudah tersimpan ✓' atau 'Belum pernah verifikasi wajah'. Anda dapat merekam wajah lewat kamera atau memilih jalur Akses Alternatif (Selain Verifikasi Wajah) untuk Orang Tua/Tanpa Kamera.", ws: "governance", sub: "ortu", btn: "Cek Status Wajah" },
+        { title: "3. Wajib Simpan / Update No. WA Aktif", desc: "Klik 'Simpan No. WA yang Sudah Ada' bila nomor masih aktif, atau klik 'Update No. WA Baru' jika berganti nomor. Jika No. WA aktif belum lengkap, portal tidak dapat dibuka.", ws: "governance", sub: "ortu", btn: "Update No. WA" },
+        { title: "4. Lihat Nilai, Kehadiran, Ajukan Izin & Ujian CBT", desc: "Pantau Nilai Akhir/KKTP, ajukan Izin/Sakit online, atau masuk Ujian CBT Online (cloud.html?mode=siswa) & CBT Paket (ujian.html).", href: "ujian.html", btn: "Buka Ruang Ujian CBT" },
+        { title: "5. Baca Pengumuman & Cek Keaslian QR", desc: "Pantau pengumuman resmi sekolah atau validasi keaslian surat & rapor QR melalui cek.html.", href: "cek.html", btn: "Buka Cek QR" }
       ],
-      can: ["Masuk Ujian CBT Online (cloud.html?mode=siswa) & CBT Paket (ujian.html)", "Lihat laporan nilai & kehadiran milik siswa yang login saja", "Kirim pengajuan Izin / Sakit online ke Wali Kelas, baca Pengumuman & validasi QR (cek.html)"],
-      cant: ["Dilarang keras membuka Bank Soal/Kunci Jawaban, data siswa lain, input nilai/absen, data Guru/TAS, Kas BOS, Jadwal Waka, maupun pengaturan Admin"]
+      can: ["Akses melalui Verifikasi Wajah maupun Jalur Alternatif (NIS/NISN + Tgl Lahir + No. WA Aktif)", "Memperbarui No. WhatsApp aktif & merekam status verifikasi wajah ('Wajah Anda sudah tersimpan') secara mandiri", "Masuk Ujian CBT Online & Paket, lihat nilai & kehadiran milik sendiri, ajukan Izin/Sakit, baca Pengumuman & Cek QR"],
+      cant: ["Tidak dapat melanjutkan masuk bila data No. WA aktif belum lengkap", "Dilarang membuka Bank Soal/Kunci Jawaban, data siswa lain, input nilai/absen, data Guru/TAS, Kas BOS, Jadwal Waka, maupun pengaturan Admin"]
     }
   };
 

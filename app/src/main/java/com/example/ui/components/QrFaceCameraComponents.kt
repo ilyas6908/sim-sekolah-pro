@@ -29,8 +29,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Cameraswitch
@@ -46,6 +49,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -66,6 +70,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -73,6 +78,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.data.model.FaceSignatureMatcher
 import com.example.data.model.StudentMasterRecord
+import com.example.data.model.WaPhoneValidator
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
@@ -517,23 +523,51 @@ fun FaceEnrollmentDialog(
 }
 
 /**
- * Face verification gate shown when a student logs into Portal Siswa.
- * Parents checking remotely can choose the audited parent-fallback action.
+ * Verification & contact completeness gate shown when a student/parent logs into Portal Siswa/Ortu:
+ * displays stored face status ("Wajah Anda sudah tersimpan ✓" vs "Belum pernah melakukan verifikasi wajah"),
+ * supports alternative access besides face verification, and requires an active WhatsApp number
+ * ("Simpan yang Sudah Ada" or "Update No. WA Baru") before allowing portal entry.
  */
 @Composable
 fun FaceVerificationDialog(
     student: StudentMasterRecord,
     allowParentFallback: Boolean = true,
-    onVerified: (similarityScore: Float) -> Unit,
+    onVerified: (similarityScore: Float) -> Unit = {},
     onContinueAsParent: () -> Unit = {},
+    onCompleted: ((updatedPhone: String, enrolledFaceJson: String, method: String) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
-    val targetVec = remember(student.faceTemplateJson) {
-        FaceSignatureMatcher.decodeTemplate(student.faceTemplateJson)
+    var capturedFaceJson by remember(student.id) { mutableStateOf("") }
+    val effectiveTemplateJson = capturedFaceJson.ifBlank { student.faceTemplateJson }
+    val hasStoredFace = effectiveTemplateJson.isNotBlank()
+    val targetVec = remember(effectiveTemplateJson) {
+        FaceSignatureMatcher.decodeTemplate(effectiveTemplateJson)
     }
+    var accessMethod by remember(student.id) { mutableStateOf(if (hasStoredFace) "face" else "alt") }
+    var showEnrollDialog by remember { mutableStateOf(false) }
     var statusText by remember { mutableStateOf("Posisikan wajah ${student.name} lurus ke kamera depan.") }
     var bestScore by remember { mutableFloatStateOf(0f) }
-    var verified by remember { mutableStateOf(false) }
+    var faceVerified by remember(student.id) { mutableStateOf(false) }
+
+    val existingValidWa = remember(student.parentPhone) {
+        WaPhoneValidator.normalize(student.parentPhone).takeIf { WaPhoneValidator.isValid(it) } ?: ""
+    }
+    var waInput by remember(student.id) { mutableStateOf(existingValidWa) }
+    val waValid = WaPhoneValidator.isValid(waInput)
+    val canProceed = waValid && (accessMethod == "alt" || faceVerified || capturedFaceJson.isNotBlank())
+
+    if (showEnrollDialog) {
+        FaceEnrollmentDialog(
+            student = student,
+            onEnrolled = { json ->
+                capturedFaceJson = json
+                faceVerified = true
+                accessMethod = "face"
+                showEnrollDialog = false
+            },
+            onDismiss = { showEnrollDialog = false }
+        )
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -541,28 +575,70 @@ fun FaceVerificationDialog(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Filled.VerifiedUser, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Text("Verifikasi Wajah Siswa", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                Text("Verifikasi Wajah & No. WA Aktif", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    "Untuk keamanan Portal Siswa atas nama ${student.name}, lakukan pemindaian wajah singkat.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                if (targetVec == null) {
-                    Text(
-                        "Template wajah belum tersedia. Anda dapat melanjutkan sebagai Orang Tua/Wali.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                } else {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (hasStoredFace) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f) else MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            if (hasStoredFace) "Status: Wajah Anda sudah tersimpan ✓" else "Status: Belum pernah melakukan verifikasi wajah",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            color = if (hasStoredFace) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
+                        )
+                        Text(
+                            if (hasStoredFace)
+                                "Data wajah lokal ${student.name} sudah tersimpan. Anda dapat verifikasi wajah langsung atau gunakan akses alternatif."
+                            else
+                                "Wajah belum pernah direkam. Anda bisa merekam wajah sekarang atau memilih Akses Alternatif (Selain Verifikasi Wajah).",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        OutlinedButton(
+                            onClick = { showEnrollDialog = true },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Filled.Face, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(if (hasStoredFace) "Perbarui Rekaman Wajah" else "Rekam & Simpan Wajah Sekarang")
+                        }
+                    }
+                }
+
+                if (allowParentFallback) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(
+                            onClick = { accessMethod = "alt" },
+                            border = if (accessMethod == "alt") BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+                            modifier = Modifier.weight(1f).testTag("face_verify_parent_fallback_btn")
+                        ) {
+                            Text("Akses Alternatif", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = { accessMethod = "face" },
+                            enabled = hasStoredFace,
+                            border = if (accessMethod == "face") BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Pakai Wajah", maxLines = 1)
+                        }
+                    }
+                }
+
+                if (accessMethod == "face" && targetVec != null && capturedFaceJson.isBlank() && !faceVerified) {
                     LiveQrAndFaceScannerView(
                         mode = CameraScanMode.FACE_ONLY,
                         useFrontCamera = true,
                         onFaceVector = { liveVec, _, hint, isLiveReady ->
-                            if (verified) return@LiveQrAndFaceScannerView
+                            if (faceVerified) return@LiveQrAndFaceScannerView
                             if (!isLiveReady) {
                                 statusText = hint
                                 return@LiveQrAndFaceScannerView
@@ -571,9 +647,8 @@ fun FaceVerificationDialog(
                             if (score > bestScore) bestScore = score
                             val pct = (score * 100).toInt()
                             if (score >= FaceSignatureMatcher.DEFAULT_MATCH_THRESHOLD) {
-                                verified = true
-                                statusText = "Wajah cocok ($pct%)! Membuka Portal Siswa..."
-                                onVerified(score)
+                                faceVerified = true
+                                statusText = "Wajah cocok ($pct%)! Pastikan No. WA aktif lalu ketuk Simpan & Lanjut."
                             } else {
                                 statusText = "Memverifikasi wajah... kecocokan $pct% (min 80%)."
                             }
@@ -586,21 +661,88 @@ fun FaceVerificationDialog(
                     Text(
                         statusText,
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (verified) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (faceVerified) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
                     )
+                } else if (accessMethod == "face" && (faceVerified || capturedFaceJson.isNotBlank())) {
+                    Text(
+                        "Verifikasi wajah terkonfirmasi ✓. Lengkapi/pastikan No. WA aktif di bawah.",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            "No. WhatsApp Aktif Orang Tua / Siswa (Wajib)",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                        )
+                        Text(
+                            if (existingValidWa.isNotBlank())
+                                "No. WA tersimpan: $existingValidWa. Simpan nomor ini bila masih aktif atau update nomor baru."
+                            else
+                                "Belum ada No. WA aktif tersimpan. Wajib isi nomor WA aktif (10–15 digit, misal 0812xxxxxxxx).",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                            if (existingValidWa.isNotBlank()) {
+                                OutlinedButton(
+                                    onClick = { waInput = existingValidWa },
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("Simpan yang Ada", maxLines = 1)
+                                }
+                            }
+                            OutlinedButton(
+                                onClick = { waInput = "" },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Update No. WA", maxLines = 1)
+                            }
+                        }
+                        OutlinedTextField(
+                            value = waInput,
+                            onValueChange = { waInput = it },
+                            label = { Text("No. WA Aktif (08xx / 62xx)") },
+                            placeholder = { Text("0812xxxxxxxx") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth().testTag("face_verify_wa_input")
+                        )
+                        if (!waValid) {
+                            Text(
+                                "Data belum lengkap: masukkan No. WA aktif 10–15 digit untuk dapat melanjutkan.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
                 }
             }
         },
         confirmButton = {
-            if (allowParentFallback) {
-                OutlinedButton(
-                    onClick = onContinueAsParent,
-                    modifier = Modifier.testTag("face_verify_parent_fallback_btn")
-                ) {
-                    Text("Masuk sebagai Ortu")
-                }
+            Button(
+                onClick = {
+                    val normWa = WaPhoneValidator.normalize(waInput)
+                    if (onCompleted != null) {
+                        onCompleted(normWa, capturedFaceJson, accessMethod)
+                    } else if (accessMethod == "face") {
+                        onVerified(bestScore.coerceAtLeast(0.85f))
+                    } else {
+                        onContinueAsParent()
+                    }
+                },
+                enabled = canProceed,
+                modifier = Modifier.testTag("face_verify_confirm_btn")
+            ) {
+                Text("Simpan & Lanjut")
             }
         },
         dismissButton = {

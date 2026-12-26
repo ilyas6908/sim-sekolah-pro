@@ -719,31 +719,38 @@
     var S = global.SimStore;
     var sc = getSyncConfig();
     if (!staffOrObj) {
-      updateSyncConfig({ myStaffId: '', myName: '', myNip: '' });
+      updateSyncConfig({ myStaffId: '', myName: '', myNip: '', myPhone: '', myPhoneUpdatedAt: '' });
       return null;
     }
     var myId = String(staffOrObj.id || staffOrObj.staffId || '');
     var myName = String(staffOrObj.name || staffOrObj.myName || '').trim();
     var myNip = String(staffOrObj.nip || staffOrObj.myNip || '').trim();
-    updateSyncConfig({ myStaffId: myId, myName: myName, myNip: myNip });
+    var myPhone = String(staffOrObj.phone || staffOrObj.myPhone || '').trim();
+    var myPhoneAt = String(staffOrObj.phoneUpdatedAt || staffOrObj.myPhoneUpdatedAt || '').trim();
+    var patch = { myStaffId: myId, myName: myName, myNip: myNip };
+    if (myPhone) patch.myPhone = myPhone;
+    if (myPhoneAt) patch.myPhoneUpdatedAt = myPhoneAt;
+    updateSyncConfig(patch);
     if (S && myName) {
       _suppressAutoSync = true;
       try {
         S.mutate(function (s) {
           s.school.teacherName = myName;
           s.school.teacherNip = myNip || s.school.teacherNip || '-';
+          if (myPhone) s.school.teacherPhone = myPhone;
+          if (myPhoneAt) s.school.teacherPhoneUpdatedAt = myPhoneAt;
         });
       } finally {
         _suppressAutoSync = false;
       }
       if (typeof global.SimAppRefreshIdentity === 'function') global.SimAppRefreshIdentity();
     }
-    return { staffId: myId, name: myName, nip: myNip, prev: sc.myName };
+    return { staffId: myId, name: myName, nip: myNip, phone: myPhone, phoneUpdatedAt: myPhoneAt, prev: sc.myName };
   }
 
   function getMyTeacherIdentity() {
     var cfg = getSyncConfig();
-    return (cfg.myName || cfg.myStaffId) ? { staffId: cfg.myStaffId, name: cfg.myName, nip: cfg.myNip } : null;
+    return (cfg.myName || cfg.myStaffId) ? { staffId: cfg.myStaffId, name: cfg.myName, nip: cfg.myNip, phone: cfg.myPhone || '', phoneUpdatedAt: cfg.myPhoneUpdatedAt || '' } : null;
   }
 
   function applyTeacherIdFromInvite(tid) {
@@ -789,7 +796,7 @@
     }
     return {
       format: 'SIM_SEKOLAH_PRO_CLOUD_V2',
-      version: '3.10.0',
+      version: '3.11.0',
       savedAt: new Date().toISOString(),
       rev: syncCfg.remoteRev || 0,
       data: exportData,
@@ -881,6 +888,10 @@
           className: ns.className || list[hit].className || 'VII-A',
           gender: ns.gender || list[hit].gender || 'L',
           parentPhone: ns.parentPhone || list[hit].parentPhone || '',
+          parentPhoneUpdatedAt: list[hit].parentPhoneUpdatedAt || ns.parentPhoneUpdatedAt || '',
+          faceEnrolled: Boolean(list[hit].faceEnrolled || list[hit].faceTemplateHash || ns.faceEnrolled),
+          faceEnrolledAt: list[hit].faceEnrolledAt || ns.faceEnrolledAt || '',
+          faceTemplateHash: list[hit].faceTemplateHash || ns.faceTemplateHash || '',
           status: ns.status || list[hit].status || 'Aktif'
         });
       } else {
@@ -946,7 +957,9 @@
               });
               nextSchool.teacherName = matchedSelf ? matchedSelf.name : (syncCfg.myName || nextSchool.teacherName);
               nextSchool.teacherNip = matchedSelf ? (matchedSelf.nip || '-') : (syncCfg.myNip || '-');
-              if (matchedSelf) updateSyncConfig({ myStaffId: matchedSelf.id, myName: matchedSelf.name, myNip: matchedSelf.nip || '' });
+              nextSchool.teacherPhone = (matchedSelf && matchedSelf.phone) || syncCfg.myPhone || s.school.teacherPhone || '';
+              nextSchool.teacherPhoneUpdatedAt = (matchedSelf && matchedSelf.phoneUpdatedAt) || syncCfg.myPhoneUpdatedAt || s.school.teacherPhoneUpdatedAt || '';
+              if (matchedSelf) updateSyncConfig({ myStaffId: matchedSelf.id, myName: matchedSelf.name, myNip: matchedSelf.nip || '', myPhone: matchedSelf.phone || '', myPhoneUpdatedAt: matchedSelf.phoneUpdatedAt || '' });
             }
             if (wasInspectingArchive && s.viewPeriod) {
               nextSchool.academicYear = s.viewPeriod.academicYear;
@@ -1423,7 +1436,7 @@
     }).catch(function (err) {
       var msg = (err && err.message) || String(err);
       if (/tidak dikenal.*simSyncStatus/i.test(msg)) {
-        var upgradeHint = 'Backend Google Apps Script belum diperbarui ke v3.10.0 (aksi simSyncStatus belum ada). Tempel ulang gas/code.gs & Deploy New version.';
+        var upgradeHint = 'Backend Google Apps Script belum diperbarui ke v3.11.0 (aksi simSyncStatus / simUpdateContactProfile belum ada). Tempel ulang gas/code.gs & Deploy New version.';
         updateSyncConfig({ lastPullError: upgradeHint });
         if (tok) {
           return finishPullWithSnapshot(1, '', '').catch(function (e2) {
@@ -1517,6 +1530,29 @@
     }
   }
 
+  function pushContactUpdate(contactPayload) {
+    if (!contactPayload || typeof contactPayload !== 'object') return Promise.resolve({ skipped: true });
+    var cfg = getSyncConfig();
+    var sess = getCloudSession();
+    if (!global.SEApi || !global.SEApi.hasServer || !global.SEApi.hasServer()) {
+      return Promise.resolve({ skipped: true, reason: 'no_server' });
+    }
+    var tok = sess && sess.token ? sess.token : null;
+    if (!tok && !cfg.syncKey) {
+      return Promise.resolve({ skipped: true, reason: 'no_auth' });
+    }
+    return global.SEApi.call(tok, 'simUpdateContactProfile', {
+      scope: cfg.scope || 'simpro_default',
+      syncKey: cfg.syncKey || '',
+      contact: contactPayload
+    }).then(function (res) {
+      if (res && res.rev) updateSyncConfig({ remoteRev: Number(res.rev) || cfg.remoteRev || 0 });
+      return Object.assign({ ok: true }, res || {});
+    }).catch(function (err) {
+      return { ok: false, error: (err && err.message) || 'Gagal kirim update kontak ke Cloud.' };
+    });
+  }
+
   global.UnifiedBridge = {
     schoolForModules: schoolForModules,
     kop: kop,
@@ -1553,6 +1589,7 @@
     applyUnifiedSnapshot: applyUnifiedSnapshot,
     pushCloudSnapshot: pushCloudSnapshot,
     pullCloudSnapshot: pullCloudSnapshot,
+    pushContactUpdate: pushContactUpdate,
     checkAndPullCloudSnapshot: checkAndPullCloudSnapshot,
     notifyExternalChange: notifyExternalChange,
     initAutoCloudSync: initAutoCloudSync,

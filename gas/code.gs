@@ -104,7 +104,7 @@ function api(token, action, payload) {
     }
     CUR_UID_ = ctx ? (ctx.uid || ctx.sid || '') : '';
     var pObj = payload || {};
-    var skipPer = { publicInfo: 1, login: 1, studentLogin: 1, ljkPinUsers: 1, ljkPinLogin: 1, simSyncStatus: 1, simSnapshotGet: 1, simSyncKeyInfo: 1, simSyncRotateKey: 1 };
+    var skipPer = { publicInfo: 1, login: 1, studentLogin: 1, ljkPinUsers: 1, ljkPinLogin: 1, simSyncStatus: 1, simSnapshotGet: 1, simSyncKeyInfo: 1, simSyncRotateKey: 1, simUpdateContactProfile: 1 };
     var per = skipPer[action] ? null : initReqPeriod_(action, pObj);
     if (per && per.is_archive && ARCHIVE_WRITE_ACTIONS_[action]) {
       throw new Error('Mode Arsip (Hanya Baca): Sedang membuka ' + per.semester + ' ' + per.academic_year + '. Kembali ke periode aktif (' + per.school_sem + ' ' + per.school_ay + ') untuk mengubah atau menyimpan data.');
@@ -160,6 +160,7 @@ function routes_() {
     simSyncRotateKey: [A, simSyncRotateKey_],
     simSyncMasterSheets: [A, simSyncMasterSheets_],
     simSnapshotGet: [null, simSnapshotGet_], simSnapshotSave: [AGT, simSnapshotSave_],
+    simUpdateContactProfile: [null, simUpdateContactProfile_],
     mailList: [ALLS, mailList_], mailNextNumber: [AT, mailNextNumber_], mailSave: [AT, mailSave_], mailDelete: [AT, mailDelete_], mailConfigSave: [AT, mailConfigSave_],
     dispList: [ALLS, dispList_], dispSave: [ATS, dispSave_], dispDelete: [AT, dispDelete_],
     settingsGet: [AGS, settingsGet_], settingsSave: [A, settingsSave_], logsList: [A, logsList_]
@@ -5132,6 +5133,148 @@ function simSnapshotGet_(p, ctx, token) {
     updated_by: String(rows[0][5] || ''),
     meta: metaObj
   };
+}
+
+function normSimPhoneWa_(raw) {
+  var d = String(raw || '').trim().replace(/[^0-9+]/g, '').replace(/^\+/, '');
+  if (!d) return '';
+  if (d.indexOf('620') === 0) d = '0' + d.slice(3);
+  else if (d.indexOf('628') === 0) d = '0' + d.slice(2);
+  else if (d.indexOf('8') === 0 && d.length >= 9) d = '0' + d;
+  if (!/^08\d{8,13}$/.test(d)) return '';
+  return d;
+}
+
+/** Mengizinkan Guru & Siswa/Ortu memutakhirkan No. WA aktif & status wajah miliknya tanpa membuka izin ubah data inti sekolah. */
+function simUpdateContactProfile_(p, ctx, token) {
+  verifySimSyncAccess_(p, ctx, token);
+  var scope = String((p && p.scope) || 'simpro_default').trim() || 'simpro_default';
+  var contact = (p && p.contact && typeof p.contact === 'object') ? p.contact : null;
+  if (!contact || !contact.type) throw new Error('Data pembaruan kontak tidak lengkap.');
+  var cType = String(contact.type).trim().toLowerCase();
+  if (cType !== 'student' && cType !== 'teacher') throw new Error('Tipe kontak tidak dikenali.');
+
+  var cleanWa = normSimPhoneWa_(contact.parentPhone || contact.phone || '');
+  if (!cleanWa) throw new Error('Nomor WhatsApp aktif harus berupa 10–15 digit angka valid (diawali 08 atau 62).');
+
+  return withLock_(function () {
+    delete MEMO_.settings;
+    var sh = ss_().getSheetByName('SimProSnapshots');
+    if (!sh || sh.getLastRow() < 2) throw new Error('Snapshot sekolah belum tersedia di server.');
+    var vals = sh.getRange(2, 1, sh.getLastRow() - 1, SIM_SNAPSHOT_COLS_.length).getValues();
+    var keepRows = [], scopeRows = [];
+    vals.forEach(function (r) {
+      if (!r[0]) return;
+      if (String(r[1] || '') === scope) scopeRows.push(r);
+      else keepRows.push(r.slice(0, SIM_SNAPSHOT_COLS_.length));
+    });
+    if (!scopeRows.length) throw new Error('Snapshot scope sekolah tidak ditemukan.');
+    scopeRows.sort(function (a, b) { return Number(a[2] || 0) - Number(b[2] || 0); });
+    var rawSnap = scopeRows.map(function (r) { return String(r[3] || ''); }).join('');
+    var parsed = rawSnap ? JSON.parse(rawSnap) : null;
+    if (!parsed || typeof parsed !== 'object') throw new Error('Format snapshot server rusak.');
+
+    var baseData = Object.assign({}, parsed.data || parsed);
+    var stamp = now_();
+    var updated = false;
+    var actorLabel = 'Kontak Terverifikasi';
+
+    if (cType === 'student') {
+      var sid = String(contact.studentId || '').trim();
+      var nis = String(contact.nis || '').trim();
+      var nisn = String(contact.nisn || '').trim();
+      var dobClean = String(contact.birthDate || '').trim();
+      var patchStu = function (list) {
+        if (!Array.isArray(list)) return list;
+        return list.map(function (st) {
+          if (!st) return st;
+          var match = (sid && String(st.id || '') === sid) ||
+            (nis && String(st.nis || '').trim() === nis) ||
+            (nisn && String(st.nisn || '').trim() === nisn);
+          if (!match) return st;
+          if (!ctx && st.birthDate && (!dobClean || String(st.birthDate).trim() !== dobClean)) {
+            return st;
+          }
+          updated = true;
+          actorLabel = 'Ortu/Siswa: ' + String(st.name || nis);
+          return Object.assign({}, st, {
+            parentPhone: cleanWa,
+            parentPhoneUpdatedAt: contact.parentPhoneUpdatedAt || stamp.slice(0, 10),
+            faceEnrolled: Boolean(st.faceEnrolled || contact.faceEnrolled),
+            faceEnrolledAt: contact.faceEnrolledAt || st.faceEnrolledAt || '',
+            faceTemplateHash: contact.faceTemplateHash || st.faceTemplateHash || ''
+          });
+        });
+      };
+      baseData.students = patchStu(baseData.students);
+      if (baseData.yearVault && typeof baseData.yearVault === 'object') {
+        Object.keys(baseData.yearVault).forEach(function (ay) {
+          if (baseData.yearVault[ay] && Array.isArray(baseData.yearVault[ay].students)) {
+            baseData.yearVault[ay].students = patchStu(baseData.yearVault[ay].students);
+          }
+        });
+      }
+      if (ss_().getSheetByName('students')) {
+        try {
+          var natStu = dbAll_('students').find(function (s) {
+            return (sid && String(s.id || '') === sid) || (nis && String(s.nis || '').trim() === nis);
+          });
+          if (natStu) dbUpdate_('students', natStu.id, { parent_phone: cleanWa });
+        } catch (eNat) {}
+      }
+    } else if (cType === 'teacher') {
+      var tId = String(contact.staffId || '').trim();
+      var tNip = String(contact.nip || '').trim();
+      var tKey = normSimTeacherKey_(contact.name || '');
+      if (Array.isArray(baseData.staff)) {
+        baseData.staff = baseData.staff.map(function (m) {
+          if (!m) return m;
+          var matchT = (tId && String(m.id || '') === tId) ||
+            (tNip && tNip !== '-' && String(m.nip || '').trim() === tNip) ||
+            (tKey && normSimTeacherKey_(m.name || '') === tKey);
+          if (!matchT) return m;
+          updated = true;
+          actorLabel = 'Guru: ' + String(m.name || contact.name || '-');
+          return Object.assign({}, m, {
+            phone: cleanWa,
+            phoneUpdatedAt: contact.phoneUpdatedAt || stamp.slice(0, 10)
+          });
+        });
+      }
+    }
+
+    if (!updated) throw new Error('Data target tidak ditemukan atau tidak cocok dengan Buku Induk / GTK.');
+
+    var nextRev = getSimSnapshotRev_(scope) + 1;
+    setSetting_('sim_snap_rev_' + scope, nextRev);
+    var nextMeta = Object.assign({}, parsed.summary || {}, {
+      rev: nextRev,
+      lastOpRole: cType === 'student' ? 'SISWA_ORTU' : 'GURU',
+      lastOpName: actorLabel
+    });
+    var nextSnap = Object.assign({}, parsed, {
+      savedAt: stamp,
+      rev: nextRev,
+      data: baseData
+    });
+    var finalJson = JSON.stringify(nextSnap);
+    var metaStr = clip_(JSON.stringify(nextMeta));
+    var chunks = [];
+    for (var i = 0; i < finalJson.length; i += SIM_CHUNK_SIZE_) {
+      var idx = Math.floor(i / SIM_CHUNK_SIZE_);
+      chunks.push([uid_(), scope, String(idx), finalJson.substr(i, SIM_CHUNK_SIZE_), stamp, actorLabel, idx === 0 ? metaStr : '']);
+    }
+    var allOut = keepRows.concat(chunks);
+    if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, SIM_SNAPSHOT_COLS_.length).clearContent();
+    if (allOut.length) {
+      if (allOut.length + 1 > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), allOut.length + 1 - sh.getMaxRows() + 50);
+      var rng = sh.getRange(2, 1, allOut.length, SIM_SNAPSHOT_COLS_.length);
+      rng.setNumberFormat('@');
+      rng.setValues(allOut);
+    }
+    log_(ctx || { uid: actorLabel, name: actorLabel }, 'SIM_CONTACT_UPDATE', cType + ' -> ' + cleanWa);
+    return { ok: true, rev: nextRev, updated: true, phone: cleanWa };
+  });
 }
 
 /* ------------------------------------------------------------------ */

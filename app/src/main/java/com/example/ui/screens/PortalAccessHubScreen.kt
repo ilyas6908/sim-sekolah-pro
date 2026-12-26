@@ -22,9 +22,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -72,10 +74,13 @@ import com.example.R
 import com.example.data.model.AppPortalRole
 import com.example.data.model.PortalAccessSnapshot
 import com.example.data.model.PortalPinSecurity
+import com.example.data.model.SchoolStaffMember
+import com.example.data.model.StaffRole
 import com.example.data.model.StudentMasterRecord
 import com.example.data.model.StudentPortalMatcher
 import com.example.data.model.StudentQrPayload
 import com.example.data.model.TeacherProfile
+import com.example.data.model.WaPhoneValidator
 import com.example.ui.components.CameraScanMode
 import com.example.ui.components.DocTypeBadge
 import com.example.ui.components.DocumentExporter
@@ -90,10 +95,13 @@ fun PortalAccessHubScreen(
     profile: TeacherProfile,
     schoolLogo: Bitmap?,
     masterStudents: List<StudentMasterRecord>,
+    staffList: List<SchoolStaffMember> = emptyList(),
     canNavigateBack: Boolean = true,
     onEnterRolePortal: (AppPortalRole) -> Unit,
     onEnterParentStudentPortal: (StudentMasterRecord) -> Unit,
     onUpdateSnapshot: (PortalAccessSnapshot) -> Unit,
+    onUpdateStudentRecord: (StudentMasterRecord) -> Unit = {},
+    onUpdateTeacherContact: (staffId: String, teacherName: String, nip: String, phone: String) -> Unit = { _, _, _, _ -> },
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -106,32 +114,156 @@ fun PortalAccessHubScreen(
     var recoveryTargetRole by remember { mutableStateOf<AppPortalRole?>(null) }
     var resetPinAfterRecovery by remember { mutableStateOf<AppPortalRole?>(null) }
     var pendingFaceVerifyStudent by remember { mutableStateOf<StudentMasterRecord?>(null) }
+    var pendingTeacherGateRole by remember { mutableStateOf<AppPortalRole?>(null) }
+
+    fun proceedOrGateTeacher(role: AppPortalRole, currentSnap: PortalAccessSnapshot) {
+        val existingWa = WaPhoneValidator.normalize(currentSnap.teacherPhone.ifBlank { profile.teacherPhone })
+        if (role == AppPortalRole.GURU && (profile.teacherName.trim().length < 2 || !WaPhoneValidator.isValid(existingWa))) {
+            pendingTeacherGateRole = role
+        } else {
+            onEnterRolePortal(role)
+        }
+    }
+
+    pendingTeacherGateRole?.let { role ->
+        val candidates = remember(staffList) {
+            staffList.filter { it.role != StaffRole.KEPALA_SEKOLAH }
+        }
+        val initialMatched = remember(candidates, profile.teacherName, profile.nip) {
+            candidates.firstOrNull {
+                (profile.nip.isNotBlank() && it.nipOrNuptk.equals(profile.nip, ignoreCase = true)) ||
+                    (profile.teacherName.isNotBlank() && it.name.equals(profile.teacherName, ignoreCase = true))
+            }
+        }
+        var pickedStaffId by remember(role) { mutableStateOf(initialMatched?.id ?: "") }
+        var nameInput by remember(role) { mutableStateOf(initialMatched?.name ?: profile.teacherName) }
+        var nipInput by remember(role) { mutableStateOf(initialMatched?.nipOrNuptk ?: profile.nip) }
+        val savedWa = WaPhoneValidator.normalize(
+            snapshot.teacherPhone.ifBlank { profile.teacherPhone }.ifBlank { initialMatched?.phone.orEmpty() }
+        ).takeIf { WaPhoneValidator.isValid(it) } ?: ""
+        var waInput by remember(role) { mutableStateOf(savedWa) }
+        val validTeacherGate = nameInput.trim().length >= 2 && WaPhoneValidator.isValid(waInput)
+
+        AlertDialog(
+            onDismissRequest = { pendingTeacherGateRole = null },
+            shape = RoundedCornerShape(24.dp),
+            title = { Text("Konfirmasi Data Guru & No. WA Aktif") },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        "Masukkan nama guru dan No. WhatsApp aktif (atau simpan nomor yang sudah ada). Data belum lengkap tidak dapat lanjut.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (candidates.isNotEmpty()) {
+                        Text("Pilih Cepat dari Direktori GTK:", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
+                        candidates.take(6).forEach { st ->
+                            OutlinedButton(
+                                onClick = {
+                                    pickedStaffId = st.id
+                                    nameInput = st.name
+                                    nipInput = st.nipOrNuptk
+                                    val stWa = WaPhoneValidator.normalize(st.phone)
+                                    if (WaPhoneValidator.isValid(stWa)) waInput = stWa
+                                },
+                                border = if (pickedStaffId == st.id) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("${st.name}${if (st.phone.isNotBlank()) " • WA: ${st.phone}" else ""}", maxLines = 1)
+                            }
+                        }
+                    }
+                    OutlinedTextField(
+                        value = nameInput,
+                        onValueChange = { nameInput = it },
+                        label = { Text("Nama Lengkap Guru (Wajib)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("teacher_gate_name_input")
+                    )
+                    OutlinedTextField(
+                        value = nipInput,
+                        onValueChange = { nipInput = it },
+                        label = { Text("NIP / NUPTK (Opsional)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        if (savedWa.isNotBlank()) "No. WA tersimpan: $savedWa" else "Belum ada No. WA aktif tersimpan.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                        if (savedWa.isNotBlank()) {
+                            OutlinedButton(onClick = { waInput = savedWa }, modifier = Modifier.weight(1f)) {
+                                Text("Simpan yang Ada", maxLines = 1)
+                            }
+                        }
+                        OutlinedButton(onClick = { waInput = "" }, modifier = Modifier.weight(1f)) {
+                            Text("Update No. WA", maxLines = 1)
+                        }
+                    }
+                    OutlinedTextField(
+                        value = waInput,
+                        onValueChange = { waInput = it },
+                        label = { Text("No. WA Aktif Guru (Wajib)") },
+                        placeholder = { Text("Contoh: 0812xxxxxxxx") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("teacher_gate_wa_input")
+                    )
+                    if (!validTeacherGate) {
+                        Text(
+                            "Nama guru (min. 2 huruf) dan No. WA aktif (10–15 digit) wajib diisi sebelum masuk Portal Guru.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = validTeacherGate,
+                    onClick = {
+                        val normWa = WaPhoneValidator.normalize(waInput)
+                        onUpdateTeacherContact(pickedStaffId, nameInput.trim(), nipInput.trim(), normWa)
+                        pendingTeacherGateRole = null
+                        Toast.makeText(context, "Data & No. WA Guru ($normWa) tersimpan!", Toast.LENGTH_SHORT).show()
+                        onEnterRolePortal(role)
+                    },
+                    modifier = Modifier.testTag("teacher_gate_submit_btn")
+                ) { Text("Simpan & Lanjut") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingTeacherGateRole = null }) { Text("Batal") }
+            }
+        )
+    }
 
     pendingFaceVerifyStudent?.let { st ->
         FaceVerificationDialog(
             student = st,
             allowParentFallback = true,
-            onVerified = { score ->
-                val pct = (score * 100).toInt()
+            onCompleted = { cleanWa, enrolledJson, method ->
+                val updatedStudent = st.copy(
+                    parentPhone = cleanWa,
+                    faceTemplateJson = enrolledJson.ifBlank { st.faceTemplateJson },
+                    faceEnrolledAtMillis = if (enrolledJson.isNotBlank()) System.currentTimeMillis() else st.faceEnrolledAtMillis,
+                    faceConsentAccepted = if (enrolledJson.isNotBlank()) true else st.faceConsentAccepted
+                )
+                onUpdateStudentRecord(updatedStudent)
+                val actionLabel = if (method == "face") "Verifikasi Wajah & WA Aktif" else "Akses Alternatif & WA Aktif"
                 val updated = snapshot.withAudit(
                     AppPortalRole.SISWA_ORTU,
-                    "Verifikasi Wajah Berhasil",
-                    "Wajah ${st.name} cocok ($pct%) — Portal Siswa dibuka."
+                    actionLabel,
+                    "${updatedStudent.name} masuk Portal ($actionLabel • WA: $cleanWa)."
                 )
                 onUpdateSnapshot(updated)
                 pendingFaceVerifyStudent = null
-                Toast.makeText(context, "Verifikasi wajah cocok ($pct%)!", Toast.LENGTH_SHORT).show()
-                onEnterParentStudentPortal(st)
-            },
-            onContinueAsParent = {
-                val updated = snapshot.withAudit(
-                    AppPortalRole.SISWA_ORTU,
-                    "Login Orang Tua",
-                    "Akses laporan ${st.name} dilanjutkan oleh Orang Tua/Wali tanpa pindai wajah."
-                )
-                onUpdateSnapshot(updated)
-                pendingFaceVerifyStudent = null
-                onEnterParentStudentPortal(st)
+                Toast.makeText(context, "Akses & No. WA ($cleanWa) tersimpan!", Toast.LENGTH_SHORT).show()
+                onEnterParentStudentPortal(updatedStudent)
             },
             onDismiss = { pendingFaceVerifyStudent = null }
         )
@@ -209,7 +341,7 @@ fun PortalAccessHubScreen(
                 onUpdateSnapshot(updated)
                 resetPinAfterRecovery = null
                 Toast.makeText(context, "PIN ${role.shortLabel} berhasil direset!", Toast.LENGTH_SHORT).show()
-                onEnterRolePortal(role)
+                proceedOrGateTeacher(role, updated)
             },
             onDismiss = { resetPinAfterRecovery = null }
         )
@@ -246,7 +378,7 @@ fun PortalAccessHubScreen(
                     pinTargetRole = null
                     pinError = null
                     Toast.makeText(context, "PIN ${role.shortLabel} tersimpan & portal aktif.", Toast.LENGTH_SHORT).show()
-                    onEnterRolePortal(role)
+                    proceedOrGateTeacher(role, updated)
                 } else if (PortalPinSecurity.verifyPin(entered, cfg)) {
                     val updated = snapshot
                         .copy(activeRole = role)
@@ -254,7 +386,7 @@ fun PortalAccessHubScreen(
                     onUpdateSnapshot(updated)
                     pinTargetRole = null
                     pinError = null
-                    onEnterRolePortal(role)
+                    proceedOrGateTeacher(role, updated)
                 } else {
                     pinError = "PIN salah. Silakan coba kembali."
                 }
@@ -345,22 +477,13 @@ fun PortalAccessHubScreen(
                         val matched = StudentPortalMatcher.matchStudent(nisInput, dobInput, masterStudents)
                         if (matched == null) {
                             loginError = "NIS/NISN atau tanggal lahir tidak cocok dengan Buku Induk."
-                        } else if (snapshot.requireFaceForStudentPortal && matched.faceTemplateJson.isNotBlank()) {
+                        } else {
                             showStudentLoginDialog = false
                             pendingFaceVerifyStudent = matched
-                        } else {
-                            val updated = snapshot.withAudit(
-                                AppPortalRole.SISWA_ORTU,
-                                "Login Siswa/Ortu",
-                                "Akses laporan atas nama ${matched.name} (${matched.className})."
-                            )
-                            onUpdateSnapshot(updated)
-                            showStudentLoginDialog = false
-                            onEnterParentStudentPortal(matched)
                         }
                     },
                     modifier = Modifier.testTag("parent_login_submit_btn")
-                ) { Text("Buka Laporan") }
+                ) { Text("Cek Wajah & WA →") }
             },
             dismissButton = {
                 TextButton(onClick = { showStudentLoginDialog = false }) { Text("Batal") }
@@ -479,7 +602,7 @@ fun PortalAccessHubScreen(
                                     .copy(activeRole = role)
                                     .withAudit(role, "Pindah Portal", "Masuk ke ${role.title}.")
                                 onUpdateSnapshot(updated)
-                                onEnterRolePortal(role)
+                                proceedOrGateTeacher(role, updated)
                             }
                         }
                     },
@@ -562,18 +685,20 @@ fun PortalAccessHubScreen(
                             appendLine("- Kelola Buku Induk Siswa, Direktori GTK, Surat TU & E-Disposisi, Sarpras, Keuangan BOS, dan Kartu QR A4.")
                             appendLine()
                             appendLine("## 4. Guru & Wali Kelas / Waka Akademik")
+                            appendLine("- Wajib melengkapi Nama Guru & **No. WhatsApp Aktif** (pilih simpan nomor yang sudah ada atau update nomor baru) sebelum masuk ke ruang kerja Guru.")
                             appendLine("- Susun RPP+, LKPD, Buku Nilai KKTP, Koreksi LJK, CBT, & Presensi Wajah/QR.")
                             appendLine("- Di **Waka Akademik**: atur preset bel (Normal/Jumat/Ramadan), jalankan **Auto-Solver**, ekspor SK JTM PDF, aktifkan **Alarm Jam Mengajar**, & sinkron Cloud/Antrean Offline.")
                             appendLine()
                             appendLine("## 5. Siswa & Orang Tua")
-                            appendLine("- Login memakai **NIS/NISN + Tanggal Lahir** (opsional verifikasi wajah lokal di perangkat).")
+                            appendLine("- Login memakai **NIS/NISN + Tanggal Lahir**.")
+                            appendLine("- Cek status verifikasi wajah (*Wajah Anda sudah tersimpan* atau *Belum pernah verifikasi wajah* + rekam/akses alternatif tanpa wajah) dan wajib konfirmasi **No. WA Aktif** (simpan nomor yang sudah ada atau update baru) agar dapat melanjutkan.")
                             appendLine("- Lihat nilai, presensi, 7 kebiasaan, pengumuman, dan ajukan izin/sakit online.")
                         }
                         DocumentExporter.printMarkdownDocumentPdf(
                             context = context,
                             title = "Panduan Cepat SIM Sekolah (5 Peran)",
                             docTypeLabel = "Panduan Operasional",
-                            metadataRows = listOf("Sekolah" to profile.schoolName.ifBlank { "SIM Sekolah" }, "Versi" to "v2.7.0"),
+                            metadataRows = listOf("Sekolah" to profile.schoolName.ifBlank { "SIM Sekolah" }, "Versi" to "v3.11.0"),
                             markdown = md,
                             profile = profile
                         )
