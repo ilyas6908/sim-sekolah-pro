@@ -92,8 +92,8 @@
 
   function defaultState() {
     return {
-      version: "3.12.0",
-      build: 49,
+      version: "3.13.0",
+      build: 50,
       accentTheme: "teal",
       kktpThreshold: 75,
       weights: { formatif: 25, tugas: 15, praktik: 15, sts: 20, sas: 20, proyek: 5 },
@@ -502,8 +502,8 @@
         }
       });
     }
-    base.version = "3.12.0";
-    base.build = 49;
+    base.version = "3.13.0";
+    base.build = 50;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements"].forEach(function (colKey) {
       if (!Array.isArray(base[colKey])) base[colKey] = [];
@@ -2843,7 +2843,201 @@
     }
     var mSingle = s.match(/^(\d+)\s*jp/i);
     if (mSingle) return Math.min(8, Math.max(1, Number(mSingle[1]) || 2));
+    if (/^\d+$/.test(s)) return 1;
     return 2;
+  }
+
+  function computeJournalAttSummary(attRows, fallbackObj) {
+    var sum = { H: 0, S: 0, I: 0, A: 0 };
+    if (Array.isArray(attRows) && attRows.length) {
+      attRows.forEach(function (a) {
+        var stCode = String((a && a.status) || "H").toUpperCase();
+        if (stCode === "T") stCode = "H";
+        if (sum[stCode] !== undefined) sum[stCode] += 1;
+      });
+      return sum;
+    }
+    if (fallbackObj && typeof fallbackObj === "object") {
+      ["H", "S", "I", "A"].forEach(function (k) { sum[k] = Number(fallbackObj[k] || 0) || 0; });
+    }
+    return sum;
+  }
+
+  function normalizeJournalRecord(raw) {
+    raw = raw && typeof raw === "object" ? raw : {};
+    var rawCls = String(raw.className || raw.class_name || raw.class_id || "").trim();
+    var lessonHour = String(raw.lessonHour || raw.lesson_hour || raw.period || raw.jamKe || "").trim();
+    var cleanCls = rawCls;
+    var mSplit = rawCls.match(/^(.+?)\s*\(\s*(?:jam|jp)\s*(?:ke[- ]*)?([^)]+)\)\s*$/i);
+    if (mSplit) {
+      cleanCls = mSplit[1].trim();
+      if (!lessonHour) lessonHour = mSplit[2].trim();
+    }
+    var attList = Array.isArray(raw.attendances) ? raw.attendances.map(function (a) {
+      return {
+        studentId: String(a.studentId || a.student_id || ""),
+        nis: String(a.nis || ""),
+        name: String(a.name || ""),
+        status: String(a.status || "H").toUpperCase(),
+        note: String(a.note || "")
+      };
+    }) : [];
+    var attSum = computeJournalAttSummary(attList, raw.attSummary || raw.att);
+    var tName = String(raw.teacherName || raw.teacher_name || raw.teacher || raw.author || "").trim();
+    var tNip = String(raw.teacherNip || raw.teacher_nip || "").trim();
+    var reflection = raw.reflection !== undefined ? String(raw.reflection || "") : String(raw.note || "");
+    var incidentNote = raw.incidentNote !== undefined ? String(raw.incidentNote || "") : String(raw.incident_note || "");
+    var photoUrl = String(raw.photoUrl || raw.photo_url || "").trim();
+    var ay = String(raw.academicYear || raw.academic_year || (state.school && state.school.academicYear) || "2026/2027");
+    var sem = normalizeSemester(raw.semester || (state.school && state.school.semester) || "Ganjil");
+    return {
+      id: String(raw.id || uid("jrn")),
+      date: String(raw.date || todayIso()).slice(0, 10),
+      lessonHour: lessonHour || "1-2",
+      className: cleanCls,
+      subject: String(raw.subject || raw.subject_name || raw.subject_id || "").trim(),
+      teacherName: tName,
+      teacherNip: tNip,
+      teacherStaffId: String(raw.teacherStaffId || raw.teacher_staff_id || ""),
+      topic: String(raw.topic || "").trim(),
+      reflection: reflection,
+      incidentNote: incidentNote,
+      note: reflection,
+      photoUrl: photoUrl,
+      attendances: attList,
+      attSummary: attSum,
+      att: attSum,
+      academicYear: ay,
+      semester: sem,
+      source: String(raw.source || "simpro"),
+      updatedAt: String(raw.updatedAt || raw.created_at || new Date().toISOString())
+    };
+  }
+
+  function buildJournalAttendanceSeed(className, dateIso, existingAttendances) {
+    var cleanCls = String(className || "").trim();
+    var dIso = String(dateIso || todayIso()).slice(0, 10);
+    var roster = (state.students || []).filter(function (s) {
+      if (!s || s.status === "Pindah/Lulus") return false;
+      return !cleanCls || String(s.className || "").trim().toLowerCase() === cleanCls.toLowerCase();
+    }).sort(function (a, b) { return String(a.name || "").localeCompare(String(b.name || "")); });
+
+    var existingMap = {};
+    if (Array.isArray(existingAttendances) && existingAttendances.length) {
+      existingAttendances.forEach(function (a) {
+        if (a && (a.studentId || a.nis || a.name)) {
+          existingMap[a.studentId || a.nis || a.name] = a;
+        }
+      });
+    } else {
+      (state.attendance || []).forEach(function (a) {
+        if (a && a.date === dIso && (!cleanCls || String(a.className || "").trim().toLowerCase() === cleanCls.toLowerCase())) {
+          existingMap[a.studentId || a.nis || a.name] = a;
+        }
+      });
+    }
+    return roster.map(function (s) {
+      var prev = existingMap[s.id] || existingMap[s.nis] || existingMap[s.name] || null;
+      var stCode = prev ? String(prev.status || "H").toUpperCase() : "H";
+      if (stCode === "T") stCode = "H";
+      if (["H", "S", "I", "A"].indexOf(stCode) < 0) stCode = "H";
+      return {
+        studentId: s.id,
+        nis: s.nis || "",
+        name: s.name || "",
+        className: s.className || cleanCls,
+        status: stCode,
+        note: prev ? String(prev.note || "") : ""
+      };
+    });
+  }
+
+  function saveJournalWithAttendance(rawPayload, attRows, opts) {
+    opts = opts || {};
+    var tRec = typeof getActiveTeacherRecord === "function" ? getActiveTeacherRecord() : { name: "", nip: "", staffId: "" };
+    var merged = Object.assign({}, rawPayload || {});
+    if (!merged.teacherName && !merged.teacher_name) merged.teacherName = tRec.name || (state.school && state.school.teacherName) || "";
+    if (!merged.teacherNip && !merged.teacher_nip) merged.teacherNip = tRec.nip || (state.school && state.school.teacherNip) || "";
+    if (!merged.teacherStaffId) merged.teacherStaffId = tRec.staffId || "";
+    if (Array.isArray(attRows)) merged.attendances = attRows;
+    var rec = normalizeJournalRecord(merged);
+    if (!rec.date || !rec.className || !rec.subject || !rec.topic) {
+      return { ok: false, error: "Tanggal, Kelas, Mata Pelajaran, dan Materi wajib diisi." };
+    }
+    var isEdit = Boolean(rawPayload && rawPayload.id && (state.journals || []).some(function (x) { return x.id === rawPayload.id; }));
+    mutate(function (s) {
+      if (isEdit) {
+        s.journals = (s.journals || []).map(function (x) { return x.id === rec.id ? rec : x; });
+      } else {
+        s.journals.unshift(rec);
+      }
+      if (opts.syncAttendance !== false && Array.isArray(rec.attendances) && rec.attendances.length) {
+        rec.attendances.forEach(function (a) {
+          if (!a || (!a.studentId && !a.name)) return;
+          s.attendance = (s.attendance || []).filter(function (ex) {
+            return !(ex.date === rec.date && ((a.studentId && ex.studentId === a.studentId) || (!a.studentId && ex.name === a.name)));
+          });
+          s.attendance.unshift({
+            id: uid("att"),
+            date: rec.date,
+            studentId: a.studentId || "",
+            nis: a.nis || "",
+            name: a.name || "",
+            className: rec.className,
+            status: a.status || "H",
+            note: a.note || ""
+          });
+        });
+      }
+    }, isEdit ? "Edit Jurnal Mengajar" : "Simpan Jurnal & Presensi", rec.className + " • " + rec.topic);
+    return { ok: true, journal: rec, isEdit: isEdit };
+  }
+
+  function buildJournalTablePrintHtml(list, opts) {
+    opts = opts || {};
+    var hariArr = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+    var normList = (Array.isArray(list) ? list : []).map(normalizeJournalRecord);
+    var teachers = {};
+    var subs = {};
+    var tot = { H: 0, S: 0, I: 0, A: 0 };
+    normList.forEach(function (j) {
+      if (j.teacherName) teachers[j.teacherName] = j.teacherNip || "";
+      if (j.subject) subs[j.subject] = 1;
+      ["H", "S", "I", "A"].forEach(function (k) { tot[k] += Number((j.attSummary && j.attSummary[k]) || 0); });
+    });
+    var tNames = Object.keys(teachers);
+    var singleT = tNames.length === 1;
+    var gName = singleT ? tNames[0] : (tNames.length > 1 ? "Beberapa Guru (" + tNames.length + ")" : (state.school.teacherName || "-"));
+    var gNip = singleT ? (teachers[tNames[0]] || state.school.teacherNip || "-") : (state.school.teacherNip || "-");
+    var colInc = Boolean(opts.incident);
+    var colPho = Boolean(opts.photo);
+    var headCols = '<th>No</th><th>Hari / Tanggal</th><th>Jam ke</th><th>Kelas</th><th>Mata Pelajaran</th><th>Materi / Kegiatan Pembelajaran</th><th>Refleksi</th><th>Kehadiran<br>H · S · I · A</th>' +
+      (colInc ? '<th>Catatan Kejadian</th>' : '') + (colPho ? '<th>Foto</th>' : '');
+    var colCount = 8 + (colInc ? 1 : 0) + (colPho ? 1 : 0);
+    var bodyRows = normList.length ? normList.map(function (j, idx) {
+      var dObj = j.date ? new Date(j.date + "T00:00:00") : null;
+      var dayLbl = dObj && !isNaN(dObj.getTime()) ? (hariArr[dObj.getDay()] + ",<br>") : "";
+      var a = j.attSummary || { H: 0, S: 0, I: 0, A: 0 };
+      var pImg = j.photoUrl ? ('<img src="' + esc(j.photoUrl) + '" style="width:62px;height:46px;object-fit:cover;border-radius:3px;" />') : "-";
+      return '<tr><td style="text-align:center;">' + (idx + 1) + '</td><td>' + dayLbl + esc(j.date) + '</td>' +
+        '<td style="text-align:center;">' + esc(j.lessonHour || "-") + '</td><td style="text-align:center;">' + esc(j.className || "-") + '</td>' +
+        '<td>' + esc(j.subject || "-") + '</td><td>' + esc(j.topic || "-") + '</td><td>' + esc(j.reflection || "-") + '</td>' +
+        '<td style="text-align:center;">' + a.H + ' · ' + a.S + ' · ' + a.I + ' · ' + a.A + '</td>' +
+        (colInc ? '<td>' + esc(j.incidentNote || "-") + '</td>' : '') +
+        (colPho ? '<td style="text-align:center;">' + pImg + '</td>' : '') + '</tr>';
+    }).join("") : '<tr><td colspan="' + colCount + '" style="text-align:center;">Belum ada jurnal pada periode ini.</td></tr>';
+    var identHtml = '<table style="border:0;font-size:9pt;margin-bottom:8px;width:auto;">' +
+      '<tr><td style="border:0;padding:1px 8px 1px 0;">Nama Guru</td><td style="border:0;">: <strong>' + esc(gName) + '</strong></td></tr>' +
+      '<tr><td style="border:0;padding:1px 8px 1px 0;">NIP</td><td style="border:0;">: ' + esc(gNip) + '</td></tr>' +
+      '<tr><td style="border:0;padding:1px 8px 1px 0;">Mata Pelajaran</td><td style="border:0;">: ' + esc(Object.keys(subs).join(", ") || "-") + '</td></tr>' +
+      '<tr><td style="border:0;padding:1px 8px 1px 0;">Tahun Pelajaran / Semester</td><td style="border:0;">: ' + esc((state.school && state.school.academicYear) || "-") + ' / ' + esc((state.school && state.school.semester) || "-") + '</td></tr>' +
+      (opts.periodLabel ? '<tr><td style="border:0;padding:1px 8px 1px 0;">Periode</td><td style="border:0;">: ' + esc(opts.periodLabel) + '</td></tr>' : '') +
+      '</table>';
+    var tblHtml = identHtml + '<table class="rpt"><thead><tr>' + headCols + '</tr></thead><tbody>' + bodyRows + '</tbody>' +
+      '<tfoot><tr><td colspan="7" style="text-align:right;font-weight:700;">Jumlah pertemuan: ' + normList.length + ' • Total kehadiran siswa</td>' +
+      '<td style="text-align:center;font-weight:700;">' + tot.H + ' · ' + tot.S + ' · ' + tot.I + ' · ' + tot.A + '</td>' +
+      (colInc ? '<td></td>' : '') + (colPho ? '<td></td>' : '') + '</tr></tfoot></table>';
+    return { html: tblHtml, teacherName: gName, teacherNip: gNip, count: normList.length, totals: tot };
   }
 
   function computeTeacherTeachingRecap(opts) {
@@ -2900,15 +3094,16 @@
       };
     });
 
-    allJournals.forEach(function (j) {
-      var author = j.teacher || j.teacherName || j.author || state.school.teacherName || "";
+    allJournals.forEach(function (jRaw) {
+      var j = normalizeJournalRecord(jRaw);
+      var author = j.teacherName || state.school.teacherName || "";
       var k = normalizeTeacherNameKey(author);
       if (!k) return;
       if (!byKey[k]) {
-        byKey[k] = { key: k, staffId: "", teacher: author, nip: "", subjects: [], classes: [], weeklyJp: 0, targetJp: 0, journalCount: 0, filledJp: 0, subCoveredCount: 0, absentCount: 0 };
+        byKey[k] = { key: k, staffId: j.teacherStaffId || "", teacher: author, nip: j.teacherNip || "", subjects: [], classes: [], weeklyJp: 0, targetJp: 0, journalCount: 0, filledJp: 0, subCoveredCount: 0, absentCount: 0 };
       }
       byKey[k].journalCount += 1;
-      byKey[k].filledJp += parseJournalHourSpan(j.period || j.lessonHour || j.jamKe);
+      byKey[k].filledJp += parseJournalHourSpan(j.lessonHour);
     });
 
     (state.substitutes || []).forEach(function (sb) {
@@ -3122,6 +3317,11 @@
     getTodayBellSchedule: getTodayBellSchedule,
     getLiveKioskSnapshot: getLiveKioskSnapshot,
     computeTeacherTeachingRecap: computeTeacherTeachingRecap,
+    normalizeJournalRecord: normalizeJournalRecord,
+    computeJournalAttSummary: computeJournalAttSummary,
+    buildJournalAttendanceSeed: buildJournalAttendanceSeed,
+    saveJournalWithAttendance: saveJournalWithAttendance,
+    buildJournalTablePrintHtml: buildJournalTablePrintHtml,
     computeCrossSemesterTranscript: computeCrossSemesterTranscript,
     getApprovalStatus: getApprovalStatus,
     roleDisplayLabel: roleDisplayLabel,

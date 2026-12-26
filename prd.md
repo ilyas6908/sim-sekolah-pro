@@ -1,4 +1,4 @@
-# PRD — SIM Sekolah Pro (`v3.12.0 • Build 49`)
+# PRD — SIM Sekolah Pro (`v3.13.0 • Build 50`)
 
 ## 1. Visi & Tujuan Produk
 Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep Learning** dalam satu platform **Single Source of Truth**, lengkap dengan importer perangkat ajar multi-format seluruh mata pelajaran standar Kemendikdasmen, navigasi sinkron lintas menu, pustaka modul lintas mata pelajaran, serta sinkronisasi snapshot otomatis ke Google Apps Script / Google Sheets.
@@ -59,3 +59,7 @@ Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep
    - **Tes Kirim WA Saya (`wa.me`):** Tersedia di modal Portal Siswa/Ortu, Gerbang WA Guru, kartu `governance/ortu`, tautan `Tes WA` per baris siswa/GTK, serta dialog verifikasi Android Compose.
    - **Filter & Statistik Kelengkapan + Ekspor CSV:** Strip kesiapan WA/wajah & dropdown filter (`Belum WA`, `Perlu Konfirmasi >6 Bln`, `Belum Wajah`, `Wajah Tersimpan`, `Lengkap`) di Daftar Siswa & Direktori GTK beserta ekspor CSV daftar belum lengkap.
    - **Pengingat Konfirmasi Ulang > 180 Hari (`getWaFreshnessInfo`):** Nomor WA yang belum tercatat tanggal pembaruannya atau lebih dari 6 bulan otomatis diberi lencana amber agar dikonfirmasi ulang saat pergantian semester.
+10. **Model Jurnal Mengajar Terpadu Setara `26. SmartEdu One` (`v3.13.0`)**:
+    - **Skema Kanonis Tunggal (`normalizeJournalRecord`):** Memisahkan `className` & `lessonHour`, `reflection` & `incidentNote`, menyertakan `teacherName`/`teacherNip`, `photoUrl` (kompresi ringan canvas), serta array `attendances` (`H/S/I/A`) yang otomatis tersinkron ke `state.attendance` lewat `saveJournalWithAttendance()`.
+    - **Form Terpadu & Cetak Resmi Pekan/Bulan:** Peringatan hari Minggu/libur kalender, filter Bulan/Kelas/Mapel/Guru, tombol *Semua Hadir*, cetak PDF landscape (opsional Catatan Kejadian & Foto + footer total pertemuan & `H·S·I·A`), serta Ekspor Excel (`.xls`).
+    - **Bridge 2 Arah (`pullJournalsFromGas` / `pushJournalToGas`):** Terhubung langsung ke sheet native `teaching_journals` & `attendances` di `26. SmartEdu One` tanpa kehilangan data jurnal lama.

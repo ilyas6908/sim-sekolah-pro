@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.12.0";
-  var APP_BUILD = 49;
+  var APP_VERSION = "3.13.0";
+  var APP_BUILD = 50;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -448,12 +448,14 @@
     });
     host.querySelectorAll("[data-dist-jrn-cls]").forEach(function (btn) {
       btn.addEventListener("click", function () {
+        var rawP = String(btn.getAttribute("data-dist-jrn-p") || "").replace(/^(?:JP|Jam)\s*(?:ke[- ]*)?/i, "").replace(/–/g, "-").trim();
         openWithPrefill("habits_wali", "jurnal", {
           editJrnId: null,
           journalPrefill: {
             date: S.todayIso(),
-            className: btn.getAttribute("data-dist-jrn-cls") + " (" + btn.getAttribute("data-dist-jrn-p") + ")",
-            subject: btn.getAttribute("data-dist-jrn-subj")
+            className: btn.getAttribute("data-dist-jrn-cls") || "",
+            lessonHour: rawP || "1-2",
+            subject: btn.getAttribute("data-dist-jrn-subj") || ""
           }
         });
       });

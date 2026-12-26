@@ -796,7 +796,7 @@
     }
     return {
       format: 'SIM_SEKOLAH_PRO_CLOUD_V2',
-      version: '3.12.0',
+      version: '3.13.0',
       savedAt: new Date().toISOString(),
       rev: syncCfg.remoteRev || 0,
       data: exportData,
@@ -1436,7 +1436,7 @@
     }).catch(function (err) {
       var msg = (err && err.message) || String(err);
       if (/tidak dikenal.*simSyncStatus/i.test(msg)) {
-        var upgradeHint = 'Backend Google Apps Script belum diperbarui ke v3.12.0 (aksi simSyncStatus / simUpdateContactProfile belum ada). Tempel ulang gas/code.gs & Deploy New version.';
+        var upgradeHint = 'Backend Google Apps Script belum diperbarui ke v3.13.0 (aksi simSyncStatus / simUpdateContactProfile belum ada). Tempel ulang gas/code.gs & Deploy New version.';
         updateSyncConfig({ lastPullError: upgradeHint });
         if (tok) {
           return finishPullWithSnapshot(1, '', '').catch(function (e2) {
@@ -1530,6 +1530,86 @@
     }
   }
 
+  function pullJournalsFromGas(opts) {
+    opts = opts || {};
+    var sess = getCloudSession();
+    var S = global.SimStore;
+    if (!global.SEApi || !global.SEApi.hasServer || !global.SEApi.hasServer() || !sess || !sess.token || !S) {
+      return Promise.resolve({ ok: false, error: 'Login Cloud GAS aktif diperlukan untuk menarik jurnal SmartEdu One.' });
+    }
+    var reqPayload = {};
+    if (opts.month) reqPayload.month = opts.month;
+    return global.SEApi.call(sess.token, 'journalList', reqPayload).then(function (rows) {
+      var list = Array.isArray(rows) ? rows : [];
+      var merged = 0;
+      if (list.length && typeof S.normalizeJournalRecord === 'function') {
+        S.mutate(function (s) {
+          var existing = Array.isArray(s.journals) ? s.journals.map(S.normalizeJournalRecord) : [];
+          var byKey = {};
+          existing.forEach(function (j, idx) {
+            byKey['id:' + j.id] = idx;
+            byKey['sig:' + [j.date, j.lessonHour, j.className, j.subject].join('|').toLowerCase()] = idx;
+          });
+          list.forEach(function (raw) {
+            var n = S.normalizeJournalRecord(Object.assign({}, raw, { source: 'smartedu_gas' }));
+            var sigKey = 'sig:' + [n.date, n.lessonHour, n.className, n.subject].join('|').toLowerCase();
+            var idx = byKey['id:' + n.id];
+            if (idx === undefined) idx = byKey[sigKey];
+            if (idx !== undefined) {
+              var cur = existing[idx];
+              existing[idx] = Object.assign({}, cur, n, {
+                attendances: (n.attendances && n.attendances.length) ? n.attendances : cur.attendances,
+                attSummary: (n.attSummary && (n.attSummary.H + n.attSummary.S + n.attSummary.I + n.attSummary.A) > 0) ? n.attSummary : cur.attSummary
+              });
+            } else {
+              byKey['id:' + n.id] = existing.length;
+              byKey[sigKey] = existing.length;
+              existing.unshift(n);
+            }
+            merged++;
+          });
+          s.journals = existing;
+        }, 'Sinkron Jurnal SmartEdu One', merged + ' entri');
+      }
+      return { ok: true, merged: merged, total: list.length };
+    }).catch(function (err) {
+      return { ok: false, error: (err && err.message) || 'Gagal menarik jurnal dari SmartEdu One.' };
+    });
+  }
+
+  function pushJournalToGas(journalRec, attRows) {
+    var sess = getCloudSession();
+    if (!global.SEApi || !global.SEApi.hasServer || !global.SEApi.hasServer() || !sess || !sess.token || !journalRec) {
+      return Promise.resolve({ skipped: true });
+    }
+    return global.SEApi.call(sess.token, 'boot', {}).then(function (boot) {
+      var classes = (boot && Array.isArray(boot.classes)) ? boot.classes : [];
+      var subjects = (boot && Array.isArray(boot.subjects)) ? boot.subjects : [];
+      var cObj = classes.find(function (c) { return String(c.name || '').trim().toLowerCase() === String(journalRec.className || '').trim().toLowerCase(); });
+      var sObj = subjects.find(function (sb) { return String(sb.name || '').trim().toLowerCase() === String(journalRec.subject || '').trim().toLowerCase(); });
+      if (!cObj || !sObj) return { skipped: true, reason: 'unmapped_class_or_subject' };
+      var jPayload = {
+        id: journalRec.id,
+        date: journalRec.date,
+        lesson_hour: journalRec.lessonHour || '1-2',
+        class_id: cObj.id,
+        subject_id: sObj.id,
+        topic: journalRec.topic,
+        reflection: journalRec.reflection || journalRec.note || '',
+        incident_note: journalRec.incidentNote || '',
+        photo_url: /^https?:\/\//i.test(journalRec.photoUrl || '') ? journalRec.photoUrl : ''
+      };
+      var attPayload = Array.isArray(attRows) ? attRows.filter(function (a) { return a && a.studentId; }).map(function (a) {
+        return { student_id: a.studentId, status: a.status || 'H', note: a.note || '' };
+      }) : [];
+      return global.SEApi.call(sess.token, 'journalSave', { journal: jPayload, attendances: attPayload }).then(function (res) {
+        return { ok: true, data: res };
+      });
+    }).catch(function (err) {
+      return { ok: false, error: (err && err.message) || 'Sinkron journalSave gagal.' };
+    });
+  }
+
   function pushContactUpdate(contactPayload) {
     if (!contactPayload || typeof contactPayload !== 'object') return Promise.resolve({ skipped: true });
     var cfg = getSyncConfig();
@@ -1590,6 +1670,8 @@
     pushCloudSnapshot: pushCloudSnapshot,
     pullCloudSnapshot: pullCloudSnapshot,
     pushContactUpdate: pushContactUpdate,
+    pullJournalsFromGas: pullJournalsFromGas,
+    pushJournalToGas: pushJournalToGas,
     checkAndPullCloudSnapshot: checkAndPullCloudSnapshot,
     notifyExternalChange: notifyExternalChange,
     initAutoCloudSync: initAutoCloudSync,

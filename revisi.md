@@ -1,5 +1,11 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.13.0 • Build 50
+- **Penyatuan Model Jurnal Mengajar ke Standar `26. SmartEdu One` (`store.js`, `modules_ops.js`, `app.js`, `unified-bridge.js`, `DailyAdminModels.kt`):**
+  - Menambahkan helper kanonis `normalizeJournalRecord`, `computeJournalAttSummary`, `buildJournalAttendanceSeed`, `saveJournalWithAttendance`, dan `buildJournalTablePrintHtml` di `store.js` (otomatis memecah format lama `"VII-A (Jam 1-2)"` dan memetakan alias snake_case GAS).
+  - Mengupgrade tab *7 Kebiasaan, BK & Wali → Jurnal Mengajar* di `modules_ops.js` menjadi 1-form terpadu: `Jam Ke-` terpisah, peringatan hari Minggu/libur, upload/kompresi foto kegiatan, kolom terpisah Refleksi & Catatan Kejadian, panel presensi `H/S/I/A` siswa kelas (tersinkron otomatis ke menu Presensi), filter Bulan/Kelas/Mapel/Guru, modal cetak resmi (Per Pekan / Per Bulan / Semua + centang Catatan Kejadian & Foto), dan Ekspor Excel (`.xls`).
+  - Memisahkan `className` dan `lessonHour` pada prefill jadwal Waka (`app.js`), menambahkan sinkronisasi 2 arah `UnifiedBridge.pullJournalsFromGas` & `pushJournalToGas` ke tabel `teaching_journals` (`26. SmartEdu One`), serta menyelaraskan field `teacherName`, `teacherNip`, `attH/attS/attI/attA` pada `TeachingJournalItem` Android Compose.
+
 ## v3.12.0 • Build 49
 - **Tombol `Tes Kirim WA Saya` (`index.html`, `app.js`, `modules_core.js`, `modules_ops.js`, `QrFaceCameraComponents.kt`, `PortalAccessHubScreen.kt`):** Membuka `https://wa.me/62...` untuk memastikan nomor aktif langsung dari modal Portal Siswa/Ortu, Gerbang WA Guru, kartu `governance/ortu`, baris Daftar Siswa/GTK, dan Android Compose.
 - **Filter & Statistik Kelengkapan WA/Wajah (`modules_core.js`, `modules_ops.js`):** Menambahkan strip persentase kesiapan, filter cepat klik & dropdown (`NO_WA`, `STALE_WA`, `NO_FACE`, `FACE_OK`, `COMPLETE` / `FRESH_WA`), serta tombol ekspor CSV siswa/GTK yang belum lengkap.

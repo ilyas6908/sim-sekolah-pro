@@ -1,15 +1,21 @@
 {
-  "version": "3.12.0",
-  "build": 49,
-  "codename": "SIM Sekolah Pro × 26. SmartEdu One — Tes WA, Filter Kesiapan & Konfirmasi Ulang Semester",
+  "version": "3.13.0",
+  "build": 50,
+  "codename": "SIM Sekolah Pro × 26. SmartEdu One — Penyatuan Model Jurnal Mengajar & Presensi 1-Form",
   "releasedAt": "2026-12-27",
   "releaseDate": "2026-12-27",
   "highlights": [
-    "Tombol 'Tes Kirim WA Saya' (wa.me) kini hadir di modal Portal Siswa/Ortu, Gerbang WA Guru, tab Portal Siswa/Ortu, serta dialog verifikasi Android Compose.",
-    "Ringkasan statistik & filter kelengkapan 'Belum Ada No. WA / Perlu Konfirmasi >6 Bln / Belum Verifikasi Wajah' beserta ekspor CSV belum lengkap tersedia di Daftar Siswa & Direktori GTK.",
-    "Helper getWaFreshnessInfo (>180 hari) menandai nomor lama dengan pengingat konfirmasi ulang tiap pergantian semester di Web maupun Android, dilengkapi panduan re-deploy gas/code.gs (New version) untuk simUpdateContactProfile."
+    "Model Jurnal Mengajar SIM Sekolah Pro kini disamakan dengan model terbaik 26. SmartEdu One: field Jam Ke- terpisah dari Kelas, Refleksi terpisah dari Catatan Kejadian, Bukti Foto Kegiatan (kompresi ringan), identitas Guru & NIP per baris, serta presensi siswa H/S/I/A terintegrasi dalam 1 form.",
+    "Cetak Jurnal Resmi (Per Pekan / Per Bulan / Semua Filter) dilengkapi opsi tampil/sembunyi Catatan Kejadian & Foto Kegiatan, total pertemuan & H·S·I·A, tanda tangan Kepsek + Guru (ruang stempel 30mm), serta Ekspor Excel (.xls).",
+    "Sinkronisasi 2 arah via UnifiedBridge.pullJournalsFromGas & pushJournalToGas terhadap tabel native teaching_journals/attendances di 26. SmartEdu One (kompatibel penuh dengan jurnal lama melalui normalizeJournalRecord)."
   ],
   "history": [
+    {
+      "version": "3.13.0",
+      "build": 50,
+      "date": "2026-12-27",
+      "notes": "Penyatuan model Jurnal Mengajar SIM Sekolah Pro dengan 26. SmartEdu One: normalizeJournalRecord, buildJournalAttendanceSeed, saveJournalWithAttendance, buildJournalTablePrintHtml, UI 1-form Jurnal+Presensi+Foto+Filter+Peringatan Libur, sinkronisasi UnifiedBridge.pullJournalsFromGas/pushJournalToGas, dan penambahan atribut ringkasan H/S/I/A & guru pada DailyAdminModels.kt."
+    },
     {
       "version": "3.12.0",
       "build": 49,

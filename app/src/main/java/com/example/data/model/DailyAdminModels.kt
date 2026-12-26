@@ -34,7 +34,13 @@ data class TeachingJournalItem(
     val absentSummary: String = "",
     val challengeNote: String = "",
     val reflectionNote: String = "",
-    val photoPath: String = ""
+    val photoPath: String = "",
+    val teacherName: String = "",
+    val teacherNip: String = "",
+    val attH: Int = 0,
+    val attS: Int = 0,
+    val attI: Int = 0,
+    val attA: Int = 0
 )
 
 data class AnecdotalNoteItem(
