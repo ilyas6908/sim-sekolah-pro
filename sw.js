@@ -1,4 +1,4 @@
-const APP_VERSION = "3.7.0";
+const APP_VERSION = "3.8.0";
 const CACHE_NAME = "simsekolah-pro-pwa-v" + APP_VERSION;
 const APP_SHELL = [
   "./",
@@ -32,6 +32,7 @@ const APP_SHELL = [
   "./src/modules/ljk-ui.js",
   "./src/modules/rapor-prints.js",
   "./src/modules/phosphor-gallery.js",
+  "./src/modules/surat-resmi.js",
   "./src/modules/smartedu-views.js",
   "./src/main.js",
   "./data/template-daftar-siswa-7A-9H.csv",

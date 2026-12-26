@@ -1,15 +1,21 @@
 {
-  "version": "3.7.0",
-  "build": 44,
-  "codename": "SIM Sekolah Pro — Enterprise Sidebar Shell, Command Palette Ctrl+K & Analytics",
+  "version": "3.8.0",
+  "build": 45,
+  "codename": "SIM Sekolah Pro × 26. SmartEdu One — Tata Naskah Dinas & Persuratan Resmi Nasional",
   "releasedAt": "2026-12-26",
   "releaseDate": "2026-12-26",
   "highlights": [
-    "Enterprise App Shell: sidebar navigasi kiri tetap & collapsible pada layar desktop (>= 1080px) tanpa mengubah navigasi dock bawah ponsel/tablet, disertai Command Palette (Ctrl+K) untuk lompat instan ke 50 menu, siswa, GTK, dan aksi cepat.",
-    "Notifikasi stacked multi-toast (#toastStack) & form Login Cloud GAS langsung (#portalGasForm) di dalam modal Portal PIN untuk menghubungkan akun Admin/Kepsek/Guru/Siswa GAS dalam satu klik.",
-    "Filter pintar 'Kelas Ampu Saya' (S.getTeacherScope) pada Daftar Siswa, Presensi, Nilai, Wali Kelas & Jadwal Waka, serta grafik analitik interaktif (SVG instan + Chart.js) di Dasbor Eksekutif dan Dasbor Wali Kelas."
+    "Modul Persuratan Resmi Nasional bersama (src/modules/surat-resmi.js) terpasang di SIM Sekolah Pro (TU/TAS -> E-Disposisi & Surat Resmi) maupun 26. SmartEdu One (cloud.html + GAS SuratDinas/DisposisiSurat).",
+    "10 Template Tata Naskah Dinas standar Permendikbudristek/ANRI/Permendagri (Undangan, Ket. Siswa Aktif, Mutasi, SK Kepala Sekolah, Surat Tugas SPT, SPPD, Pengantar, Edaran, Panggilan Ortu, Berita Acara) lengkap pratinjau, cetak PDF A4/F4 + QR, ekspor Word (.doc), & Buku Agenda Keluar/Masuk.",
+    "Kode klasifikasi ganda (nasional 400.3.* & daerah 421.3) serta pola dan nomor surat 100% dapat diisi/ubah sendiri sesuai kebijakan sekolah, dilengkapi dukungan peran TAS di 26. SmartEdu One (GAS) serta penyelarasan Surat Panggilan BK, Surat Mutasi, dan SK JTM."
   ],
   "history": [
+    {
+      "version": "3.8.0",
+      "build": 45,
+      "releasedAt": "2026-12-26",
+      "notes": "Menambahkan modul bersama Tata Naskah Dinas Nasional SimSuratResmi (10 template resmi, penomoran kustom kebijakan sekolah & MAX+1, kop Instansi/Dinas lengkap, ekspor Word .doc, Buku Agenda Surat Keluar, E-Disposisi & Lembar Disposisi PDF), menyelaraskan Surat Panggilan BK, Mutasi & SK JTM, serta menanamkan menu Persuratan Resmi & peran TAS ke 26. SmartEdu One (cloud.html, main.js, smartedu-views.js, gas/setup.gs SuratDinas/DisposisiSurat & gas/code.gs)."
+    },
     {
       "version": "3.7.0",
       "build": 44,

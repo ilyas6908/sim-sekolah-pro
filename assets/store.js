@@ -81,8 +81,8 @@
 
   function defaultState() {
     return {
-      version: "3.7.0",
-      build: 43,
+      version: "3.8.0",
+      build: 45,
       accentTheme: "teal",
       kktpThreshold: 75,
       weights: { formatif: 25, tugas: 15, praktik: 15, sts: 20, sas: 20, proyek: 5 },
@@ -113,7 +113,19 @@
       anecdotes: [],
       journals: [],
       dispositions: [],
+      outgoingLetters: [],
       outgoingMailSeq: 1,
+      letterSettings: {
+        instansiInduk: "",
+        bidangDinas: "DINAS PENDIDIKAN",
+        defaultClassCode: "400.3.5",
+        schoolMailCode: "",
+        numberPattern: "{SEQ}/{KLAS}/{KODE}/{BLN}/{THN}",
+        phone: "",
+        email: "",
+        website: "",
+        postalCode: ""
+      },
       financeEntries: [],
       sarpras: [],
       wakaBell: defaultWakaBell(),
@@ -167,16 +179,18 @@
             base.authorityPolicy = Object.assign(defaultState().authorityPolicy, saved[k]);
           } else if (k === "kepsekApprovals" && saved[k] && typeof saved[k] === "object") {
             base.kepsekApprovals = Object.assign({}, saved[k]);
+          } else if (k === "letterSettings" && saved[k] && typeof saved[k] === "object") {
+            base.letterSettings = Object.assign(defaultState().letterSettings, saved[k]);
           } else {
             base[k] = saved[k];
           }
         }
       });
     }
-    base.version = "3.7.0";
-    base.build = 43;
+    base.version = "3.8.0";
+    base.build = 45;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
-    ["students", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements"].forEach(function (colKey) {
+    ["students", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements"].forEach(function (colKey) {
       if (!Array.isArray(base[colKey])) base[colKey] = [];
       var seenIds = {};
       base[colKey].forEach(function (item, idx) {
@@ -1581,6 +1595,14 @@
     var schoolName = sc.schoolName || "SMPN 1 GONDANG KAB. MOJOKERTO";
     var npsn = sc.npsn || "-";
     var addr = sc.address || "Jalan Raya Karangkuten, Kec. Gondang, Kab. Mojokerto";
+    var lCfg = Object.assign({}, (state.letterSettings || {}));
+    var kopInst = String(opts.kopInstansi !== undefined ? opts.kopInstansi : (lCfg.instansiInduk || (sc.schoolCity ? ("PEMERINTAH " + sc.schoolCity.toUpperCase()) : ""))).trim();
+    var kopDin = String(opts.kopDinas !== undefined ? opts.kopDinas : (lCfg.bidangDinas || "")).trim();
+    var kopExtras = [];
+    if (lCfg.postalCode) kopExtras.push("Kode Pos " + lCfg.postalCode);
+    if (lCfg.phone) kopExtras.push("Telp. " + lCfg.phone);
+    if (lCfg.email) kopExtras.push("Pos-el: " + lCfg.email);
+    if (lCfg.website) kopExtras.push(lCfg.website);
     var tName = sc.teacherName || "Ilyas, S.Pd.";
     var tNip = sc.teacherNip || "-";
     var pName = sc.principalName || "Subai, S.Pd.";
@@ -1662,7 +1684,10 @@
       '</select></div>' +
       '<button onclick="window.print()" style="padding:8px 16px;background:#0d6e66;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer">Cetak / Simpan PDF</button></div>' +
       '<div class="kop">' + (kabLogoData ? '<img src="' + kabLogoData + '" alt="Logo Daerah">' : "") +
-      '<div class="kop-txt"><h1>' + esc(schoolName) + '</h1><p>NPSN: ' + esc(npsn) + ' • ' + esc(addr) + '</p></div>' +
+      '<div class="kop-txt">' +
+      (kopInst ? '<div style="font-size:10pt;font-weight:700;text-transform:uppercase;color:#334155">' + esc(kopInst) + '</div>' : '') +
+      (kopDin ? '<div style="font-size:10.5pt;font-weight:700;text-transform:uppercase;color:#334155">' + esc(kopDin) + '</div>' : '') +
+      '<h1>' + esc(schoolName) + '</h1><p>NPSN: ' + esc(npsn) + ' • ' + esc(addr) + (kopExtras.length ? '<br>' + esc(kopExtras.join(' • ')) : '') + '</p></div>' +
       (logoData ? '<img src="' + logoData + '" alt="Logo Sekolah">' : "") + '</div>' +
       '<div class="doc-title"><span>' + esc(opts.docType || "Dokumen Resmi") + '</span><h2>' + esc(opts.title || "") + '</h2></div>' +
       metaHtml + '<div class="tbl-scroll">' + (opts.bodyHtml || "") + '</div>' +

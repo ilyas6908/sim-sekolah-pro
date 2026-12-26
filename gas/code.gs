@@ -27,6 +27,7 @@ var ARCHIVE_WRITE_ACTIONS_ = {
   pkgSave: 1, pkgDelete: 1, pkgPick: 1, pkgStatus: 1,
   examStart: 1, examSync: 1, examSubmit: 1, proctorAction: 1, essayScore: 1, analysisSave: 1, remedialBuild: 1, remedialStatus: 1, remedialSave: 1, remedialPackage: 1,
   ljkSync: 1, ljkSavePhoto: 1, ljkDeletePhoto: 1, ljkPushToGrades: 1, ljkSetPin: 1, ljkCopyKeys: 1,
+  mailSave: 1, mailDelete: 1, mailConfigSave: 1, dispSave: 1, dispDelete: 1,
   simSnapshotSave: 1, simSyncMasterSheets: 1,
   settingsSave: 1
 };
@@ -119,22 +120,22 @@ function api(token, action, payload) {
 }
 
 function routes_() {
-  var AG = ['ADMIN', 'GURU'], A = ['ADMIN'], S = ['SISWA'], ALL = ['ADMIN', 'GURU', 'SISWA', 'KEPSEK'], KS = ['KEPSEK'];
-  var AGS = AG.concat(KS), AS = A.concat(KS);
+  var AG = ['ADMIN', 'GURU'], A = ['ADMIN'], S = ['SISWA'], ALL = ['ADMIN', 'GURU', 'SISWA', 'KEPSEK', 'TAS'], KS = ['KEPSEK'];
+  var AGS = AG.concat(KS), AS = A.concat(KS), AGT = AG.concat(['TAS']), AT = ['ADMIN', 'TAS'], ATS = ['ADMIN', 'TAS', 'KEPSEK'], ALLS = ['ADMIN', 'GURU', 'KEPSEK', 'TAS'];
   return {
     publicInfo: [null, publicInfo_], login: [null, login_], studentLogin: [null, studentLogin_],
-    logout: [ALL, logout_], bootstrap: [ALL, bootstrap_], changePassword: [AGS, changePassword_],
+    logout: [ALL, logout_], bootstrap: [ALL, bootstrap_], changePassword: [ALLS, changePassword_],
     periodList: [ALL, periodList_], periodSwitch: [A, periodSwitch_],
-    dashboard: [AGS, dashboard_],
-    crudList: [AGS, crudList_], crudSave: [AG, crudSave_], crudDelete: [AG, crudDelete_],
+    dashboard: [ALLS, dashboard_],
+    crudList: [ALLS, crudList_], crudSave: [AG, crudSave_], crudDelete: [AG, crudDelete_],
     schoolSave: [A, schoolSave_], usersImport: [A, usersImport_], classesImport: [A, classesImport_], studentsImport: [AG, studentsImport_], studentsCreds: [AG, studentsCreds_],
     journalList: [AGS, journalList_], journalGet: [AGS, journalGet_], journalSave: [AG, journalSave_],
     journalDelete: [AG, journalDelete_], reportMonthly: [AGS, reportMonthly_], uploadFile: [AG, uploadFile_], driveImage: [AGS, driveImage_],
     bankList: [AGS, bankList_], bankSave: [AG, bankSave_], bankBatchSave: [AG, bankBatchSave_],
     bankDelete: [AG, bankDelete_], bankDuplicate: [AG, bankDuplicate_], stimulusList: [AGS, stimulusList_],
-    presenceMonthly: [AGS, presenceMonthly_], gradeSheet: [AGS, gradeSheet_], gradeSave: [AG, gradeSave_], gradeFromExam: [AG, gradeFromExam_],
-    monthlyReport: [AGS, monthlyReport_], legerGet: [AGS, legerGet_], pemantauan: [AS, pemantauan_], teachersDirectory: [AGS, teachersDirectory_], homeroomsDirectory: [AGS, homeroomsDirectory_], homeroomAssign: [A, homeroomAssign_], notifBuild: [A, notifBuild_], notifList: [A, notifList_], notifSend: [A, notifSend_], raporGet: [AGS, raporGet_], raporSave: [AG, raporSave_],
-    scheduleGet: [AGS, scheduleGet_], scheduleSave: [AG, scheduleSave_], scheduleDelete: [AG, scheduleDelete_], slotsSave: [A, slotsSave_], scheduleCopy: [A, scheduleCopy_],
+    presenceMonthly: [ALLS, presenceMonthly_], gradeSheet: [AGS, gradeSheet_], gradeSave: [AG, gradeSave_], gradeFromExam: [AG, gradeFromExam_],
+    monthlyReport: [ALLS, monthlyReport_], legerGet: [AGS, legerGet_], pemantauan: [AS, pemantauan_], teachersDirectory: [ALLS, teachersDirectory_], homeroomsDirectory: [ALLS, homeroomsDirectory_], homeroomAssign: [A, homeroomAssign_], notifBuild: [A, notifBuild_], notifList: [A, notifList_], notifSend: [A, notifSend_], raporGet: [AGS, raporGet_], raporSave: [AG, raporSave_],
+    scheduleGet: [ALLS, scheduleGet_], scheduleSave: [AG, scheduleSave_], scheduleDelete: [AG, scheduleDelete_], slotsSave: [A, slotsSave_], scheduleCopy: [A, scheduleCopy_],
     aiAutofill: [AG, aiAutofill_], docVersions: [AGS, docVersions_], docVersionRestore: [AG, docVersionRestore_], paketStart: [AG, paketStart_], paketModulSave: [AG, paketModulSave_], paketLatest: [AG, paketLatest_], paketGet: [AG, paketGet_], paketFinish: [AG, paketFinish_], cpGet: [AGS, cpGet_], cpSave: [AG, cpSave_], aiUsage: [AG, aiUsage_], docList: [AGS, docList_], docGet: [AGS, docGet_], docSave: [AG, docSave_], docDelete: [AG, docDelete_], aiAtp: [AG, aiAtp_], aiModul: [AG, aiModul_], planSchedule: [AG, planSchedule_],
     calendarSeed: [A, calendarSeed_], pkgFromSet: [AG, pkgFromSet_], backupStatus: [A, backupStatus_], backupRun: [A, backupRun_], backupTrigger: [A, backupTrigger_], backupRestore: [A, backupRestore_], backupDelete: [A, backupDelete_],
     backupExportMeta: [A, backupExportMeta_], backupExportBatch: [A, backupExportBatch_], backupRestorePrepare: [A, backupRestorePrepare_], backupRestoreBatch: [A, backupRestoreBatch_],
@@ -158,7 +159,9 @@ function routes_() {
     simSyncKeyInfo: [A, simSyncKeyInfo_],
     simSyncRotateKey: [A, simSyncRotateKey_],
     simSyncMasterSheets: [A, simSyncMasterSheets_],
-    simSnapshotGet: [null, simSnapshotGet_], simSnapshotSave: [AG, simSnapshotSave_],
+    simSnapshotGet: [null, simSnapshotGet_], simSnapshotSave: [AGT, simSnapshotSave_],
+    mailList: [ALLS, mailList_], mailNextNumber: [AT, mailNextNumber_], mailSave: [AT, mailSave_], mailDelete: [AT, mailDelete_], mailConfigSave: [AT, mailConfigSave_],
+    dispList: [ALLS, dispList_], dispSave: [ATS, dispSave_], dispDelete: [AT, dispDelete_],
     settingsGet: [AGS, settingsGet_], settingsSave: [A, settingsSave_], logsList: [A, logsList_]
   };
 }
@@ -848,14 +851,14 @@ function bootstrap_(p, ctx) {
 /*  4. MASTER DATA (CRUD generik, aman per peran)                      */
 /* ------------------------------------------------------------------ */
 function crudPolicy_() {
-  var AG = ['ADMIN', 'GURU'], A = ['ADMIN'], AGS = ['ADMIN', 'GURU', 'KEPSEK'];
+  var AG = ['ADMIN', 'GURU'], A = ['ADMIN'], AGS = ['ADMIN', 'GURU', 'KEPSEK'], ALLS = ['ADMIN', 'GURU', 'KEPSEK', 'TAS'];
   return {
-    classes: { r: AGS, w: A, req: ['name', 'grade_level'] },
-    subjects: { r: AGS, w: A, req: ['name'] },
-    students: { r: AGS, w: AG, req: ['name', 'class_id'] },
+    classes: { r: ALLS, w: A, req: ['name', 'grade_level'] },
+    subjects: { r: ALLS, w: A, req: ['name'] },
+    students: { r: ALLS, w: ['ADMIN', 'GURU', 'TAS'], req: ['name', 'class_id'] },
     users: { r: A, w: A, req: ['name', 'role', 'username'] },
     lesson_plans: { r: AGS, w: AG, req: ['title', 'type', 'subject_id'] },
-    calendar_events: { r: AGS, w: A, req: ['title', 'type', 'start_date'] }
+    calendar_events: { r: ALLS, w: A, req: ['title', 'type', 'start_date'] }
   };
 }
 function crudList_(p, ctx) {
@@ -953,7 +956,7 @@ function crudSave_(p, ctx) {
     if (!clean.id) clean.created_by = ctx.uid;
   }
   if (t === 'users') {
-    if (['ADMIN', 'GURU', 'KEPSEK'].indexOf(clean.role) < 0) throw new Error('Peran harus ADMIN, GURU, atau KEPSEK.');
+    if (['ADMIN', 'GURU', 'KEPSEK', 'TAS'].indexOf(clean.role) < 0) throw new Error('Peran harus ADMIN, TAS, GURU, atau KEPSEK.');
     var dup = dbWhere_('users', function (u) { return String(u.username).toLowerCase() === String(clean.username).toLowerCase() && u.id !== clean.id; });
     if (dup.length) throw new Error('Username sudah dipakai.');
     if (!clean.id && String(o.password || '').length < 6) throw new Error('Password awal minimal 6 karakter.');
@@ -2931,7 +2934,7 @@ function usersImport_(p, ctx) {
       if (!uname) throw new Error('username dan NIP sama-sama kosong');
       var key = uname.toLowerCase(); if (seen[key]) throw new Error('username "' + uname + '" ganda di dalam berkas'); seen[key] = 1;
       var roleTxt = String(r.role || '').trim();
-      var role = /^(KEPSEK|KEPALA\s*SEKOLAH)/i.test(roleTxt) ? 'KEPSEK' : (/^ADMIN/i.test(roleTxt) ? 'ADMIN' : 'GURU');
+      var role = /^(KEPSEK|KEPALA\s*SEKOLAH)/i.test(roleTxt) ? 'KEPSEK' : (/^(TAS|TU|TATA\s*USAHA)/i.test(roleTxt) ? 'TAS' : (/^ADMIN/i.test(roleTxt) ? 'ADMIN' : 'GURU'));
       var st = String(r.status || '').trim().toUpperCase(), ex = existing[key];
       var active = st ? !/^(NON|TIDAK|0|FALSE|N$|OFF)/.test(st) : (ex ? ex.is_active : true);
       var pw = String(r.password || '').trim();
@@ -4856,4 +4859,248 @@ function simSnapshotGet_(p, ctx, token) {
     updated_by: String(rows[0][5] || ''),
     meta: metaObj
   };
+}
+
+/* ------------------------------------------------------------------ */
+/*  21. PERSURATAN RESMI NASIONAL & E-DISPOSISI (26. SMARTEDU ONE)    */
+/* ------------------------------------------------------------------ */
+var SURAT_COLS_ = ['id', 'seq', 'mailNumber', 'classCode', 'templateId', 'sifat', 'lampiran', 'dateIso', 'recipient', 'subject', 'payloadJson', 'createdBy', 'createdAt', 'updatedAt'];
+var COL_SURAT_ = { ID: 0, SEQ: 1, MAIL_NO: 2, CLASS_CODE: 3, TPL_ID: 4, SIFAT: 5, LAMPIRAN: 6, DATE_ISO: 7, RECIPIENT: 8, SUBJECT: 9, PAYLOAD: 10, CREATED_BY: 11, CREATED_AT: 12, UPDATED_AT: 13 };
+var DISP_COLS_ = ['id', 'agendaNo', 'mailNumber', 'letterDate', 'receivedDate', 'classCode', 'urgency', 'sender', 'subject', 'target', 'instructionsJson', 'note', 'status', 'createdBy', 'updatedAt'];
+var COL_DISP_ = { ID: 0, AGENDA_NO: 1, MAIL_NO: 2, LETTER_DATE: 3, RECV_DATE: 4, CLASS_CODE: 5, URGENCY: 6, SENDER: 7, SUBJECT: 8, TARGET: 9, INSTR_JSON: 10, NOTE: 11, STATUS: 12, CREATED_BY: 13, UPDATED_AT: 14 };
+
+function nowJakarta_() {
+  return Utilities.formatDate(new Date(), TZ_, 'yyyy-MM-dd HH:mm:ss');
+}
+
+function readSheetDisplayRows_(sheetName, cols) {
+  var sh = ensureSheet_(ss_(), sheetName, cols);
+  var lastRow = sh.getLastRow();
+  if (lastRow <= 1) return { sh: sh, rows: [] };
+  var vals = sh.getRange(2, 1, lastRow - 1, cols.length).getDisplayValues();
+  var out = [];
+  for (var i = 0; i < vals.length; i++) {
+    if (String(vals[i][0] || '').trim() === '') continue;
+    out.push({ rIdx: i + 2, row: vals[i] });
+  }
+  return { sh: sh, rows: out };
+}
+
+function parseSuratRow_(r) {
+  var rec = {};
+  try { rec = r[COL_SURAT_.PAYLOAD] ? JSON.parse(String(r[COL_SURAT_.PAYLOAD])) : {}; } catch (e) { rec = {}; }
+  rec.id = String(r[COL_SURAT_.ID] || '');
+  rec.seq = Number(r[COL_SURAT_.SEQ]) || 1;
+  rec.mailNumber = String(r[COL_SURAT_.MAIL_NO] || rec.mailNumber || '');
+  rec.classCode = String(r[COL_SURAT_.CLASS_CODE] || rec.classCode || '');
+  rec.tplId = String(r[COL_SURAT_.TPL_ID] || rec.tplId || 'undangan');
+  rec.templateId = rec.tplId;
+  rec.sifat = String(r[COL_SURAT_.SIFAT] || rec.sifat || 'Biasa');
+  rec.lampiran = String(r[COL_SURAT_.LAMPIRAN] || rec.lampiran || '-');
+  rec.dateIso = String(r[COL_SURAT_.DATE_ISO] || rec.dateIso || today_());
+  rec.recipient = String(r[COL_SURAT_.RECIPIENT] || rec.recipient || '');
+  rec.subject = String(r[COL_SURAT_.SUBJECT] || rec.subject || '');
+  rec.createdBy = String(r[COL_SURAT_.CREATED_BY] || '');
+  rec.createdAt = String(r[COL_SURAT_.CREATED_AT] || '');
+  rec.updatedAt = String(r[COL_SURAT_.UPDATED_AT] || '');
+  return rec;
+}
+
+function parseDispRow_(r) {
+  var instrs = [];
+  try { instrs = r[COL_DISP_.INSTR_JSON] ? JSON.parse(String(r[COL_DISP_.INSTR_JSON])) : []; } catch (e) { instrs = []; }
+  return {
+    id: String(r[COL_DISP_.ID] || ''),
+    agendaNo: String(r[COL_DISP_.AGENDA_NO] || ''),
+    mailNumber: String(r[COL_DISP_.MAIL_NO] || ''),
+    letterDate: String(r[COL_DISP_.LETTER_DATE] || ''),
+    receivedDate: String(r[COL_DISP_.RECV_DATE] || ''),
+    classCode: String(r[COL_DISP_.CLASS_CODE] || ''),
+    urgency: String(r[COL_DISP_.URGENCY] || 'Biasa'),
+    sender: String(r[COL_DISP_.SENDER] || ''),
+    subject: String(r[COL_DISP_.SUBJECT] || ''),
+    target: String(r[COL_DISP_.TARGET] || ''),
+    instructions: Array.isArray(instrs) ? instrs : [],
+    note: String(r[COL_DISP_.NOTE] || ''),
+    status: String(r[COL_DISP_.STATUS] || 'Baru'),
+    createdBy: String(r[COL_DISP_.CREATED_BY] || ''),
+    updatedAt: String(r[COL_DISP_.UPDATED_AT] || '')
+  };
+}
+
+function mailList_(p, ctx) {
+  var res = readSheetDisplayRows_('SuratDinas', SURAT_COLS_);
+  var maxSeq = 0;
+  var rows = res.rows.map(function (entry) {
+    var obj = parseSuratRow_(entry.row);
+    if (obj.seq > maxSeq) maxSeq = obj.seq;
+    return obj;
+  }).reverse();
+  var cfg = null;
+  try {
+    var rawCfg = getSetting_('sim_letter_cfg', '');
+    if (rawCfg) cfg = JSON.parse(rawCfg);
+  } catch (e) { cfg = null; }
+  return { rows: rows, seq: maxSeq + 1, settings: cfg };
+}
+
+function mailNextNumber_(p, ctx) {
+  return withLock_(function () {
+    var res = readSheetDisplayRows_('SuratDinas', SURAT_COLS_);
+    var maxSeq = 0;
+    res.rows.forEach(function (entry) {
+      var n = Number(entry.row[COL_SURAT_.SEQ]) || 0;
+      if (n > maxSeq) maxSeq = n;
+    });
+    return { seq: maxSeq + 1 };
+  });
+}
+
+function mailConfigSave_(p, ctx) {
+  requireNotKepsek_(ctx);
+  var cfg = (p && p.settings && typeof p.settings === 'object') ? p.settings : {};
+  return withLock_(function () {
+    setSetting_('sim_letter_cfg', JSON.stringify(cfg));
+    SpreadsheetApp.flush();
+    log_(ctx, 'SIMPAN_KOP_SURAT', String(cfg.numberPattern || ''));
+    return { ok: true, settings: cfg };
+  });
+}
+
+function mailSave_(p, ctx) {
+  requireNotKepsek_(ctx);
+  var item = (p && p.item && typeof p.item === 'object') ? Object.assign({}, p.item) : {};
+  var subj = String(item.subject || '').trim();
+  if (!subj) throw new Error('Perihal / Hal surat wajib diisi.');
+  return withLock_(function () {
+    var res = readSheetDisplayRows_('SuratDinas', SURAT_COLS_);
+    var maxSeq = 0, matchEntry = null;
+    var targetId = String(item.id || '').trim();
+    res.rows.forEach(function (entry) {
+      var n = Number(entry.row[COL_SURAT_.SEQ]) || 0;
+      if (n > maxSeq) maxSeq = n;
+      if (targetId && String(entry.row[COL_SURAT_.ID]) === targetId) matchEntry = entry;
+    });
+    var id = targetId || ('ltr_' + uid_());
+    var seq = Number(item.seq) > 0 ? Number(item.seq) : (matchEntry ? (Number(matchEntry.row[COL_SURAT_.SEQ]) || 1) : (maxSeq + 1));
+    var stamp = nowJakarta_();
+    item.id = id;
+    item.seq = seq;
+    item.updatedAt = stamp;
+    if (!item.createdAt) item.createdAt = stamp;
+    var rowOut = new Array(SURAT_COLS_.length);
+    rowOut[COL_SURAT_.ID] = id;
+    rowOut[COL_SURAT_.SEQ] = String(seq);
+    rowOut[COL_SURAT_.MAIL_NO] = String(item.mailNumber || '-').trim();
+    rowOut[COL_SURAT_.CLASS_CODE] = String(item.classCode || '').trim();
+    rowOut[COL_SURAT_.TPL_ID] = String(item.tplId || item.templateId || 'undangan').trim();
+    rowOut[COL_SURAT_.SIFAT] = String(item.sifat || 'Biasa').trim();
+    rowOut[COL_SURAT_.LAMPIRAN] = String(item.lampiran || '-').trim();
+    rowOut[COL_SURAT_.DATE_ISO] = String(item.dateIso || today_()).trim();
+    rowOut[COL_SURAT_.RECIPIENT] = String(item.recipient || '').trim();
+    rowOut[COL_SURAT_.SUBJECT] = subj;
+    rowOut[COL_SURAT_.PAYLOAD] = clip_(JSON.stringify(item));
+    rowOut[COL_SURAT_.CREATED_BY] = String((matchEntry && matchEntry.row[COL_SURAT_.CREATED_BY]) || (ctx && ctx.name) || '');
+    rowOut[COL_SURAT_.CREATED_AT] = String((matchEntry && matchEntry.row[COL_SURAT_.CREATED_AT]) || stamp);
+    rowOut[COL_SURAT_.UPDATED_AT] = stamp;
+
+    var writeRow = matchEntry ? matchEntry.rIdx : (res.sh.getLastRow() + 1);
+    if (writeRow > res.sh.getMaxRows()) res.sh.insertRowsAfter(res.sh.getMaxRows(), 50);
+    var rng = res.sh.getRange(writeRow, 1, 1, SURAT_COLS_.length);
+    rng.setNumberFormat('@');
+    rng.setValues([rowOut]);
+    SpreadsheetApp.flush();
+    log_(ctx, 'SIMPAN_SURAT', rowOut[COL_SURAT_.MAIL_NO] + ' — ' + subj);
+    return { ok: true, item: item };
+  });
+}
+
+function mailDelete_(p, ctx) {
+  requireNotKepsek_(ctx);
+  var id = String((p && p.id) || '').trim();
+  if (!id) throw new Error('ID surat tidak valid.');
+  return withLock_(function () {
+    var res = readSheetDisplayRows_('SuratDinas', SURAT_COLS_);
+    for (var i = res.rows.length - 1; i >= 0; i--) {
+      if (String(res.rows[i].row[COL_SURAT_.ID]) === id) {
+        res.sh.deleteRow(res.rows[i].rIdx);
+        SpreadsheetApp.flush();
+        log_(ctx, 'HAPUS_SURAT', id);
+        return { ok: true };
+      }
+    }
+    return { ok: true };
+  });
+}
+
+function dispList_(p, ctx) {
+  var res = readSheetDisplayRows_('DisposisiSurat', DISP_COLS_);
+  var rows = res.rows.map(function (entry) { return parseDispRow_(entry.row); }).reverse();
+  return { rows: rows };
+}
+
+function dispSave_(p, ctx) {
+  var item = (p && p.item && typeof p.item === 'object') ? Object.assign({}, p.item) : {};
+  var subj = String(item.subject || '').trim();
+  if (!subj) throw new Error('Perihal surat masuk wajib diisi.');
+  return withLock_(function () {
+    var res = readSheetDisplayRows_('DisposisiSurat', DISP_COLS_);
+    var maxAgd = 0, matchEntry = null;
+    var targetId = String(item.id || '').trim();
+    res.rows.forEach(function (entry) {
+      var m = String(entry.row[COL_DISP_.AGENDA_NO] || '').match(/(\d+)$/);
+      if (m) {
+        var num = Number(m[1]);
+        if (!isNaN(num) && num > maxAgd) maxAgd = num;
+      }
+      if (targetId && String(entry.row[COL_DISP_.ID]) === targetId) matchEntry = entry;
+    });
+    var id = targetId || ('dsp_' + uid_());
+    var ym = Utilities.formatDate(new Date(), TZ_, 'yyyyMM');
+    var agendaNo = String(item.agendaNo || '').trim() || ('AGD-' + ym + '-' + String(maxAgd + 1).padStart(3, '0'));
+    var stamp = nowJakarta_();
+    var rowOut = new Array(DISP_COLS_.length);
+    rowOut[COL_DISP_.ID] = id;
+    rowOut[COL_DISP_.AGENDA_NO] = agendaNo;
+    rowOut[COL_DISP_.MAIL_NO] = String(item.mailNumber || '-').trim();
+    rowOut[COL_DISP_.LETTER_DATE] = String(item.letterDate || today_()).trim();
+    rowOut[COL_DISP_.RECV_DATE] = String(item.receivedDate || today_()).trim();
+    rowOut[COL_DISP_.CLASS_CODE] = String(item.classCode || '').trim();
+    rowOut[COL_DISP_.URGENCY] = String(item.urgency || 'Biasa').trim();
+    rowOut[COL_DISP_.SENDER] = String(item.sender || 'Eksternal').trim();
+    rowOut[COL_DISP_.SUBJECT] = subj;
+    rowOut[COL_DISP_.TARGET] = String(item.target || '').trim();
+    rowOut[COL_DISP_.INSTR_JSON] = clip_(JSON.stringify(Array.isArray(item.instructions) ? item.instructions : []));
+    rowOut[COL_DISP_.NOTE] = String(item.note || '').trim();
+    rowOut[COL_DISP_.STATUS] = String(item.status || 'Baru').trim();
+    rowOut[COL_DISP_.CREATED_BY] = String((matchEntry && matchEntry.row[COL_DISP_.CREATED_BY]) || (ctx && ctx.name) || '');
+    rowOut[COL_DISP_.UPDATED_AT] = stamp;
+
+    var writeRow = matchEntry ? matchEntry.rIdx : (res.sh.getLastRow() + 1);
+    if (writeRow > res.sh.getMaxRows()) res.sh.insertRowsAfter(res.sh.getMaxRows(), 50);
+    var rng = res.sh.getRange(writeRow, 1, 1, DISP_COLS_.length);
+    rng.setNumberFormat('@');
+    rng.setValues([rowOut]);
+    SpreadsheetApp.flush();
+    log_(ctx, 'SIMPAN_DISPOSISI', agendaNo + ' — ' + subj);
+    return { ok: true, item: parseDispRow_(rowOut) };
+  });
+}
+
+function dispDelete_(p, ctx) {
+  requireNotKepsek_(ctx);
+  var id = String((p && p.id) || '').trim();
+  if (!id) throw new Error('ID disposisi tidak valid.');
+  return withLock_(function () {
+    var res = readSheetDisplayRows_('DisposisiSurat', DISP_COLS_);
+    for (var i = res.rows.length - 1; i >= 0; i--) {
+      if (String(res.rows[i].row[COL_DISP_.ID]) === id) {
+        res.sh.deleteRow(res.rows[i].rIdx);
+        SpreadsheetApp.flush();
+        log_(ctx, 'HAPUS_DISPOSISI', id);
+        return { ok: true };
+      }
+    }
+    return { ok: true };
+  });
 }

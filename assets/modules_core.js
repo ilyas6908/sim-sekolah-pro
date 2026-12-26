@@ -709,13 +709,26 @@
       b.addEventListener("click", function () {
         var s = st.students.find(function (x) { return x.id === b.getAttribute("data-mutasi-stu"); });
         if (!s) return;
+        var lCfg = st.letterSettings || {};
+        var srMod = global.SimSuratResmi;
+        var noMut = srMod
+          ? srMod.buildLetterNumber({ seq: st.outgoingMailSeq || 1, classCode: "422.1", schoolMailCode: lCfg.schoolMailCode || (st.school.npsn || "SEKOLAH"), dateIso: S.todayIso(), pattern: lCfg.numberPattern })
+          : (String(st.outgoingMailSeq || 1).padStart(3, "0") + "/422.1/" + (st.school.npsn || "SIM") + "/" + new Date().getFullYear());
+        var mutBody = srMod
+          ? srMod.getTemplateById("mutasi").buildHtml({
+              mailNumber: noMut, targetName: s.name, targetNis: (s.nis || "-") + (s.nisn ? " / " + s.nisn : ""),
+              targetBirth: s.birthDate || "-", targetClass: s.className || "-",
+              parentName: s.parentPhone ? ("Wali (" + s.parentPhone + ")") : "-",
+              targetSchool: "Sekolah Tujuan / Sesuai Permohonan Wali",
+              reason: "Mengikuti permohonan pindah / mutasi orang tua/wali peserta didik",
+              penutup: "Peserta didik tersebut telah tercatat menyelesaikan administrasi sekolah dan dapat diproses mutasi pada aplikasi Dapodik. Demikian surat keterangan ini dibuat untuk dipergunakan sebagaimana mestinya."
+            }, { school: st.school, settings: lCfg })
+          : ('<p><strong>Nomor: ' + S.esc(noMut) + '</strong></p><p>Yang bertanda tangan di bawah ini Kepala ' + S.esc(st.school.schoolName || "Sekolah") + ' menerangkan bahwa peserta didik:</p><p><strong>Nama:</strong> ' + S.esc(s.name) + '<br><strong>NIS / NISN:</strong> ' + S.esc(s.nis + " / " + (s.nisn || "-")) + '<br><strong>Kelas:</strong> ' + S.esc(s.className) + '</p><p>Telah tercatat dan dinyatakan dapat melanjutkan administrasi pindah/mutasi sesuai ketentuan yang berlaku.</p>');
         S.openPrintReport({
           title: "Surat Keterangan Mutasi / Pindah Sekolah",
           docType: "SURAT MUTASI",
-          qrPayload: "SIMSEKOLAH|MUTASI|NIS:" + s.nis + "|NAMA:" + s.name,
-          bodyHtml: '<p>Yang bertanda tangan di bawah ini Kepala ' + S.esc(st.school.schoolName || "Sekolah") + ' menerangkan bahwa peserta didik:</p>' +
-            '<p><strong>Nama:</strong> ' + S.esc(s.name) + '<br><strong>NIS / NISN:</strong> ' + S.esc(s.nis + " / " + (s.nisn || "-")) + '<br><strong>Kelas:</strong> ' + S.esc(s.className) + '</p>' +
-            '<p>Telah tercatat dan dinyatakan dapat melanjutkan administrasi pindah/mutasi sesuai ketentuan yang berlaku.</p>'
+          qrPayload: "SIMSEKOLAH|MUTASI|NO:" + noMut + "|NIS:" + s.nis + "|NAMA:" + s.name,
+          bodyHtml: mutBody
         });
       });
     });

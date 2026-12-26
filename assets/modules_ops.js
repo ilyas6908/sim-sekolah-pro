@@ -247,7 +247,7 @@
           var lvl = v.neg >= 75 ? "Panggilan Ortu" : v.neg >= 50 ? "Peringatan SP-1" : v.neg >= 25 ? "Pembinaan Wali" : "Baik / Aman";
           return '<div class="sub-card" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
             '<div><strong>' + S.esc(v.name) + '</strong> (' + S.esc(v.cls) + ')<br><small>+' + v.pos + ' / -' + v.neg + ' • <b>' + lvl + '</b></small></div>' +
-            (v.neg >= 25 ? '<button type="button" class="btn-outline btn-sm" data-print-sp="' + S.esc(v.name) + '">Surat Panggilan PDF</button>' : "") +
+            (v.neg >= 25 ? '<div class="action-row"><button type="button" class="btn-outline btn-sm" data-print-sp="' + S.esc(v.name) + '">Surat Panggilan PDF</button>' + (S.canRole("manageTuOps") ? '<button type="button" class="btn-outline btn-sm" data-open-sp-editor="' + S.esc(v.name) + '">Editor Dinas</button>' : '') + '</div>' : "") +
             '</div>';
         }).join("") : '<div class="sub-card">Belum ada catatan poin BK.</div>') +
         '</div></div>' +
@@ -477,12 +477,47 @@
     root.querySelectorAll("[data-print-sp]").forEach(function (b) {
       b.addEventListener("click", function () {
         var nm = b.getAttribute("data-print-sp");
+        var stuObj = st.students.find(function (x) { return x.name === nm; }) || {};
+        var lCfg = st.letterSettings || {};
+        var srMod = global.SimSuratResmi;
+        var noSurat = srMod
+          ? srMod.buildLetterNumber({ seq: st.outgoingMailSeq || 1, classCode: "400.3.10", schoolMailCode: lCfg.schoolMailCode || (st.school.npsn || "SEKOLAH"), dateIso: S.todayIso(), pattern: lCfg.numberPattern })
+          : (String(st.outgoingMailSeq || 1).padStart(3, "0") + "/400.3.10/" + (st.school.npsn || "SIM") + "/" + new Date().getFullYear());
+        var bodySp = srMod
+          ? srMod.getTemplateById("panggilan_ortu").buildHtml({
+              mailNumber: noSurat, sifat: "Penting", lampiran: "-",
+              subject: "Undangan Konsultasi / Pembinaan Peserta Didik",
+              dateIso: S.todayIso(), cityPrefix: st.school.schoolCity || "",
+              recipient: "Bapak/Ibu Orang Tua / Wali dari " + nm, recipientPlace: "Tempat",
+              targetName: nm, targetClass: stuObj.className || "-",
+              hariTanggal: S.todayIso(), waktu: "09.00 WIB",
+              tempat: "Ruang Bimbingan Konseling (BK) " + (st.school.schoolName || "Sekolah"),
+              menghadap: "Wali Kelas & Guru BK",
+              keperluan: "Konsultasi pembinaan kedisiplinan, kehadiran, dan perkembangan belajar peserta didik sesuai catatan layanan BK.",
+              penutup: "Kehadiran Bapak/Ibu tepat waktu sangat kami harapkan demi kebaikan bersama ananda."
+            }, { school: st.school, settings: lCfg })
+          : ('<p><strong>Nomor: ' + S.esc(noSurat) + '</strong></p><p>Dengan hormat, kami mengundang Orang Tua/Wali dari ananda <strong>' + S.esc(nm) + '</strong> untuk hadir berkonsultasi bersama Wali Kelas &amp; Guru BK terkait pembinaan kedisiplinan dan perkembangan belajar peserta didik.</p>');
         S.openPrintReport({
           title: "Surat Panggilan Orang Tua / Wali Peserta Didik",
-          docType: "LAYANAN BK",
-          qrPayload: "SIMSEKOLAH|BK:" + nm + "|TGL:" + S.todayIso(),
-          bodyHtml: '<p>Dengan hormat, kami mengundang Orang Tua/Wali dari ananda <strong>' + S.esc(nm) + '</strong> untuk hadir berkonsultasi bersama Wali Kelas &amp; Guru BK terkait pembinaan kedisiplinan dan perkembangan belajar peserta didik.</p>'
+          docType: "NASKAH DINAS BK",
+          signerRole: "Wali Kelas / Guru BK",
+          qrPayload: "SIMSEKOLAH|BK:" + nm + "|NO:" + noSurat + "|TGL:" + S.todayIso(),
+          bodyHtml: bodySp
         });
+      });
+    });
+    root.querySelectorAll("[data-open-sp-editor]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var nm = b.getAttribute("data-open-sp-editor");
+        var stuObj = st.students.find(function (x) { return x.name === nm; }) || {};
+        if (typeof global.SimOpenWorkspace === "function") {
+          ctx.suratPrefill = {
+            subTab: "buat", tplId: "panggilan_ortu",
+            targetName: nm, targetClass: stuObj.className || "-",
+            recipient: "Bapak/Ibu Orang Tua / Wali dari " + nm
+          };
+          global.SimOpenWorkspace("tu_ops", "surat", true);
+        }
       });
     });
 
@@ -742,10 +777,13 @@
         '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
         '<button type="button" class="btn-primary" id="btnExportWakaXlsx">' + ico("table", 15) + ' Unduh Matriks Excel (.xlsx)</button>' +
         '<button type="button" class="btn-outline" id="btnPrintMasterPdf">' + ico("printer", 15) + ' Cetak PDF Jadwal Induk &amp; Bel</button>' +
-        '</div></div>' +
-        '<form id="skJtmForm" class="panel-card"><h4>Cetak SK Pembagian Tugas Mengajar PDF Resmi</h4>' +
+        '</div></div>';
+      var defSkNum = cfg.skNumber || (global.SimSuratResmi
+        ? global.SimSuratResmi.buildLetterNumber({ seq: st.outgoingMailSeq || 1, classCode: (st.letterSettings && st.letterSettings.defaultClassCode) || "400.3.5", schoolMailCode: (st.letterSettings && st.letterSettings.schoolMailCode) || st.school.npsn || "SEKOLAH", dateIso: S.todayIso(), pattern: st.letterSettings && st.letterSettings.numberPattern })
+        : ("400.3.5/001/SK-JTM/" + (st.school.academicYear || "2026-2027")));
+      html += '<form id="skJtmForm" class="panel-card"><h4>Cetak SK Pembagian Tugas Mengajar PDF Resmi</h4>' +
         '<div class="grid-2" style="margin-top:8px;">' +
-        '<div class="field-group"><label class="field-label">Nomor SK Resmi</label><input id="skNumInp" class="input" value="' + S.esc(cfg.skNumber || ("421.3/001/SK-JTM/" + (st.school.academicYear || "2026-2027"))) + '" /></div>' +
+        '<div class="field-group"><label class="field-label">Nomor SK Resmi (Bisa Diisi Sendiri)</label><input id="skNumInp" class="input" value="' + S.esc(defSkNum) + '" /></div>' +
         '<div class="field-group"><label class="field-label">Tanggal Penetapan SK</label><input id="skDateInp" type="date" class="input" value="' + S.todayIso() + '" /></div>' +
         '</div>' +
         '<p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:10px;">Otomatis menarik ' + jtmSummaries.length + ' guru (Nama, NIP, Mapel, Rombel, Total JTM) beserta Menimbang/Mengingat/Memutuskan, tanda tangan Kepala Sekolah, watermark &amp; QR verifikasi.</p>' +
@@ -1283,14 +1321,18 @@
     var skForm = root.querySelector("#skJtmForm");
     if (skForm) skForm.addEventListener("submit", function (e) {
       e.preventDefault();
-      var skNo = root.querySelector("#skNumInp").value.trim() || "421.3/001/SK-JTM/2026";
+      var skNo = root.querySelector("#skNumInp").value.trim() || "400.3.5/001/SK-JTM/2026";
       var skDt = root.querySelector("#skDateInp").value || S.todayIso();
       if (canEditWaka) S.mutate(function (s) { s.wakaConfig = Object.assign({}, s.wakaConfig, { skNumber: skNo }); }, "Cetak SK JTM PDF", skNo);
       var minJ = Number(cfg.minJtm) || 24, maxJ = Number(cfg.maxJtm) || 40;
-      var body = '<p style="text-align:center;"><strong>Nomor: ' + S.esc(skNo) + '</strong></p>' +
-        '<p><strong>MENIMBANG:</strong> Bahwa dalam rangka kelancaran proses pembelajaran di ' + S.esc(st.school.schoolName || "Satuan Pendidikan") + ' Tahun Pelajaran ' + S.esc(st.school.academicYear || "2026/2027") + ', perlu menetapkan Pembagian Tugas Mengajar Guru.<br>' +
-        '<strong>MENGINGAT:</strong> UU No. 20 Tahun 2003 dan Permendikdasmen Kurikulum &amp; Standar Proses Tahun 2025.<br>' +
-        '<strong>MEMUTUSKAN:</strong> Menugaskan guru di bawah ini melaksanakan pembelajaran sesuai beban JTM standar (' + minJ + '–' + maxJ + ' JP/minggu) terhitung tanggal ' + S.esc(skDt) + '.</p>' +
+      var body = '<div style="text-align:center;line-height:1.35;margin-bottom:10px;">' +
+        '<div style="font-weight:800;">KEPUTUSAN KEPALA ' + S.esc((st.school.schoolName || "SATUAN PENDIDIKAN").toUpperCase()) + '</div>' +
+        '<div><strong>Nomor: ' + S.esc(skNo) + '</strong></div>' +
+        '<div style="margin-top:6px;font-weight:700;">TENTANG</div>' +
+        '<div style="font-weight:800;">PEMBAGIAN TUGAS MENGAJAR GURU TAHUN PELAJARAN ' + S.esc(st.school.academicYear || "2026/2027") + '</div></div>' +
+        '<p style="text-align:justify;"><strong>Menimbang:</strong> Bahwa untuk kelancaran proses pembelajaran di ' + S.esc(st.school.schoolName || "Satuan Pendidikan") + ' Tahun Pelajaran ' + S.esc(st.school.academicYear || "2026/2027") + ', perlu menetapkan Pembagian Tugas Mengajar Guru.<br>' +
+        '<strong>Mengingat:</strong> 1. UU No. 20 Tahun 2003 tentang Sisdiknas; 2. Permendikdasmen Kurikulum &amp; Standar Proses Tahun 2025; 3. Keputusan BSKAP Capaian Pembelajaran Tahun 2025.<br>' +
+        '<strong>Memutuskan / Menetapkan:</strong> Menugaskan guru di bawah ini melaksanakan pembelajaran sesuai beban JTM standar (' + minJ + '–' + maxJ + ' JP/minggu) terhitung tanggal ' + S.esc(skDt) + '.</p>' +
         '<table class="rpt"><thead><tr><th>No</th><th>Nama Guru</th><th>NIP</th><th>Mapel Diampu</th><th>Kelas / Rombel</th><th>Total JTM</th><th>Status</th></tr></thead><tbody>' +
         jtmSummaries.map(function (t, i) {
           var stLbl = t.totalJp >= minJ && t.totalJp <= maxJ ? "Ideal" : t.totalJp > maxJ ? "Kelebihan" : "Kurang";
@@ -1324,36 +1366,7 @@
       (sub === "bos" && bosAppr && bosAppr.approved ? '<div class="sub-card" style="margin-bottom:10px;border-color:var(--ok);"><strong>BKU BOS Disahkan Kepala Sekolah:</strong> ' + S.esc(bosAppr.by || "Kepala Sekolah") + ' (' + S.esc(bosAppr.date || "-") + ') &bull; Kode <code>' + S.esc(bosAppr.code || "-") + '</code></div>' : "");
 
     if (sub === "surat") {
-      var editDisp = ctx.editDispId ? st.dispositions.find(function (x) { return x.id === ctx.editDispId; }) : null;
-      if (ctx.editDispId && !editDisp) ctx.editDispId = null;
-      var romans = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
-      var mIdx = new Date().getMonth();
-      var nextNo = String(st.outgoingMailSeq || 1).padStart(3, "0") + "/421.3/" + (st.school.npsn || "SIM") + "/" + romans[mIdx] + "/" + new Date().getFullYear();
-      html += '<div class="grid-2" style="margin-bottom:14px;">' +
-        '<div class="panel-card"><h4>Generator Nomor Surat Keluar &amp; 4 Template PDF</h4>' +
-        '<div class="sub-card" style="margin:8px 0;font-family:var(--font-mono);font-weight:800;color:var(--accent);">' + S.esc(nextNo) + '</div>' +
-        '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
-        '<button type="button" class="btn-primary btn-sm" id="btnNextMailNo">Ambil &amp; Naikkan Nomor</button>' +
-        '<button type="button" class="btn-outline btn-sm" data-tpl-surat="SK Tugas Kepanitiaan">Cetak SK Tugas PDF</button>' +
-        '<button type="button" class="btn-outline btn-sm" data-tpl-surat="Surat Izin Kegiatan Siswa">Surat Izin Kegiatan PDF</button>' +
-        '<button type="button" class="btn-outline btn-sm" data-tpl-surat="Surat Keterangan Siswa Aktif">Ket. Aktif PDF</button>' +
-        '<button type="button" class="btn-outline btn-sm" data-tpl-surat="Surat Tugas Dinas Guru">Surat Tugas Dinas PDF</button>' +
-        '</div></div>' +
-        '<form id="dispForm" class="panel-card ' + (editDisp ? "edit-form-active" : "") + '">' +
-        (editDisp ? '<div class="edit-banner"><span>Mengedit Surat: ' + S.esc(editDisp.mailNumber) + '</span><button type="button" class="btn-outline btn-sm" id="btnCancelEditDisp">Batal</button></div>' : "") +
-        '<h4>' + (editDisp ? "Edit Disposisi Surat" : "Input Surat Masuk &amp; E-Disposisi") + '</h4>' +
-        '<div class="grid-2"><input id="dMailNo" class="input" value="' + S.esc(editDisp ? editDisp.mailNumber : "") + '" placeholder="No. Surat Masuk" /><input id="dSender" class="input" value="' + S.esc(editDisp ? editDisp.sender : "") + '" placeholder="Pengirim / Dinas" /></div>' +
-        '<div class="grid-2" style="margin-top:8px;"><input id="dSubj" class="input" required value="' + S.esc(editDisp ? editDisp.subject : "") + '" placeholder="Perihal Surat" /><input id="dTarget" class="input" value="' + S.esc(editDisp ? editDisp.target : "Waka Kurikulum") + '" placeholder="Tujuan Disposisi" /></div>' +
-        '<button type="submit" class="btn-primary btn-sm" style="margin-top:8px;">' + ico(editDisp ? "checkCircle" : "plus", 14) + (editDisp ? " Simpan Perubahan Disposisi" : " Simpan Disposisi") + '</button></form></div>' +
-        '<div class="table-wrap"><table class="data-table"><thead><tr><th>No. Surat</th><th>Perihal &amp; Pengirim</th><th>Tujuan</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
-        (st.dispositions.length ? st.dispositions.map(function (d) {
-          return '<tr><td>' + S.esc(d.mailNumber) + '</td><td><strong>' + S.esc(d.subject) + '</strong><br><small>' + S.esc(d.sender) + '</small></td><td>' + S.esc(d.target) + '</td>' +
-            '<td><span class="badge">' + S.esc(d.status) + '</span></td>' +
-            '<td><div class="action-row"><button type="button" class="btn-outline btn-sm" data-adv-disp="' + S.esc(d.id) + '">Lanjut Status</button>' +
-            '<button type="button" class="btn-outline btn-sm" data-edit-disp="' + S.esc(d.id) + '">' + ico("edit", 13) + ' Edit</button>' +
-            '<button type="button" class="btn-danger btn-sm" data-del-disp="' + S.esc(d.id) + '">' + ico("trash", 13) + ' Hapus</button></div></td></tr>';
-        }).join("") : '<tr><td colspan="5" style="text-align:center;padding:16px;">Belum ada agenda surat disposisi.</td></tr>') +
-        '</tbody></table></div>';
+      html += '<div id="suratResmiHost"><div class="sub-card">Menyiapkan modul Persuratan Resmi Nasional &amp; E-Disposisi...</div></div>';
     } else if (sub === "bos") {
       var editFin = ctx.editFinId ? st.financeEntries.find(function (x) { return x.id === ctx.editFinId; }) : null;
       if (ctx.editFinId && !editFin) ctx.editFinId = null;
@@ -1441,6 +1454,13 @@
     }
 
     root.innerHTML = html;
+
+    if (sub === "surat" && global.SimSuratResmi) {
+      var srHost = root.querySelector("#suratResmiHost");
+      var srPre = ctx.suratPrefill || null;
+      ctx.suratPrefill = null;
+      global.SimSuratResmi.mount(srHost, { store: S, hostCtx: ctx, prefill: srPre });
+    }
 
     if (sub === "gtk" && !canManageGtk) {
       lockControls(root, [
@@ -1611,100 +1631,6 @@
         return '<div style="border:1.5px solid #1e3a8a;border-radius:10px;padding:10px;display:flex;justify-content:space-between;align-items:center;"><div><strong>' + S.esc(g.name) + '</strong><br>NIP: ' + S.esc(g.nip || "-") + '<br>' + S.esc(g.role) + '</div>' + S.buildQrMatrixSvg(qr, 56) + '</div>';
       }).join("") + '</div>';
       S.openPrintReport({ title: "Kartu Pegawai / GTK QR Code", docType: "KARTU GTK", bodyHtml: cards });
-    });
-
-    var btnMail = root.querySelector("#btnNextMailNo");
-    if (btnMail) btnMail.addEventListener("click", function () {
-      if (!canManageTuOps) return;
-      S.mutate(function (s) { s.outgoingMailSeq = (s.outgoingMailSeq || 1) + 1; }, "Ambil Nomor Surat Keluar");
-    });
-
-    root.querySelectorAll("[data-tpl-surat]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        var jenis = b.getAttribute("data-tpl-surat");
-        S.openPrintReport({
-          title: jenis, docType: "SURAT RESMI SEKOLAH",
-          qrPayload: "SIMSEKOLAH|SURAT:" + jenis + "|NPSN:" + (st.school.npsn || "-"),
-          bodyHtml: '<p>Nomor: ________/421.3/' + S.esc(st.school.npsn || "SIM") + '/' + new Date().getFullYear() + '</p><p>Yang bertanda tangan di bawah ini Kepala ' + S.esc(st.school.schoolName || "Sekolah") + ' menerangkan/menugaskan hal sesuai perihal <strong>' + S.esc(jenis) + '</strong> agar dilaksanakan dengan penuh tanggung jawab.</p>'
-        });
-      });
-    });
-
-    var btnCancelDisp = root.querySelector("#btnCancelEditDisp");
-    if (btnCancelDisp) btnCancelDisp.addEventListener("click", function () { ctx.editDispId = null; ctx.render(); });
-
-    var dForm = root.querySelector("#dispForm");
-    if (dForm) dForm.addEventListener("submit", function (e) {
-      e.preventDefault();
-      if (!canManageTuOps) return;
-      var dId = ctx.editDispId;
-      ctx.editDispId = null;
-      S.mutate(function (s) {
-        var old = dId ? s.dispositions.find(function (x) { return x.id === dId; }) : null;
-        var rec = {
-          id: dId || S.uid("dsp"), mailNumber: root.querySelector("#dMailNo").value.trim() || "-",
-          sender: root.querySelector("#dSender").value.trim() || "Eksternal",
-          subject: root.querySelector("#dSubj").value.trim(), target: root.querySelector("#dTarget").value.trim(),
-          status: old ? old.status : "Baru"
-        };
-        if (dId) s.dispositions = s.dispositions.map(function (x) { return x.id === dId ? rec : x; });
-        else s.dispositions.unshift(rec);
-      }, dId ? "Edit Disposisi Surat" : "Catat Disposisi Surat");
-    });
-
-    root.querySelectorAll("[data-edit-disp]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        if (!canManageTuOps) return;
-        var id = b.getAttribute("data-edit-disp");
-        var d = st.dispositions.find(function (x) { return x.id === id; });
-        var u = ui();
-        if (d && typeof u.openEditModal === "function") {
-          u.openEditModal({
-            title: "Edit Disposisi Surat",
-            fields: [
-              { id: "mailNumber", label: "No. Surat Masuk", value: d.mailNumber },
-              { id: "sender", label: "Pengirim / Dinas", value: d.sender },
-              { id: "subject", label: "Perihal Surat", value: d.subject, required: true, full: true },
-              { id: "target", label: "Tujuan Disposisi", value: d.target },
-              { id: "status", label: "Status", type: "select", value: d.status, options: ["Baru", "Didisposisi", "Ditindaklanjuti", "Selesai"] }
-            ],
-            onSave: function (vals, setErr) {
-              if (!vals.subject) { setErr("Perihal surat wajib diisi."); return false; }
-              S.mutate(function (s) {
-                s.dispositions = s.dispositions.map(function (x) {
-                  return x.id === id ? { id: id, mailNumber: vals.mailNumber || "-", sender: vals.sender || "Eksternal", subject: vals.subject, target: vals.target || "Waka", status: vals.status || x.status } : x;
-                });
-              }, "Edit Disposisi Surat", vals.subject);
-              u.toast("Disposisi Diperbarui", vals.subject, "TERSIMPAN");
-            }
-          });
-        } else {
-          ctx.editDispId = id;
-          ctx.render();
-        }
-      });
-    });
-    root.querySelectorAll("[data-del-disp]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        if (!canManageTuOps) return;
-        var id = b.getAttribute("data-del-disp");
-        var d = st.dispositions.find(function (x) { return x.id === id; });
-        ui().confirm("Hapus Disposisi Surat", "Hapus agenda surat \"" + (d ? d.subject : id) + "\"?", function () {
-          S.mutate(function (s) { s.dispositions = s.dispositions.filter(function (x) { return x.id !== id; }); if (ctx.editDispId === id) ctx.editDispId = null; });
-          ui().toast("Surat Dihapus", d ? d.subject : id, "HAPUS");
-        }, "Hapus");
-      });
-    });
-
-    root.querySelectorAll("[data-adv-disp]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        if (!canManageTuOps) return;
-        var seq = ["Baru", "Didisposisi", "Ditindaklanjuti", "Selesai"];
-        S.mutate(function (s) {
-          var d = s.dispositions.find(function (x) { return x.id === b.getAttribute("data-adv-disp"); });
-          if (d) d.status = seq[Math.min(seq.length - 1, seq.indexOf(d.status) + 1)];
-        });
-      });
     });
 
     var btnCancelFin = root.querySelector("#btnCancelEditFin");

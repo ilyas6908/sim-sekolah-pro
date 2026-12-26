@@ -949,9 +949,16 @@ function kop(sch) {
   sch = sch || S.boot.school || {};
   var logoL = sch.logo_kab_url ? logoSrc(sch.logo_kab_url) : LOGO_KAB;
   var logoR = logoSrc(sch.logo_url);
+  var lCfg = {};
+  try { lCfg = (JSON.parse(LS.getItem('se26_surat_local_cache_v1') || '{}') || {}).settings || {}; } catch (e) {}
+  var instLine = String(lCfg.instansiInduk || (sch.city ? ('PEMERINTAH ' + sch.city.toUpperCase()) : '')).trim();
+  var dinasLine = String(lCfg.bidangDinas || '').trim();
   return '<table class="kop-t" style="width:100%;border-collapse:collapse;border:0;margin-bottom:10px"><tr>' +
     '<td style="width:64px;border:0;padding:0;vertical-align:middle;text-align:left"><img src="' + esc(logoL) + '" alt="Logo Kabupaten" onerror="this.onerror=null;this.src=\'' + esc(LOGO_KAB) + '\'" style="height:58px;width:auto;max-width:64px;object-fit:contain;background:transparent"></td>' +
-    '<td style="border:0;padding:0 8px;vertical-align:middle;text-align:center"><div style="font-size:15px;font-weight:800;letter-spacing:.02em">' + esc((sch.school_name || 'NAMA SEKOLAH').toUpperCase()) + '</div>' +
+    '<td style="border:0;padding:0 8px;vertical-align:middle;text-align:center">' +
+    (instLine ? '<div style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em">' + esc(instLine) + '</div>' : '') +
+    (dinasLine ? '<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em">' + esc(dinasLine) + '</div>' : '') +
+    '<div style="font-size:15px;font-weight:800;letter-spacing:.02em">' + esc((sch.school_name || 'NAMA SEKOLAH').toUpperCase()) + '</div>' +
     '<div style="font-size:10.5px;color:#334155;margin-top:2px">' + esc(sch.address || '') + (sch.npsn ? ' • NPSN ' + esc(sch.npsn) : '') + '</div></td>' +
     '<td style="width:64px;border:0;padding:0;vertical-align:middle;text-align:right"><img src="' + esc(logoR) + '" alt="Logo Sekolah" data-sch-logo="1" onerror="this.onerror=null;this.src=\'' + esc(LOGO) + '\'" style="height:58px;width:auto;max-width:64px;object-fit:contain;background:transparent"></td>' +
     '</tr><tr><td colspan="3" style="border:0;padding:4px 0 0"><div style="border-top:3px double #000"></div></td></tr></table>';
@@ -1711,7 +1718,7 @@ function downloadUserTemplate() {
     var ex = [['(CONTOH) Budi Santoso, S.Pd.', '198501012010011001', '', '', 'GURU', 'budi@sekolah.sch.id', 'AKTIF', 'VII A, VII B'], ['(CONTOH) Siti Aminah, M.Pd.', '197803152005012002', 'siti.aminah', 'Rahasia123', 'GURU', '', 'AKTIF', 'ALL'], ['(CONTOH) Kepala Sekolah', '196812071997031003', 'kepsek', '', 'KEPSEK', '', 'AKTIF', 'ALL'], ['(CONTOH) Operator Sekolah', '', 'operator', '', 'ADMIN', '', 'AKTIF', 'ALL']];
     var guide = [['PETUNJUK IMPOR PENGGUNA — SMARTEDU ENTERPRISE'], [''],
       ['1. Isi sheet "Pengguna": satu baris = satu pengguna. Baris contoh (NAMA berawalan "(CONTOH)") otomatis dilewati.'],
-      ['2. NAMA wajib. PERAN: GURU, KEPSEK (hanya memantau/supervisi), atau ADMIN (kosong = GURU). STATUS: AKTIF atau NONAKTIF (kosong = AKTIF).'],
+      ['2. NAMA wajib. PERAN: GURU, TAS (Tata Usaha & Persuratan), KEPSEK (hanya memantau/supervisi), atau ADMIN (kosong = GURU). STATUS: AKTIF atau NONAKTIF (kosong = AKTIF).'],
       ['3. USERNAME boleh dikosongkan — otomatis memakai NIP tanpa spasi. Jika keduanya kosong, baris ditolak.'],
       ['4. PASSWORD boleh dikosongkan — sistem membuat password acak 8 karakter. Jika diisi, minimal 6 karakter.'],
       ['5. KELAS (opsional): isi "ALL" atau daftar kelas tanggung jawab guru dipisah koma (mis. "VII A, VII B"). Kosong = otomatis mengikuti Jadwal & Wali Kelas.'],
@@ -1810,8 +1817,8 @@ VIEWS.users = function () {
     title: 'Pengguna (Guru, Kepsek & Admin)', sub: 'Tetapkan Kelas Tanggung Jawab guru agar daftar siswa & dokumen fokus ke kelas ampunya.', table: 'users', single: 'Pengguna', wide: 1, readOnly: !isA, defaults: { role: 'GURU', is_active: true },
     headExtra: isA ? '<button class="btn" id="uimp"><i class="fa-solid fa-file-import"></i> Impor Excel</button>' : '',
     onClick: function (ev, rows, load) { if (ev.target.closest('#uimp')) importUsersModal(load); },
-    fields: [{ k: 'name', label: 'Nama Lengkap', req: 1 }, { k: 'nip', label: 'NIP' }, { k: 'username', label: 'Username', req: 1 }, { k: 'password', label: 'Password', type: 'password', hint: 'Kosongkan jika tidak diubah (min. 6 karakter untuk pengguna baru).' }, { k: 'role', label: 'Peran', type: 'select', options: [{ v: 'GURU', l: 'Guru' }, { v: 'KEPSEK', l: 'Kepala Sekolah (hanya baca semua dokumen)' }, { v: 'ADMIN', l: 'Administrator' }] }, { k: 'email', label: 'Email' }, { k: 'assigned_classes', label: 'Kelas Tanggung Jawab Guru', type: 'classes', full: 1, hint: 'Kosong = otomatis mengikuti Jadwal Mengajar & Wali Kelas. Pilih kelas tertentu untuk membatasi akses daftar siswa guru.' }, { k: 'is_active', label: 'Akun aktif', type: 'checkbox' }],
-    cols: [{ h: 'Nama', f: function (r) { return '<b>' + esc(r.name) + '</b><div class="hint" style="margin:0">' + esc(r.nip || '') + '</div>'; } }, { h: 'Username', f: function (r) { return esc(r.username); } }, { h: 'Peran', f: function (r) { return badge(r.role, r.role === 'ADMIN' ? 'purple' : (r.role === 'KEPSEK' ? 'amber' : 'blue')); } }, { h: 'Kelas Tanggung Jawab', f: function (r) { return r.role === 'GURU' ? formatUserClasses(r.assigned_classes) : badge('Semua Kelas', 'green'); } }, { h: 'Status', f: function (r) { return badge(r.is_active ? 'Aktif' : 'Nonaktif', r.is_active ? 'green' : 'gray'); } }]
+    fields: [{ k: 'name', label: 'Nama Lengkap', req: 1 }, { k: 'nip', label: 'NIP' }, { k: 'username', label: 'Username', req: 1 }, { k: 'password', label: 'Password', type: 'password', hint: 'Kosongkan jika tidak diubah (min. 6 karakter untuk pengguna baru).' }, { k: 'role', label: 'Peran', type: 'select', options: [{ v: 'GURU', l: 'Guru' }, { v: 'TAS', l: 'TAS / Tata Usaha (Persuratan)' }, { v: 'KEPSEK', l: 'Kepala Sekolah (hanya baca semua dokumen)' }, { v: 'ADMIN', l: 'Administrator' }] }, { k: 'email', label: 'Email' }, { k: 'assigned_classes', label: 'Kelas Tanggung Jawab Guru', type: 'classes', full: 1, hint: 'Kosong = otomatis mengikuti Jadwal Mengajar & Wali Kelas. Pilih kelas tertentu untuk membatasi akses daftar siswa guru.' }, { k: 'is_active', label: 'Akun aktif', type: 'checkbox' }],
+    cols: [{ h: 'Nama', f: function (r) { return '<b>' + esc(r.name) + '</b><div class="hint" style="margin:0">' + esc(r.nip || '') + '</div>'; } }, { h: 'Username', f: function (r) { return esc(r.username); } }, { h: 'Peran', f: function (r) { return badge(r.role, r.role === 'ADMIN' ? 'purple' : (r.role === 'KEPSEK' ? 'amber' : (r.role === 'TAS' ? 'green' : 'blue'))); } }, { h: 'Kelas Tanggung Jawab', f: function (r) { return r.role === 'GURU' ? formatUserClasses(r.assigned_classes) : badge('Semua Kelas', 'green'); } }, { h: 'Status', f: function (r) { return badge(r.is_active ? 'Aktif' : 'Nonaktif', r.is_active ? 'green' : 'gray'); } }]
   });
 };
 
@@ -6571,6 +6578,18 @@ function finish(r) {
   $('#root').innerHTML = '<div style="min-height:100vh;display:grid;place-items:center;padding:20px"><div class="card" style="max-width:460px;text-align:center;padding:32px"><div style="font-size:52px;color:#22c55e"><i class="fa-solid fa-circle-check"></i></div><h2 style="font-size:22px;font-weight:800;margin:10px 0">Jawaban Terkirim</h2><p class="hint" style="font-size:14px">Terima kasih, ' + esc(S.boot.name) + '. Jawaban Anda telah direkam.</p>' + (show ? '<div style="margin:16px 0"><div class="hint" style="margin:0">Nilai sementara</div><div style="font-size:48px;font-weight:800;color:#4338ca">' + fmtNum(r.score, 1) + '</div>' + (r.needs_manual ? '<div class="hint">Soal uraian akan dikoreksi guru; nilai dapat berubah.</div>' : '') + '</div>' : '<p class="hint">Hasil akan diumumkan oleh guru.</p>') + '<button class="btn btn-p" id="f_back">Kembali ke Daftar Ujian</button></div></div>';
   $('#f_back').onclick = function () { E = null; renderStudentApp(); };
 }
+
+  VIEWS.surat = function () {
+    var c = $('#content');
+    c.innerHTML = pageHead('Persuratan Resmi Nasional & E-Disposisi', 'Tata Naskah Dinas Sekolah: 10 template persuratan resmi, penomoran kustom kebijakan sekolah, PDF A4/F4 + QR, Word (.doc), & Lembar Disposisi.') +
+      '<div id="seSuratHost" class="card"><div class="empty"><div class="spin"></div>Memuat studio persuratan...</div></div>';
+    var host = $('#seSuratHost', c);
+    if (global.SimSuratResmi && typeof global.SimSuratResmi.mount === 'function') {
+      global.SimSuratResmi.mount(host, { mode: 'cloud' });
+    } else {
+      host.innerHTML = '<div class="empty">Modul Persuratan Resmi (<code>src/modules/surat-resmi.js</code>) belum termuat. Segarkan halaman (Ctrl+F5).</div>';
+    }
+  };
 
   global.SmartEduModule = {
     views: VIEWS,

@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.7.0";
-  var APP_BUILD = 44;
+  var APP_VERSION = "3.8.0";
+  var APP_BUILD = 45;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -1029,7 +1029,7 @@
         doneReset();
         var usr = (stored && stored.user) || {};
         var gRole = String(usr.role || "GURU").toUpperCase();
-        var mappedId = gRole === "ADMIN" ? "ADMIN" : (gRole === "KEPSEK" ? "KEPALA_SEKOLAH" : (targetModal && targetModal.id === "TAS" ? "TAS" : "GURU"));
+        var mappedId = gRole === "ADMIN" ? "ADMIN" : (gRole === "KEPSEK" ? "KEPALA_SEKOLAH" : (gRole === "TAS" ? "TAS" : (targetModal && targetModal.id === "TAS" ? "TAS" : "GURU")));
         var targetRole = PORTALS.find(function (x) { return x.id === mappedId; }) || targetModal || PORTALS[3];
         if (global.UnifiedBridge && typeof global.UnifiedBridge.checkAndPullCloudSnapshot === "function") {
           global.UnifiedBridge.checkAndPullCloudSnapshot({ force: true }).catch(function () {});

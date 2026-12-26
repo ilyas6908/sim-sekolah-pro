@@ -1,5 +1,12 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.8.0 • Build 45
+**Persuratan Resmi Nasional TU/TAS (Tata Naskah Dinas) & Integrasi Penuh 26. SmartEdu One (`src/modules/surat-resmi.js`, `store.js`, `unified-bridge.js`, `modules_core.js`, `modules_ops.js`, `cloud.html`, `src/main.js`, `smartedu-views.js`, `gas/setup.gs`, `gas/code.gs`)**
+- Membangun modul universal `SimSuratResmi` ([src/modules/surat-resmi.js](src/modules/surat-resmi.js)) berstandar **Tata Naskah Dinas Nasional** (*Permendikbudristek 23/2024*, *Perka ANRI 5/2021*, *Permendagri 1/2023 & 83/2022*) dengan **10 template resmi**, pratinjau langsung, **Cetak PDF A4/F4 + QR + stempel `30mm`**, serta **Ekspor Word (`.doc`)**.
+- Menyediakan dukungan ganda klasifikasi **`400.3.*` (Nasional)** & **`421.3` (Daerah)**, kustomisasi Kop Instansi/Dinas, serta **kode klasifikasi & nomor surat/agenda yang bebas diisi/diubah sendiri** sesuai kebijakan sekolah di samping tombol `MAX+1`.
+- Menambahkan **Buku Agenda Surat Keluar**, **E-Disposisi Surat Masuk Lengkap** (instruksi ceklis Kepala Sekolah + cetak Lembar Disposisi fisik PDF), serta menyelaraskan Kop & Tata Naskah Dinas di modul **Surat Panggilan BK**, **Surat Mutasi Siswa**, dan **SK JTM Waka**.
+- Menerapkan perubahan penuh ke **26. SmartEdu One** ([cloud.html](cloud.html), [src/main.js](src/main.js), [src/modules/smartedu-views.js](src/modules/smartedu-views.js), [gas/setup.gs](gas/setup.gs), [gas/code.gs](gas/code.gs)) termasuk menu **Persuratan Resmi & Disposisi (`surat`)**, dukungan peran **`TAS`**, serta 2 tabel Google Sheets aman tanpa underscore (`SuratDinas` & `DisposisiSurat`) dengan `LockService`, `getDisplayValues()`, & `SpreadsheetApp.flush()`.
+
 ## v3.7.0 • Build 44
 **Modernisasi SaaS UI: Enterprise Sidebar Desktop, Command Palette `Ctrl+K`, Login Cloud Portal, Filter Kelas Ampu & Grafik Analitik (`store.js`, `index.html`, `app.css`, `app.js`, `modules_core.js`, `modules_ops.js`)**
 - Menambahkan **Enterprise App Shell (`#appSidebar`)** pada Desktop (`>= 1080px`) yang dapat diciutkan (`#sidebarCollapseBtn`), otomatis menyesuaikan offset bilah dock bawah (`.ph-dock-fixed { left: 248px }`), serta menjaga tata letak dock bawah ponsel/tablet tetap utuh.

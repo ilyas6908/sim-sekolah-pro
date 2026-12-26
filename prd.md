@@ -1,4 +1,4 @@
-# PRD — SIM Sekolah Pro (`v3.7.0 • Build 44`)
+# PRD — SIM Sekolah Pro (`v3.8.0 • Build 45`)
 
 ## 1. Visi & Tujuan Produk
 Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep Learning** dalam satu platform **Single Source of Truth**, lengkap dengan importer perangkat ajar multi-format seluruh mata pelajaran standar Kemendikdasmen, navigasi sinkron lintas menu, pustaka modul lintas mata pelajaran, serta sinkronisasi snapshot otomatis ke Google Apps Script / Google Sheets.
@@ -36,4 +36,9 @@ Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep
    - **Login Cloud GAS Langsung di Modal Portal (`#portalGasForm`)**: Verifikasi langsung akun staff (`UnifiedBridge.loginCloudGas`) atau siswa (`studentLogin`) terhadap Google Apps Script `/exec` tanpa meninggalkan modal 5 portal.
    - **Filter "Kelas Ampu Saya" (`SimStore.getTeacherScope`)**: Deteksi otomatis kelas & mapel ampu guru dari GTK + jadwal Waka di modul Siswa, Presensi, Nilai KKTP, Wali Kelas & Jadwal Waka (`#btnWkMyTeacher`).
    - **Grafik Analitik Eksekutif & Wali Kelas**: Grafik batang SVG instan (serta peningkatan otomatis interaktif Chart.js) di `Tata Kelola -> Dasbor Eksekutif` (`#execAnalyticsCharts`) dan `7 Kebiasaan & Wali -> Wali Kelas` (`#waliChartsHost`).
+5. **Tata Naskah Dinas Nasional TU/TAS & Integrasi 26. SmartEdu One (`v3.8.0`)**:
+   - **Modul Bersama Persuratan Resmi (`src/modules/surat-resmi.js`)**: Digunakan seragam oleh **SIM Sekolah Pro** (`tu_ops/surat`) maupun **26. SmartEdu One** (`cloud.html` menu *Tata Usaha & Persuratan → Persuratan Resmi & Disposisi*).
+   - **10 Template Persuratan Resmi Nasional + Pratinjau Langsung + Word (`.doc`) + PDF A4/F4**: Undangan Resmi, Surat Keterangan Siswa Aktif, Mutasi/Pindah Sekolah, SK Kepala Sekolah, Surat Tugas (SPT), SPPD, Pengantar/Permohonan, Edaran/Pemberitahuan, Panggilan Orang Tua/Wali, dan Berita Acara Resmi (terhubung Buku Induk & GTK).
+   - **Kode & Nomor Surat Bebas Kebijakan Sekolah**: Mendukung preset kode nasional **`400.3.*`** (*Permendagri 83/2022*) maupun **`421.3`** daerah, pengisian kode instansi/dinas di kop surat, serta pola dan kolom `#srMailNumberInp` / `#dAgendaNo` yang bisa diketik bebas atau auto-hitung `MAX + 1`.
+   - **Buku Agenda Keluar/Masuk & Lembar E-Disposisi**: Arsip surat keluar (`outgoingLetters`) dan E-Disposisi lengkap cetak Lembar Disposisi fisik PDF + tabel Google Sheets non-underscore (`SuratDinas`, `DisposisiSurat`) serta peran **`TAS`** di `gas/code.gs` & `26. SmartEdu One`.
    - Scanner LJK OMR Kamera + KR-20 (`Gradebook → Scanner LJK OMR`), Label & Tanda Terima Rapor (`7 Kebiasaan & Wali`), Waka Auto-Solver + Excel `.xlsx`, Mode Cloud (`cloud.html`), Portal CBT (`ujian.html`), Cek QR (`cek.html`), dan Android Compose (`app/`).

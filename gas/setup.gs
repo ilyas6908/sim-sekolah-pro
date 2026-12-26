@@ -13,7 +13,7 @@
  * ============================================================================
  */
 
-var SETUP_VERSION_ = '2.1.0';
+var SETUP_VERSION_ = '2.2.0';
 
 /**
  * Skema 29 tabel SmartEdu (kompatibel 100% dengan versi sebelumnya — tidak mengubah nama tabel eksisting).
@@ -77,6 +77,16 @@ function getLjkSheetDefs_() {
   };
 }
 
+/**
+ * Skema tabel Persuratan Resmi Nasional & E-Disposisi (TANPA karakter underscore "_").
+ */
+function getSuratSheetDefs_() {
+  return {
+    SuratDinas: ['id', 'seq', 'mailNumber', 'classCode', 'templateId', 'sifat', 'lampiran', 'dateIso', 'recipient', 'subject', 'payloadJson', 'createdBy', 'createdAt', 'updatedAt'],
+    DisposisiSurat: ['id', 'agendaNo', 'mailNumber', 'letterDate', 'receivedDate', 'classCode', 'urgency', 'sender', 'subject', 'target', 'instructionsJson', 'note', 'status', 'createdBy', 'updatedAt']
+  };
+}
+
 /* ------------------------------------------------------------------ */
 /*  INISIALISASI UTAMA (SAFE MIGRATION / IDEMPOTEN)                    */
 /* ------------------------------------------------------------------ */
@@ -99,6 +109,9 @@ function setupDatabase() {
 
   var ljkDefs = getLjkSheetDefs_();
   Object.keys(ljkDefs).forEach(function (name) { ensureSheet_(ss, name, ljkDefs[name]); });
+
+  var suratDefs = getSuratSheetDefs_();
+  Object.keys(suratDefs).forEach(function (name) { ensureSheet_(ss, name, suratDefs[name]); });
 
   var def = ss.getSheetByName('Sheet1') || ss.getSheetByName('Sheet 1') || ss.getSheetByName('Lembar1');
   if (def && ss.getSheets().length > 1) ss.deleteSheet(def);

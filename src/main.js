@@ -42,7 +42,7 @@
   var APP_MODE = global.APP_MODE || (String(qs.get('mode') || '').toLowerCase() === 'siswa' ? 'siswa' : 'staff');
   var APP_PREFILL = global.APP_PREFILL || ((qs.get('u') && qs.get('p')) ? { u: qs.get('u'), p: qs.get('p') } : null);
   var TOK_KEY = APP_MODE === 'siswa' ? 'se26_token_siswa' : 'se26_token_staff';
-  var APP_VERSION = '3.7.0';
+  var APP_VERSION = '3.8.0';
   var APP_CREDIT = (UI && UI.getCredit) ? UI.getCredit() : ('SmartEdu One × PustakaAjar BIN — Powered by Ilyas Auliya Alqarany @' + new Date().getFullYear());
 
   var APP = {
@@ -59,7 +59,7 @@
 
   /* Preload app.css teks untuk generator PDF / cetak iframe offline */
   if (!global.__APP_CSS_TEXT && /^https?:/.test(global.location.protocol)) {
-    fetch('src/app.css?v=3.7.0').then(function (r) { return r.ok ? r.text() : ''; }).then(function (txt) {
+    fetch('src/app.css?v=3.8.0').then(function (r) { return r.ok ? r.text() : ''; }).then(function (txt) {
       if (txt) global.__APP_CSS_TEXT = txt;
     }).catch(function () {});
   }
@@ -72,6 +72,12 @@
         { id: 'dashboard', t: 'Dashboard', i: 'gauge-high' },
         { id: 'pemantauan', t: 'Pemantauan Sekolah', i: 'user-check', roles: ['ADMIN', 'KEPSEK'] },
         { id: 'ljk-kepsek', t: 'Rekap LJK Sekolah', i: 'award', roles: ['ADMIN', 'KEPSEK'] }
+      ]
+    },
+    {
+      g: 'Tata Usaha & Persuratan',
+      items: [
+        { id: 'surat', t: 'Persuratan Resmi & Disposisi', i: 'file-signature', roles: ['ADMIN', 'TAS', 'KEPSEK', 'GURU'] }
       ]
     },
     {
@@ -154,6 +160,10 @@
       var hideKepsek = { aigen: 1, school: 1, users: 1, backup: 1, settings: 1, logs: 1 };
       if (hideKepsek[item.id] || /^ljk-(?!kepsek$)/.test(item.id)) return false;
       return true;
+    }
+    if (role === 'TAS') {
+      var allowTas = { dashboard: 1, surat: 1, students: 1, classes: 1, calendar: 1, schedule: 1, presence: 1, report: 1 };
+      return !!allowTas[item.id];
     }
     if (item.roles && item.roles.indexOf(role) < 0) return false;
     return true;
@@ -496,7 +506,7 @@
         });
       }
       var hashView = (global.location.hash || '').replace(/^#/, '');
-      var startView = hashView || (b.role === 'KEPSEK' ? 'pemantauan' : 'dashboard');
+      var startView = hashView || (b.role === 'KEPSEK' ? 'pemantauan' : (b.role === 'TAS' ? 'surat' : 'dashboard'));
       if (hashView === 'ljk-manual') {
         return go('ljk-scan').then(function () { LJK.openManual(); });
       }
@@ -516,7 +526,7 @@
     var b = APP.boot || { name: 'Pengguna', role: 'GURU', school: { school_name: 'SMP Negeri 1 Gondang' } };
     var role = b.role || 'GURU';
     var userName = b.name || (APP.user && APP.user.name) || 'Pengguna';
-    var roleLabel = APP.offlineOnly ? 'Offline' : (role === 'ADMIN' ? 'Admin' : role === 'KEPSEK' ? 'Kepsek' : 'Guru');
+    var roleLabel = APP.offlineOnly ? 'Offline' : (role === 'ADMIN' ? 'Admin' : role === 'KEPSEK' ? 'Kepsek' : role === 'TAS' ? 'TAS / TU' : 'Guru');
     var userIcon = (role === 'ADMIN' || role === 'KEPSEK') && !APP.offlineOnly ? 'user-shield' : 'user-check';
     var curP = (b && (b.period || b.school)) || {};
     var actP = (b && (b.active_period || b.school)) || curP;
@@ -552,15 +562,22 @@
         ? [
             { id: 'pemantauan', t: 'Pantau', i: 'user-check' },
             { id: 'ljk-kepsek', t: 'LJK', i: 'camera' },
-            { id: 'leger', t: 'Leger', i: 'award' },
-            { id: 'plans', t: 'Perangkat', i: 'folder-open' }
+            { id: 'surat', t: 'Surat', i: 'file-signature' },
+            { id: 'leger', t: 'Leger', i: 'award' }
           ]
-        : [
-            { id: 'dashboard', t: 'Beranda', i: 'gauge-high' },
-            { id: 'journal', t: 'Jurnal', i: 'book-open' },
-            { id: 'grades', t: 'Nilai', i: 'clipboard-check' },
-            { id: 'ljk-scan', t: 'Scan LJK', i: 'camera' }
-          ]);
+        : (role === 'TAS'
+          ? [
+              { id: 'dashboard', t: 'Beranda', i: 'gauge-high' },
+              { id: 'surat', t: 'Surat', i: 'file-signature' },
+              { id: 'students', t: 'Siswa', i: 'users' },
+              { id: 'calendar', t: 'Agenda', i: 'calendar-days' }
+            ]
+          : [
+              { id: 'dashboard', t: 'Beranda', i: 'gauge-high' },
+              { id: 'journal', t: 'Jurnal', i: 'book-open' },
+              { id: 'grades', t: 'Nilai', i: 'clipboard-check' },
+              { id: 'ljk-scan', t: 'Scan LJK', i: 'camera' }
+            ]));
 
     if (loginHeroCtrl && loginHeroCtrl.destroy) { loginHeroCtrl.destroy(); loginHeroCtrl = null; }
     var root = document.getElementById('root');
