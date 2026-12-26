@@ -1,6 +1,6 @@
 {
-  "version": "3.9.0",
-  "build": 46,
+  "version": "3.10.0",
+  "build": 47,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One — Tata Naskah Dinas & Persuratan Resmi Nasional",
   "releasedAt": "2026-12-26",
   "releaseDate": "2026-12-26",
@@ -10,6 +10,12 @@
     "Kode klasifikasi ganda (nasional 400.3.* & daerah 421.3) serta pola dan nomor surat 100% dapat diisi/ubah sendiri sesuai kebijakan sekolah, dilengkapi dukungan peran TAS di 26. SmartEdu One (GAS) serta penyelarasan Surat Panggilan BK, Surat Mutasi, dan SK JTM."
   ],
   "history": [
+    {
+      "version": "3.10.0",
+      "build": 47,
+      "date": "2026-12-26",
+      "notes": "Bel Sekolah Otomatis Web Audio + Pengingat 5 Menit Guru, Rekap Kehadiran Mengajar Guru (Jurnal vs Jadwal Waka), Buku Induk Alumni & Cetak SKL Lintas Tahun, Transkrip Nilai Gabungan Lintas Semester (1-6 / Nilai Ijazah), dan Mode Kiosk Piket Ruang Guru Fullscreen."
+    },
     {
       "version": "3.9.0",
       "build": 46,

@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.9.0";
-  var APP_BUILD = 46;
+  var APP_VERSION = "3.10.0";
+  var APP_BUILD = 47;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -902,7 +902,14 @@
       }
     }
 
-    refreshSchoolIdentity();
+    var wsKioskBtn = document.getElementById("wsKioskBtn");
+  if (wsKioskBtn) wsKioskBtn.addEventListener("click", function () {
+    if (global.SimProAddons && typeof global.SimProAddons.openKiosk === "function") {
+      global.SimProAddons.openKiosk();
+    }
+  });
+
+  refreshSchoolIdentity();
     if (schoolModal) schoolModal.classList.add("is-open");
   }
   function closeSchoolModal() { if (schoolModal) schoolModal.classList.remove("is-open"); }
@@ -1021,7 +1028,14 @@
           var c = document.createElement("canvas"); c.width = sz; c.height = sz;
           c.getContext("2d").drawImage(tmp, minX, minY, cw, ch, dx, dy, dw, dh);
           try { localStorage.setItem(storageKey, c.toDataURL("image/png")); } catch (err) {}
-          refreshSchoolIdentity();
+          var wsKioskBtn = document.getElementById("wsKioskBtn");
+  if (wsKioskBtn) wsKioskBtn.addEventListener("click", function () {
+    if (global.SimProAddons && typeof global.SimProAddons.openKiosk === "function") {
+      global.SimProAddons.openKiosk();
+    }
+  });
+
+  refreshSchoolIdentity();
           if (global.UnifiedBridge && typeof global.UnifiedBridge.notifyExternalChange === "function") global.UnifiedBridge.notifyExternalChange("logos");
         };
         im.src = String(ev.target.result);
@@ -1033,12 +1047,26 @@
   bindSquareLogoInput(document.getElementById("inputKabLogo"), S.SCHOOL_KAB_LOGO_KEY);
   document.getElementById("removeSchoolLogoBtn")?.addEventListener("click", function () {
     try { localStorage.removeItem(S.SCHOOL_LOGO_KEY); } catch (e) {}
-    refreshSchoolIdentity();
+    var wsKioskBtn = document.getElementById("wsKioskBtn");
+  if (wsKioskBtn) wsKioskBtn.addEventListener("click", function () {
+    if (global.SimProAddons && typeof global.SimProAddons.openKiosk === "function") {
+      global.SimProAddons.openKiosk();
+    }
+  });
+
+  refreshSchoolIdentity();
     if (global.UnifiedBridge && typeof global.UnifiedBridge.notifyExternalChange === "function") global.UnifiedBridge.notifyExternalChange("logos");
   });
   document.getElementById("removeKabLogoBtn")?.addEventListener("click", function () {
     try { localStorage.removeItem(S.SCHOOL_KAB_LOGO_KEY); } catch (e) {}
-    refreshSchoolIdentity();
+    var wsKioskBtn = document.getElementById("wsKioskBtn");
+  if (wsKioskBtn) wsKioskBtn.addEventListener("click", function () {
+    if (global.SimProAddons && typeof global.SimProAddons.openKiosk === "function") {
+      global.SimProAddons.openKiosk();
+    }
+  });
+
+  refreshSchoolIdentity();
     if (global.UnifiedBridge && typeof global.UnifiedBridge.notifyExternalChange === "function") global.UnifiedBridge.notifyExternalChange("logos");
   });
 
@@ -1831,7 +1859,14 @@
   // REACTIVE SUBSCRIPTION, HEADER / OVERFLOW / HASH SYNC & BOOT
   // =========================================================================
   S.subscribe(function () {
-    refreshSchoolIdentity();
+    var wsKioskBtn = document.getElementById("wsKioskBtn");
+  if (wsKioskBtn) wsKioskBtn.addEventListener("click", function () {
+    if (global.SimProAddons && typeof global.SimProAddons.openKiosk === "function") {
+      global.SimProAddons.openKiosk();
+    }
+  });
+
+  refreshSchoolIdentity();
     updateWsSyncStatusPill();
     renderWorkspace();
   });
@@ -1873,7 +1908,14 @@
     portalState = S.safeParse(S.PORTAL_KEY, { activeRole: portalState.activeRole || "GURU", pins: {} }) || { activeRole: "GURU", pins: {} };
     if (!portalState.pins) portalState.pins = {};
     agendas = S.safeParse(S.AGENDA_KEY, []);
-    refreshSchoolIdentity();
+    var wsKioskBtn = document.getElementById("wsKioskBtn");
+  if (wsKioskBtn) wsKioskBtn.addEventListener("click", function () {
+    if (global.SimProAddons && typeof global.SimProAddons.openKiosk === "function") {
+      global.SimProAddons.openKiosk();
+    }
+  });
+
+  refreshSchoolIdentity();
     updateWsSyncStatusPill();
     renderPortals();
     renderCalendar();
@@ -1935,6 +1977,26 @@
         });
       });
 
+      list.push({
+        kind: "AKSI", title: "Buka Mode Kiosk Piket Ruang Guru (Live)", sub: "Layar pantau KBM berjalan per kelas, bel otomatis & daftar guru pengganti",
+        run: function () { if (global.SimProAddons && typeof global.SimProAddons.openKiosk === "function") global.SimProAddons.openKiosk(); }
+      });
+      list.push({
+        kind: "MODUL", title: "Bel Sekolah Otomatis & Pengingat Guru", sub: "Nada bel Westminster + suara pengumuman ID & notifikasi 5 menit sebelum mengajar",
+        run: function () { openWorkspace("waka", "bel", true); }
+      });
+      list.push({
+        kind: "MODUL", title: "Rekap Kehadiran Mengajar Guru (Jurnal vs Jadwal)", sub: "Audit otomatis kepatuhan isi jurnal per guru terhadap beban JTM Waka",
+        run: function () { openWorkspace("waka", "rekapguru", true); }
+      });
+      list.push({
+        kind: "MODUL", title: "Buku Induk Alumni & Cetak SKL Lintas Tahun", sub: "Arsip lulusan otomatis, mutasi keluar, seri ijazah & cetak SKL ber-QR",
+        run: function () { openWorkspace("students", "alumni", true); }
+      });
+      list.push({
+        kind: "MODUL", title: "Transkrip Nilai Gabungan Lintas Semester (1–6)", sub: "Rekap otomatis nilai siswa/alumni lintas semester & cetak nilai ijazah PDF",
+        run: function () { openWorkspace("gradebook", "transkrip", true); }
+      });
       list.push({
         kind: "AKSI", title: "Ganti Portal / Login 5 Peran", sub: "Buka pilihan Portal Admin, Kepsek, TAS, Guru & Siswa",
         run: function () {
@@ -2034,6 +2096,13 @@
       }
     });
   })();
+
+  var wsKioskBtn = document.getElementById("wsKioskBtn");
+  if (wsKioskBtn) wsKioskBtn.addEventListener("click", function () {
+    if (global.SimProAddons && typeof global.SimProAddons.openKiosk === "function") {
+      global.SimProAddons.openKiosk();
+    }
+  });
 
   refreshSchoolIdentity();
   updateWsSyncStatusPill();

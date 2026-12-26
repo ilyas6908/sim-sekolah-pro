@@ -4868,7 +4868,8 @@ var SIM_ADMIN_MASTER_KEYS_ = [
   'wakaBell', 'wakaSchedule', 'wakaLoads', 'wakaUnavailabilities',
   'substitutes', 'wakaConfig', 'letterSettings', 'announcements',
   'archives', 'effectiveWeeks', 'authorityPolicy', 'kepsekApprovals',
-  'yearVault', 'periodVault', 'periodOrder', 'activePeriod', 'archivePolicy'
+  'yearVault', 'periodVault', 'periodOrder', 'activePeriod', 'archivePolicy',
+  'alumni', 'bellConfig'
 ];
 var SIM_GURU_OP_KEYS_ = [
   'documents', 'attendance', 'leaveRequests', 'habits',

@@ -16,8 +16,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/app.css?v=3.9.0" />
-  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.9.0" />
+  <link rel="stylesheet" href="assets/app.css?v=3.10.0" />
+  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.10.0" />
 </head>
 <body>
   <header class="topbar">
@@ -158,6 +158,7 @@
               <select id="wsPeriodSelect" class="select ws-period-select" aria-label="Pilih Tahun Pelajaran dan Semester"></select>
               <button id="wsPeriodManageBtn" type="button" class="btn-outline btn-sm" title="Buka Semester / Tahun Pelajaran Baru atau Panggil Periode Lain">+ Periode</button>
             </div>
+            <button id="wsKioskBtn" type="button" class="btn-outline btn-sm" title="Buka Mode Kiosk Piket Ruang Guru Real-Time">Kiosk Piket</button>
             <button id="wsGuideBtn" type="button" class="btn-outline btn-sm" data-jump-ws="guide">Petunjuk Peran</button>
             <button id="wsSyncStatusBtn" type="button" class="btn-outline btn-sm" title="Status Sinkronisasi Multi-Device (Klik untuk buka Cloud GAS)">Cloud: Lokal</button>
             <a href="#portal-akses" class="btn-outline btn-sm">Pilih Peran Portal</a>
@@ -183,7 +184,7 @@
     <!-- COMPLETE 50-MENU CATALOG (100% WIRED) -->
     <section id="semua-menu">
       <div class="section-head">
-        <div class="section-kicker">Katalog Lengkap • v3.9.0 Build 46</div>
+        <div class="section-kicker">Katalog Lengkap • v3.10.0 Build 47</div>
         <h2 class="section-title">Semua Menu &amp; Modul SIM Sekolah Pro</h2>
         <p class="section-sub">Klik tombol pada setiap kartu menu untuk langsung membuka workspace fungsionalnya.</p>
       </div>
@@ -532,7 +533,7 @@
       <p><strong id="footerAttribution">SIM Sekolah Pro by Ilyas Auliya Alqarany @2026</strong></p>
       <p id="footerSchoolLine">Platform Multi-Sekolah • Permendikdasmen No. 10 &amp; 13/2025 • BSKAP No. 046/H/KR/2025</p>
       <p id="footerTeacherLine"></p>
-      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.9.0 • Build 46</span> • Cek Update</button></p>
+      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.10.0 • Build 47</span> • Cek Update</button></p>
     </div>
   </footer>
   </div>
@@ -542,7 +543,7 @@
 
   <div id="updateToast" class="update-toast" role="status" aria-live="polite">
     <div class="update-toast-head">
-      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.9.0</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
+      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.10.0</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
       <button id="updateToastCloseBtn" class="wa-close-btn" type="button">&times;</button>
     </div>
     <div id="updateToastMsg" style="font-size:0.82rem;color:var(--text-muted);"></div>
@@ -649,6 +650,7 @@
   <script src="assets/unified-bridge.js"></script>
   <script src="assets/modules_core.js"></script>
   <script src="assets/modules_ops.js"></script>
+  <script src="assets/pro-addons.js"></script>
   <script src="assets/app.js"></script>
 </body>
 </html>

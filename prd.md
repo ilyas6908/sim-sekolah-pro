@@ -1,4 +1,4 @@
-# PRD — SIM Sekolah Pro (`v3.9.0 • Build 46`)
+# PRD — SIM Sekolah Pro (`v3.10.0 • Build 47`)
 
 ## 1. Visi & Tujuan Produk
 Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep Learning** dalam satu platform **Single Source of Truth**, lengkap dengan importer perangkat ajar multi-format seluruh mata pelajaran standar Kemendikdasmen, navigasi sinkron lintas menu, pustaka modul lintas mata pelajaran, serta sinkronisasi snapshot otomatis ke Google Apps Script / Google Sheets.
@@ -45,3 +45,9 @@ Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep
 6. **Time-Travel Period Vault (Lintas Semester & TP) & Distribusi Otomatis Jadwal Waka (`v3.9.0`)**:
    - **Lintas Semester (`Ganjil` / `Genap`) & Multi-Tahun Pelajaran:** Arsitektur 3 lapis (`Global Lembaga`, `yearVault[TP]`, dan `periodVault["TP|Semester"]`) disertai cadangan IndexedDB (`SEStorage`), pemilih periode cepat di header workspace & identitas sekolah, modal pembukaan semester/tahun pelajaran baru (Naik Kelas Otomatis / Salin / Baru, opsi salin jadwal/bel/bank soal), proteksi arsip non-admin/admin, penyegelan Berita Acara Tutup Tahun, dan manajemen dokumen kustom Deep Learning per periode.
    - **Distribusi Otomatis Jadwal Waka ke Guru & Cloud (`26. SmartEdu One`):** Tautan GTK (`teacherStaffId`/`teacherNip`) pada jadwal Waka, Auto-Solver, Impor aSc, dan Guru Pengganti; widget *"Jadwal Mengajar Saya & Tugas Pengganti"* di workspace guru + Dashboard `cloud.html` dengan aksi 1-klik (`Isi Jurnal`, `Absen Kelas`, `Buku Nilai`), kirim jadwal WA, link undangan per guru (`?tid=`), serta sinkronisasi 2 arah `academic_periods`, `schedule_slots`, dan `schedule_entries` di `gas/code.gs`.
+7. **Automasi Sekolah Cerdas: Bel Otomatis, Rekap Mengajar Guru, Buku Induk Alumni, Transkrip Lintas Semester & Mode Kiosk Piket (`v3.10.0`)**:
+   - **Bel Sekolah Otomatis & Pengingat Guru:** Audio bel *chime* offline + suara pengumuman Bahasa Indonesia & pengingat pra-kelas 5 menit (`tickBellEngine` di `pro-addons.js`).
+   - **Rekap Kehadiran Mengajar Guru Otomatis:** Komparasi otomatis JTM Waka vs Jurnal & Guru Pengganti di tab *Waka Akademik → 6. Rekap Mengajar Guru* + ekspor PDF/CSV.
+   - **Buku Induk Alumni & Cetak SKL Lintas Tahun:** Serapan otomatis lulusan kelas akhir saat kenaikan kelas + form CRUD alumni/mutasi keluar + cetak SKL ber-QR di *Siswa & Buku Induk → Buku Induk Alumni*.
+   - **Transkrip Nilai Gabungan Lintas Semester (1–6):** Agregasi historis seluruh `periodVault` untuk siswa/alumni + cetak PDF Transkrip / Nilai Ijazah di *Nilai → 6. Transkrip Lintas Semester*.
+   - **Mode Kiosk Piket Ruang Guru:** Wallboard real-time kelas berjalan, guru pengganti, timeline bel, & ticker pengumuman via `#wsKioskBtn` / `Ctrl+K`.

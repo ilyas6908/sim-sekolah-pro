@@ -1,4 +1,4 @@
-const APP_VERSION = "3.9.0";
+const APP_VERSION = "3.10.0";
 const CACHE_NAME = "simsekolah-pro-pwa-v" + APP_VERSION;
 const APP_SHELL = [
   "./",
@@ -13,6 +13,7 @@ const APP_SHELL = [
   "./assets/unified-bridge.js",
   "./assets/modules_core.js",
   "./assets/modules_ops.js",
+  "./assets/pro-addons.js",
   "./assets/app.js",
   "./assets/logo-kab.png",
   "./assets/logo-sekolah.png",

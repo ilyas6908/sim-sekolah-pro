@@ -79,10 +79,21 @@
     };
   }
 
+  function defaultBellConfig() {
+    return {
+      enabled: false,
+      chimeSound: true,
+      voiceSpeech: true,
+      warnBeforeMin: 5,
+      teacherReminder: true,
+      desktopNotify: false
+    };
+  }
+
   function defaultState() {
     return {
-      version: "3.9.0",
-      build: 46,
+      version: "3.10.0",
+      build: 47,
       accentTheme: "teal",
       kktpThreshold: 75,
       weights: { formatif: 25, tugas: 15, praktik: 15, sts: 20, sas: 20, proyek: 5 },
@@ -105,6 +116,8 @@
       yearVault: {},
       periodVault: {},
       periodOrder: [],
+      alumni: [],
+      bellConfig: defaultBellConfig(),
       students: [],
       staff: [],
       documents: [],
@@ -383,6 +396,7 @@
     }
     var nextClsSet = {};
     var nextStudents = [];
+    var graduatedRecords = [];
     var promoted = 0, graduated = 0;
     (srcClassesList || []).forEach(function (cName) {
       var resC = promoteClassNameStr(cName, 1);
@@ -394,6 +408,7 @@
       var pr = promoteClassNameStr(st.className || "", 1);
       if (pr.graduated) {
         graduated++;
+        graduatedRecords.push(cloneDeep(st));
         return;
       }
       var newCls = pr.name || st.className;
@@ -408,8 +423,48 @@
       classesList: nextClasses,
       sarpras: cloneDeep(srcSarpras || []),
       promotedCount: promoted,
-      graduatedCount: graduated
+      graduatedCount: graduated,
+      graduatedRecords: graduatedRecords
     };
+  }
+
+  function archiveGraduatedStudentsToAlumni(targetState, records, gradYear) {
+    if (!targetState || !Array.isArray(records) || !records.length) return 0;
+    if (!Array.isArray(targetState.alumni)) targetState.alumni = [];
+    var yr = normalizeAcademicYear(gradYear || (targetState.school && targetState.school.academicYear) || "2026/2027");
+    var existingKeys = {};
+    targetState.alumni.forEach(function (al) {
+      if (!al) return;
+      var ky = (String(al.nis || al.name || "").trim().toLowerCase()) + "|" + normalizeAcademicYear(al.graduationYear || yr);
+      existingKeys[ky] = true;
+    });
+    var added = 0;
+    records.forEach(function (st) {
+      if (!st || !st.name) return;
+      var ky = (String(st.nis || st.name || "").trim().toLowerCase()) + "|" + yr;
+      if (existingKeys[ky]) return;
+      existingKeys[ky] = true;
+      targetState.alumni.unshift({
+        id: uid("alm"),
+        sourceStudentId: st.id || "",
+        nis: String(st.nis || ""),
+        nisn: String(st.nisn || ""),
+        name: String(st.name || ""),
+        gender: st.gender === "P" ? "P" : "L",
+        lastClass: String(st.className || ""),
+        graduationYear: yr,
+        graduationDate: todayIso(),
+        ijazahNumber: "",
+        sklNumber: "",
+        destinationSchool: "",
+        parentPhone: String(st.parentPhone || ""),
+        birthDate: String(st.birthDate || ""),
+        status: "Lulus",
+        note: "Lulus otomatis saat kenaikan tahun pelajaran"
+      });
+      added++;
+    });
+    return added;
   }
 
   function nextAcademicYearLabel(curAy) {
@@ -437,16 +492,18 @@
             base.letterSettings = Object.assign(defaultState().letterSettings, saved[k]);
           } else if (k === "archivePolicy" && saved[k] && typeof saved[k] === "object") {
             base.archivePolicy = Object.assign(defaultState().archivePolicy, saved[k]);
+          } else if (k === "bellConfig" && saved[k] && typeof saved[k] === "object") {
+            base.bellConfig = Object.assign(defaultBellConfig(), saved[k]);
           } else {
             base[k] = saved[k];
           }
         }
       });
     }
-    base.version = "3.9.0";
-    base.build = 46;
+    base.version = "3.10.0";
+    base.build = 47;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
-    ["students", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements"].forEach(function (colKey) {
+    ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements"].forEach(function (colKey) {
       if (!Array.isArray(base[colKey])) base[colKey] = [];
       var seenIds = {};
       base[colKey].forEach(function (item, idx) {
@@ -940,6 +997,9 @@
           yVault[nAy] = { year: nAy, students: cloneDeep(yd.students), classesList: cloneDeep(yd.classesList), sarpras: cloneDeep(yd.sarpras), updatedAt: new Date().toISOString() };
           resultMeta.promoted = yd.promotedCount;
           resultMeta.graduated = yd.graduatedCount;
+          if (Array.isArray(yd.graduatedRecords) && yd.graduatedRecords.length) {
+            resultMeta.alumniAdded = archiveGraduatedStudentsToAlumni(s, yd.graduatedRecords, sourceAy);
+          }
         }
       }
 
@@ -1070,8 +1130,8 @@
     }[r] || r;
   }
 
-  function computeWeightedFinal(entry) {
-    var w = state.weights || { formatif: 25, tugas: 15, praktik: 15, sts: 20, sas: 20, proyek: 5 };
+  function computeWeightedFinal(entry, weightsOverride) {
+    var w = weightsOverride || state.weights || { formatif: 25, tugas: 15, praktik: 15, sts: 20, sas: 20, proyek: 5 };
     var sumW = Number(w.formatif) + Number(w.tugas) + Number(w.praktik) + Number(w.sts) + Number(w.sas) + Number(w.proyek);
     if (!sumW) sumW = 100;
     var raw = (
@@ -1086,8 +1146,8 @@
     return Math.round(raw * 10) / 10;
   }
 
-  function computeRawFinal(entry) {
-    var w = state.weights || { formatif: 25, tugas: 15, praktik: 15, sts: 20, sas: 20, proyek: 5 };
+  function computeRawFinal(entry, weightsOverride) {
+    var w = weightsOverride || state.weights || { formatif: 25, tugas: 15, praktik: 15, sts: 20, sas: 20, proyek: 5 };
     var sumW = Number(w.formatif) + Number(w.tugas) + Number(w.praktik) + Number(w.sts) + Number(w.sas) + Number(w.proyek) || 100;
     var raw = (
       (Number(entry.formatif || 0) * Number(w.formatif || 0)) +
@@ -2412,6 +2472,312 @@
     return new TextDecoder().decode(plain);
   }
 
+  function getTodayBellSchedule(dateObj) {
+    var d = dateObj instanceof Date && !isNaN(dateObj) ? dateObj : new Date();
+    var dayNames = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+    var dayName = dayNames[d.getDay()] || "Senin";
+    var wb = Object.assign(defaultWakaBell(), state.wakaBell || {});
+    var slots = bellSlotsForDay(wb, dayName).map(function (sl) {
+      return Object.assign({}, sl, { startMin: parseHmMin(sl.startHm), endMin: parseHmMin(sl.endHm) });
+    });
+    var isSchoolDay = activeWakaDays(wb).indexOf(dayName) >= 0;
+    return {
+      dayName: dayName,
+      presetLabel: activeBellPresetLabel(wb, dayName),
+      isSchoolDay: isSchoolDay,
+      slots: slots
+    };
+  }
+
+  function getLiveKioskSnapshot(dateObj) {
+    var d = dateObj instanceof Date && !isNaN(dateObj) ? dateObj : new Date();
+    var nowMin = d.getHours() * 60 + d.getMinutes();
+    var clockStr = formatMinHm(nowMin) + ":" + String(d.getSeconds()).padStart(2, "0");
+    var todayInfo = getTodayBellSchedule(d);
+    var slots = todayInfo.slots || [];
+    var currentSlot = null, nextSlot = null;
+    for (var i = 0; i < slots.length; i++) {
+      if (nowMin >= slots[i].startMin && nowMin < slots[i].endMin) {
+        currentSlot = slots[i];
+      }
+      if (!nextSlot && slots[i].startMin > nowMin) {
+        nextSlot = slots[i];
+      }
+    }
+    var minutesToNextBell = 0;
+    if (nextSlot) minutesToNextBell = Math.max(0, nextSlot.startMin - nowMin);
+    else if (currentSlot) minutesToNextBell = Math.max(0, currentSlot.endMin - nowMin);
+
+    var statusCode = "OFF_DAY";
+    var statusText = "Hari Libur / Non-KBM";
+    if (todayInfo.isSchoolDay) {
+      if (currentSlot) {
+        statusCode = currentSlot.type;
+        statusText = currentSlot.label + " (" + currentSlot.timeRange + ")";
+      } else if (slots.length && nowMin < slots[0].startMin) {
+        statusCode = "BEFORE_SCHOOL";
+        statusText = "Menunggu Bel Masuk (" + slots[0].startHm + ")";
+      } else {
+        statusCode = "AFTER_SCHOOL";
+        statusText = "Kegiatan Belajar Hari Ini Selesai";
+      }
+    }
+
+    var dateIsoVal = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    var todaySubs = (state.substitutes || []).filter(function (sb) {
+      return sb && (!sb.day || sb.day === todayInfo.dayName || sb.date === dateIsoVal);
+    });
+    var wb = state.wakaBell || defaultWakaBell();
+    var classNames = Array.from(new Set([].concat(wb.classesList || [], (state.wakaSchedule || []).map(function (w) { return w.className; })).filter(Boolean))).sort();
+    var activeRooms = classNames.map(function (clsName) {
+      if (!todayInfo.isSchoolDay || !currentSlot || currentSlot.type !== "PELAJARAN") {
+        return { className: clsName, subject: "", teacher: "", room: "", jpRange: "", isReplaced: false, substituteTeacher: "", status: currentSlot ? currentSlot.type : statusCode };
+      }
+      var match = (state.wakaSchedule || []).find(function (w) {
+        if (!w || w.day !== todayInfo.dayName || w.className !== clsName) return false;
+        var p0 = Number(w.period) || 1;
+        var p1 = p0 + Math.max(1, Number(w.jp) || 1) - 1;
+        return currentSlot.period >= p0 && currentSlot.period <= p1;
+      });
+      if (!match) {
+        return { className: clsName, subject: "Jam Kosong / Mandiri", teacher: "-", room: "", jpRange: "", isReplaced: false, substituteTeacher: "", status: "KOSONG" };
+      }
+      var subMatch = todaySubs.find(function (sb) {
+        return sb.className === clsName && (normalizeTeacherNameKey(sb.absentTeacher) === normalizeTeacherNameKey(match.teacher));
+      });
+      return {
+        className: clsName,
+        subject: match.subject || "-",
+        teacher: subMatch ? subMatch.substituteTeacher : (match.teacher || "-"),
+        originalTeacher: match.teacher || "",
+        room: match.room || "",
+        jpRange: timeRangeForWakaEntry(match, wb),
+        isReplaced: Boolean(subMatch),
+        substituteTeacher: subMatch ? subMatch.substituteTeacher : "",
+        reason: subMatch ? (subMatch.reason || "") : "",
+        status: "MENGAJAR"
+      };
+    });
+
+    return {
+      clockStr: clockStr,
+      dateIso: dateIsoVal,
+      dayName: todayInfo.dayName,
+      presetLabel: todayInfo.presetLabel,
+      isSchoolDay: todayInfo.isSchoolDay,
+      statusCode: statusCode,
+      statusText: statusText,
+      currentSlot: currentSlot,
+      nextSlot: nextSlot,
+      minutesToNextBell: minutesToNextBell,
+      allDaySlots: slots,
+      activeRooms: activeRooms,
+      todaySubstitutes: todaySubs,
+      announcements: (state.announcements || []).slice(0, 6)
+    };
+  }
+
+  function parseJournalHourSpan(raw) {
+    var s = String(raw || "").trim();
+    if (!s) return 2;
+    var mRange = s.match(/(\d+)\s*[-–]\s*(\d+)/);
+    if (mRange) {
+      var a = Number(mRange[1]), b = Number(mRange[2]);
+      if (b >= a && b - a < 10) return (b - a) + 1;
+    }
+    var mSingle = s.match(/^(\d+)\s*jp/i);
+    if (mSingle) return Math.min(8, Math.max(1, Number(mSingle[1]) || 2));
+    return 2;
+  }
+
+  function computeTeacherTeachingRecap(opts) {
+    opts = opts || {};
+    var month = String(opts.month || "ALL").trim();
+    var allJournals = (state.journals || []).filter(function (j) {
+      if (!j) return false;
+      if (month && month !== "ALL") return String(j.date || "").slice(0, 7) === month;
+      return true;
+    });
+    var distinctMonths = new Set(allJournals.map(function (j) { return String(j.date || "").slice(0, 7); }).filter(Boolean)).size;
+    var weeksCount = Number(opts.weeksCount) || (month && month !== "ALL" ? 4 : Math.max(1, distinctMonths ? distinctMonths * 4 : 4));
+
+    var jtmList = buildJtmSummaries();
+    var byKey = {};
+    jtmList.forEach(function (t) {
+      var k = normalizeTeacherNameKey(t.teacher);
+      if (!k) return;
+      var matchedStaff = matchTeacherToStaff(t.teacher, t.teacherStaffId, t.nip);
+      byKey[k] = {
+        key: k,
+        staffId: matchedStaff ? matchedStaff.id : (t.teacherStaffId || ""),
+        teacher: matchedStaff ? matchedStaff.name : t.teacher,
+        nip: (matchedStaff && matchedStaff.nip) || t.nip || "",
+        subjects: t.subjects || [],
+        classes: t.classes || [],
+        weeklyJp: t.totalJp || 0,
+        targetJp: (t.totalJp || 0) * weeksCount,
+        journalCount: 0,
+        filledJp: 0,
+        subCoveredCount: 0,
+        absentCount: 0
+      };
+    });
+
+    (state.staff || []).forEach(function (stf) {
+      if (!stf || !stf.name) return;
+      if (!/guru|wali|waka|kepala|pengajar/i.test(String(stf.role || ""))) return;
+      var k = normalizeTeacherNameKey(stf.name);
+      if (!k || byKey[k]) return;
+      byKey[k] = {
+        key: k,
+        staffId: stf.id || "",
+        teacher: stf.name,
+        nip: stf.nip || "",
+        subjects: stf.mapel ? [stf.mapel] : [],
+        classes: stf.classWali ? [stf.classWali] : [],
+        weeklyJp: 0,
+        targetJp: 0,
+        journalCount: 0,
+        filledJp: 0,
+        subCoveredCount: 0,
+        absentCount: 0
+      };
+    });
+
+    allJournals.forEach(function (j) {
+      var author = j.teacher || j.teacherName || j.author || state.school.teacherName || "";
+      var k = normalizeTeacherNameKey(author);
+      if (!k) return;
+      if (!byKey[k]) {
+        byKey[k] = { key: k, staffId: "", teacher: author, nip: "", subjects: [], classes: [], weeklyJp: 0, targetJp: 0, journalCount: 0, filledJp: 0, subCoveredCount: 0, absentCount: 0 };
+      }
+      byKey[k].journalCount += 1;
+      byKey[k].filledJp += parseJournalHourSpan(j.period || j.lessonHour || j.jamKe);
+    });
+
+    (state.substitutes || []).forEach(function (sb) {
+      if (!sb) return;
+      if (month && month !== "ALL" && sb.date && String(sb.date).slice(0, 7) !== month) return;
+      var kAbs = normalizeTeacherNameKey(sb.absentTeacher);
+      if (kAbs && byKey[kAbs]) byKey[kAbs].absentCount += 1;
+      var kSub = normalizeTeacherNameKey(sb.substituteTeacher);
+      if (kSub && byKey[kSub]) {
+        byKey[kSub].subCoveredCount += 1;
+        byKey[kSub].filledJp += Math.max(1, Number(sb.jp) || 1);
+      }
+    });
+
+    var rows = Object.keys(byKey).map(function (k) {
+      var r = byKey[k];
+      var pct = r.targetJp > 0 ? Math.min(100, Math.round((r.filledJp / r.targetJp) * 100)) : (r.journalCount > 0 ? 100 : 0);
+      var statusLabel = pct >= 85 ? "Lengkap" : pct >= 55 ? "Cukup" : (r.targetJp === 0 ? "Non-Jadwal" : "Perlu Tindak Lanjut");
+      return Object.assign({}, r, { weeksCount: weeksCount, compliancePct: pct, statusLabel: statusLabel });
+    }).sort(function (a, b) {
+      return b.weeklyJp - a.weeklyJp || b.compliancePct - a.compliancePct || a.teacher.localeCompare(b.teacher);
+    });
+
+    return { month: month, weeksCount: weeksCount, totalJournals: allJournals.length, rows: rows };
+  }
+
+  function extractGradeFinalForTranscript(g, weights) {
+    if (!g) return 0;
+    if (g.curved != null && g.curved !== "") return Number(g.curved) || 0;
+    var compSum = Number(g.formatif || 0) + Number(g.tugas || 0) + Number(g.praktik || 0) + Number(g.sts || 0) + Number(g.sas || 0) + Number(g.proyek || 0);
+    if (compSum > 0) return computeWeightedFinal(g, weights);
+    if (g.score != null && g.score !== "") return Number(g.score) || 0;
+    return 0;
+  }
+
+  function computeCrossSemesterTranscript(studentQuery) {
+    syncCurrentStateIntoVault(state, { skipDl: true });
+    var q = String(studentQuery || "").trim();
+    var qLow = q.toLowerCase();
+    var refStu = (state.students || []).find(function (x) {
+      return x && (x.id === q || (x.nis && x.nis === q) || (x.nisn && x.nisn === q) || String(x.name || "").trim().toLowerCase() === qLow);
+    }) || (state.alumni || []).find(function (al) {
+      return al && (al.id === q || al.sourceStudentId === q || (al.nis && al.nis === q) || (al.nisn && al.nisn === q) || String(al.name || "").trim().toLowerCase() === qLow);
+    });
+
+    if (!refStu && q) {
+      var yKeys = Object.keys(state.yearVault || {});
+      for (var yi = 0; yi < yKeys.length && !refStu; yi++) {
+        var ys = (state.yearVault[yKeys[yi]] && state.yearVault[yKeys[yi]].students) || [];
+        refStu = ys.find(function (x) {
+          return x && (x.id === q || (x.nis && x.nis === q) || (x.nisn && x.nisn === q) || String(x.name || "").trim().toLowerCase() === qLow);
+        }) || null;
+      }
+    }
+    if (!refStu) return null;
+
+    var targetNis = String(refStu.nis || "").trim();
+    var targetNisn = String(refStu.nisn || "").trim();
+    var targetNameKey = String(refStu.name || "").trim().toLowerCase();
+    var pKeys = sortPeriodKeys(Object.keys(state.periodVault || {}));
+    var periods = [];
+    var subjectMap = {};
+
+    pKeys.forEach(function (pk) {
+      var pv = state.periodVault[pk];
+      if (!pv || !pv.data) return;
+      var parsed = parsePeriodKey(pk);
+      var ay = pv.academicYear || parsed.academicYear;
+      var sem = pv.semester || parsed.semester;
+      var yv = (state.yearVault && state.yearVault[ay]) || {};
+      var pGrades = Array.isArray(pv.data.grades) ? pv.data.grades : [];
+      var yStuIds = {};
+      (yv.students || []).forEach(function (st) {
+        if (!st) return;
+        var hit = (targetNis && String(st.nis || "").trim() === targetNis) ||
+          (targetNisn && String(st.nisn || "").trim() === targetNisn) ||
+          (targetNameKey && String(st.name || "").trim().toLowerCase() === targetNameKey);
+        if (hit && st.id) yStuIds[st.id] = st;
+      });
+      var matchedGrades = pGrades.filter(function (g) {
+        if (!g) return false;
+        if (g.studentId && yStuIds[g.studentId]) return true;
+        if (targetNis && g.nis && String(g.nis).trim() === targetNis) return true;
+        if (targetNameKey && String(g.name || "").trim().toLowerCase() === targetNameKey) return true;
+        return false;
+      });
+      if (!matchedGrades.length && !Object.keys(yStuIds).length) return;
+
+      var perWeights = pv.data.weights || state.weights;
+      var vals = [];
+      matchedGrades.forEach(function (g) {
+        var subjName = String(g.subject || (state.school && state.school.defaultSubject) || "Nilai Umum / Leger").trim();
+        var sc = extractGradeFinalForTranscript(g, perWeights);
+        if (!subjectMap[subjName]) subjectMap[subjName] = { subject: subjName, byPeriod: {} };
+        subjectMap[subjName].byPeriod[pk] = sc;
+        if (sc > 0) vals.push(sc);
+      });
+      var semAvg = vals.length ? Math.round((vals.reduce(function (a, b) { return a + b; }, 0) / vals.length) * 10) / 10 : 0;
+      periods.push({
+        key: pk,
+        label: ay + " " + sem,
+        shortLabel: ay.slice(2, 4) + "/" + ay.slice(7, 9) + " " + (sem === "Genap" ? "Gnp" : "Gnj"),
+        semesterAvg: semAvg,
+        kktp: Number(pv.data.kktpThreshold || state.kktpThreshold || 75)
+      });
+    });
+
+    var subjects = Object.keys(subjectMap).map(function (sName) {
+      var row = subjectMap[sName];
+      var sVals = periods.map(function (p) { return row.byPeriod[p.key]; }).filter(function (v) { return typeof v === "number" && v > 0; });
+      var avg = sVals.length ? Math.round((sVals.reduce(function (a, b) { return a + b; }, 0) / sVals.length) * 10) / 10 : 0;
+      return { subject: sName, byPeriod: row.byPeriod, avg: avg };
+    });
+    var activeSubjectAvgs = subjects.map(function (s) { return s.avg; }).filter(function (v) { return v > 0; });
+    var overallAvg = activeSubjectAvgs.length ? Math.round((activeSubjectAvgs.reduce(function (a, b) { return a + b; }, 0) / activeSubjectAvgs.length) * 10) / 10 : 0;
+
+    return {
+      student: refStu,
+      periods: periods,
+      subjects: subjects,
+      overallAvg: overallAvg,
+      kktpThreshold: Number(state.kktpThreshold || 75)
+    };
+  }
+
   function exportAllJson() {
     syncCurrentStateIntoVault(state);
     return JSON.stringify({
@@ -2432,6 +2798,8 @@
       Object.keys(defaultState()).forEach(function (k) {
         if (payload[k] !== undefined) s[k] = payload[k];
       });
+      if (!Array.isArray(s.alumni)) s.alumni = [];
+      s.bellConfig = Object.assign(defaultBellConfig(), s.bellConfig || {});
       bindScheduleTeacherRefs(s);
       syncCurrentStateIntoVault(s);
     }, "Impor Backup", "Memulihkan seluruh data aplikasi dari file cadangan JSON.");
@@ -2485,6 +2853,11 @@
     clearVerifiedStudentSession: clearVerifiedStudentSession,
     getTeacherScope: getTeacherScope,
     getMyDistributedSchedule: getMyDistributedSchedule,
+    archiveGraduatedStudentsToAlumni: archiveGraduatedStudentsToAlumni,
+    getTodayBellSchedule: getTodayBellSchedule,
+    getLiveKioskSnapshot: getLiveKioskSnapshot,
+    computeTeacherTeachingRecap: computeTeacherTeachingRecap,
+    computeCrossSemesterTranscript: computeCrossSemesterTranscript,
     getApprovalStatus: getApprovalStatus,
     roleDisplayLabel: roleDisplayLabel,
     computeRawFinal: computeRawFinal,
