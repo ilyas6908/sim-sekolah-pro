@@ -422,9 +422,10 @@
 
     var q = String(ctx.stuQuery || "").trim().toLowerCase();
     var clsFilter = String(ctx.stuClass || "ALL");
+    var tScope = typeof S.getTeacherScope === "function" ? S.getTeacherScope() : { hasScope: false, classes: [] };
     var classList = Array.from(new Set(st.students.map(function (x) { return x.className; }).filter(Boolean))).sort();
     var filtered = st.students.filter(function (s) {
-      var matchCls = clsFilter === "ALL" || s.className === clsFilter;
+      var matchCls = clsFilter === "ALL" || (clsFilter === "__SCOPE__" ? (tScope.classes.length ? tScope.classes.indexOf(s.className) >= 0 : true) : s.className === clsFilter);
       var matchQ = !q || [s.name, s.nis, s.nisn, s.className, s.parentPhone].join(" ").toLowerCase().indexOf(q) >= 0;
       return matchCls && matchQ;
     });
@@ -491,9 +492,11 @@
       '<div class="sub-card" style="margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">' +
       '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1;">' +
       '<input id="stuSearchInp" class="input" style="max-width:260px;" value="' + S.esc(ctx.stuQuery || "") + '" placeholder="Cari nama, NIS, NISN, atau kelas..." />' +
-      '<select id="stuClsFilter" class="select" style="width:160px;"><option value="ALL">Semua Kelas (' + st.students.length + ')</option>' +
+      '<select id="stuClsFilter" class="select" style="width:170px;"><option value="ALL">Semua Kelas (' + st.students.length + ')</option>' +
+      (tScope.hasScope && tScope.classes.length ? '<option value="__SCOPE__" ' + (clsFilter === "__SCOPE__" ? "selected" : "") + '>Kelas Ampu Saya (' + S.esc(tScope.classes.join(", ")) + ')</option>' : '') +
       classList.map(function (c) { return '<option value="' + S.esc(c) + '" ' + (clsFilter === c ? "selected" : "") + '>' + S.esc(c) + '</option>'; }).join("") +
       '</select>' +
+      (tScope.hasScope && tScope.classes.length ? '<button type="button" id="btnStuToggleScope" class="ws-subtab ' + (clsFilter === "__SCOPE__" ? "is-active" : "") + '" title="Tampilkan hanya kelas ampu guru">' + ico("users", 13) + ' Kelas Ampu Saya</button>' : '') +
       '<span style="font-size:0.8rem;color:var(--text-muted);">Menampilkan <strong>' + filtered.length + '</strong> dari ' + st.students.length + ' siswa</span>' +
       '</div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
@@ -582,6 +585,13 @@
     if (clsPick) {
       clsPick.addEventListener("change", function () {
         ctx.stuClass = clsPick.value;
+        ctx.render();
+      });
+    }
+    var btnStuScope = root.querySelector("#btnStuToggleScope");
+    if (btnStuScope) {
+      btnStuScope.addEventListener("click", function () {
+        ctx.stuClass = ctx.stuClass === "__SCOPE__" ? "ALL" : "__SCOPE__";
         ctx.render();
       });
     }
@@ -787,6 +797,15 @@
     var sub = ctx.subTab || "daily";
     var dateIso = ctx.attDate || S.todayIso();
     var canEditAtt = typeof S.canRole === "function" ? S.canRole("manageAttendance") : true;
+    var tScopeAtt = typeof S.getTeacherScope === "function" ? S.getTeacherScope() : { hasScope: false, classes: [] };
+    var attClsFilter = String(ctx.attClass || "ALL");
+    var attClassList = Array.from(new Set(st.students.map(function (x) { return x.className; }).filter(Boolean))).sort();
+    var scopedAttStudents = st.students.filter(function (stu) {
+      return attClsFilter === "ALL" || (attClsFilter === "__SCOPE__" ? (tScopeAtt.classes.length ? tScopeAtt.classes.indexOf(stu.className) >= 0 : true) : stu.className === attClsFilter);
+    });
+    var attFilterHtml = '<select id="attClsFilter" class="select" style="width:175px;"><option value="ALL">Semua Kelas (' + st.students.length + ')</option>' +
+      (tScopeAtt.hasScope && tScopeAtt.classes.length ? '<option value="__SCOPE__" ' + (attClsFilter === "__SCOPE__" ? "selected" : "") + '>Kelas Ampu Saya (' + S.esc(tScopeAtt.classes.join(", ")) + ')</option>' : '') +
+      attClassList.map(function (c) { return '<option value="' + S.esc(c) + '" ' + (attClsFilter === c ? "selected" : "") + '>' + S.esc(c) + '</option>'; }).join("") + '</select>';
 
     var html = '<div class="ws-subtabs">' +
       '<button type="button" class="ws-subtab ' + (sub === "daily" ? "is-active" : "") + '" data-sub="daily">Presensi Harian &amp; Mode Kiosk QR/TTS</button>' +
@@ -801,6 +820,7 @@
       for (var d = 1; d <= 31; d++) days.push(String(d).padStart(2, "0"));
       html += '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;">' +
         '<input type="month" id="attMonthPick" class="input" style="width:170px;" value="' + S.esc(monthPrefix) + '" />' +
+        attFilterHtml +
         '<button type="button" class="btn-outline btn-sm" id="btnPrintMatrix">' + ico("printer", 14) + ' Cetak Matriks 1–31 PDF</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnCsvMatrix">Ekspor CSV Matriks</button>' +
         '<button type="button" class="btn-primary btn-sm" id="btnWaAbsent">' + ico("message", 14) + ' WA Semua Belum Hadir Hari Ini</button>' +
@@ -808,7 +828,7 @@
         '<div class="table-wrap"><table class="data-table"><thead><tr><th>Siswa</th><th>Kls</th>' +
         days.map(function (dd) { return '<th style="padding:4px;text-align:center;">' + dd + '</th>'; }).join("") +
         '<th>H</th><th>S/I</th><th>A</th></tr></thead><tbody>' +
-        st.students.map(function (stu) {
+        scopedAttStudents.map(function (stu) {
           var map = {};
           st.attendance.filter(function (a) { return a.studentId === stu.id && a.date.indexOf(monthPrefix) === 0; }).forEach(function (a) {
             map[a.date.slice(8, 10)] = a.status;
@@ -845,13 +865,14 @@
         '<input id="kioskInput" class="input" placeholder="Ketik/Scan NIS atau Payload QR (SIMSEKOLAH|NIS:...)" />' +
         '<button type="button" class="btn-primary btn-sm" id="btnKioskCheckIn">' + ico("volume", 14) + ' Absen</button>' +
         '</div><div id="kioskStatus" style="font-size:0.8rem;color:var(--accent);font-weight:700;">Siap mencatat kehadiran &amp; menyapa suara siswa.</div></div>' +
-        '<div class="sub-card"><h4>Tanggal Presensi Harian</h4>' +
-        '<div style="display:flex;gap:8px;align-items:center;margin-top:8px;">' +
-        '<input type="date" id="attDatePick" class="input" value="' + S.esc(dateIso) + '" />' +
+        '<div class="sub-card"><h4>Tanggal Presensi &amp; Filter Kelas</h4>' +
+        '<div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap;">' +
+        '<input type="date" id="attDatePick" class="input" style="width:155px;" value="' + S.esc(dateIso) + '" />' +
+        attFilterHtml +
         '<button type="button" class="btn-outline btn-sm" id="btnMarkAllHadir">Semua Hadir</button>' +
         '</div></div></div>' +
         '<div class="table-wrap"><table class="data-table"><thead><tr><th>NIS</th><th>Nama Siswa</th><th>Kelas</th><th>Status Hari Ini</th><th>Catatan &amp; Aksi</th></tr></thead><tbody>' +
-        (st.students.length ? st.students.map(function (stu) {
+        (scopedAttStudents.length ? scopedAttStudents.map(function (stu) {
           var rec = st.attendance.find(function (a) { return a.studentId === stu.id && a.date === dateIso; });
           var cur = rec ? rec.status : "-";
           var btns = ["H", "T", "I", "S", "A"].map(function (code) {
@@ -898,12 +919,15 @@
     var datePick = root.querySelector("#attDatePick");
     if (datePick) datePick.addEventListener("change", function () { ctx.attDate = datePick.value; ctx.render(); });
 
+    var attClsPick = root.querySelector("#attClsFilter");
+    if (attClsPick) attClsPick.addEventListener("change", function () { ctx.attClass = attClsPick.value; ctx.render(); });
+
     var btnAll = root.querySelector("#btnMarkAllHadir");
     if (btnAll) {
       btnAll.addEventListener("click", function () {
         if (!canEditAtt) return;
         S.mutate(function (s) {
-          s.students.forEach(function (stu) {
+          scopedAttStudents.forEach(function (stu) {
             s.attendance = s.attendance.filter(function (a) { return !(a.studentId === stu.id && a.date === dateIso); });
             s.attendance.unshift({ id: S.uid("att"), date: dateIso, studentId: stu.id, name: stu.name, nis: stu.nis, className: stu.className, status: "H", note: "" });
           });
@@ -1155,15 +1179,24 @@
         }).join("") : '<div style="font-size:0.8rem;color:var(--text-muted);">Belum ada lembar LJK dikoreksi.</div>') +
         '</div></div></div>';
     } else {
-      var avgClass = st.grades.length ? Math.round(st.grades.reduce(function (a, g) { return a + S.computeWeightedFinal(g); }, 0) / st.grades.length * 10) / 10 : 0;
-      var passCount = st.grades.filter(function (g) { return S.computeWeightedFinal(g) >= st.kktpThreshold; }).length;
+      var tScopeGrd = typeof S.getTeacherScope === "function" ? S.getTeacherScope() : { hasScope: false, classes: [] };
+      var grdClsFilter = String(ctx.grdClass || "ALL");
+      var grdClassList = Array.from(new Set(st.grades.map(function (x) { return x.className; }).filter(Boolean))).sort();
+      var visibleGrades = st.grades.filter(function (g) {
+        return grdClsFilter === "ALL" || (grdClsFilter === "__SCOPE__" ? (tScopeGrd.classes.length ? tScopeGrd.classes.indexOf(g.className) >= 0 : true) : g.className === grdClsFilter);
+      });
+      var avgClass = visibleGrades.length ? Math.round(visibleGrades.reduce(function (a, g) { return a + S.computeWeightedFinal(g); }, 0) / visibleGrades.length * 10) / 10 : 0;
+      var passCount = visibleGrades.filter(function (g) { return S.computeWeightedFinal(g) >= st.kktpThreshold; }).length;
       html += '<div class="grid-kpi">' +
-        '<div class="kpi-box"><div class="kpi-label">Siswa Dinilai</div><div class="kpi-val">' + st.grades.length + '</div></div>' +
+        '<div class="kpi-box"><div class="kpi-label">Siswa Dinilai</div><div class="kpi-val">' + visibleGrades.length + '</div></div>' +
         '<div class="kpi-box"><div class="kpi-label">Rata-Rata Kelas</div><div class="kpi-val">' + avgClass + '</div></div>' +
-        '<div class="kpi-box"><div class="kpi-label">Ketuntasan (≥' + st.kktpThreshold + ')</div><div class="kpi-val">' + passCount + '/' + st.grades.length + '</div></div>' +
+        '<div class="kpi-box"><div class="kpi-label">Ketuntasan (≥' + st.kktpThreshold + ')</div><div class="kpi-val">' + passCount + '/' + visibleGrades.length + '</div></div>' +
         '</div>' +
         '<div class="sub-card" style="margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">' +
         '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
+        '<select id="grdClsFilter" class="select" style="width:175px;"><option value="ALL">Semua Kelas (' + st.grades.length + ')</option>' +
+        (tScopeGrd.hasScope && tScopeGrd.classes.length ? '<option value="__SCOPE__" ' + (grdClsFilter === "__SCOPE__" ? "selected" : "") + '>Kelas Ampu Saya (' + S.esc(tScopeGrd.classes.join(", ")) + ')</option>' : '') +
+        grdClassList.map(function (c) { return '<option value="' + S.esc(c) + '" ' + (grdClsFilter === c ? "selected" : "") + '>' + S.esc(c) + '</option>'; }).join("") + '</select>' +
         '<label class="field-label">Batas KKTP:</label><input id="kktpInput" type="number" class="input" style="width:76px;" value="' + st.kktpThreshold + '" ' + (canEditWeights ? '' : 'disabled title="Batas KKTP dikelola oleh Admin"') + ' />' +
         (canTeach ? '<button type="button" class="btn-outline btn-sm" id="btnSyncStuGrades">Tarik dari Daftar Siswa</button>' : '') +
         '</div>' +
@@ -1172,7 +1205,7 @@
         '<button type="button" class="btn-primary btn-sm" id="btnPrintGradePdf">' + ico("printer", 14) + ' Cetak Leger Nilai PDF</button>' +
         '</div></div>' +
         '<div class="table-wrap"><table class="data-table"><thead><tr><th>Siswa</th><th>Kls</th><th>Fmt</th><th>Tgs</th><th>Prk</th><th>STS</th><th>SAS</th><th>Pry</th><th>Akhir</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
-        st.grades.map(function (g, i) {
+        (visibleGrades.length ? visibleGrades.map(function (g, i) {
           var fin = S.computeWeightedFinal(g);
           var cols = ["formatif", "tugas", "praktik", "sts", "sas", "proyek"].map(function (k) {
             return '<td><input type="number" min="0" max="100" class="input" style="width:58px;padding:4px 6px;" data-grd-id="' + S.esc(g.id) + '" data-grd-col="' + k + '" value="' + S.esc(g[k] || 0) + '" ' + (canTeach ? '' : 'disabled') + ' /></td>';
@@ -1180,7 +1213,7 @@
           return '<tr><td><strong>' + S.esc(g.name) + '</strong></td><td>' + S.esc(g.className) + '</td>' + cols +
             '<td><strong>' + fin + '</strong></td><td><span class="badge ' + (fin >= st.kktpThreshold ? "badge-ok" : "badge-danger") + '">' + (fin >= st.kktpThreshold ? "Tuntas" : "Remedial") + '</span></td>' +
             '<td><div class="action-row">' + (canTeach ? ('<button type="button" class="btn-outline btn-sm" data-edit-grd="' + S.esc(g.id) + '">' + ico("edit", 13) + ' Edit</button><button type="button" class="btn-danger btn-sm" data-del-grd="' + S.esc(g.id) + '">' + ico("trash", 13) + ' Hapus</button>') : '<span class="badge">Baca</span>') + '</div></td></tr>';
-        }).join("") + '</tbody></table></div>';
+        }).join("") : '<tr><td colspan="11" style="text-align:center;padding:16px;color:var(--text-muted);">Belum ada data nilai untuk filter kelas ini.</td></tr>') + '</tbody></table></div>';
     }
 
     root.innerHTML = html;
@@ -1211,6 +1244,9 @@
         });
       });
     });
+
+    var grdClsPick = root.querySelector("#grdClsFilter");
+    if (grdClsPick) grdClsPick.addEventListener("change", function () { ctx.grdClass = grdClsPick.value; ctx.render(); });
 
     var kktpInp = root.querySelector("#kktpInput");
     if (kktpInp) kktpInp.addEventListener("change", function () {

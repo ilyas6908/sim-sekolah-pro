@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.6.0";
-  var APP_BUILD = 43;
+  var APP_VERSION = "3.7.0";
+  var APP_BUILD = 44;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -148,6 +148,40 @@
     }
   }
 
+  function syncSidebarCollapseState(collapsed) {
+    try { document.documentElement.classList.toggle("is-sidebar-collapsed", !!collapsed); } catch (e) {}
+    var cBtn = document.getElementById("sidebarCollapseBtn");
+    if (cBtn) {
+      cBtn.innerHTML = collapsed ? "&rsaquo;" : "&lsaquo;";
+      cBtn.setAttribute("aria-label", collapsed ? "Lebarkan sidebar" : "Ciutkan sidebar");
+      cBtn.title = collapsed ? "Lebarkan Sidebar" : "Ciutkan Sidebar";
+    }
+  }
+
+  function renderSidebar(visibleTabs, role) {
+    var sb = document.getElementById("appSidebar");
+    var nav = document.getElementById("sbWsNav");
+    if (!sb || !nav) return;
+    var actObj = (typeof PORTALS !== "undefined" && PORTALS.find(function (p) { return p.id === role; })) || { shortLabel: "Guru" };
+    var sc = (S.getState && S.getState().school) || {};
+    var roleTitle = document.getElementById("sbRoleTitle");
+    var schoolMeta = document.getElementById("sbSchoolMeta");
+    if (roleTitle) roleTitle.textContent = actObj.shortLabel || "Guru";
+    if (schoolMeta) schoolMeta.textContent = sc.schoolName || "Mode Multi-Sekolah";
+
+    nav.innerHTML = visibleTabs.map(function (t) {
+      var act = t.id === wsCtx.activeId;
+      return '<button type="button" class="sb-nav-btn ' + (act ? "is-active" : "") + '" data-sb-ws="' + t.id + '" title="' + S.esc(t.label) + '">' +
+        I.get(t.ico, 16) + ' <span class="sb-nav-label">' + S.esc(t.label) + '</span></button>';
+    }).join("");
+
+    nav.querySelectorAll("[data-sb-ws]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        openWorkspace(btn.getAttribute("data-sb-ws"), null, true);
+      });
+    });
+  }
+
   function renderWorkspace() {
     var navEl = document.getElementById("wsNavStrip");
     var bodyEl = document.getElementById("wsBody");
@@ -174,6 +208,7 @@
         openWorkspace(btn.getAttribute("data-ws-id"), null, false);
       });
     });
+    renderSidebar(visibleTabs, role);
 
     var activeTab = visibleTabs.find(function (t) { return t.id === wsCtx.activeId; }) || visibleTabs[0];
     if (titleEl) titleEl.textContent = activeTab.label;
@@ -391,6 +426,8 @@
       metaCode.textContent = lines.join("\n");
     }
 
+    var sbMeta = document.getElementById("sbSchoolMeta");
+    if (sbMeta) sbMeta.textContent = hasSchool ? schoolName : "Mode Multi-Sekolah";
     var footerAttr = document.getElementById("footerAttribution");
     if (footerAttr) footerAttr.textContent = dynamicTitle + " by Ilyas Auliya Alqarany @" + new Date().getFullYear();
     var footerSchool = document.getElementById("footerSchoolLine");
@@ -800,6 +837,18 @@
     if (portalPinErr) portalPinErr.textContent = "";
     var stuErr = document.getElementById("stuLoginError");
     if (stuErr) { stuErr.style.display = "none"; stuErr.textContent = ""; }
+    var portalGasBox = document.getElementById("portalGasBox");
+    var portalGasForm = document.getElementById("portalGasForm");
+    var pgErr = document.getElementById("pgError");
+    var pgPass = document.getElementById("pgPass");
+    var pgUser = document.getElementById("pgUser");
+    var btnToggleGas = document.getElementById("btnTogglePortalGas");
+    if (portalGasBox) portalGasBox.style.display = "block";
+    if (portalGasForm) portalGasForm.style.display = "none";
+    if (pgErr) { pgErr.style.display = "none"; pgErr.textContent = ""; }
+    if (pgPass) pgPass.value = "";
+    if (pgUser) pgUser.placeholder = p.studentLogin ? "Username CBT / NISN GAS" : "Username / NIP GAS";
+    if (btnToggleGas) btnToggleGas.textContent = p.studentLogin ? "Atau Masuk Pakai Akun Cloud GAS Siswa (Server Sekolah)" : "Atau Masuk Pakai Akun Cloud GAS (Server Sekolah)";
     if (p.studentLogin) {
       document.getElementById("portalModalDesc").textContent = "Masuk menggunakan NIS/NISN & Tanggal Lahir sesuai Buku Induk Sekolah.";
       portalPinArea.style.display = "none";
@@ -921,6 +970,82 @@
     updatePinDots();
   });
   document.getElementById("portalModalClose")?.addEventListener("click", closePortalModal);
+  document.getElementById("btnTogglePortalGas")?.addEventListener("click", function () {
+    var gf = document.getElementById("portalGasForm");
+    var pe = document.getElementById("pgError");
+    if (!gf) return;
+    var show = gf.style.display === "none" || !gf.style.display;
+    gf.style.display = show ? "flex" : "none";
+    if (pe) { pe.style.display = "none"; pe.textContent = ""; }
+    if (show) {
+      var uInp = document.getElementById("pgUser");
+      if (uInp) setTimeout(function () { try { uInp.focus(); } catch (e) {} }, 40);
+    }
+  });
+  document.getElementById("portalGasForm")?.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var uInp = document.getElementById("pgUser");
+    var pInp = document.getElementById("pgPass");
+    var errEl = document.getElementById("pgError");
+    var subBtn = document.getElementById("pgSubmitBtn");
+    var u = uInp ? uInp.value.trim() : "";
+    var pw = pInp ? pInp.value : "";
+    if (!u || !pw) return;
+    if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
+    if (!global.SEApi || !global.SEApi.hasServer || !global.SEApi.hasServer()) {
+      if (errEl) { errEl.textContent = "URL Web App Cloud GAS (/exec) belum diatur oleh Admin. Masuk Tata Kelola → Cloud GAS terlebih dahulu."; errEl.style.display = "block"; }
+      return;
+    }
+    var origTxt = subBtn ? subBtn.textContent : "Login ke Server Cloud GAS";
+    if (subBtn) { subBtn.disabled = true; subBtn.textContent = "Memverifikasi..."; }
+    var doneReset = function () { if (subBtn) { subBtn.disabled = false; subBtn.textContent = origTxt; } };
+    var targetModal = modalRole;
+    if (targetModal && targetModal.studentLogin) {
+      global.SEApi.call(null, "studentLogin", { username: u, password: pw }).then(function (data) {
+        doneReset();
+        var userObj = (data && data.user) || {};
+        var st = S.getState();
+        var matchedStu = (st.students || []).find(function (s) {
+          return (userObj.nis && String(s.nis || "").trim() === String(userObj.nis).trim()) ||
+                 (userObj.name && String(s.name || "").trim().toLowerCase() === String(userObj.name).trim().toLowerCase());
+        });
+        if (matchedStu) {
+          try {
+            localStorage.setItem(S.STUDENT_PORTAL_KEY, JSON.stringify({
+              verified: true, studentId: matchedStu.id, nis: matchedStu.nis || "", nisn: matchedStu.nisn || "",
+              name: matchedStu.name || userObj.name || u, className: matchedStu.className || "", verifiedAt: new Date().toISOString()
+            }));
+          } catch (err) {}
+        }
+        closePortalModal();
+        activatePortalRole(targetModal);
+        showToast("CLOUD GAS", "Login Siswa Berhasil", "Selamat datang, " + (userObj.name || u) + ".");
+      }).catch(function (err) {
+        doneReset();
+        if (errEl) { errEl.textContent = (err && err.message) || "Login siswa Cloud GAS gagal."; errEl.style.display = "block"; }
+      });
+    } else if (global.UnifiedBridge && typeof global.UnifiedBridge.loginCloudGas === "function") {
+      global.UnifiedBridge.loginCloudGas(u, pw).then(function (stored) {
+        doneReset();
+        var usr = (stored && stored.user) || {};
+        var gRole = String(usr.role || "GURU").toUpperCase();
+        var mappedId = gRole === "ADMIN" ? "ADMIN" : (gRole === "KEPSEK" ? "KEPALA_SEKOLAH" : (targetModal && targetModal.id === "TAS" ? "TAS" : "GURU"));
+        var targetRole = PORTALS.find(function (x) { return x.id === mappedId; }) || targetModal || PORTALS[3];
+        if (global.UnifiedBridge && typeof global.UnifiedBridge.checkAndPullCloudSnapshot === "function") {
+          global.UnifiedBridge.checkAndPullCloudSnapshot({ force: true }).catch(function () {});
+        }
+        closePortalModal();
+        activatePortalRole(targetRole);
+        showToast("CLOUD GAS", "Login Cloud Berhasil", "Terhubung sebagai " + (usr.name || u) + " (" + gRole + ").");
+      }).catch(function (err) {
+        doneReset();
+        if (errEl) { errEl.textContent = (err && err.message) || "Login Cloud GAS gagal."; errEl.style.display = "block"; }
+      });
+    } else {
+      doneReset();
+      if (errEl) { errEl.textContent = "Modul Cloud GAS Bridge belum siap."; errEl.style.display = "block"; }
+    }
+  });
   portalStudentForm?.addEventListener("submit", function (e) {
     e.preventDefault();
     var p = PORTALS.find(function (x) { return x.id === "SISWA_ORTU"; });
@@ -1097,14 +1222,48 @@
   // =========================================================================
   var toastTimer = null;
   var updateToast = document.getElementById("updateToast");
+  var toastStack = document.getElementById("toastStack");
   function showToast(badge, title, msg) {
-    if (!updateToast) return;
+    var bTxt = badge || APP_SERIES;
+    var tTxt = title || "Info";
+    var mTxt = msg || "";
     var bEl = document.getElementById("updateToastBadge");
     var tEl = document.getElementById("updateToastTitle");
     var mEl = document.getElementById("updateToastMsg");
-    if (bEl) bEl.textContent = badge || APP_SERIES;
-    if (tEl) tEl.textContent = title || "Info";
-    if (mEl) mEl.textContent = msg || "";
+    if (bEl) bEl.textContent = bTxt;
+    if (tEl) tEl.textContent = tTxt;
+    if (mEl) mEl.textContent = mTxt;
+
+    if (toastStack && document.createElement) {
+      while (toastStack.children && toastStack.children.length >= 4) {
+        var firstToast = toastStack.firstElementChild || toastStack.children[0];
+        if (!firstToast) break;
+        if (typeof firstToast.remove === "function") firstToast.remove();
+        else if (typeof toastStack.removeChild === "function") toastStack.removeChild(firstToast);
+        else break;
+      }
+      var card = document.createElement("div");
+      card.className = "toast-item";
+      card.innerHTML =
+        '<div class="toast-head"><span class="badge">' + S.esc(bTxt) + '</span><strong>' + S.esc(tTxt) + '</strong>' +
+        '<button type="button" class="toast-close" aria-label="Tutup">&times;</button></div>' +
+        (mTxt ? '<div class="toast-msg">' + S.esc(mTxt) + '</div>' : '');
+      var closeBtn = card.querySelector(".toast-close");
+      var removeCard = function () {
+        if (!card.parentNode) return;
+        card.classList.add("is-leaving");
+        setTimeout(function () {
+          if (typeof card.remove === "function") card.remove();
+          else if (card.parentNode && typeof card.parentNode.removeChild === "function") card.parentNode.removeChild(card);
+        }, 180);
+      };
+      if (closeBtn) closeBtn.addEventListener("click", removeCard);
+      toastStack.appendChild(card);
+      setTimeout(removeCard, 4600);
+      return;
+    }
+
+    if (!updateToast) return;
     updateToast.classList.add("is-visible");
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { updateToast.classList.remove("is-visible"); }, 5000);
@@ -1320,6 +1479,156 @@
       showToast("v" + APP_VERSION, "Data Tersinkron dari Admin (Rev #" + info.rev + ")", (info.schoolName || "Sekolah") + " diperbarui otomatis.");
     }
   };
+
+  // =========================================================================
+  // ENTERPRISE SIDEBAR TOGGLE & COMMAND PALETTE (CTRL+K)
+  // =========================================================================
+  (function initShellEnhancements() {
+    var sbCol = false;
+    try { sbCol = localStorage.getItem("sim_sb_collapsed") === "1"; } catch (e) {}
+    syncSidebarCollapseState(sbCol);
+    document.getElementById("sidebarCollapseBtn")?.addEventListener("click", function () {
+      var next = !document.documentElement.classList.contains("is-sidebar-collapsed");
+      syncSidebarCollapseState(next);
+      try { localStorage.setItem("sim_sb_collapsed", next ? "1" : "0"); } catch (e) {}
+    });
+
+    var cmdBack = document.getElementById("cmdPaletteBackdrop");
+    var cmdInp = document.getElementById("cmdPaletteInput");
+    var cmdRes = document.getElementById("cmdPaletteResults");
+    var cmdClose = document.getElementById("cmdPaletteClose");
+    var cmdMatches = [];
+    var cmdSelIdx = 0;
+
+    function buildCmdEntries() {
+      var role = typeof S.getActiveRole === "function" ? S.getActiveRole() : "GURU";
+      var enforced = typeof S.isAuthorityEnforced === "function" ? S.isAuthorityEnforced() : false;
+      var st = S.getState();
+      var list = [];
+
+      WS_TABS.forEach(function (t) {
+        if (enforced && role !== "ADMIN" && typeof S.canAccessWorkspace === "function" && !S.canAccessWorkspace(t.id, null, role)) return;
+        list.push({
+          kind: "MODUL", title: t.label, sub: "Buka ruang kerja utama " + t.label,
+          run: function () { openWorkspace(t.id, null, true); }
+        });
+      });
+
+      (Ops.ALL_MENUS || []).forEach(function (m) {
+        if (enforced && role !== "ADMIN") {
+          if (m.action === "school" && !S.canRole("manageSchoolIdentity")) return;
+          if (m.ws && typeof S.canAccessWorkspace === "function" && !S.canAccessWorkspace(m.ws, m.sub, role)) return;
+          if (role === "SISWA_ORTU" && m.ws !== "governance" && m.href !== "ujian.html" && m.href !== "cek.html") return;
+        }
+        list.push({
+          kind: "MENU", title: m.name, sub: m.cat + " — " + m.desc,
+          run: function () {
+            if (m.href) global.location.href = m.href;
+            else if (m.action === "school") openSchoolModal();
+            else if (m.ws) openWorkspace(m.ws, m.sub || null, true);
+          }
+        });
+      });
+
+      list.push({
+        kind: "AKSI", title: "Ganti Portal / Login 5 Peran", sub: "Buka pilihan Portal Admin, Kepsek, TAS, Guru & Siswa",
+        run: function () {
+          var el = document.getElementById("portal-akses");
+          if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+      list.push({
+        kind: "AKSI", title: "Ubah Mode Gelap / Terang", sub: "Ganti tema tampilan antarmuka siang/malam",
+        run: function () { applyTheme(htmlEl.getAttribute("data-theme") === "dark" ? "light" : "dark"); }
+      });
+
+      if (role !== "SISWA_ORTU") {
+        (st.students || []).slice(0, 60).forEach(function (stu) {
+          list.push({
+            kind: "SISWA", title: stu.name + " (" + (stu.className || "-") + ")",
+            sub: "NIS " + (stu.nis || "-") + (stu.nisn ? " • NISN " + stu.nisn : ""),
+            run: function () { wsCtx.stuQuery = stu.nis || stu.name; openWorkspace("students", "main", true); }
+          });
+        });
+        (st.staff || []).slice(0, 40).forEach(function (g) {
+          list.push({
+            kind: "GTK", title: g.name, sub: (g.role || "Guru") + (g.nip ? " • NIP " + g.nip : ""),
+            run: function () { openWorkspace("tu_ops", "gtk", true); }
+          });
+        });
+      }
+      return list;
+    }
+
+    function renderCmdResults() {
+      if (!cmdRes) return;
+      var q = String((cmdInp && cmdInp.value) || "").trim().toLowerCase();
+      var all = buildCmdEntries();
+      cmdMatches = (q ? all.filter(function (x) {
+        return (x.title + " " + x.sub + " " + x.kind).toLowerCase().indexOf(q) >= 0;
+      }) : all).slice(0, 14);
+      if (cmdSelIdx >= cmdMatches.length) cmdSelIdx = 0;
+
+      if (!cmdMatches.length) {
+        cmdRes.innerHTML = '<div style="padding:18px;text-align:center;color:var(--text-muted);font-size:0.84rem;">Tidak ada hasil untuk "' + S.esc(q) + '".</div>';
+        return;
+      }
+      cmdRes.innerHTML = cmdMatches.map(function (it, idx) {
+        return '<button type="button" class="cmd-item ' + (idx === cmdSelIdx ? "is-selected" : "") + '" data-cmd-idx="' + idx + '">' +
+          '<div><strong>' + S.esc(it.title) + '</strong><span>' + S.esc(it.sub) + '</span></div>' +
+          '<span class="cmd-kind">' + S.esc(it.kind) + '</span></button>';
+      }).join("");
+      cmdRes.querySelectorAll("[data-cmd-idx]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var item = cmdMatches[Number(b.getAttribute("data-cmd-idx"))];
+          closeCmdPalette();
+          if (item && item.run) item.run();
+        });
+      });
+    }
+
+    function openCmdPalette() {
+      if (!cmdBack) return;
+      cmdSelIdx = 0;
+      if (cmdInp) cmdInp.value = "";
+      cmdBack.classList.add("is-open");
+      renderCmdResults();
+      if (cmdInp) setTimeout(function () { try { cmdInp.focus(); } catch (e) {} }, 30);
+    }
+    function closeCmdPalette() {
+      if (cmdBack) cmdBack.classList.remove("is-open");
+    }
+    global.SimOpenCmdPalette = openCmdPalette;
+
+    [document.getElementById("topbarCmdBtn"), document.getElementById("sbCmdBtn")].filter(Boolean).forEach(function (b) {
+      b.addEventListener("click", openCmdPalette);
+    });
+    if (cmdClose) cmdClose.addEventListener("click", closeCmdPalette);
+    if (cmdBack) cmdBack.addEventListener("click", function (e) { if (e.target === cmdBack) closeCmdPalette(); });
+    if (cmdInp) cmdInp.addEventListener("input", function () { cmdSelIdx = 0; renderCmdResults(); });
+
+    document.addEventListener("keydown", function (e) {
+      if ((e.ctrlKey || e.metaKey) && String(e.key || "").toLowerCase() === "k") {
+        e.preventDefault();
+        if (cmdBack && cmdBack.classList.contains("is-open")) closeCmdPalette();
+        else openCmdPalette();
+        return;
+      }
+      if (!cmdBack || !cmdBack.classList.contains("is-open")) return;
+      if (e.key === "Escape") { closeCmdPalette(); return; }
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        if (cmdMatches.length) { cmdSelIdx = (cmdSelIdx + 1) % cmdMatches.length; renderCmdResults(); }
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        if (cmdMatches.length) { cmdSelIdx = (cmdSelIdx - 1 + cmdMatches.length) % cmdMatches.length; renderCmdResults(); }
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        var picked = cmdMatches[cmdSelIdx];
+        if (picked) { closeCmdPalette(); picked.run(); }
+      }
+    });
+  })();
 
   refreshSchoolIdentity();
   updateWsSyncStatusPill();

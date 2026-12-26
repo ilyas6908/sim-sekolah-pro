@@ -16,8 +16,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/app.css?v=3.6.0" />
-  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.6.0" />
+  <link rel="stylesheet" href="assets/app.css?v=3.7.0" />
+  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.7.0" />
 </head>
 <body>
   <header class="topbar">
@@ -40,6 +40,12 @@
           <a class="nav-link" href="cek.html">Cek QR</a>
           <a class="nav-link" href="cloud.html">Cloud GAS</a>
         </nav>
+
+        <button id="topbarCmdBtn" class="topbar-cmd-btn" type="button" title="Pencarian Cepat Menu & Siswa (Ctrl+K)" aria-label="Pencarian Cepat Ctrl+K">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span class="topbar-cmd-label">Cari Cepat</span>
+          <kbd class="topbar-cmd-kbd">Ctrl+K</kbd>
+        </button>
 
         <button id="themeToggleBtn" class="theme-toggle" type="button" aria-label="Ganti tema terang atau gelap">
           <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
@@ -76,6 +82,31 @@
     </div>
   </header>
 
+  <aside id="appSidebar" class="app-sidebar" aria-label="Navigasi samping aplikasi">
+    <div class="sb-top-row">
+      <div id="sbRoleBadge" class="sb-role-box">
+        <strong id="sbRoleTitle">Guru</strong>
+        <span id="sbSchoolMeta">Mode Multi-Sekolah</span>
+      </div>
+      <button id="sidebarCollapseBtn" class="sb-collapse-btn" type="button" title="Ciutkan / Lebarkan Sidebar" aria-label="Ciutkan sidebar">&lsaquo;</button>
+    </div>
+    <button id="sbCmdBtn" class="sb-search-btn" type="button">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <span>Cari Menu / Siswa...</span>
+      <kbd>Ctrl+K</kbd>
+    </button>
+    <div class="sb-section-label">Ruang Kerja Aktif</div>
+    <nav id="sbWsNav" class="sb-nav-list" aria-label="Ruang kerja sesuai peran"></nav>
+    <div class="sb-section-label">Akses Cepat &amp; Cloud</div>
+    <div class="sb-nav-list">
+      <a class="sb-nav-item" href="ujian.html">Portal Ujian CBT</a>
+      <a class="sb-nav-item" href="cek.html">Cek Keaslian QR</a>
+      <a class="sb-nav-item" href="cloud.html">Cloud GAS &amp; Gemini</a>
+      <a class="sb-nav-item" href="#portal-akses">Ganti Peran Portal</a>
+    </div>
+  </aside>
+
+  <div id="shellMainWrap" class="shell-main-wrap">
   <main id="beranda" class="container">
     <section class="hero-section">
       <div class="hero-banner">
@@ -146,7 +177,7 @@
     <!-- COMPLETE 50-MENU CATALOG (100% WIRED) -->
     <section id="semua-menu">
       <div class="section-head">
-        <div class="section-kicker">Katalog Lengkap • v3.6.0 Build 43</div>
+        <div class="section-kicker">Katalog Lengkap • v3.7.0 Build 44</div>
         <h2 class="section-title">Semua Menu &amp; Modul SIM Sekolah Pro</h2>
         <p class="section-sub">Klik tombol pada setiap kartu menu untuk langsung membuka workspace fungsionalnya.</p>
       </div>
@@ -399,6 +430,26 @@
         <div id="stuLoginError" style="display:none;font-size:0.78rem;color:var(--danger);font-weight:700;"></div>
         <button type="submit" class="btn-primary">Masuk Portal Siswa &amp; Orang Tua</button>
       </form>
+      <div id="portalGasBox" class="portal-gas-box">
+        <button id="btnTogglePortalGas" type="button" class="btn-outline btn-sm" style="width:100%;">Atau Masuk Pakai Akun Cloud GAS (Server Sekolah)</button>
+        <form id="portalGasForm" style="display:none;flex-direction:column;gap:8px;margin-top:8px;">
+          <input id="pgUser" class="input" required placeholder="Username / NIP / NISN GAS" autocomplete="username" />
+          <input id="pgPass" type="password" class="input" required placeholder="Kata Sandi GAS" autocomplete="current-password" />
+          <div id="pgError" style="display:none;font-size:0.78rem;color:var(--danger);font-weight:700;"></div>
+          <button id="pgSubmitBtn" type="submit" class="btn-primary btn-sm">Login ke Server Cloud GAS</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="cmdPaletteBackdrop" class="install-modal-backdrop" role="dialog" aria-modal="true" aria-label="Pencarian Cepat Command Palette">
+    <div class="install-modal cmd-palette-modal">
+      <div class="cmd-search-head">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="cmdPaletteInput" type="search" class="cmd-input" placeholder="Ketik nama menu, RPP, LJK, BOS, atau nama siswa/GTK..." autocomplete="off" />
+        <button id="cmdPaletteClose" class="wa-close-btn" type="button">&times;</button>
+      </div>
+      <div id="cmdPaletteResults" class="cmd-results"></div>
     </div>
   </div>
 
@@ -432,15 +483,17 @@
       <p><strong id="footerAttribution">SIM Sekolah Pro by Ilyas Auliya Alqarany @2026</strong></p>
       <p id="footerSchoolLine">Platform Multi-Sekolah • Permendikdasmen No. 10 &amp; 13/2025 • BSKAP No. 046/H/KR/2025</p>
       <p id="footerTeacherLine"></p>
-      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.6.0 • Build 43</span> • Cek Update</button></p>
+      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.7.0 • Build 44</span> • Cek Update</button></p>
     </div>
   </footer>
+  </div>
 
   <div id="simDockNavHost"></div>
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
 
   <div id="updateToast" class="update-toast" role="status" aria-live="polite">
     <div class="update-toast-head">
-      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.6.0</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
+      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.7.0</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
       <button id="updateToastCloseBtn" class="wa-close-btn" type="button">&times;</button>
     </div>
     <div id="updateToastMsg" style="font-size:0.82rem;color:var(--text-muted);"></div>

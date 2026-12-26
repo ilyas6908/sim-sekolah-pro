@@ -1,15 +1,21 @@
 {
-  "version": "3.6.0",
-  "build": 43,
-  "codename": "SIM Sekolah Pro — Full 5-Role Workspace Isolation & Interactive Role Guide",
+  "version": "3.7.0",
+  "build": 44,
+  "codename": "SIM Sekolah Pro — Enterprise Sidebar Shell, Command Palette Ctrl+K & Analytics",
   "releasedAt": "2026-12-26",
   "releaseDate": "2026-12-26",
   "highlights": [
-    "Isolasi menu & hak kelola penuh 5 peran: tab workspace, navigasi dock bawah, drawer, katalog & 6 modul sensitif (Bank Soal/Kunci CBT, Presensi & Izin, RPP+, 7 Kebiasaan/BK/Jurnal, Pengumuman & Agenda) kini terkunci ketat sesuai peran aktif.",
-    "Autentikasi Portal Siswa/Orang Tua wajib verifikasi NIS/NISN + Tanggal Lahir (#stuLoginNis, #stuLoginDob) serta menampilkan laporan pribadi siswa tersebut, ditambah opsi Admin wajibkan PIN Portal Guru.",
-    "Menu Petunjuk Interaktif 5 Peran (OpsModules.guide) lengkap dengan alur kerja berurut, tombol pintas 1-klik ke menu tujuan, serta rincian hak Bisa Kelola vs Dibatasi untuk Admin, Kepala Sekolah, TAS, Guru & Siswa/Ortu."
+    "Enterprise App Shell: sidebar navigasi kiri tetap & collapsible pada layar desktop (>= 1080px) tanpa mengubah navigasi dock bawah ponsel/tablet, disertai Command Palette (Ctrl+K) untuk lompat instan ke 50 menu, siswa, GTK, dan aksi cepat.",
+    "Notifikasi stacked multi-toast (#toastStack) & form Login Cloud GAS langsung (#portalGasForm) di dalam modal Portal PIN untuk menghubungkan akun Admin/Kepsek/Guru/Siswa GAS dalam satu klik.",
+    "Filter pintar 'Kelas Ampu Saya' (S.getTeacherScope) pada Daftar Siswa, Presensi, Nilai, Wali Kelas & Jadwal Waka, serta grafik analitik interaktif (SVG instan + Chart.js) di Dasbor Eksekutif dan Dasbor Wali Kelas."
   ],
   "history": [
+    {
+      "version": "3.7.0",
+      "build": 44,
+      "releasedAt": "2026-12-26",
+      "notes": "Menambahkan Enterprise App Shell sidebar desktop collapsible (#appSidebar), Command Palette Ctrl+K (#cmdPaletteBackdrop), stacked multi-toast (#toastStack), login Cloud GAS langsung dari modal 5 portal (#portalGasForm), filter Kelas Ampu Saya (getTeacherScope) di 5 modul inti, serta grafik analitik SVG + Chart.js di Dasbor Eksekutif & Wali Kelas."
+    },
     {
       "version": "3.6.0",
       "build": 43,

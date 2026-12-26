@@ -81,7 +81,7 @@
 
   function defaultState() {
     return {
-      version: "3.6.0",
+      version: "3.7.0",
       build: 43,
       accentTheme: "teal",
       kktpThreshold: 75,
@@ -173,7 +173,7 @@
         }
       });
     }
-    base.version = "3.6.0";
+    base.version = "3.7.0";
     base.build = 43;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements"].forEach(function (colKey) {
@@ -388,6 +388,53 @@
 
   function clearVerifiedStudentSession() {
     try { localStorage.removeItem(STUDENT_PORTAL_KEY); } catch (e) {}
+  }
+
+  function getTeacherScope(nameOverride) {
+    var ub = global.UnifiedBridge;
+    var myCfg = (ub && typeof ub.getMyTeacherIdentity === "function") ? ub.getMyTeacherIdentity() : null;
+    var tName = String(nameOverride || (myCfg && myCfg.name) || (state.school && state.school.teacherName) || "").trim();
+    var tLow = tName.toLowerCase();
+    var staffMatch = null;
+    if (Array.isArray(state.staff)) {
+      if (myCfg && myCfg.staffId) staffMatch = state.staff.find(function (x) { return x.id === myCfg.staffId; });
+      if (!staffMatch && tLow) staffMatch = state.staff.find(function (x) { return x.name && x.name.trim().toLowerCase() === tLow; });
+    }
+    var clsSet = {};
+    var subjSet = {};
+    if (staffMatch) {
+      if (staffMatch.classWali) {
+        String(staffMatch.classWali).split(/[,;]+/).forEach(function (c) {
+          var v = c.trim();
+          if (v && v !== "-") clsSet[v] = true;
+        });
+      }
+      if (staffMatch.subject) subjSet[String(staffMatch.subject).trim()] = true;
+    }
+    if (tLow) {
+      (state.wakaSchedule || []).forEach(function (w) {
+        if (w.teacher && w.teacher.trim().toLowerCase() === tLow) {
+          if (w.className) clsSet[String(w.className).trim()] = true;
+          if (w.subject) subjSet[String(w.subject).trim()] = true;
+        }
+      });
+      (state.wakaLoads || []).forEach(function (l) {
+        if (l.teacher && l.teacher.trim().toLowerCase() === tLow) {
+          if (l.className) clsSet[String(l.className).trim()] = true;
+          if (l.subject) subjSet[String(l.subject).trim()] = true;
+        }
+      });
+    }
+    var classes = Object.keys(clsSet).sort();
+    var subjects = Object.keys(subjSet).sort();
+    return {
+      teacherName: tName || ((staffMatch && staffMatch.name) || ""),
+      staffId: staffMatch ? staffMatch.id : (myCfg && myCfg.staffId ? myCfg.staffId : ""),
+      classWali: (staffMatch && staffMatch.classWali) || "",
+      classes: classes,
+      subjects: subjects,
+      hasScope: classes.length > 0
+    };
   }
 
   function getApprovalStatus(docKey) {
@@ -1758,6 +1805,7 @@
     verifyStudentCredentials: verifyStudentCredentials,
     getVerifiedStudentSession: getVerifiedStudentSession,
     clearVerifiedStudentSession: clearVerifiedStudentSession,
+    getTeacherScope: getTeacherScope,
     getApprovalStatus: getApprovalStatus,
     roleDisplayLabel: roleDisplayLabel,
     computeRawFinal: computeRawFinal,

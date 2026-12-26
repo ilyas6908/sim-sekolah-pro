@@ -1,5 +1,13 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.7.0 • Build 44
+**Modernisasi SaaS UI: Enterprise Sidebar Desktop, Command Palette `Ctrl+K`, Login Cloud Portal, Filter Kelas Ampu & Grafik Analitik (`store.js`, `index.html`, `app.css`, `app.js`, `modules_core.js`, `modules_ops.js`)**
+- Menambahkan **Enterprise App Shell (`#appSidebar`)** pada Desktop (`>= 1080px`) yang dapat diciutkan (`#sidebarCollapseBtn`), otomatis menyesuaikan offset bilah dock bawah (`.ph-dock-fixed { left: 248px }`), serta menjaga tata letak dock bawah ponsel/tablet tetap utuh.
+- Menambahkan **Command Palette (`Ctrl+K` / `#cmdPaletteBackdrop`)** dan **Stacked Multi-Toast (`#toastStack`)** di [index.html](index.html), [assets/app.css](assets/app.css), dan [assets/app.js](assets/app.js) untuk mencari 50 menu, workspace, siswa, GTK, dan aksi cepat secara instan lewat keyboard maupun klik.
+- Menambahkan form **Login Cloud GAS langsung di dalam modal Portal (`#portalGasForm`)** menggunakan `UnifiedBridge.loginCloudGas` (Staff/Admin/Kepsek/TU) dan `SEApi.call(null, "studentLogin", ...)` (Siswa) dengan pemetaan peran otomatis.
+- Menambahkan helper `getTeacherScope()` di [assets/store.js](assets/store.js) serta filter cepat **Kelas Ampu Saya (`__SCOPE__`)** di **Daftar Siswa**, **Presensi**, **Nilai**, **Wali Kelas**, dan tombol **Jadwal Saya (`#btnWkMyTeacher`)** di **Waka Akademik**.
+- Menambahkan **Grafik Analitik Eksekutif (`#execAnalyticsCharts`)** & **Dasbor Wali Kelas (`#waliChartsHost`)** di [assets/modules_ops.js](assets/modules_ops.js) dengan rendering vektor **SVG** instan yang otomatis ditingkatkan oleh `Chart.js` (`lib/chart.umd.min.js`) bila tersedia.
+
 ## v3.6.0 • Build 43
 **Isolasi Penuh 5 Peran + Verifikasi Portal Siswa + Menu Petunjuk Interaktif (`store.js`, `app.js`, `index.html`, `app.css`, `modules_core.js`, `modules_ops.js`, `phosphor-gallery.js`)**
 - Menambahkan penyaringan tab workspace (`getAllowedWorkspaces()`, `canAccessWorkspace()`), penyaringan Drawer & bilah bawah adaptif di [src/modules/phosphor-gallery.js](src/modules/phosphor-gallery.js), serta pengalihan otomatis bila peran membuka tab di luar wewenangnya di [assets/app.js](assets/app.js).

@@ -1,4 +1,4 @@
-# PRD — SIM Sekolah Pro (`v3.6.0 • Build 43`)
+# PRD — SIM Sekolah Pro (`v3.7.0 • Build 44`)
 
 ## 1. Visi & Tujuan Produk
 Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep Learning** dalam satu platform **Single Source of Truth**, lengkap dengan importer perangkat ajar multi-format seluruh mata pelajaran standar Kemendikdasmen, navigasi sinkron lintas menu, pustaka modul lintas mata pelajaran, serta sinkronisasi snapshot otomatis ke Google Apps Script / Google Sheets.
@@ -30,4 +30,10 @@ Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep
 3. **Arsitektur Terpadu, Isolasi 5 Peran & Menu Petunjuk (`v3.6.0`)**:
    - **Otoritas Peran Penuh (`canRole()`, `canAccessWorkspace()`, `verifyStudentCredentials()`)**: Setiap peran (`ADMIN`, `KEPALA_SEKOLAH`, `TAS`, `GURU`, `SISWA_ORTU`) hanya melihat workspace & dock bar sesuai kewenangannya. Kerahasiaan **Bank Soal & Kunci CBT** tertutup untuk non-Guru/Admin, login **Siswa/Orang Tua** wajib cocok `NIS/NISN + Tanggal Lahir`, **Kepala Sekolah** fokus supervisi baca + **PUK** + **Meja Pengesahan Digital 5 Dokumen (`|SAH:<code>`)**, dan Admin dapat mengaktifkan **PIN Portal Guru** serta izin tulis Agenda/Pengumuman.
    - **Menu Petunjuk Interaktif per Peran (`OpsModules.guide`)**: Panduan langkah demi langkah spesifik per peran lengkap dengan tombol pintas 1-klik, rincian hak kelola vs batas otoritas, dan pengingat alur Cloud/PWA.
+4. **Modernisasi SaaS UI, Sidebar Enterprise, Command Palette & Analitik (`v3.7.0`)**:
+   - **Enterprise App Shell (`#appSidebar`)**: Sidebar navigasi kiri permanen dan *collapsible* (`248px` ↔ `72px`) di layar Desktop (`>= 1080px`) yang tersinkron dengan Workspace & Role aktif sementara navigasi dock bawah ponsel/tablet tetap utuh.
+   - **Command Palette (`Ctrl+K` / `#cmdPaletteBackdrop`) & Stacked Multi-Toast (`#toastStack`)**: Lompatan instan lintas 50 menu, modul, siswa, GTK, dan aksi cepat keyboard (`ArrowUp`/`ArrowDown`/`Enter`), serta antrean kartu notifikasi real-time hingga 4 toast.
+   - **Login Cloud GAS Langsung di Modal Portal (`#portalGasForm`)**: Verifikasi langsung akun staff (`UnifiedBridge.loginCloudGas`) atau siswa (`studentLogin`) terhadap Google Apps Script `/exec` tanpa meninggalkan modal 5 portal.
+   - **Filter "Kelas Ampu Saya" (`SimStore.getTeacherScope`)**: Deteksi otomatis kelas & mapel ampu guru dari GTK + jadwal Waka di modul Siswa, Presensi, Nilai KKTP, Wali Kelas & Jadwal Waka (`#btnWkMyTeacher`).
+   - **Grafik Analitik Eksekutif & Wali Kelas**: Grafik batang SVG instan (serta peningkatan otomatis interaktif Chart.js) di `Tata Kelola -> Dasbor Eksekutif` (`#execAnalyticsCharts`) dan `7 Kebiasaan & Wali -> Wali Kelas` (`#waliChartsHost`).
    - Scanner LJK OMR Kamera + KR-20 (`Gradebook → Scanner LJK OMR`), Label & Tanda Terima Rapor (`7 Kebiasaan & Wali`), Waka Auto-Solver + Excel `.xlsx`, Mode Cloud (`cloud.html`), Portal CBT (`ujian.html`), Cek QR (`cek.html`), dan Android Compose (`app/`).

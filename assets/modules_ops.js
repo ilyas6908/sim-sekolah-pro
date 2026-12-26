@@ -49,6 +49,114 @@
 
   var OpsModules = {};
 
+  function buildBarSvgHtml(labels, datasets, maxY) {
+    if (!labels || !labels.length) {
+      return '<div style="padding:18px;text-align:center;color:var(--text-muted);font-size:0.8rem;">Belum ada data statistik untuk ditampilkan.</div>';
+    }
+    var S = getStore();
+    var w = 480, h = 175, padL = 34, padR = 14, padT = 18, padB = 30;
+    var plotW = w - padL - padR, plotH = h - padT - padB;
+    var topVal = Math.max(10, maxY || 100);
+    var groupW = plotW / labels.length;
+    var colors = ["#0f766e", "#2563eb", "#d97706"];
+    var barsHtml = "";
+    labels.forEach(function (lbl, idx) {
+      var x0 = padL + idx * groupW + Math.max(4, groupW * 0.14);
+      var innerW = Math.max(10, groupW * 0.72);
+      var dsCount = datasets.length || 1;
+      var bw = Math.max(6, (innerW - (dsCount - 1) * 3) / dsCount);
+      datasets.forEach(function (ds, di) {
+        var val = Math.max(0, Number(ds.data[idx]) || 0);
+        var bh = Math.round((Math.min(topVal, val) / topVal) * plotH);
+        var bx = x0 + di * (bw + 3);
+        var by = padT + plotH - bh;
+        barsHtml += '<rect x="' + bx.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(2, bh) + '" rx="3" fill="' + (ds.color || colors[di % colors.length]) + '"><title>' + S.esc(lbl + " • " + ds.label + ": " + val) + '</title></rect>';
+        if (labels.length <= 8) {
+          barsHtml += '<text x="' + (bx + bw / 2).toFixed(1) + '" y="' + Math.max(10, by - 3).toFixed(1) + '" text-anchor="middle" font-size="9" fill="currentColor" opacity="0.8">' + S.esc(String(Math.round(val))) + '</text>';
+        }
+      });
+      var lx = padL + idx * groupW + groupW / 2;
+      barsHtml += '<text x="' + lx.toFixed(1) + '" y="' + (h - 10) + '" text-anchor="middle" font-size="10" font-weight="600" fill="currentColor" opacity="0.85">' + S.esc(String(lbl).slice(0, 9)) + '</text>';
+    });
+    var legend = '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;font-size:0.75rem;color:var(--text-muted);">' +
+      datasets.map(function (ds, di) {
+        return '<span style="display:inline-flex;align-items:center;gap:5px;"><i style="width:10px;height:10px;border-radius:3px;display:inline-block;background:' + (ds.color || colors[di % colors.length]) + ';"></i>' + S.esc(ds.label) + '</span>';
+      }).join("") + '</div>';
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" style="max-height:190px;display:block;overflow:visible;" role="img" aria-label="Grafik Analitik">' +
+      '<line x1="' + padL + '" y1="' + (padT + plotH) + '" x2="' + (w - padR) + '" y2="' + (padT + plotH) + '" stroke="currentColor" stroke-opacity="0.2" stroke-width="1" />' +
+      barsHtml + '</svg>' + legend;
+  }
+
+  function renderAnalyticsWidget(canvasEl, fallbackEl, cfg, ctx) {
+    if (!fallbackEl) return;
+    fallbackEl.innerHTML = buildBarSvgHtml(cfg.labels, cfg.datasets, cfg.maxY);
+    fallbackEl.style.display = "block";
+    if (canvasEl) canvasEl.style.display = "none";
+    if (!canvasEl || typeof global.SELoadLibs !== "function") return;
+    try {
+      var p = global.SELoadLibs("chart");
+      if (!p || typeof p.then !== "function") return;
+      p.then(function () {
+        if (typeof global.Chart !== "function" || !canvasEl.isConnected) return;
+        if (!ctx._chartInstances) ctx._chartInstances = {};
+        if (ctx._chartInstances[cfg.key] && typeof ctx._chartInstances[cfg.key].destroy === "function") {
+          ctx._chartInstances[cfg.key].destroy();
+        }
+        canvasEl.style.display = "block";
+        fallbackEl.style.display = "none";
+        var chartCtx = canvasEl.getContext("2d");
+        ctx._chartInstances[cfg.key] = new global.Chart(chartCtx, {
+          type: "bar",
+          data: {
+            labels: cfg.labels,
+            datasets: cfg.datasets.map(function (d) {
+              return { label: d.label, data: d.data, backgroundColor: d.color || "#0f766e", borderRadius: 5 };
+            })
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 11 } } } },
+            scales: { y: { beginAtZero: true } }
+          }
+        });
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
+  function computeClassMetrics(students, st) {
+    var S = getStore();
+    var clsMap = {};
+    students.forEach(function (stu) {
+      var cls = stu.className || "Umum";
+      if (!clsMap[cls]) clsMap[cls] = { cls: cls, scores: [], attSum: 0, attCnt: 0, habSum: 0, habCnt: 0 };
+      var g = st.grades.find(function (x) { return x.studentId === stu.id; });
+      if (g) clsMap[cls].scores.push(S.computeWeightedFinal(g));
+      var att = st.attendance.filter(function (a) { return a.studentId === stu.id; });
+      var attPct = att.length ? Math.round((att.filter(function (a) { return a.status === "H" || a.status === "T"; }).length * 100) / att.length) : 100;
+      clsMap[cls].attSum += attPct;
+      clsMap[cls].attCnt += 1;
+      var hab = st.habits.filter(function (h) { return h.studentId === stu.id; });
+      var habPct = hab.length ? Math.round((hab[0].done.length * 100) / 7) : 0;
+      clsMap[cls].habSum += habPct;
+      clsMap[cls].habCnt += 1;
+    });
+    var keys = Object.keys(clsMap).sort().slice(0, 10);
+    return {
+      labels: keys,
+      avgScores: keys.map(function (k) {
+        var s = clsMap[k].scores;
+        return s.length ? Math.round((s.reduce(function (a, b) { return a + b; }, 0) / s.length) * 10) / 10 : 0;
+      }),
+      avgAtt: keys.map(function (k) {
+        return clsMap[k].attCnt ? Math.round(clsMap[k].attSum / clsMap[k].attCnt) : 100;
+      }),
+      avgHab: keys.map(function (k) {
+        return clsMap[k].habCnt ? Math.round(clsMap[k].habSum / clsMap[k].habCnt) : 0;
+      })
+    };
+  }
+
   // =========================================================================
   // 6. JURNAL 7 KEBIASAAN, E-POIN BK, WALI KELAS, E-RAPOR & JURNAL MENGAJAR
   // =========================================================================
@@ -72,7 +180,13 @@
     if (sub === "labelrapor" || sub === "tandaterima") {
       html += '<div id="raporHost"><div class="sub-card">Menyiapkan modul cetak rapor...</div></div>';
     } else if (sub === "wali") {
-      var rows = st.students.map(function (stu) {
+      var tScopeWali = typeof S.getTeacherScope === "function" ? S.getTeacherScope() : { hasScope: false, classes: [] };
+      var waliClsFilter = String(ctx.waliClass || "ALL");
+      var waliClassList = Array.from(new Set(st.students.map(function (x) { return x.className; }).filter(Boolean))).sort();
+      var scopedWaliStudents = st.students.filter(function (stu) {
+        return waliClsFilter === "ALL" || (waliClsFilter === "__SCOPE__" ? (tScopeWali.classes.length ? tScopeWali.classes.indexOf(stu.className) >= 0 : true) : stu.className === waliClsFilter);
+      });
+      var rows = scopedWaliStudents.map(function (stu) {
         var grd = st.grades.find(function (g) { return g.studentId === stu.id; });
         var score = grd ? S.computeWeightedFinal(grd) : 0;
         var att = st.attendance.filter(function (a) { return a.studentId === stu.id; });
@@ -85,7 +199,12 @@
         return { stu: stu, score: score, attPct: attPct, habPct: habPct, warn: warn, narasi: narasi };
       }).sort(function (a, b) { return b.score - a.score; });
 
-      html += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">' +
+      html += '<div id="waliChartsHost" class="panel-card" style="margin-bottom:14px;"><h4>Grafik Nilai, Kehadiran &amp; 7 Kebiasaan per Kelas</h4>' +
+        '<div class="chart-card-canvas"><canvas id="chartWaliCanvas" height="190" style="display:none;"></canvas><div id="chartWaliFallback"></div></div></div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">' +
+        '<select id="waliClsFilter" class="select" style="width:175px;"><option value="ALL">Semua Kelas (' + st.students.length + ')</option>' +
+        (tScopeWali.hasScope && tScopeWali.classes.length ? '<option value="__SCOPE__" ' + (waliClsFilter === "__SCOPE__" ? "selected" : "") + '>Kelas Ampu Saya (' + S.esc(tScopeWali.classes.join(", ")) + ')</option>' : '') +
+        waliClassList.map(function (c) { return '<option value="' + S.esc(c) + '" ' + (waliClsFilter === c ? "selected" : "") + '>' + S.esc(c) + '</option>'; }).join("") + '</select>' +
         '<button type="button" class="btn-outline btn-sm" id="btnPrintLeger">' + ico("printer", 14) + ' Cetak Leger &amp; Deskripsi e-Rapor PDF</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnCsvErapor">Ekspor Deskripsi e-Rapor CSV</button>' +
         '</div>' +
@@ -96,7 +215,7 @@
             '<td><span class="badge ' + (r.warn ? "badge-danger" : "badge-ok") + '">' + (r.warn ? "Perlu Pantauan" : "Aman") + '</span></td>' +
             '<td style="font-size:0.78em;max-width:260px;">' + S.esc(r.narasi) + '</td>' +
             '<td><button type="button" class="btn-outline btn-sm" data-wa-progress="' + S.esc(r.stu.id) + '">' + ico("message", 13) + ' WA Ortu</button></td></tr>';
-        }).join("") : '<tr><td colspan="7" style="text-align:center;padding:16px;">Belum ada siswa.</td></tr>') +
+        }).join("") : '<tr><td colspan="7" style="text-align:center;padding:16px;">Belum ada siswa untuk filter kelas ini.</td></tr>') +
         '</tbody></table></div>';
     } else if (sub === "bk") {
       var editBk = ctx.editBkId ? st.bkPoints.find(function (x) { return x.id === ctx.editBkId; }) : null;
@@ -250,6 +369,20 @@
         window.open("https://wa.me/" + (phone || "628315882350") + "?text=" + encodeURIComponent(msg), "_blank");
       });
     });
+
+    if (sub === "wali") {
+      var wm = computeClassMetrics(scopedWaliStudents, st);
+      renderAnalyticsWidget(root.querySelector("#chartWaliCanvas"), root.querySelector("#chartWaliFallback"), {
+        key: "wali", labels: wm.labels, maxY: 100,
+        datasets: [
+          { label: "Rata Nilai", data: wm.avgScores, color: "#0f766e" },
+          { label: "Kehadiran %", data: wm.avgAtt, color: "#2563eb" },
+          { label: "7 Kebiasaan %", data: wm.avgHab, color: "#d97706" }
+        ]
+      }, ctx);
+      var waliClsPick = root.querySelector("#waliClsFilter");
+      if (waliClsPick) waliClsPick.addEventListener("change", function () { ctx.waliClass = waliClsPick.value; ctx.render(); });
+    }
 
     var btnLeger = root.querySelector("#btnPrintLeger");
     if (btnLeger) btnLeger.addEventListener("click", function () {
@@ -623,10 +756,15 @@
       if (ctx.editWakaId && !editWk) ctx.editWakaId = null;
       var dayFilter = ctx.wakaDayFilter || "Semua";
       var clsFilter = ctx.wakaClassFilter || "Semua";
+      var tScopeWk = typeof S.getTeacherScope === "function" ? S.getTeacherScope() : { teacherName: "", classes: [], hasScope: false };
+      var onlyMyTeacher = Boolean(ctx.wakaMyTeacherOnly && tScopeWk.teacherName);
       var allClasses = Array.from(new Set((wb.classesList || []).concat(st.wakaSchedule.map(function (w) { return w.className; })).filter(Boolean))).sort();
       var dayOrd = { Senin: 1, Selasa: 2, Rabu: 3, Kamis: 4, Jumat: 5, Sabtu: 6 };
       var visibleSched = st.wakaSchedule.filter(function (w) {
-        return (dayFilter === "Semua" || w.day === dayFilter) && (clsFilter === "Semua" || w.className === clsFilter);
+        var matchDay = dayFilter === "Semua" || w.day === dayFilter;
+        var matchCls = clsFilter === "Semua" || (clsFilter === "__SCOPE__" ? (tScopeWk.classes.length ? tScopeWk.classes.indexOf(w.className) >= 0 : true) : w.className === clsFilter);
+        var matchTeacher = !onlyMyTeacher || String(w.teacher || "").trim().toLowerCase() === tScopeWk.teacherName.toLowerCase();
+        return matchDay && matchCls && matchTeacher;
       }).slice().sort(function (a, b) {
         return (dayOrd[a.day] || 9) - (dayOrd[b.day] || 9) || Number(a.period) - Number(b.period) || String(a.className).localeCompare(String(b.className));
       });
@@ -659,7 +797,10 @@
         '</div>' +
         '<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">' +
         '<select id="wkFilterDay" class="select" style="width:130px;"><option value="Semua">Semua Hari</option>' + ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"].map(function (d) { return '<option ' + (dayFilter === d ? "selected" : "") + '>' + d + '</option>'; }).join("") + '</select>' +
-        '<select id="wkFilterCls" class="select" style="width:130px;"><option value="Semua">Semua Kelas</option>' + allClasses.map(function (c) { return '<option ' + (clsFilter === c ? "selected" : "") + '>' + S.esc(c) + '</option>'; }).join("") + '</select>' +
+        '<select id="wkFilterCls" class="select" style="width:155px;"><option value="Semua">Semua Kelas</option>' +
+        (tScopeWk.hasScope && tScopeWk.classes.length ? '<option value="__SCOPE__" ' + (clsFilter === "__SCOPE__" ? "selected" : "") + '>Kelas Ampu Saya (' + S.esc(tScopeWk.classes.join(", ")) + ')</option>' : '') +
+        allClasses.map(function (c) { return '<option ' + (clsFilter === c ? "selected" : "") + '>' + S.esc(c) + '</option>'; }).join("") + '</select>' +
+        (tScopeWk.teacherName ? '<button type="button" id="btnWkMyTeacher" class="ws-subtab ' + (onlyMyTeacher ? "is-active" : "") + '">Jadwal Saya (' + S.esc(tScopeWk.teacherName) + ')</button>' : '') +
         '</div></div></div>' +
         (conflicts.length ? '<div class="sub-card" style="border-color:var(--danger);margin-bottom:12px;"><strong>Peringatan Bentrok Jadwal (' + conflicts.length + '):</strong><br>' + conflicts.map(function (c) { return "• " + S.esc(c); }).join("<br>") + '</div>' : '<div class="sub-card" style="margin-bottom:12px;color:var(--ok);font-weight:700;">Status Jadwal: 0 Bentrok (Guru, Kelas &amp; Ruang Aman).</div>') +
         '<div class="table-wrap"><table class="data-table"><thead><tr><th>Hari / JP &amp; Waktu</th><th>Guru</th><th>Mapel &amp; Kelas</th><th>Ruang</th><th>Aksi</th></tr></thead><tbody>' +
@@ -849,6 +990,8 @@
     if (fDaySel) fDaySel.addEventListener("change", function () { ctx.wakaDayFilter = fDaySel.value; ctx.render(); });
     var fClsSel = root.querySelector("#wkFilterCls");
     if (fClsSel) fClsSel.addEventListener("change", function () { ctx.wakaClassFilter = fClsSel.value; ctx.render(); });
+    var btnMyWk = root.querySelector("#btnWkMyTeacher");
+    if (btnMyWk) btnMyWk.addEventListener("click", function () { ctx.wakaMyTeacherOnly = !ctx.wakaMyTeacherOnly; ctx.render(); });
     var btnGoEx = root.querySelector("#btnGoEx");
     if (btnGoEx) btnGoEx.addEventListener("click", function () { ctx.setSubTab("ekspor"); });
 
@@ -2237,6 +2380,10 @@
         '<div class="kpi-box"><div class="kpi-label">Perangkat / Soal</div><div class="kpi-val">' + st.documents.length + ' / ' + st.questions.length + '</div></div>' +
         '<div class="kpi-box"><div class="kpi-label">Nilai / Jadwal</div><div class="kpi-val">' + st.grades.length + ' / ' + st.wakaSchedule.length + '</div></div>' +
         '</div>' +
+        '<div id="execAnalyticsCharts" class="grid-2" style="margin-bottom:14px;">' +
+        '<div class="panel-card"><h4>Grafik Rata-Rata Nilai &amp; Kehadiran per Kelas</h4><div class="chart-card-canvas"><canvas id="chartExecGradesCanvas" height="190" style="display:none;"></canvas><div id="chartExecGradesFallback"></div></div></div>' +
+        '<div class="panel-card"><h4>Ringkasan Arus Kas BOS &amp; Komposisi Data</h4><div class="chart-card-canvas"><canvas id="chartExecFinanceCanvas" height="190" style="display:none;"></canvas><div id="chartExecFinanceFallback"></div></div></div>' +
+        '</div>' +
         '<div class="panel-card" style="margin-bottom:14px;"><h4>Kustomisasi Tema Aksen Sekolah</h4>' +
         '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">' +
         S.ACCENT_OPTIONS.map(function (opt) {
@@ -2640,6 +2787,26 @@
         document.documentElement.setAttribute("data-accent", ac);
       });
     });
+
+    if (sub === "exec") {
+      var em = computeClassMetrics(st.students, st);
+      renderAnalyticsWidget(root.querySelector("#chartExecGradesCanvas"), root.querySelector("#chartExecGradesFallback"), {
+        key: "execGrades", labels: em.labels.length ? em.labels : ["Kelas"], maxY: 100,
+        datasets: [
+          { label: "Rata Nilai", data: em.avgScores.length ? em.avgScores : [0], color: "#0f766e" },
+          { label: "Kehadiran %", data: em.avgAtt.length ? em.avgAtt : [0], color: "#2563eb" }
+        ]
+      }, ctx);
+      var bosIn = (st.finance || []).filter(function (f) { return f.type === "MASUK"; }).reduce(function (a, b) { return a + (Number(b.amount) || 0); }, 0);
+      var bosOut = (st.finance || []).filter(function (f) { return f.type === "KELUAR"; }).reduce(function (a, b) { return a + (Number(b.amount) || 0); }, 0);
+      var bosLabels = ["Kas Masuk (rb)", "Kas Keluar (rb)", "Siswa", "GTK", "Perangkat"];
+      var bosVals = [Math.round(bosIn / 1000), Math.round(bosOut / 1000), st.students.length, st.staff.length, st.documents.length];
+      var bosMax = Math.max.apply(null, bosVals.concat([10]));
+      renderAnalyticsWidget(root.querySelector("#chartExecFinanceCanvas"), root.querySelector("#chartExecFinanceFallback"), {
+        key: "execFinance", labels: bosLabels, maxY: Math.ceil(bosMax * 1.15),
+        datasets: [{ label: "Total Agregat", data: bosVals, color: "#0d9488" }]
+      }, ctx);
+    }
 
     var btnHealth = root.querySelector("#btnPrintHealth");
     if (btnHealth) btnHealth.addEventListener("click", function () {
