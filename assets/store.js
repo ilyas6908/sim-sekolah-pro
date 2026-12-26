@@ -286,6 +286,12 @@
     if (p.pins && p.pins.ADMIN) return true;
     var syncCfg = safeParse("se26_pro_sync_cfg_v1", {}) || {};
     if (syncCfg.masterLocked || syncCfg.syncKey) return true;
+    var cloudSess = safeParse("se26_pro_cloud_session_v1", null);
+    if (cloudSess && cloudSess.token) return true;
+    try {
+      var gasUrl = (localStorage.getItem("se26_gas_url") || "").trim();
+      if (/^https:\/\//i.test(gasUrl)) return true;
+    } catch (e) {}
     var role = p.activeRole || "GURU";
     return role === "KEPALA_SEKOLAH" || role === "TAS" || role === "SISWA_ORTU";
   }

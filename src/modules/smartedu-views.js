@@ -2318,9 +2318,8 @@ function printCards(list, url) {
 }
 VIEWS.students = function () {
   var rows = [], ro = isRO(), isA = isAdmin() && !ro, sup = isSup();
-  var hrIds = (S.boot && S.boot.homeroom_class_ids) || [];
-  var canManageAny = isA || (!ro && hrIds.length > 0);
-  var editableClasses = isA ? classList() : classList().filter(function (cl) { return hrIds.indexOf(cl.id) >= 0; });
+  var canManageAny = isA;
+  var editableClasses = isA ? classList() : [];
   var c = $('#content');
   var clsIds = classList().map(function (cl) { return cl.id; });
   if (S.sel.stClass && S.sel.stClass !== '__ORPHAN__' && clsIds.indexOf(S.sel.stClass) < 0) S.sel.stClass = '';
@@ -2330,9 +2329,10 @@ VIEWS.students = function () {
     (canManageAny ? '<button class="btn btn-p" id="sadd"><i class="fa-solid fa-plus"></i> Tambah</button>' : '');
   var clsOpts = opts(classList(), S.sel.stClass || '', 'id', 'name', 'Semua kelas') +
     (sup ? '<option value="__ORPHAN__"' + (S.sel.stClass === '__ORPHAN__' ? ' selected' : '') + '>Belum Punya Kelas / Invalid</option>' : '');
-  c.innerHTML = pageHead('Siswa & Peserta Ujian', sup ? 'Data seluruh siswa sekolah, akun ujian, kartu peserta, dan status blokir.' : 'Daftar siswa pada kelas yang menjadi tanggung jawab Anda.', hdrBtns) +
+  c.innerHTML = pageHead('Siswa & Peserta Ujian', isA ? 'Data seluruh siswa sekolah, akun ujian, kartu peserta, dan status blokir.' : 'Mode Pakai Saja: data inti siswa dikelola oleh Admin Sekolah. Anda dapat melihat daftar siswa, mencetak kartu QR & mengekspor Excel.', hdrBtns) +
+    (!isA ? '<div class="card" style="margin-bottom:10px;border-left:4px solid var(--p,#0d6e66);padding:10px 12px;font-size:13px"><b>Hak Akses Data Siswa:</b> Perubahan, penambahan, impor, dan penghapusan data siswa dipegang penuh oleh <b>Admin Sekolah</b> agar konsisten di seluruh perangkat guru.</div>' : '') +
     '<div class="toolbar"><div><label>Kelas</label><select class="inp" id="scl">' + clsOpts + '</select></div><div style="flex:1"><label>Cari</label><input class="inp" id="sq" placeholder="Nama / NIS / username"></div></div><div id="slist"></div>';
-  function canManageStudent(r) { return isA || (!ro && isHomeroomClass(r.class_id)); }
+  function canManageStudent() { return isA; }
   function afterStudentMutation() {
     var syncLjk = syncLjkRoster();
     return refreshBoot().catch(function () {}).then(function () { return Promise.all([load(), syncLjk]); });
@@ -2365,8 +2365,8 @@ VIEWS.students = function () {
   }
   var F = [{ k: 'name', label: 'Nama Lengkap', req: 1, full: 1 }, { k: 'class_id', label: 'Kelas', type: 'select', req: 1, options: function () { return editableClasses.map(function (x) { return { v: x.id, l: x.name }; }); } }, { k: 'gender', label: 'L/P', type: 'select', blank: '-', options: [{ v: 'L', l: 'Laki-laki' }, { v: 'P', l: 'Perempuan' }] }, { k: 'nis', label: 'NIS' }, { k: 'nisn', label: 'NISN' }, { k: 'parent_phone', label: 'No. WhatsApp Wali', ph: '08xxxxxxxxxx' }, { k: 'exam_username', label: 'Username ujian', hint: 'Kosongkan untuk dibuat otomatis (NIS).' }, { k: 'exam_password', label: 'Password ujian' }, { k: 'is_blocked', label: 'Blokir akun ujian', type: 'checkbox' }];
   function edit(id) {
-    var o = id ? rows.filter(function (r) { return r.id === id; })[0] : { class_id: (isA ? ($('#scl').value === '__ORPHAN__' ? '' : $('#scl').value) : (editableClasses[0] ? editableClasses[0].id : '')) };
-    if (o && !isA && !isHomeroomClass(o.class_id)) return toast('Hanya Admin atau Wali Kelas yang dapat mengubah siswa kelas ini.', 'err');
+    if (!isA) return toast('Data inti siswa hanya dikelola oleh Admin Sekolah.', 'err');
+    var o = id ? rows.filter(function (r) { return r.id === id; })[0] : { class_id: ($('#scl').value === '__ORPHAN__' ? '' : $('#scl').value) };
     modal({ title: id ? 'Ubah Siswa' : 'Tambah Siswa', body: formHtml(F, o), onOk: function (m) { var d = readForm(m.body, F); if (id) d.id = id; return api('crudSave', { table: 'students', data: d }).then(function () { toast('Tersimpan.', 'ok'); return afterStudentMutation(); }); } });
   }
   $('#scl').onchange = function () { S.sel.stClass = this.value; load(); }; $('#sq').oninput = draw;
@@ -3863,7 +3863,7 @@ function jdCell(e, mode) {
 VIEWS.schedule = function () {
   var c = $('#content'), ro = isRO(), isA = isAdmin() && !ro, sup = isSup(), st = { mode: 'teacher', id: '' }, reqSeq = 0;
   try { var sv = JSON.parse(LS.getItem('se_jd_' + seScope()) || '{}'); if (sv.mode) st.mode = sv.mode; if (sv.id) st.id = sv.id; } catch (e) {}
-  c.innerHTML = '<div id="jd_root">' + pageHead('Jadwal Pelajaran', sup ? (ro ? 'Lihat jadwal mengajar guru dan jadwal setiap kelas (hanya baca).' : 'Semua guru dan kelas. Klik sel kosong untuk mengisi, klik sel terisi untuk mengubah atau menghapus.') : 'Jadwal mengajar Anda. Klik sel kosong untuk mengisi jadwal.',
+  c.innerHTML = '<div id="jd_root">' + pageHead('Jadwal Pelajaran', isA ? 'Semua guru dan kelas. Klik sel kosong untuk mengisi, klik sel terisi untuk mengubah atau menghapus.' : 'Jadwal mengajar & jadwal kelas resmi dari Admin (Mode Lihat & Cetak PDF).',
     '<span class="badge b-green" id="jd_per"></span><button class="btn" id="jd_print"><i class="fa-solid fa-print"></i> Cetak (A4 / F4)</button>' + (isA ? '<button class="btn" id="jd_copy"><i class="fa-solid fa-copy"></i> Salin dari Semester Lain</button><button class="btn" id="jd_slots"><i class="fa-solid fa-clock"></i> Pengaturan Jam</button>' : '')) +
     '<div class="toolbar"><div style="min-width:150px"><label>Tampilan</label><select class="inp" id="jd_m">' + (sup ? '<option value="teacher">Per Guru</option><option value="class">Per Kelas</option>' : '<option value="teacher">Jadwal Saya</option><option value="class">Cek Jadwal Kelas</option>') + '</select></div><div style="min-width:240px"><label id="jd_lbl">Guru</label><select class="inp" id="jd_e"></select></div></div><div id="jd_info"></div><div id="jd_body"></div></div>';
   var root = $('#jd_root'), D = null;
@@ -3886,7 +3886,7 @@ VIEWS.schedule = function () {
     }).join('');
     $('#jd_per').textContent = 'TP ' + D.period.academic_year + ' - ' + D.period.semester.toUpperCase();
     $('#jd_info').innerHTML = (D.entity ? '<div class="card" style="margin-bottom:10px;display:flex;gap:14px;flex-wrap:wrap;align-items:center"><b style="font-size:16px">' + esc(D.entity.name) + '</b>' + (mode === 'teacher' && D.entity.nip ? '<span class="hint" style="margin:0">NIP ' + esc(D.entity.nip) + '</span>' : '') + (mode === 'class' && D.entity.homeroom ? '<span class="hint" style="margin:0">Wali kelas: ' + esc(D.entity.homeroom) + '</span>' : '') + '<span class="hint" style="margin:0">' + ent.length + ' jam per pekan</span></div>' : '') +
-      (ent.length || sup ? '' : '<div class="card empty" style="margin-bottom:10px"><i class="fa-regular fa-calendar"></i>Jadwal Anda belum diisi. Klik sel “+” pada tabel untuk mulai mengisi.</div>');
+      (ent.length || isA ? '' : '<div class="card empty" style="margin-bottom:10px"><i class="fa-regular fa-calendar"></i>Jadwal belum diisi oleh Admin Sekolah.</div>');
     $('#jd_body').innerHTML = '<div class="tw jd-tw"><table class="jd"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>';
   }
   function load() {
@@ -3902,6 +3902,7 @@ VIEWS.schedule = function () {
   /** Dialog isi/ubah satu jam (atau blok beberapa jam berurutan). */
   function editCell(td) {
     if (ro) return;
+    if (!isA) return toast('Jadwal induk sekolah dikelola oleh Admin. Guru hanya dapat melihat & mencetak jadwal.', 'err');
     var day = Number(td.dataset.day), jp = Number(td.dataset.jp), id = td.dataset.id, cur = D.entries.filter(function (e) { return e.id === id; })[0];
     if (cur && !isA && cur.can_edit === false) return toast('Slot ini sudah diisi oleh guru lain.', 'err');
     var sub = (S.boot.subjects || []), cls = allClassList(), tch = D.teachers || [];

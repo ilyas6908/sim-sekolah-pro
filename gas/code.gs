@@ -128,14 +128,14 @@ function routes_() {
     periodList: [ALL, periodList_], periodSwitch: [A, periodSwitch_],
     dashboard: [ALLS, dashboard_],
     crudList: [ALLS, crudList_], crudSave: [AG, crudSave_], crudDelete: [AG, crudDelete_],
-    schoolSave: [A, schoolSave_], usersImport: [A, usersImport_], classesImport: [A, classesImport_], studentsImport: [AG, studentsImport_], studentsCreds: [AG, studentsCreds_],
+    schoolSave: [A, schoolSave_], usersImport: [A, usersImport_], classesImport: [A, classesImport_], studentsImport: [A, studentsImport_], studentsCreds: [A, studentsCreds_],
     journalList: [AGS, journalList_], journalGet: [AGS, journalGet_], journalSave: [AG, journalSave_],
     journalDelete: [AG, journalDelete_], reportMonthly: [AGS, reportMonthly_], uploadFile: [AG, uploadFile_], driveImage: [AGS, driveImage_],
     bankList: [AGS, bankList_], bankSave: [AG, bankSave_], bankBatchSave: [AG, bankBatchSave_],
     bankDelete: [AG, bankDelete_], bankDuplicate: [AG, bankDuplicate_], stimulusList: [AGS, stimulusList_],
     presenceMonthly: [ALLS, presenceMonthly_], gradeSheet: [AGS, gradeSheet_], gradeSave: [AG, gradeSave_], gradeFromExam: [AG, gradeFromExam_],
     monthlyReport: [ALLS, monthlyReport_], legerGet: [AGS, legerGet_], pemantauan: [AS, pemantauan_], teachersDirectory: [ALLS, teachersDirectory_], homeroomsDirectory: [ALLS, homeroomsDirectory_], homeroomAssign: [A, homeroomAssign_], notifBuild: [A, notifBuild_], notifList: [A, notifList_], notifSend: [A, notifSend_], raporGet: [AGS, raporGet_], raporSave: [AG, raporSave_],
-    scheduleGet: [ALLS, scheduleGet_], scheduleSave: [AG, scheduleSave_], scheduleDelete: [AG, scheduleDelete_], slotsSave: [A, slotsSave_], scheduleCopy: [A, scheduleCopy_],
+    scheduleGet: [ALLS, scheduleGet_], scheduleSave: [A, scheduleSave_], scheduleDelete: [A, scheduleDelete_], slotsSave: [A, slotsSave_], scheduleCopy: [A, scheduleCopy_],
     aiAutofill: [AG, aiAutofill_], docVersions: [AGS, docVersions_], docVersionRestore: [AG, docVersionRestore_], paketStart: [AG, paketStart_], paketModulSave: [AG, paketModulSave_], paketLatest: [AG, paketLatest_], paketGet: [AG, paketGet_], paketFinish: [AG, paketFinish_], cpGet: [AGS, cpGet_], cpSave: [AG, cpSave_], aiUsage: [AG, aiUsage_], docList: [AGS, docList_], docGet: [AGS, docGet_], docSave: [AG, docSave_], docDelete: [AG, docDelete_], aiAtp: [AG, aiAtp_], aiModul: [AG, aiModul_], planSchedule: [AG, planSchedule_],
     calendarSeed: [A, calendarSeed_], pkgFromSet: [AG, pkgFromSet_], backupStatus: [A, backupStatus_], backupRun: [A, backupRun_], backupTrigger: [A, backupTrigger_], backupRestore: [A, backupRestore_], backupDelete: [A, backupDelete_],
     backupExportMeta: [A, backupExportMeta_], backupExportBatch: [A, backupExportBatch_], backupRestorePrepare: [A, backupRestorePrepare_], backupRestoreBatch: [A, backupRestoreBatch_],
@@ -855,7 +855,7 @@ function crudPolicy_() {
   return {
     classes: { r: ALLS, w: A, req: ['name', 'grade_level'] },
     subjects: { r: ALLS, w: A, req: ['name'] },
-    students: { r: ALLS, w: ['ADMIN', 'GURU', 'TAS'], req: ['name', 'class_id'] },
+    students: { r: ALLS, w: A, req: ['name', 'class_id'] },
     users: { r: A, w: A, req: ['name', 'role', 'username'] },
     lesson_plans: { r: AGS, w: AG, req: ['title', 'type', 'subject_id'] },
     calendar_events: { r: ALLS, w: A, req: ['title', 'type', 'start_date'] }
@@ -909,7 +909,7 @@ function crudList_(p, ctx) {
 function crudSave_(p, ctx) {
   requireNotKepsek_(ctx);
   var pol = crudPolicy_()[p.table], o = p.data || {};
-  if (!pol || pol.w.indexOf(ctx.role) < 0) throw new Error('Tidak diizinkan menyimpan data ini.');
+  if (!pol || pol.w.indexOf(ctx.role) < 0) throw new Error('Data inti ini (siswa/guru/TAS/kelas/mapel) hanya dikelola oleh Admin Sekolah.');
   pol.req.forEach(function (k) { if (o[k] === undefined || o[k] === null || String(o[k]).trim() === '') throw new Error('Kolom "' + k + '" wajib diisi.'); });
   var t = p.table, clean = {}, per = reqPeriod_(p);
   if (t === 'users' && o.assigned_classes !== undefined) ensureUserAssignedCol_();
@@ -932,13 +932,9 @@ function crudSave_(p, ctx) {
     }
   }
   if (t === 'students') {
+    if (!isAdmin_(ctx)) throw new Error('Data siswa dikelola eksklusif oleh Admin Sekolah.');
     var clsTarget = dbGet_('classes', clean.class_id);
     if (!clsTarget) throw new Error('Kelas tujuan tidak ditemukan.');
-    if (ctx.role === 'GURU') {
-      if (!isHomeroomOf_(ctx, clsTarget)) throw new Error('Hanya Admin atau Wali Kelas yang dapat menambah/mengubah data siswa kelas perwaliannya.');
-      var curSt = clean.id ? dbGet_('students', clean.id) : null;
-      if (curSt && !isHomeroomOf_(ctx, dbGet_('classes', curSt.class_id))) throw new Error('Siswa ini bukan dari kelas perwalian Anda.');
-    }
     clean.academic_year = normYear_(clsTarget.academic_year) || per.academic_year;
     clean.nis = String(clean.nis || ''); clean.nisn = String(clean.nisn || '');
     if (!clean.id && !clean.exam_username) { var c = genCred_(clean); clean.exam_username = c.u; clean.exam_password = c.p; }
@@ -977,11 +973,10 @@ function crudSave_(p, ctx) {
 function crudDelete_(p, ctx) {
   requireNotKepsek_(ctx);
   var pol = crudPolicy_()[p.table];
-  if (!pol || pol.w.indexOf(ctx.role) < 0) throw new Error('Tidak diizinkan menghapus data ini.');
+  if (!pol || pol.w.indexOf(ctx.role) < 0) throw new Error('Penghapusan data inti ini hanya dapat dilakukan oleh Admin Sekolah.');
   var t = p.table, id = p.id;
-  if (t === 'students' && ctx.role === 'GURU') {
-    var stDel = dbGet_('students', id);
-    if (!stDel || !isHomeroomOf_(ctx, dbGet_('classes', stDel.class_id))) throw new Error('Hanya Admin atau Wali Kelas yang dapat menghapus siswa di kelas perwaliannya.');
+  if (t === 'students' && !isAdmin_(ctx)) {
+    throw new Error('Data siswa hanya dapat dihapus oleh Admin Sekolah.');
   }
   if (t === 'classes' && dbWhere_('students', function (s) { return s.class_id === id; }).length) throw new Error('Kelas masih memiliki siswa. Pindahkan/hapus siswa dahulu.');
   if (t === 'classes') dbDeleteWhere_('schedule_entries', function (e) { return e.class_id === id; });
@@ -4704,6 +4699,46 @@ function simSyncStatus_(p, ctx, token) {
 }
 
 /** Menyimpan snapshot penuh SimStore JSON + logo + modul kustom secara terpecah agar aman batas 50rb karakter Sheets. */
+var SIM_ADMIN_MASTER_KEYS_ = [
+  'accentTheme', 'kktpThreshold', 'weights', 'staff', 'students',
+  'wakaBell', 'wakaSchedule', 'wakaLoads', 'wakaUnavailabilities',
+  'substitutes', 'wakaConfig', 'letterSettings', 'announcements',
+  'archives', 'effectiveWeeks', 'authorityPolicy', 'kepsekApprovals'
+];
+var SIM_GURU_OP_KEYS_ = [
+  'documents', 'attendance', 'leaveRequests', 'habits',
+  'formativeSessions', 'grades', 'ljkSessions', 'bkPoints',
+  'anecdotes', 'journals', 'questions'
+];
+var SIM_TAS_OP_KEYS_ = [
+  'dispositions', 'outgoingLetters', 'financeEntries', 'sarpras'
+];
+
+function mergeSnapRowsByIdGas_(baseArr, incomingArr) {
+  var out = [];
+  var seen = {};
+  (Array.isArray(baseArr) ? baseArr : []).forEach(function (it) {
+    if (!it || typeof it !== 'object') return;
+    var k = String(it.id || '');
+    if (k) seen[k] = out.length;
+    out.push(it);
+  });
+  (Array.isArray(incomingArr) ? incomingArr : []).forEach(function (it) {
+    if (!it || typeof it !== 'object') return;
+    var k = String(it.id || '');
+    if (k && seen[k] !== undefined) {
+      var cur = out[seen[k]];
+      var cTs = String((cur && (cur.updatedAt || cur.createdAt || cur.date)) || '');
+      var nTs = String(it.updatedAt || it.createdAt || it.date || '');
+      if (!cTs || (nTs && nTs >= cTs)) out[seen[k]] = it;
+    } else {
+      if (k) seen[k] = out.length;
+      out.push(it);
+    }
+  });
+  return out;
+}
+
 function simSnapshotSave_(p, ctx) {
   requireNotKepsek_(ctx);
   var scope = String((p && p.scope) || 'simpro_default').trim() || 'simpro_default';
@@ -4728,31 +4763,92 @@ function simSnapshotSave_(p, ctx) {
   return withLock_(function () {
     delete MEMO_.settings;
     var nextRev = getSimSnapshotRev_(scope) + 1;
-    setSetting_('sim_snap_rev_' + scope, nextRev);
     metaObj.rev = nextRev;
     metaObj.publisherRole = String((ctx && ctx.role) || 'GURU');
     metaObj.publisherName = String((ctx && ctx.name) || 'GTK');
-    var metaStr = clip_(JSON.stringify(metaObj));
 
     var sh = ensureSheet_(ss_(), 'SimProSnapshots', SIM_SNAPSHOT_COLS_);
     var keepRows = [];
+    var existingScopeRows = [];
     if (sh.getLastRow() > 1) {
       var vals = sh.getRange(2, 1, sh.getLastRow() - 1, SIM_SNAPSHOT_COLS_.length).getValues();
       vals.forEach(function (r) {
         if (!r[0]) return;
         if (String(r[1] || '') !== scope) {
           keepRows.push(r.slice(0, SIM_SNAPSHOT_COLS_.length));
+        } else {
+          existingScopeRows.push(r);
         }
       });
     }
+
+    var existingSnap = null;
+    if (existingScopeRows.length) {
+      existingScopeRows.sort(function (a, b) { return Number(a[2] || 0) - Number(b[2] || 0); });
+      try {
+        var existingRaw = existingScopeRows.map(function (r) { return String(r[3] || ''); }).join('');
+        existingSnap = existingRaw ? JSON.parse(existingRaw) : null;
+      } catch (e) { existingSnap = null; }
+    }
+
+    var finalSnap = parsed;
+    if (!isAdmin_(ctx)) {
+      if (!existingSnap || (!existingSnap.data && !existingSnap.school)) {
+        throw new Error('Data inti sekolah belum dipublikasikan oleh Admin. Hubungi Admin untuk Kirim Update terlebih dahulu.');
+      }
+      var baseData = Object.assign({}, existingSnap.data || existingSnap);
+      var incData = Object.assign({}, parsed.data || parsed);
+      // Pertahankan seluruh data inti milik Admin (Identitas sekolah, Siswa, GTK/Guru, TAS, Jadwal, Bobot, Kebijakan)
+      var roleOps = ctx.role === 'TAS' ? SIM_TAS_OP_KEYS_ : SIM_GURU_OP_KEYS_;
+      roleOps.forEach(function (k) {
+        if (incData[k] !== undefined) {
+          baseData[k] = mergeSnapRowsByIdGas_(baseData[k], incData[k]);
+        }
+      });
+      if (ctx.role === 'TAS' && incData.outgoingMailSeq !== undefined) {
+        baseData.outgoingMailSeq = Math.max(Number(baseData.outgoingMailSeq || 1), Number(incData.outgoingMailSeq || 1));
+      }
+      var nextAgendas = ctx.role === 'TAS' && Array.isArray(parsed.agendas)
+        ? mergeSnapRowsByIdGas_(existingSnap.agendas, parsed.agendas)
+        : (existingSnap.agendas || []);
+      var baseSyncPol = Object.assign({}, existingSnap.syncPolicy || {}, {
+        masterLockedForNonAdmin: true,
+        lastOpRole: ctx.role,
+        lastOpName: String((ctx && ctx.name) || 'GTK')
+      });
+      finalSnap = Object.assign({}, existingSnap, {
+        savedAt: stamp,
+        rev: nextRev,
+        data: baseData,
+        agendas: nextAgendas,
+        syncPolicy: baseSyncPol
+      });
+      metaObj = Object.assign({}, existingSnap.summary || metaObj, {
+        rev: nextRev,
+        publisherRole: baseSyncPol.publisherRole || 'ADMIN',
+        publisherName: baseSyncPol.publisherName || 'Admin',
+        lastOpRole: ctx.role,
+        lastOpName: String((ctx && ctx.name) || 'GTK'),
+        students: (baseData.students || []).length,
+        staff: (baseData.staff || []).length,
+        grades: (baseData.grades || []).length,
+        documents: (baseData.documents || []).length
+      });
+    } else {
+      finalSnap.rev = nextRev;
+    }
+
+    var finalJson = JSON.stringify(finalSnap);
+    setSetting_('sim_snap_rev_' + scope, nextRev);
+    var metaStr = clip_(JSON.stringify(metaObj));
     var chunks = [];
-    for (var i = 0; i < rawJson.length; i += SIM_CHUNK_SIZE_) {
+    for (var i = 0; i < finalJson.length; i += SIM_CHUNK_SIZE_) {
       var idx = Math.floor(i / SIM_CHUNK_SIZE_);
       chunks.push([
         uid_(),
         scope,
         String(idx),
-        rawJson.substr(i, SIM_CHUNK_SIZE_),
+        finalJson.substr(i, SIM_CHUNK_SIZE_),
         stamp,
         by,
         idx === 0 ? metaStr : ''
@@ -4772,17 +4868,17 @@ function simSnapshotSave_(p, ctx) {
     }
     var nativeRes = null;
     if (p && p.syncNative && isAdmin_(ctx)) {
-      try { nativeRes = syncSimMasterToNative_(parsed, ctx); } catch (e) {}
+      try { nativeRes = syncSimMasterToNative_(finalSnap, ctx); } catch (e) {}
     }
     setSetting_('sim_snap_native_merged_rev', getNativeMasterRev_());
-    log_(ctx, 'SIM_SNAPSHOT_SYNC', scope + ' rev#' + nextRev + ' (' + chunks.length + ' chunk, ' + rawJson.length + 'B)');
+    log_(ctx, 'SIM_SNAPSHOT_SYNC', scope + ' rev#' + nextRev + ' (' + chunks.length + ' chunk, ' + finalJson.length + 'B)');
     return {
       ok: true,
       scope: scope,
       rev: nextRev,
       syncKey: isAdmin_(ctx) ? syncKey : undefined,
       chunks: chunks.length,
-      bytes: rawJson.length,
+      bytes: finalJson.length,
       updated_at: stamp,
       updated_by: by,
       meta: metaObj,

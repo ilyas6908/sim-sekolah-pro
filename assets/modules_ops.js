@@ -2178,7 +2178,7 @@
              '<input id="gasLoginPass" type="password" class="input" required placeholder="Kata Sandi GAS" />' +
              '</div><button type="submit" class="btn-primary btn-sm">Masuk Sesi Cloud GAS</button></form>')) +
         '<label style="display:flex;align-items:center;gap:8px;font-size:0.84rem;font-weight:700;margin:8px 0;cursor:pointer;">' +
-        '<input type="checkbox" id="chkAutoCloudSync" ' + (syncCfg.enabled ? "checked" : "") + ' /> Aktifkan Auto-Push setiap perubahan Admin</label>' +
+        '<input type="checkbox" id="chkAutoCloudSync" ' + (syncCfg.enabled ? "checked" : "") + ' /> ' + (isAdminSess ? 'Aktifkan Auto-Push setiap perubahan Admin' : 'Auto-Push Data Kerja Saya (Data Siswa/GTK/Jadwal tetap dikunci Admin)') + '</label>' +
         '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;font-weight:600;margin:6px 0;cursor:pointer;">' +
         '<input type="checkbox" id="chkMasterLockSync" ' + (syncMeta.masterLocked ? "checked" : "") + ' /> Kunci Edit Identitas Sekolah di HP Guru/TU (Read-Only Master)</label>' +
         '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;font-weight:600;margin:6px 0;cursor:pointer;">' +
@@ -2190,7 +2190,7 @@
         (syncMeta.lastPullError ? ('<div style="color:var(--danger);margin-top:4px;">Catatan Pull: ' + S.esc(syncMeta.lastPullError) + '</div>') : "") +
         '</div>' +
         '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">' +
-        '<button type="button" class="btn-primary btn-sm" id="btnPushCloudSnapshot">Kirim Update ke Semua Device</button>' +
+        '<button type="button" class="btn-primary btn-sm" id="btnPushCloudSnapshot">' + (isAdminSess ? 'Kirim Update ke Semua Device' : 'Kirim Data Kerja Saya (Tanpa Ubah Data Inti)') + '</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnPullCloudSnapshot">Tarik Update (Smart Merge)</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnPullReplaceSnapshot">Timpa Penuh dari Cloud</button>' +
         (isAdminSess ? '<button type="button" class="btn-outline btn-sm" id="btnPushMasterNative">Selaraskan ke Sheets (cloud.html)</button>' : '') +

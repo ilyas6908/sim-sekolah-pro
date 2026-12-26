@@ -467,6 +467,7 @@
       myStaffId: String(obj.myStaffId || ''),
       myName: String(obj.myName || ''),
       myNip: String(obj.myNip || ''),
+      masterSchoolSnap: (obj.masterSchoolSnap && typeof obj.masterSchoolSnap === 'object') ? obj.masterSchoolSnap : null,
       dirtyCols: (obj.dirtyCols && typeof obj.dirtyCols === 'object') ? obj.dirtyCols : {},
       clientId: String(obj.clientId || ''),
       lastPullError: String(obj.lastPullError || '')
@@ -517,7 +518,7 @@
       if (gasParam && global.SEApi && typeof global.SEApi.setGasUrl === 'function') {
         try { global.SEApi.setGasUrl(gasParam); touched = true; } catch (e) {}
       }
-      if (syncParam || scopeParam) {
+      if (syncParam || scopeParam || roleParam) {
         var patch = {};
         if (syncParam) {
           patch.syncKey = syncParam;
@@ -526,6 +527,9 @@
           patch.remoteUpdatedAt = '';
         }
         if (scopeParam) patch.scope = scopeParam;
+        if (roleParam && ['GURU', 'TAS', 'KEPALA_SEKOLAH'].indexOf(roleParam) >= 0) {
+          patch.masterLocked = true;
+        }
         updateSyncConfig(patch);
         touched = true;
       }
@@ -718,18 +722,23 @@
     var syncCfg = getSyncConfig();
     var sess = getCloudSession();
     var pubRole = (sess && sess.user && sess.user.role) || S.getActiveRole();
+    var isAdminPublisher = (pubRole === 'ADMIN');
+    var exportData = Object.assign({}, baseBackup.data || st);
+    if (!isAdminPublisher && syncCfg.masterSchoolSnap && typeof syncCfg.masterSchoolSnap === 'object') {
+      exportData.school = Object.assign({}, syncCfg.masterSchoolSnap);
+    }
     return {
       format: 'SIM_SEKOLAH_PRO_CLOUD_V2',
       version: '3.8.0',
       savedAt: new Date().toISOString(),
       rev: syncCfg.remoteRev || 0,
-      data: baseBackup.data || st,
+      data: exportData,
       agendas: baseBackup.agendas || [],
-      logos: logos,
+      logos: isAdminPublisher ? logos : {},
       dlBackup: dlBackup,
-      portalPins: portal.pins || {},
+      portalPins: isAdminPublisher ? (portal.pins || {}) : {},
       syncPolicy: {
-        masterLockedForNonAdmin: Boolean(syncCfg.masterLocked),
+        masterLockedForNonAdmin: isAdminPublisher ? Boolean(syncCfg.masterLocked) : true,
         publisherRole: pubRole,
         publisherName: (sess && sess.user && sess.user.name) || (st.school && st.school.teacherName) || 'Admin',
         clientId: syncCfg.clientId || ''
@@ -880,6 +889,9 @@
           MASTER_FIELDS.forEach(function (k) {
             if (srcData[k] !== undefined) s[k] = srcData[k];
           });
+          if (srcData.outgoingMailSeq !== undefined) {
+            s.outgoingMailSeq = Math.max(Number(s.outgoingMailSeq || 1), Number(srcData.outgoingMailSeq || 1));
+          }
           OP_COLLECTION_FIELDS.forEach(function (k) {
             if (srcData[k] === undefined) return;
             if (!isAdminDevice && dirty[k]) {
@@ -927,8 +939,12 @@
 
       var policy = snap.syncPolicy || {};
       var nextRev = Number(opts.remoteRev || snap.rev || (snap.meta && snap.meta.rev) || syncCfg.remoteRev || 0);
+      var nextMasterLock = !isAdminDevice
+        ? (policy.masterLockedForNonAdmin !== undefined ? Boolean(policy.masterLockedForNonAdmin) : true)
+        : (policy.masterLockedForNonAdmin !== undefined ? Boolean(policy.masterLockedForNonAdmin) : syncCfg.masterLocked);
       updateSyncConfig({
-        masterLocked: policy.masterLockedForNonAdmin !== undefined ? Boolean(policy.masterLockedForNonAdmin) : syncCfg.masterLocked,
+        masterLocked: nextMasterLock,
+        masterSchoolSnap: (srcData.school && typeof srcData.school === 'object') ? Object.assign({}, srcData.school) : syncCfg.masterSchoolSnap,
         remoteRev: nextRev,
         remoteUpdatedAt: String(opts.updatedAt || snap.savedAt || ''),
         remoteUpdatedBy: String(opts.updatedBy || policy.publisherName || ''),

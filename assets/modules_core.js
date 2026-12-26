@@ -599,6 +599,7 @@
     var btnClearAll = root.querySelector("#btnClearStuAll");
     if (btnClearAll) {
       btnClearAll.addEventListener("click", function () {
+        if (!canDelStu) { ui().toast("Otoritas Dibatasi", "Pengosongan daftar siswa hanya dapat dilakukan oleh Admin.", "OTORITAS"); return; }
         ui().confirm("Kosongkan Daftar Siswa?", "Semua " + st.students.length + " data siswa akan dihapus agar Anda dapat mengimpor ulang daftar baru yang bersih.", function () {
           S.mutate(function (s) { s.students = []; ctx.editStudentId = null; }, "Kosongkan Daftar Siswa");
           ui().toast("Daftar Siswa Dikosongkan", "Silakan impor CSV/XLSX atau tambah siswa baru.", "BERSIH");
@@ -735,6 +736,7 @@
 
     root.querySelectorAll("[data-edit-stu]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canEditStu) { ui().toast("Otoritas Dibatasi", "Data siswa dikelola oleh Admin Sekolah.", "OTORITAS"); return; }
         var sid = b.getAttribute("data-edit-stu");
         var target = S.getState().students.find(function (x) { return x.id === sid; });
         if (!target) {
@@ -787,6 +789,7 @@
 
     root.querySelectorAll("[data-del-stu]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canDelStu) { ui().toast("Otoritas Dibatasi", "Penghapusan data siswa hanya dapat dilakukan oleh Admin.", "OTORITAS"); return; }
         var id = b.getAttribute("data-del-stu");
         var target = st.students.find(function (x) { return x.id === id; });
         if (!target) return;
