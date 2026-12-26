@@ -662,8 +662,8 @@
       toB64(leftSrc, false).catch(function () { return ''; }),
       toB64(rightSrc, true).catch(function () { return ''; })
     ]).then(function (b64s) {
-      var kabCell = b64s[0] ? '<img src="data:image/png;base64,' + b64s[0] + '" width="62" height="62" alt="Logo Kabupaten">' : '';
-      var sekCell = b64s[1] ? '<img src="data:image/png;base64,' + b64s[1] + '" width="62" height="62" alt="Logo Sekolah">' : '';
+      var kabCell = b64s[0] ? '<img src="data:image/png;base64,' + b64s[0] + '" width="64" height="64" style="width:64px;height:64px;object-fit:contain;display:block;margin:0 auto" alt="Logo Kabupaten">' : '';
+      var sekCell = b64s[1] ? '<img src="data:image/png;base64,' + b64s[1] + '" width="64" height="64" style="width:64px;height:64px;object-fit:contain;display:block;margin:0 auto" alt="Logo Sekolah">' : '';
 
       var schName = sch.school_name || 'SMP NEGERI';
       var schAddr = sch.address || '';

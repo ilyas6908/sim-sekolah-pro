@@ -386,8 +386,10 @@
     var logo = null;
     try { logo = localStorage.getItem(S.SCHOOL_LOGO_KEY); } catch (e) {}
     var logoImg = document.getElementById("brandLogoImg");
+    var schPrev = document.getElementById("schoolLogoPreview");
     var rmLogoBtn = document.getElementById("removeSchoolLogoBtn");
     if (logoImg) logoImg.src = isSafeImg(logo) ? logo : "icons/icon-192.png";
+    if (schPrev) schPrev.src = isSafeImg(logo) ? logo : "assets/logo-sekolah.png";
     if (rmLogoBtn) rmLogoBtn.style.display = isSafeImg(logo) ? "inline-flex" : "none";
 
     var kabLogo = null;
@@ -612,9 +614,33 @@
       r.onload = function (ev) {
         var im = new Image();
         im.onload = function () {
-          var sz = 128, side = Math.min(im.width, im.height);
+          var srcW = Math.max(1, im.width), srcH = Math.max(1, im.height);
+          var tmp = document.createElement("canvas");
+          tmp.width = srcW; tmp.height = srcH;
+          var tCtx = tmp.getContext("2d");
+          tCtx.drawImage(im, 0, 0, srcW, srcH);
+          var minX = 0, minY = 0, maxX = srcW - 1, maxY = srcH - 1;
+          try {
+            var px = tCtx.getImageData(0, 0, srcW, srcH).data;
+            minX = srcW; minY = srcH; maxX = -1; maxY = -1;
+            for (var y = 0; y < srcH; y++) {
+              for (var x = 0; x < srcW; x++) {
+                var idx = (y * srcW + x) * 4;
+                if (px[idx + 3] > 20) {
+                  if (x < minX) minX = x; if (x > maxX) maxX = x;
+                  if (y < minY) minY = y; if (y > maxY) maxY = y;
+                }
+              }
+            }
+            if (maxX < minX || maxY < minY) { minX = 0; minY = 0; maxX = srcW - 1; maxY = srcH - 1; }
+          } catch (errPx) {}
+          var cw = Math.max(1, maxX - minX + 1), ch = Math.max(1, maxY - minY + 1);
+          var sz = 192, pad = 6, maxDraw = sz - pad * 2;
+          var scale = Math.min(maxDraw / cw, maxDraw / ch);
+          var dw = Math.max(1, Math.round(cw * scale)), dh = Math.max(1, Math.round(ch * scale));
+          var dx = Math.round((sz - dw) / 2), dy = Math.round((sz - dh) / 2);
           var c = document.createElement("canvas"); c.width = sz; c.height = sz;
-          c.getContext("2d").drawImage(im, (im.width - side) / 2, (im.height - side) / 2, side, side, 0, 0, sz, sz);
+          c.getContext("2d").drawImage(tmp, minX, minY, cw, ch, dx, dy, dw, dh);
           try { localStorage.setItem(storageKey, c.toDataURL("image/png")); } catch (err) {}
           refreshSchoolIdentity();
           if (global.UnifiedBridge && typeof global.UnifiedBridge.notifyExternalChange === "function") global.UnifiedBridge.notifyExternalChange("logos");

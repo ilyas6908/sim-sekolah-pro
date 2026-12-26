@@ -1595,6 +1595,19 @@
     return d.getDate() + " " + months[d.getMonth()] + " " + d.getFullYear();
   }
 
+  function formatKopInstansi(explicitInst, schoolCity, address) {
+    var exp = String(explicitInst || "").trim();
+    if (exp) return exp.toUpperCase();
+    var city = String(schoolCity || "").trim();
+    if (!city) return "";
+    if (/^(pemerintah|pemkab|pemkot)\b/i.test(city)) return city.toUpperCase();
+    if (/^(kab\.?|kabupaten|kota)\b/i.test(city)) return ("PEMERINTAH " + city).toUpperCase();
+    var addr = String(address || "");
+    if (/\b(kab\.?|kabupaten)\b/i.test(addr)) return ("PEMERINTAH KABUPATEN " + city).toUpperCase();
+    if (/\bkota\b/i.test(addr)) return ("PEMERINTAH KOTA " + city).toUpperCase();
+    return ("PEMERINTAH " + city).toUpperCase();
+  }
+
   function openPrintReport(opts) {
     opts = opts || {};
     var sc = state.school || {};
@@ -1602,7 +1615,7 @@
     var npsn = sc.npsn || "-";
     var addr = sc.address || "Jalan Raya Karangkuten, Kec. Gondang, Kab. Mojokerto";
     var lCfg = Object.assign({}, (state.letterSettings || {}));
-    var kopInst = String(opts.kopInstansi !== undefined ? opts.kopInstansi : (lCfg.instansiInduk || (sc.schoolCity ? ("PEMERINTAH " + sc.schoolCity.toUpperCase()) : ""))).trim();
+    var kopInst = String(opts.kopInstansi !== undefined ? opts.kopInstansi : formatKopInstansi(lCfg.instansiInduk, sc.schoolCity, addr)).trim();
     var kopDin = String(opts.kopDinas !== undefined ? opts.kopDinas : (lCfg.bidangDinas || "")).trim();
     var kopExtras = [];
     if (lCfg.postalCode) kopExtras.push("Kode Pos " + lCfg.postalCode);
@@ -1624,6 +1637,8 @@
     var kabLogoData = null;
     try { logoData = localStorage.getItem(SCHOOL_LOGO_KEY); } catch (e) {}
     try { kabLogoData = localStorage.getItem(SCHOOL_KAB_LOGO_KEY); } catch (e) {}
+    var leftKopSrc = (kabLogoData && /^data:image\//i.test(kabLogoData)) ? kabLogoData : "assets/logo-kab.png";
+    var rightKopSrc = (logoData && /^data:image\//i.test(logoData)) ? logoData : "assets/logo-sekolah.png";
     var appCreditTitle = sc.schoolName ? ("SIM " + sc.schoolName + " Pro") : "SIM Sekolah Pro";
     var year = new Date().getFullYear();
     var apprRec = opts.approvalKey ? getApprovalStatus(opts.approvalKey) : null;
@@ -1647,11 +1662,14 @@
       'body{margin:0;padding:12px;font-family:"Plus Jakarta Sans",Arial,sans-serif;color:#0f172a;font-size:11pt;line-height:1.48;background:#f1f5f9}' +
       '.wm{position:fixed;top:46%;left:50%;transform:translate(-50%,-50%) rotate(-28deg);font-size:40pt;font-weight:800;color:rgba(15,23,42,0.045);white-space:nowrap;pointer-events:none;z-index:0}' +
       '.wrap{position:relative;z-index:1;max-width:' + initWrapMax + ';margin:0 auto;background:#fff;padding:14mm;border-radius:8px;box-shadow:0 4px 20px rgba(15,23,42,0.08)}' +
-      '.kop{display:flex;align-items:center;gap:14px;border-bottom:3px double #0d6e66;padding-bottom:10px;margin-bottom:14px}' +
-      '.kop img{width:62px;height:62px;object-fit:contain;flex-shrink:0}' +
-      '.kop-txt{flex:1;text-align:center;min-width:0}' +
-      '.kop-txt h1{font-size:14pt;margin:0;text-transform:uppercase;color:#0d6e66}' +
-      '.kop-txt p{font-size:9.5pt;margin:2px 0 0;color:#334155}' +
+      '.kop{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:3px double #0f172a;padding-bottom:10px;margin-bottom:14px}' +
+      '.kop-logo{width:76px;height:66px;display:flex;align-items:center;justify-content:center;flex-shrink:0}' +
+      '.kop-logo img{width:64px;height:64px;max-width:64px;max-height:64px;object-fit:contain;display:block}' +
+      '.kop-txt{flex:1;text-align:center;min-width:0;padding:0 6px;line-height:1.28}' +
+      '.kop-inst{font-size:10.5pt;font-weight:700;text-transform:uppercase;color:#1e293b;letter-spacing:.03em}' +
+      '.kop-din{font-size:11pt;font-weight:700;text-transform:uppercase;color:#1e293b;letter-spacing:.03em}' +
+      '.kop-txt h1{font-size:14.5pt;font-weight:800;margin:2px 0 0;text-transform:uppercase;color:#0d6e66;letter-spacing:.02em;line-height:1.2}' +
+      '.kop-txt p{font-size:9pt;margin:3px 0 0;color:#334155;line-height:1.35}' +
       '.doc-title{text-align:center;margin:10px 0 12px}' +
       '.doc-title span{display:inline-block;font-size:8.5pt;font-weight:700;padding:2px 10px;border-radius:999px;background:#e6f4f2;color:#0d6e66;text-transform:uppercase}' +
       '.doc-title h2{font-size:13pt;margin:6px 0 0}' +
@@ -1689,12 +1707,12 @@
       '<option value="F4-L"' + (initMode === "F4-L" ? " selected" : "") + '>F4 Landscape (330 × 215 mm)</option>' +
       '</select></div>' +
       '<button onclick="window.print()" style="padding:8px 16px;background:#0d6e66;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer">Cetak / Simpan PDF</button></div>' +
-      '<div class="kop">' + (kabLogoData ? '<img src="' + kabLogoData + '" alt="Logo Daerah">' : "") +
+      '<div class="kop"><div class="kop-logo"><img src="' + esc(leftKopSrc) + '" alt="Logo Daerah" onerror="this.style.visibility=\'hidden\'"></div>' +
       '<div class="kop-txt">' +
-      (kopInst ? '<div style="font-size:10pt;font-weight:700;text-transform:uppercase;color:#334155">' + esc(kopInst) + '</div>' : '') +
-      (kopDin ? '<div style="font-size:10.5pt;font-weight:700;text-transform:uppercase;color:#334155">' + esc(kopDin) + '</div>' : '') +
+      (kopInst ? '<div class="kop-inst">' + esc(kopInst) + '</div>' : '') +
+      (kopDin ? '<div class="kop-din">' + esc(kopDin) + '</div>' : '') +
       '<h1>' + esc(schoolName) + '</h1><p>NPSN: ' + esc(npsn) + ' • ' + esc(addr) + (kopExtras.length ? '<br>' + esc(kopExtras.join(' • ')) : '') + '</p></div>' +
-      (logoData ? '<img src="' + logoData + '" alt="Logo Sekolah">' : "") + '</div>' +
+      '<div class="kop-logo"><img src="' + esc(rightKopSrc) + '" alt="Logo Sekolah" onerror="this.style.visibility=\'hidden\'"></div></div>' +
       '<div class="doc-title"><span>' + esc(opts.docType || "Dokumen Resmi") + '</span><h2>' + esc(opts.title || "") + '</h2></div>' +
       metaHtml + '<div class="tbl-scroll">' + (opts.bodyHtml || "") + '</div>' +
       '<div class="sig-grid">' +

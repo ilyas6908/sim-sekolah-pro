@@ -57,10 +57,13 @@
       img.crossOrigin = 'anonymous';
       img.onload = function () {
         try {
+          var nw = img.naturalWidth || 128, nh = img.naturalHeight || 128;
+          var sz = Math.max(nw, nh, 160), pad = 4, maxD = sz - pad * 2;
+          var sc = Math.min(maxD / nw, maxD / nh);
+          var dw = Math.round(nw * sc), dh = Math.round(nh * sc);
           var cv = document.createElement('canvas');
-          cv.width = img.naturalWidth || 128;
-          cv.height = img.naturalHeight || 128;
-          cv.getContext('2d').drawImage(img, 0, 0);
+          cv.width = sz; cv.height = sz;
+          cv.getContext('2d').drawImage(img, Math.round((sz - dw) / 2), Math.round((sz - dh) / 2), dw, dh);
           var out = cv.toDataURL('image/png');
           resolve(out.replace(/^data:image\/png;base64,/i, ''));
         } catch (e) { resolve(''); }
@@ -75,12 +78,28 @@
     var logos = getLogoUrls();
     var left = s.logo_kab_url || logos.kab;
     var right = s.logo_url || logos.sch;
+    var st = (global.SimStore && global.SimStore.getState) ? global.SimStore.getState() : {};
+    var lCfg = st.letterSettings || {};
+    var rawCity = String(s.city || '').trim();
+    var addr = String(s.address || '');
+    var instLine = String(lCfg.instansiInduk || '').trim().toUpperCase();
+    if (!instLine && rawCity) {
+      if (/^(pemerintah|pemkab|pemkot)\b/i.test(rawCity)) instLine = rawCity.toUpperCase();
+      else if (/^(kab\.?|kabupaten|kota)\b/i.test(rawCity)) instLine = ('PEMERINTAH ' + rawCity).toUpperCase();
+      else if (/\b(kab\.?|kabupaten)\b/i.test(addr)) instLine = ('PEMERINTAH KABUPATEN ' + rawCity).toUpperCase();
+      else if (/\bkota\b/i.test(addr)) instLine = ('PEMERINTAH KOTA ' + rawCity).toUpperCase();
+      else instLine = ('PEMERINTAH ' + rawCity).toUpperCase();
+    }
+    var dinasLine = String(lCfg.bidangDinas || '').trim().toUpperCase();
     return '<table class="kop-t" style="width:100%;border-collapse:collapse;border:0;margin-bottom:10px"><tr>' +
-      '<td style="width:64px;border:0;padding:0;vertical-align:middle;text-align:left"><img src="' + esc(left) + '" alt="Logo Daerah" style="height:58px;width:auto;max-width:64px;object-fit:contain"></td>' +
-      '<td style="border:0;padding:0 8px;vertical-align:middle;text-align:center"><div style="font-size:15px;font-weight:800;letter-spacing:.02em">' + esc((s.school_name || 'SATUAN PENDIDIKAN').toUpperCase()) + '</div>' +
-      '<div style="font-size:10.5px;color:#334155;margin-top:2px">' + esc(s.address || '') + (s.npsn && s.npsn !== '-' ? ' • NPSN ' + esc(s.npsn) : '') + '</div></td>' +
-      '<td style="width:64px;border:0;padding:0;vertical-align:middle;text-align:right"><img src="' + esc(right) + '" alt="Logo Sekolah" style="height:58px;width:auto;max-width:64px;object-fit:contain"></td>' +
-      '</tr><tr><td colspan="3" style="border:0;padding:4px 0 0"><div style="border-top:3px double #000"></div></td></tr></table>';
+      '<td style="width:76px;border:0;padding:2px 0;vertical-align:middle;text-align:center"><img src="' + esc(left) + '" alt="Logo Daerah" style="width:62px;height:62px;max-width:62px;max-height:62px;object-fit:contain;display:block;margin:0 auto"></td>' +
+      '<td style="border:0;padding:0 8px;vertical-align:middle;text-align:center;line-height:1.25">' +
+      (instLine ? '<div style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:#1e293b">' + esc(instLine) + '</div>' : '') +
+      (dinasLine ? '<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:#1e293b">' + esc(dinasLine) + '</div>' : '') +
+      '<div style="font-size:15px;font-weight:800;letter-spacing:.02em;color:#0f172a">' + esc((s.school_name || 'SATUAN PENDIDIKAN').toUpperCase()) + '</div>' +
+      '<div style="font-size:10px;color:#334155;margin-top:2px">' + esc(s.address || '') + (s.npsn && s.npsn !== '-' ? ' • NPSN ' + esc(s.npsn) : '') + '</div></td>' +
+      '<td style="width:76px;border:0;padding:2px 0;vertical-align:middle;text-align:center"><img src="' + esc(right) + '" alt="Logo Sekolah" style="width:62px;height:62px;max-width:62px;max-height:62px;object-fit:contain;display:block;margin:0 auto"></td>' +
+      '</tr><tr><td colspan="3" style="border:0;padding:4px 0 0"><div style="border-top:3px double #0f172a"></div></td></tr></table>';
   }
 
   function sigBlock(o) {

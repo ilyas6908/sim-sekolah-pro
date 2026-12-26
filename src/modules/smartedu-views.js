@@ -951,17 +951,26 @@ function kop(sch) {
   var logoR = logoSrc(sch.logo_url);
   var lCfg = {};
   try { lCfg = (JSON.parse(LS.getItem('se26_surat_local_cache_v1') || '{}') || {}).settings || {}; } catch (e) {}
-  var instLine = String(lCfg.instansiInduk || (sch.city ? ('PEMERINTAH ' + sch.city.toUpperCase()) : '')).trim();
-  var dinasLine = String(lCfg.bidangDinas || '').trim();
+  var rawCity = String(sch.city || '').trim();
+  var addr = String(sch.address || '');
+  var instLine = String(lCfg.instansiInduk || '').trim().toUpperCase();
+  if (!instLine && rawCity) {
+    if (/^(pemerintah|pemkab|pemkot)\b/i.test(rawCity)) instLine = rawCity.toUpperCase();
+    else if (/^(kab\.?|kabupaten|kota)\b/i.test(rawCity)) instLine = ('PEMERINTAH ' + rawCity).toUpperCase();
+    else if (/\b(kab\.?|kabupaten)\b/i.test(addr)) instLine = ('PEMERINTAH KABUPATEN ' + rawCity).toUpperCase();
+    else if (/\bkota\b/i.test(addr)) instLine = ('PEMERINTAH KOTA ' + rawCity).toUpperCase();
+    else instLine = ('PEMERINTAH ' + rawCity).toUpperCase();
+  }
+  var dinasLine = String(lCfg.bidangDinas || '').trim().toUpperCase();
   return '<table class="kop-t" style="width:100%;border-collapse:collapse;border:0;margin-bottom:10px"><tr>' +
-    '<td style="width:64px;border:0;padding:0;vertical-align:middle;text-align:left"><img src="' + esc(logoL) + '" alt="Logo Kabupaten" onerror="this.onerror=null;this.src=\'' + esc(LOGO_KAB) + '\'" style="height:58px;width:auto;max-width:64px;object-fit:contain;background:transparent"></td>' +
-    '<td style="border:0;padding:0 8px;vertical-align:middle;text-align:center">' +
-    (instLine ? '<div style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em">' + esc(instLine) + '</div>' : '') +
-    (dinasLine ? '<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em">' + esc(dinasLine) + '</div>' : '') +
-    '<div style="font-size:15px;font-weight:800;letter-spacing:.02em">' + esc((sch.school_name || 'NAMA SEKOLAH').toUpperCase()) + '</div>' +
-    '<div style="font-size:10.5px;color:#334155;margin-top:2px">' + esc(sch.address || '') + (sch.npsn ? ' • NPSN ' + esc(sch.npsn) : '') + '</div></td>' +
-    '<td style="width:64px;border:0;padding:0;vertical-align:middle;text-align:right"><img src="' + esc(logoR) + '" alt="Logo Sekolah" data-sch-logo="1" onerror="this.onerror=null;this.src=\'' + esc(LOGO) + '\'" style="height:58px;width:auto;max-width:64px;object-fit:contain;background:transparent"></td>' +
-    '</tr><tr><td colspan="3" style="border:0;padding:4px 0 0"><div style="border-top:3px double #000"></div></td></tr></table>';
+    '<td style="width:76px;border:0;padding:2px 0;vertical-align:middle;text-align:center"><img src="' + esc(logoL) + '" alt="Logo Kabupaten" onerror="this.onerror=null;this.src=\'' + esc(LOGO_KAB) + '\'" style="width:62px;height:62px;max-width:62px;max-height:62px;object-fit:contain;display:block;margin:0 auto;background:transparent"></td>' +
+    '<td style="border:0;padding:0 8px;vertical-align:middle;text-align:center;line-height:1.25">' +
+    (instLine ? '<div style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:#1e293b">' + esc(instLine) + '</div>' : '') +
+    (dinasLine ? '<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:#1e293b">' + esc(dinasLine) + '</div>' : '') +
+    '<div style="font-size:15px;font-weight:800;letter-spacing:.02em;color:#0f172a">' + esc((sch.school_name || 'NAMA SEKOLAH').toUpperCase()) + '</div>' +
+    '<div style="font-size:10px;color:#334155;margin-top:2px">' + esc(sch.address || '') + (sch.npsn ? ' • NPSN ' + esc(sch.npsn) : '') + '</div></td>' +
+    '<td style="width:76px;border:0;padding:2px 0;vertical-align:middle;text-align:center"><img src="' + esc(logoR) + '" alt="Logo Sekolah" data-sch-logo="1" onerror="this.onerror=null;this.src=\'' + esc(LOGO) + '\'" style="width:62px;height:62px;max-width:62px;max-height:62px;object-fit:contain;display:block;margin:0 auto;background:transparent"></td>' +
+    '</tr><tr><td colspan="3" style="border:0;padding:4px 0 0"><div style="border-top:3px double #0f172a"></div></td></tr></table>';
 }
 function fileToB64(file, maxW, opts) {
   opts = opts || {};

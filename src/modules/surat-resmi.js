@@ -708,7 +708,15 @@
   function buildFullKopHtml(school, settings) {
     var sc = school || {};
     var cfg = Object.assign({}, DEFAULT_LETTER_SETTINGS, settings || {});
-    var inst = String(cfg.instansiInduk || (sc.schoolCity ? ('PEMERINTAH ' + sc.schoolCity.toUpperCase()) : '')).trim();
+    var rawCity = String(sc.schoolCity || '').trim();
+    var inst = String(cfg.instansiInduk || '').trim().toUpperCase();
+    if (!inst && rawCity) {
+      if (/^(pemerintah|pemkab|pemkot)\b/i.test(rawCity)) inst = rawCity.toUpperCase();
+      else if (/^(kab\.?|kabupaten|kota)\b/i.test(rawCity)) inst = ('PEMERINTAH ' + rawCity).toUpperCase();
+      else if (/\b(kab\.?|kabupaten)\b/i.test(String(sc.address || ''))) inst = ('PEMERINTAH KABUPATEN ' + rawCity).toUpperCase();
+      else if (/\bkota\b/i.test(String(sc.address || ''))) inst = ('PEMERINTAH KOTA ' + rawCity).toUpperCase();
+      else inst = ('PEMERINTAH ' + rawCity).toUpperCase();
+    }
     var bid = String(cfg.bidangDinas || '').trim();
     var contactParts = [];
     if (sc.address) contactParts.push(sc.address);
@@ -722,17 +730,17 @@
     var logoL = sc.logoKab || 'assets/logo-kab.png';
     var logoR = sc.logoSchool || 'assets/logo-sekolah.png';
     return '<table style="width:100%;border-collapse:collapse;border:0;margin-bottom:6px"><tr>' +
-      '<td style="width:70px;border:0;padding:0;vertical-align:middle;text-align:left">' +
-      (logoL ? '<img src="' + esc(logoL) + '" alt="Logo Instansi" style="height:64px;width:auto;max-width:66px;object-fit:contain">' : '') + '</td>' +
+      '<td style="width:76px;border:0;padding:2px 0;vertical-align:middle;text-align:center">' +
+      (logoL ? '<img src="' + esc(logoL) + '" alt="Logo Instansi" style="width:64px;height:64px;max-width:64px;max-height:64px;object-fit:contain;display:block;margin:0 auto">' : '') + '</td>' +
       '<td style="border:0;padding:0 8px;vertical-align:middle;text-align:center;line-height:1.25">' +
-      (inst ? '<div style="font-size:11pt;font-weight:700;text-transform:uppercase;letter-spacing:.03em">' + esc(inst) + '</div>' : '') +
-      (bid ? '<div style="font-size:11.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.03em">' + esc(bid) + '</div>' : '') +
-      '<div style="font-size:14.5pt;font-weight:800;text-transform:uppercase;color:#0f172a;margin-top:1px">' + esc((sc.schoolName || 'SATUAN PENDIDIKAN').toUpperCase()) + '</div>' +
+      (inst ? '<div style="font-size:11pt;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:#1e293b">' + esc(inst) + '</div>' : '') +
+      (bid ? '<div style="font-size:11.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:#1e293b">' + esc(bid) + '</div>' : '') +
+      '<div style="font-size:14.5pt;font-weight:800;text-transform:uppercase;color:#0f172a;margin-top:2px">' + esc((sc.schoolName || 'SATUAN PENDIDIKAN').toUpperCase()) + '</div>' +
       (contactParts.length ? '<div style="font-size:9pt;color:#334155;margin-top:2px">' + esc(contactParts.join(' • ')) + '</div>' : '') +
       (contactLine2.length ? '<div style="font-size:8.8pt;color:#334155">' + esc(contactLine2.join(' • ')) + '</div>' : '') +
       '</td>' +
-      '<td style="width:70px;border:0;padding:0;vertical-align:middle;text-align:right">' +
-      (logoR ? '<img src="' + esc(logoR) + '" alt="Logo Sekolah" style="height:64px;width:auto;max-width:66px;object-fit:contain">' : '') + '</td>' +
+      '<td style="width:76px;border:0;padding:2px 0;vertical-align:middle;text-align:center">' +
+      (logoR ? '<img src="' + esc(logoR) + '" alt="Logo Sekolah" style="width:64px;height:64px;max-width:64px;max-height:64px;object-fit:contain;display:block;margin:0 auto">' : '') + '</td>' +
       '</tr></table>' +
       '<div style="border-top:3px solid #0f172a;border-bottom:1px solid #0f172a;height:3px;margin-bottom:14px"></div>';
   }
