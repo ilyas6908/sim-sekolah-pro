@@ -1639,9 +1639,14 @@
   renderAgendas();
 
   var bootHash = String((global.location && global.location.hash) || "");
+  var bootInviteNav = (global.UnifiedBridge && typeof global.UnifiedBridge.consumePendingInviteNav === "function")
+    ? global.UnifiedBridge.consumePendingInviteNav()
+    : null;
   if (bootHash.indexOf("#ws=") === 0) {
     var qs = new URLSearchParams(bootHash.slice(1));
     openWorkspace(qs.get("ws") || "rpp", qs.get("sub") || null, false);
+  } else if (bootInviteNav && bootInviteNav.ws) {
+    openWorkspace(bootInviteNav.ws, bootInviteNav.sub || null, true);
   } else {
     renderWorkspace();
     syncNavigationUi({ anchor: "#beranda", iconCls: "ph-house" });

@@ -501,6 +501,22 @@
     return updateSyncConfig(patch);
   }
 
+  var _pendingInviteNav = null;
+
+  function roleDefaultLanding(role) {
+    if (role === 'KEPALA_SEKOLAH') return { ws: 'governance', sub: 'otoritas' };
+    if (role === 'TAS') return { ws: 'tu_ops', sub: 'surat' };
+    if (role === 'SISWA_ORTU') return { ws: 'governance', sub: 'ortu' };
+    if (role === 'GURU') return { ws: 'rpp', sub: 'editor' };
+    return null;
+  }
+
+  function consumePendingInviteNav() {
+    var out = _pendingInviteNav;
+    _pendingInviteNav = null;
+    return out;
+  }
+
   function absorbSyncFromUrl() {
     try {
       var loc = global.location;
@@ -513,6 +529,8 @@
       var syncParam = (sp.get('sync') || sp.get('synckey') || '').trim();
       var scopeParam = (sp.get('scope') || '').trim();
       var roleParam = (sp.get('role') || '').trim().toUpperCase();
+      var wsParam = (sp.get('ws') || '').trim();
+      var subParam = (sp.get('sub') || '').trim();
       var touched = false;
 
       if (gasParam && global.SEApi && typeof global.SEApi.setGasUrl === 'function') {
@@ -527,27 +545,34 @@
           patch.remoteUpdatedAt = '';
         }
         if (scopeParam) patch.scope = scopeParam;
-        if (roleParam && ['GURU', 'TAS', 'KEPALA_SEKOLAH'].indexOf(roleParam) >= 0) {
+        if (roleParam && ['GURU', 'TAS', 'KEPALA_SEKOLAH', 'SISWA_ORTU'].indexOf(roleParam) >= 0) {
           patch.masterLocked = true;
         }
         updateSyncConfig(patch);
         touched = true;
       }
-      if (roleParam && ['GURU', 'TAS', 'KEPALA_SEKOLAH'].indexOf(roleParam) >= 0 && global.SimStore) {
+      if (roleParam && ['GURU', 'TAS', 'KEPALA_SEKOLAH', 'SISWA_ORTU'].indexOf(roleParam) >= 0 && global.SimStore) {
         var pKey = global.SimStore.PORTAL_KEY;
         var pState = safeJsonParse(safeLsGet(pKey), { activeRole: 'GURU', pins: {} }) || { activeRole: 'GURU', pins: {} };
         pState.activeRole = roleParam;
         safeLsSet(pKey, JSON.stringify(pState));
         touched = true;
       }
+      if (wsParam) {
+        _pendingInviteNav = { ws: wsParam, sub: subParam || null, role: roleParam || null };
+        touched = true;
+      } else if (roleParam && ['GURU', 'TAS', 'KEPALA_SEKOLAH', 'SISWA_ORTU'].indexOf(roleParam) >= 0) {
+        var defNav = roleDefaultLanding(roleParam);
+        if (defNav) _pendingInviteNav = Object.assign({ role: roleParam }, defNav);
+      }
 
       if (touched && global.history && typeof global.history.replaceState === 'function' && /^https?:/i.test(loc.protocol || '')) {
-        ['gas', 'sync', 'synckey', 'scope', 'role'].forEach(function (k) { sp.delete(k); });
+        ['gas', 'sync', 'synckey', 'scope', 'role', 'ws', 'sub'].forEach(function (k) { sp.delete(k); });
         var qStr = sp.toString();
         var cleanUrl = loc.pathname + (qStr ? ('?' + qStr) : '') + (loc.hash || '');
         try { global.history.replaceState(null, '', cleanUrl); } catch (e) {}
       }
-      return { absorbed: touched, hasInvite: Boolean(syncParam || gasParam) };
+      return { absorbed: touched, hasInvite: Boolean(syncParam || gasParam), role: roleParam || '', nav: _pendingInviteNav };
     } catch (e) {
       return { absorbed: false };
     }
@@ -1013,11 +1038,9 @@
     });
   }
 
-  function buildInviteUrl(opts) {
-    opts = opts || {};
-    var gasUrl = (global.SEApi && global.SEApi.getGasUrl) ? global.SEApi.getGasUrl() : '';
-    if (!gasUrl) return '';
-    var syncCfg = getSyncConfig();
+  function resolveInviteBaseOrigin(explicitOrigin) {
+    var raw = String(explicitOrigin || '').trim();
+    if (raw) return raw.replace(/\/+$/, '') + '/';
     var baseOrigin = '';
     try {
       var loc = global.location;
@@ -1026,14 +1049,161 @@
         baseOrigin = loc.origin + dir;
       }
     } catch (e) {}
-    if (!baseOrigin) baseOrigin = 'https://sim-sekolah-pro.vercel.app/';
+    return (baseOrigin || 'https://sim-sekolah-pro.vercel.app/').replace(/\/+$/, '') + '/';
+  }
+
+  function buildInviteUrl(opts) {
+    opts = opts || {};
+    var gasUrl = (global.SEApi && global.SEApi.getGasUrl) ? global.SEApi.getGasUrl() : '';
     var page = opts.page || 'index.html';
+    var omitGas = Boolean(opts.omitGas);
+    if (!omitGas && !gasUrl && !opts.allowNoGas) return '';
+    var syncCfg = getSyncConfig();
+    var baseOrigin = resolveInviteBaseOrigin(opts.origin);
     var url = baseOrigin + (page === 'index.html' ? '' : page);
-    var params = ['gas=' + encodeURIComponent(gasUrl)];
-    if (syncCfg.syncKey) params.push('sync=' + encodeURIComponent(syncCfg.syncKey));
-    if (syncCfg.scope && syncCfg.scope !== 'simpro_default') params.push('scope=' + encodeURIComponent(syncCfg.scope));
-    if (opts.role && page !== 'cloud.html') params.push('role=' + encodeURIComponent(opts.role));
-    return url + '?' + params.join('&');
+    var params = [];
+    if (!omitGas && gasUrl) params.push('gas=' + encodeURIComponent(gasUrl));
+    if (opts.mode) params.push('mode=' + encodeURIComponent(opts.mode));
+    if (opts.includeSync !== false && syncCfg.syncKey) params.push('sync=' + encodeURIComponent(syncCfg.syncKey));
+    if (opts.includeSync !== false && syncCfg.scope && syncCfg.scope !== 'simpro_default') params.push('scope=' + encodeURIComponent(syncCfg.scope));
+    if (opts.role && page === 'index.html') params.push('role=' + encodeURIComponent(opts.role));
+    if (opts.ws && page === 'index.html') params.push('ws=' + encodeURIComponent(opts.ws));
+    if (opts.sub && page === 'index.html') params.push('sub=' + encodeURIComponent(opts.sub));
+    return params.length ? (url + '?' + params.join('&')) : url;
+  }
+
+  function buildInviteBundle(opts) {
+    opts = opts || {};
+    var S = global.SimStore;
+    var sch = (S && S.getState && S.getState().school) ? S.getState().school : {};
+    var schoolName = sch.schoolName || 'Sekolah Kami';
+    var gasUrl = (global.SEApi && global.SEApi.getGasUrl) ? global.SEApi.getGasUrl() : '';
+    var syncKey = getSyncConfig().syncKey || '';
+    var hasSyncReady = Boolean(gasUrl && syncKey);
+    var hasGasOnly = Boolean(gasUrl);
+
+    var defs = [
+      {
+        id: 'kepsek',
+        group: 'pimpinan_staf',
+        badge: 'KEPALA SEKOLAH',
+        title: 'Link Portal Kepala Sekolah',
+        audience: 'Kepala Sekolah',
+        desc: 'Langsung buka Dasbor Mutu 8 SNP, Meja Pengesahan PDF & QR (|SAH:), Supervisi RPP/Leger & Kontrol PUK Darurat (Read-Only Data Inti).',
+        howTo: 'Klik tautan ini untuk membuka Portal Kepala Sekolah. Bila Admin mengatur PIN Kepsek, masukkan 6 digit PIN.',
+        requiresSyncKey: true,
+        requiresGas: true,
+        urlOpts: { role: 'KEPALA_SEKOLAH', page: 'index.html', ws: 'governance', sub: 'otoritas', includeSync: true }
+      },
+      {
+        id: 'guru',
+        group: 'pimpinan_staf',
+        badge: 'GURU & WALI KELAS',
+        title: 'Link Portal Guru & Wali Kelas',
+        audience: 'Semua Guru & Wali Kelas',
+        desc: 'Tinggal pakai data Siswa, GTK, Kelas & Jadwal dari Admin (Read-Only). Akses penuh RPP+, Presensi QR, Nilai KKTP, LJK OMR & Bank Soal.',
+        howTo: 'Buka tautan, tunggu notifikasi data sekolah tersinkron, lalu pilih nama Anda di Identitas Sekolah agar TTD memakai NIP Anda.',
+        requiresSyncKey: true,
+        requiresGas: true,
+        urlOpts: { role: 'GURU', page: 'index.html', ws: 'rpp', sub: 'editor', includeSync: true }
+      },
+      {
+        id: 'tas',
+        group: 'pimpinan_staf',
+        badge: 'TU / TAS',
+        title: 'Link Portal TU / Staf Administrasi',
+        audience: 'Tenaga Administrasi Sekolah (TAS)',
+        desc: 'Langsung masuk ke Tata Naskah Persuratan Resmi Nasional (10 Template), E-Disposisi, Kas BOS & Inventaris Sarpras.',
+        howTo: 'Buka tautan untuk langsung menggunakan modul Surat Resmi, E-Disposisi, Kas BOS & Sarpras sesuai otoritas TAS.',
+        requiresSyncKey: true,
+        requiresGas: true,
+        urlOpts: { role: 'TAS', page: 'index.html', ws: 'tu_ops', sub: 'surat', includeSync: true }
+      },
+      {
+        id: 'cloud_staff',
+        group: 'pimpinan_staf',
+        badge: 'SMARTEDU CLOUD',
+        title: 'Link Login Akun Staf (26. SmartEdu One)',
+        audience: 'Guru / TAS / Kepsek yang Login Akun GAS',
+        desc: 'Untuk input kolaboratif Jurnal, Nilai, Bank Soal, Ujian CBT & Persuratan langsung ke tabel Google Sheets per username masing-masing.',
+        howTo: 'Buka tautan lalu masuk menggunakan Username/NIP & Kata Sandi akun sekolah yang dibuat Admin.',
+        requiresSyncKey: false,
+        requiresGas: true,
+        urlOpts: { page: 'cloud.html', includeSync: Boolean(syncKey) }
+      },
+      {
+        id: 'siswa_cbt_cloud',
+        group: 'siswa_ortu',
+        badge: 'UJIAN CBT ONLINE',
+        title: 'Link Siswa: Ujian CBT Online (Server Sekolah)',
+        audience: 'Peserta Ujian CBT',
+        desc: 'Ruang Ujian CBT Online terhubung Server GAS. Siswa login memakai Username & Password Kartu Peserta dari Admin.',
+        howTo: 'Buka tautan ujian, masukkan Username & Password dari Kartu Peserta CBT, lalu masukkan Token Ujian dari Pengawas.',
+        requiresSyncKey: false,
+        requiresGas: true,
+        urlOpts: { page: 'cloud.html', mode: 'siswa', includeSync: false }
+      },
+      {
+        id: 'siswa_cbt_paket',
+        group: 'siswa_ortu',
+        badge: 'CBT PAKET / RINGAN',
+        title: 'Link Siswa: Ruang Ujian Paket (.cbt.json)',
+        audience: 'Peserta Ujian CBT Paket Offline/WA',
+        desc: 'Halaman ujian cepat tanpa login server untuk file soal .cbt.json + Token Guru (hasil bisa langsung kirim ke WA Guru).',
+        howTo: 'Buka tautan ini, unggah file paket soal .cbt.json dari guru, isi Nama/NISN/Kelas & Token Ujian.',
+        requiresSyncKey: false,
+        requiresGas: false,
+        urlOpts: { page: 'ujian.html', allowNoGas: true, includeSync: false }
+      },
+      {
+        id: 'siswa_ortu',
+        group: 'siswa_ortu',
+        badge: 'SISWA & ORTU',
+        title: 'Link Portal Siswa & Orang Tua (Nilai, Izin & Pengumuman)',
+        audience: 'Siswa & Orang Tua / Wali',
+        desc: 'Pantau nilai akhir KKTP & kehadiran anak (login NIS/NISN + Tanggal Lahir), ajukan Izin/Sakit online ke Wali Kelas & baca Pengumuman.',
+        howTo: 'Buka tautan ini, lalu masukkan NIS/NISN dan Tanggal Lahir siswa (format DD-MM-YYYY) untuk melihat laporan atau mengirim izin.',
+        requiresSyncKey: true,
+        requiresGas: true,
+        urlOpts: { role: 'SISWA_ORTU', page: 'index.html', ws: 'governance', sub: 'ortu', includeSync: true }
+      },
+      {
+        id: 'cek_qr',
+        group: 'siswa_ortu',
+        badge: 'VERIFIKASI QR',
+        title: 'Link Cek Keaslian Dokumen & Rapor QR',
+        audience: 'Orang Tua, Siswa & Pihak Eksternal',
+        desc: 'Validasi keaslian Surat Keterangan, Rapor QR, SK JTM & Berita Acara yang disahkan Kepala Sekolah.',
+        howTo: 'Buka tautan lalu pindai QR pada surat/rapor sekolah untuk memastikan keaslian dokumen.',
+        requiresSyncKey: false,
+        requiresGas: false,
+        urlOpts: { page: 'cek.html', omitGas: true, allowNoGas: true, includeSync: false }
+      }
+    ];
+
+    return defs.map(function (d) {
+      var uOpts = Object.assign({ origin: opts.origin }, d.urlOpts);
+      var url = buildInviteUrl(uOpts);
+      var ready = d.requiresSyncKey ? hasSyncReady : (d.requiresGas ? hasGasOnly : Boolean(url));
+      var waText = '*' + schoolName + ' — ' + d.title + '*\n' +
+        'Peruntukan: ' + d.audience + '\n\n' +
+        (url ? ('Link Akses:\n' + url + '\n\n') : '') +
+        'Cara Pakai: ' + d.howTo;
+      return Object.assign({}, d, { url: url, ready: ready, waText: waText });
+    });
+  }
+
+  function buildBulkShareText(opts) {
+    var items = buildInviteBundle(opts);
+    var S = global.SimStore;
+    var sch = (S && S.getState && S.getState().school) ? S.getState().school : {};
+    var schoolName = sch.schoolName || 'Sekolah';
+    return '=== PAKET LINK RESMI ' + schoolName.toUpperCase() + ' ===\n\n' +
+      items.map(function (it, i) {
+        return (i + 1) + '. *' + it.title + '* (' + it.audience + ')\n' +
+          (it.url ? it.url : '[Belum aktif — hubungkan GAS & Kunci Sinkron]') + '\n' +
+          'Catatan: ' + it.desc;
+      }).join('\n\n');
   }
 
   function pushCloudSnapshot(opts) {
@@ -1296,6 +1466,7 @@
     mountBinLibrary: mountBinLibrary,
     mountOmrScanner: mountOmrScanner,
     absorbSyncFromUrl: absorbSyncFromUrl,
+    consumePendingInviteNav: consumePendingInviteNav,
     getSyncConfig: getSyncConfig,
     updateSyncConfig: updateSyncConfig,
     getSyncKey: getSyncKey,
@@ -1313,6 +1484,8 @@
     rotateAdminSyncKey: rotateAdminSyncKey,
     pushMasterToNativeSheets: pushMasterToNativeSheets,
     buildInviteUrl: buildInviteUrl,
+    buildInviteBundle: buildInviteBundle,
+    buildBulkShareText: buildBulkShareText,
     exportUnifiedSnapshot: exportUnifiedSnapshot,
     applyUnifiedSnapshot: applyUnifiedSnapshot,
     pushCloudSnapshot: pushCloudSnapshot,

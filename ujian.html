@@ -42,8 +42,9 @@
     <h1 style="margin-top:8px">Muat Paket Soal Ujian</h1>
     <p class="mut">Unggah file <strong>.cbt.json</strong> yang dibagikan guru Anda atau muat paket ujian yang baru dibuat dari Bank Soal web.</p>
     <input type="file" id="pkgFile" accept=".json,.cbt.json">
-    <div style="margin-top:10px;">
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
       <button type="button" id="loadBridgeBtn" class="btn btn-out" style="display:none;">Muat Paket dari Bank Soal Web</button>
+      <a id="onlineCbtLink" href="cloud.html?mode=siswa" class="btn btn-out" style="display:none;text-decoration:none;">Masuk Ujian CBT Online (Server Sekolah)</a>
     </div>
     <p id="loadErr" class="mut" style="color:var(--err);font-weight:700"></p>
   </div>
@@ -118,6 +119,17 @@ function openPackageGate(pkgObj) {
 
 (function checkBridgePackage() {
   try {
+    const sp = new URLSearchParams(location.search);
+    const gasParam = (sp.get('gas') || '').trim();
+    if (gasParam && /^https:\/\/script\.google\.com\//.test(gasParam)) {
+      localStorage.setItem('se26_gas_url', gasParam);
+    }
+    const gasSaved = (localStorage.getItem('se26_gas_url') || '').trim();
+    const onlineBtn = document.getElementById('onlineCbtLink');
+    if (onlineBtn && /^https:\/\/script\.google\.com\//.test(gasSaved)) {
+      onlineBtn.href = 'cloud.html?gas=' + encodeURIComponent(gasSaved) + '&mode=siswa';
+      onlineBtn.style.display = 'inline-block';
+    }
     const raw = localStorage.getItem('simsekolah_cbt_launch_pkg');
     if (raw) {
       const parsed = JSON.parse(raw);
@@ -127,7 +139,7 @@ function openPackageGate(pkgObj) {
         btn.textContent = 'Muat Paket Langsung: ' + (parsed.title || 'Bank Soal') + ' (Token: ' + (parsed.token || '') + ')';
         btn.onclick = () => openPackageGate(parsed);
       }
-      if (new URLSearchParams(location.search).get('bridge') === '1') {
+      if (sp.get('bridge') === '1') {
         openPackageGate(parsed);
       }
     }

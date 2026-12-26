@@ -2049,7 +2049,9 @@
         '<span class="badge badge-ok">Peran Aktif: ' + S.esc(S.roleDisplayLabel()) + '</span>' +
         '<span class="badge ' + (enforced ? "badge-ok" : "badge-warn") + '">' + (enforced ? "Penegakan Otoritas AKTIF" : "Mode Lokal Default") + '</span>' +
         '</div><p style="margin:0;font-size:0.8rem;color:var(--text-muted);">Aturan otoritas &amp; status pengesahan Kepala Sekolah otomatis tersinkron ke seluruh HP/laptop Guru &amp; TU saat terhubung Cloud GAS.</p></div>' +
-        '<button type="button" class="btn-outline btn-sm" id="btnAuthOpenPortal">' + ico("shield", 14) + ' Pindah / Atur PIN Portal</button></div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+        (canAuthority ? '<button type="button" class="btn-primary btn-sm" id="btnAuthShareLinks">Bagikan Link Portal per Peran &rarr;</button>' : '') +
+        '<button type="button" class="btn-outline btn-sm" id="btnAuthOpenPortal">' + ico("shield", 14) + ' Pindah / Atur PIN Portal</button></div></div>' +
         '<div class="grid-2" style="margin-bottom:14px;">' +
         '<form id="authorityPolicyForm" class="panel-card">' +
         '<h4>1. Kebijakan Kewenangan (Admin Lembaga)</h4>' +
@@ -2198,20 +2200,20 @@
         (gasConnected && (isAdminSess || syncMeta.syncKey)
           ? ('<div class="sub-card" style="margin:10px 0;">' +
              '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
-             '<strong style="font-size:0.86rem;">Bagikan ke HP / Laptop Guru &amp; TU (1-Klik Tanpa Isi Data)</strong>' +
+             '<strong style="font-size:0.86rem;">Bagikan Cepat ke HP / Laptop (1-Klik Tanpa Isi Data)</strong>' +
              (isAdminSess ? '<button type="button" class="btn-outline btn-sm" id="btnRotateSyncKey">Putar Kunci</button>' : '') +
              '</div>' +
              (syncMeta.syncKey
                ? ('<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">' +
                   (qrInviteHtml ? '<div style="background:#fff;padding:6px;border-radius:8px;border:1px solid #cbd5e1;flex-shrink:0;">' + qrInviteHtml + '</div>' : '') +
                   '<div style="flex:1 1 200px;min-width:0;">' +
-                  '<p style="font-size:0.77rem;color:var(--text-muted);margin:0 0 8px;">Scan QR di samping atau bagikan tautan ke grup WA Guru/TU. Ketika dibuka, aplikasi Guru langsung menarik seluruh data Admin.</p>' +
+                  '<p style="font-size:0.77rem;color:var(--text-muted);margin:0 0 8px;">Scan QR Guru atau gunakan <strong>Pusat Distribusi Link Lengkap</strong> di bawah untuk Kepsek, Guru, TU/TAS, Ujian CBT Siswa &amp; Portal Orang Tua.</p>' +
                   '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
                   '<button type="button" class="btn-primary btn-sm" id="btnCopyGuruInvite">Salin Link Guru</button>' +
                   '<button type="button" class="btn-outline btn-sm" id="btnCopyTuInvite">Salin Link TU / TAS</button>' +
                   '<button type="button" class="btn-outline btn-sm" id="btnCopyCloudInvite">Salin Link cloud.html</button>' +
                   '</div></div></div>')
-               : ('<p style="font-size:0.78rem;color:var(--text-muted);margin:0;">Klik <strong>Kirim Update ke Semua Device</strong> atau tombol <button type="button" class="btn-outline btn-sm" id="btnFetchSyncKey">Buat Link Undangan Sekolah</button> untuk menerbitkan QR &amp; Tautan Guru/TU.</p>')) +
+               : ('<p style="font-size:0.78rem;color:var(--text-muted);margin:0;">Klik <strong>Kirim Update ke Semua Device</strong> atau tombol <button type="button" class="btn-outline btn-sm" id="btnFetchSyncKey">Buat Link Undangan Sekolah</button> untuk menerbitkan QR &amp; Tautan Lengkap per Peran.</p>')) +
              '</div>')
           : '') +
         '<hr style="border:0;border-top:1px solid var(--border);margin:10px 0;" />' +
@@ -2220,7 +2222,52 @@
         '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
         '<button type="button" class="btn-outline btn-sm" id="btnSyncLjkPull">Tarik LJK dari GAS</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnSyncLjkPush">Kirim LJK ke GAS</button>' +
-        '</div></div></div></div>';
+        '</div></div></div></div>' +
+        (canCloud && ub && typeof ub.buildInviteBundle === "function"
+          ? (function () {
+              var domainPref = String(ctx.inviteDomain || "");
+              var bundle = ub.buildInviteBundle({ origin: domainPref || undefined });
+              var staffCards = bundle.filter(function (x) { return x.group === "pimpinan_staf"; });
+              var stuCards = bundle.filter(function (x) { return x.group === "siswa_ortu"; });
+              function renderLinkCard(it) {
+                var waHref = it.url ? ("https://wa.me/?text=" + encodeURIComponent(it.waText)) : "#";
+                return '<div class="sub-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:8px;">' +
+                  '<div>' +
+                  '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">' +
+                  '<span class="badge ' + (it.ready ? "badge-ok" : "badge-warn") + '">' + S.esc(it.badge) + '</span>' +
+                  '<span style="font-size:0.74rem;color:' + (it.ready ? "var(--ok)" : "var(--warn)") + ';font-weight:700;">' + (it.ready ? "Siap Dibagikan" : (it.requiresGas && !gasConnected ? "Butuh URL GAS" : "Butuh Kunci Sync")) + '</span>' +
+                  '</div>' +
+                  '<strong style="font-size:0.9rem;display:block;margin-bottom:2px;">' + S.esc(it.title) + '</strong>' +
+                  '<div style="font-size:0.77rem;color:var(--text-muted);margin-bottom:6px;">Untuk: <strong>' + S.esc(it.audience) + '</strong> &bull; ' + S.esc(it.desc) + '</div>' +
+                  '<input class="input" readonly data-invite-inp="' + S.esc(it.id) + '" value="' + S.esc(it.url || "(Hubungkan Server GAS & klik Buat Link Undangan terlebih dahulu)") + '" onclick="this.select()" style="font-family:monospace;font-size:0.74rem;" />' +
+                  '</div>' +
+                  '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+                  '<button type="button" class="btn-primary btn-sm" data-copy-invite="' + S.esc(it.id) + '" ' + (it.url ? '' : 'disabled') + '>Salin Link</button>' +
+                  '<button type="button" class="btn-outline btn-sm" data-copy-wa="' + S.esc(it.id) + '" ' + (it.url ? '' : 'disabled') + '>Salin Pesan + Link WA</button>' +
+                  (it.url ? '<a class="btn-outline btn-sm" href="' + S.esc(waHref) + '" target="_blank" rel="noopener">Kirim WA</a>' : '') +
+                  '<button type="button" class="btn-outline btn-sm" data-qr-invite="' + S.esc(it.id) + '" ' + (it.url ? '' : 'disabled') + '>Lihat QR</button>' +
+                  '</div></div>';
+              }
+              return '<div id="inviteHubPanel" class="panel-card" style="margin-top:14px;">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">' +
+                '<div><h4 style="margin-bottom:2px;">3. Pusat Distribusi Link Resmi Sekolah (Admin Tinggal Kirim)</h4>' +
+                '<p class="muted-note" style="margin:0;">Pilih domain, lalu klik <strong>Salin Pesan + Link WA</strong> atau <strong>Kirim WA</strong> sesuai penerima agar tidak tertukar.</p></div>' +
+                '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
+                '<select id="selInviteDomain" class="select" style="width:auto;min-width:210px;">' +
+                '<option value=""' + (!domainPref ? ' selected' : '') + '>Domain Saat Ini (Otomatis)</option>' +
+                '<option value="https://sim-sekolah-pro.vercel.app/"' + (domainPref === "https://sim-sekolah-pro.vercel.app/" ? ' selected' : '') + '>Vercel Utama (sim-sekolah-pro.vercel.app)</option>' +
+                '<option value="https://ilyas6908.github.io/sim-sekolah-pro/"' + (domainPref === "https://ilyas6908.github.io/sim-sekolah-pro/" ? ' selected' : '') + '>GitHub Pages (ilyas6908.github.io)</option>' +
+                '</select>' +
+                '<button type="button" class="btn-primary btn-sm" id="btnCopyAllInvites">Salin Semua Paket Link (Arsip Admin)</button>' +
+                '</div></div>' +
+                '<h5 style="margin:8px 0 8px;font-size:0.85rem;color:var(--accent);">A. Link untuk Pimpinan, Guru &amp; TU / TAS (Otomatis Sinkron Data Sekolah)</h5>' +
+                '<div class="grid-2" style="margin-bottom:14px;">' + staffCards.map(renderLinkCard).join("") + '</div>' +
+                '<h5 style="margin:8px 0 8px;font-size:0.85rem;color:var(--accent);">B. Link untuk Siswa &amp; Orang Tua (Ujian CBT, Nilai, Izin Online &amp; Cek QR)</h5>' +
+                '<div class="grid-2">' + stuCards.map(renderLinkCard).join("") + '</div>' +
+                '<div id="inviteQrPreviewBox" class="sub-card" style="display:none;margin-top:12px;text-align:center;"></div>' +
+                '</div>';
+            })()
+          : '');
     } else if (sub === "ortu") {
       var verifiedStu = typeof S.getVerifiedStudentSession === "function" ? S.getVerifiedStudentSession() : null;
       var stuForCard = verifiedStu ? st.students.find(function (x) { return x.id === verifiedStu.studentId; }) : null;
@@ -2363,6 +2410,14 @@
     if (btnAuthOpenPortal) btnAuthOpenPortal.addEventListener("click", function () {
       var pBtn = document.getElementById("btnPortalModal");
       if (pBtn) pBtn.click();
+    });
+    var btnAuthShareLinks = root.querySelector("#btnAuthShareLinks");
+    if (btnAuthShareLinks) btnAuthShareLinks.addEventListener("click", function () {
+      ctx.setSubTab("cloud");
+      setTimeout(function () {
+        var el = root.querySelector("#inviteHubPanel");
+        if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 60);
     });
 
     var authPolForm = root.querySelector("#authorityPolicyForm");
@@ -2686,6 +2741,42 @@
     var btnCopyCloud = root.querySelector("#btnCopyCloudInvite");
     if (btnCopyCloud && global.UnifiedBridge) btnCopyCloud.addEventListener("click", function () {
       copyInvite(global.UnifiedBridge.buildInviteUrl({ page: "cloud.html" }), "SmartEdu Cloud");
+    });
+    var selInvDom = root.querySelector("#selInviteDomain");
+    if (selInvDom) selInvDom.addEventListener("change", function () {
+      ctx.inviteDomain = selInvDom.value || "";
+      ctx.render();
+    });
+    var btnCopyAllInv = root.querySelector("#btnCopyAllInvites");
+    if (btnCopyAllInv && global.UnifiedBridge && typeof global.UnifiedBridge.buildBulkShareText === "function") {
+      btnCopyAllInv.addEventListener("click", function () {
+        var txt = global.UnifiedBridge.buildBulkShareText({ origin: ctx.inviteDomain || undefined });
+        copyInvite(txt, "Semua Paket Link Sekolah");
+      });
+    }
+    root.querySelectorAll("[data-copy-invite], [data-copy-wa], [data-qr-invite]").forEach(function (el) {
+      el.addEventListener("click", function () {
+        if (!global.UnifiedBridge || typeof global.UnifiedBridge.buildInviteBundle !== "function") return;
+        var list = global.UnifiedBridge.buildInviteBundle({ origin: ctx.inviteDomain || undefined });
+        var idCopy = el.getAttribute("data-copy-invite");
+        var idWa = el.getAttribute("data-copy-wa");
+        var idQr = el.getAttribute("data-qr-invite");
+        var targetId = idCopy || idWa || idQr;
+        var item = list.find(function (x) { return x.id === targetId; });
+        if (!item || !item.url) return global.SimUI.toast("Link Belum Siap", "Hubungkan URL GAS & Kunci Sinkron terlebih dahulu.", "INFO");
+        if (idCopy) copyInvite(item.url, item.title);
+        else if (idWa) copyInvite(item.waText, "Pesan WA " + item.badge);
+        else if (idQr) {
+          var box = root.querySelector("#inviteQrPreviewBox");
+          if (box && typeof S.buildQrMatrixSvg === "function") {
+            box.style.display = "block";
+            box.innerHTML = '<div style="margin-bottom:8px;"><strong>QR Code: ' + S.esc(item.title) + '</strong> (' + S.esc(item.audience) + ')</div>' +
+              '<div style="display:inline-block;background:#fff;padding:10px;border-radius:10px;border:1px solid #cbd5e1;">' + S.buildQrMatrixSvg(item.url, 180) + '</div>' +
+              '<div style="font-size:0.75rem;color:var(--text-muted);margin-top:6px;word-break:break-all;">' + S.esc(item.url) + '</div>';
+            if (box.scrollIntoView) box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }
+        }
+      });
     });
     var btnFetchKey = root.querySelector("#btnFetchSyncKey");
     if (btnFetchKey && global.UnifiedBridge) btnFetchKey.addEventListener("click", function () {
