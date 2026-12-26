@@ -8,6 +8,7 @@
   var PHOTO_KEY = "ajarmerdeka_teacher_photo_v1";
   var AGENDA_KEY = "ajarmerdeka_agenda_v1";
   var PORTAL_KEY = "simsekolah_web_portal_v2";
+  var STUDENT_PORTAL_KEY = "simsekolah_student_auth_v1";
   var CBT_LAUNCH_KEY = "simsekolah_cbt_launch_pkg";
   var CBT_RESULTS_KEY = "simsekolah_cbt_results_v1";
 
@@ -80,8 +81,8 @@
 
   function defaultState() {
     return {
-      version: "3.5.0",
-      build: 42,
+      version: "3.6.0",
+      build: 43,
       accentTheme: "teal",
       kktpThreshold: 75,
       weights: { formatif: 25, tugas: 15, praktik: 15, sts: 20, sas: 20, proyek: 5 },
@@ -172,8 +173,8 @@
         }
       });
     }
-    base.version = "3.5.0";
-    base.build = 42;
+    base.version = "3.6.0";
+    base.build = 43;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements"].forEach(function (colKey) {
       if (!Array.isArray(base[colKey])) base[colKey] = [];
@@ -253,10 +254,12 @@
   function getAuthorityPolicy() {
     return Object.assign({
       strictConfigured: false,
+      requirePinForGuru: false,
       allowTuEditStudents: true,
       allowTeacherEditStudents: false,
       allowTeacherEditSchedule: false,
       allowTeacherEditWeights: false,
+      allowTeacherEditAnnouncements: false,
       kepsekApprovalRequired: true,
       recoveryPukHash: ""
     }, state.authorityPolicy || {});
@@ -264,7 +267,7 @@
 
   function isAuthorityEnforced() {
     var pol = getAuthorityPolicy();
-    if (pol.strictConfigured || pol.recoveryPukHash) return true;
+    if (pol.strictConfigured || pol.recoveryPukHash || pol.requirePinForGuru) return true;
     var p = safeParse(PORTAL_KEY, { activeRole: "GURU", pins: {} }) || {};
     if (p.pins && p.pins.ADMIN) return true;
     var syncCfg = safeParse("se26_pro_sync_cfg_v1", {}) || {};
@@ -301,10 +304,90 @@
       case "approveDocuments":
         return role === "KEPALA_SEKOLAH" || (role === "ADMIN" && !pol.kepsekApprovalRequired);
       case "manageTeachingWork":
+      case "manageRpp":
+      case "manageAttendance":
+      case "manageQuestionBank":
+      case "manageHabitsWali":
+      case "manageToolkit":
         return role === "ADMIN" || role === "GURU";
+      case "manageAnnouncements":
+        return role === "ADMIN" || role === "KEPALA_SEKOLAH" || role === "TAS" || (role === "GURU" && Boolean(pol.allowTeacherEditAnnouncements));
       default:
         return role === "ADMIN";
     }
+  }
+
+  function getAllowedWorkspaces(roleOverride) {
+    var role = roleOverride || getActiveRole();
+    if (!isAuthorityEnforced() && role === "GURU") {
+      return ["rpp", "students", "attendance", "gradebook", "questionbank", "habits_wali", "waka", "tu_ops", "toolkit", "governance", "guide"];
+    }
+    switch (role) {
+      case "ADMIN":
+        return ["rpp", "students", "attendance", "gradebook", "questionbank", "habits_wali", "waka", "tu_ops", "toolkit", "governance", "guide"];
+      case "KEPALA_SEKOLAH":
+        return ["governance", "waka", "students", "attendance", "gradebook", "habits_wali", "rpp", "tu_ops", "guide"];
+      case "TAS":
+        return ["tu_ops", "students", "waka", "governance", "guide"];
+      case "GURU":
+        return ["rpp", "students", "attendance", "gradebook", "questionbank", "habits_wali", "waka", "toolkit", "governance", "guide"];
+      case "SISWA_ORTU":
+        return ["governance", "guide"];
+      default:
+        return ["guide", "governance"];
+    }
+  }
+
+  function canAccessWorkspace(wsId, subTab, roleOverride) {
+    var role = roleOverride || getActiveRole();
+    var allowed = getAllowedWorkspaces(role);
+    if (allowed.indexOf(wsId) < 0) return false;
+    if (role === "SISWA_ORTU" && wsId === "governance" && subTab) {
+      return subTab === "ortu" || subTab === "pengumuman";
+    }
+    if (role === "TAS" && wsId === "governance" && subTab) {
+      return subTab === "exec" || subTab === "pengumuman" || subTab === "ortu";
+    }
+    if (role === "KEPALA_SEKOLAH" && wsId === "rpp" && subTab) {
+      return subTab === "koleksi" || subTab === "bin" || subTab === "cpbank";
+    }
+    return true;
+  }
+
+  function normalizeDobStr(raw) {
+    var s = String(raw || "").trim().replace(/\//g, "-");
+    var mYmd = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (mYmd) return mYmd[3].padStart(2, "0") + "-" + mYmd[2].padStart(2, "0") + "-" + mYmd[1];
+    var mDmy = s.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/);
+    if (mDmy) return mDmy[1].padStart(2, "0") + "-" + mDmy[2].padStart(2, "0") + "-" + mDmy[3];
+    return s;
+  }
+
+  function verifyStudentCredentials(nisOrNisn, dob) {
+    var q = String(nisOrNisn || "").trim();
+    var dobNorm = normalizeDobStr(dob);
+    if (!q || !dobNorm) return { ok: false, error: "Masukkan NIS/NISN dan Tanggal Lahir." };
+    var stu = state.students.find(function (x) {
+      return String(x.nis || "").trim() === q || String(x.nisn || "").trim() === q;
+    });
+    if (!stu) return { ok: false, error: "NIS / NISN tidak terdaftar dalam Buku Induk sekolah." };
+    if (stu.birthDate && normalizeDobStr(stu.birthDate) !== dobNorm) {
+      return { ok: false, error: "Tanggal lahir tidak sesuai dengan data Buku Induk." };
+    }
+    var sess = { studentId: stu.id, nis: stu.nis || q, nisn: stu.nisn || "", name: stu.name, className: stu.className || "", verifiedAt: new Date().toISOString() };
+    try { localStorage.setItem(STUDENT_PORTAL_KEY, JSON.stringify(sess)); } catch (e) {}
+    return { ok: true, student: sess };
+  }
+
+  function getVerifiedStudentSession() {
+    var sess = safeParse(STUDENT_PORTAL_KEY, null);
+    if (!sess || !sess.studentId) return null;
+    var exists = state.students.find(function (x) { return x.id === sess.studentId; });
+    return exists ? Object.assign({}, sess, { name: exists.name, nis: exists.nis, className: exists.className }) : null;
+  }
+
+  function clearVerifiedStudentSession() {
+    try { localStorage.removeItem(STUDENT_PORTAL_KEY); } catch (e) {}
   }
 
   function getApprovalStatus(docKey) {
@@ -1657,6 +1740,7 @@
     PHOTO_KEY: PHOTO_KEY,
     AGENDA_KEY: AGENDA_KEY,
     PORTAL_KEY: PORTAL_KEY,
+    STUDENT_PORTAL_KEY: STUDENT_PORTAL_KEY,
     CBT_LAUNCH_KEY: CBT_LAUNCH_KEY,
     CBT_RESULTS_KEY: CBT_RESULTS_KEY,
     todayIso: todayIso,
@@ -1669,6 +1753,11 @@
     getAuthorityPolicy: getAuthorityPolicy,
     isAuthorityEnforced: isAuthorityEnforced,
     canRole: canRole,
+    getAllowedWorkspaces: getAllowedWorkspaces,
+    canAccessWorkspace: canAccessWorkspace,
+    verifyStudentCredentials: verifyStudentCredentials,
+    getVerifiedStudentSession: getVerifiedStudentSession,
+    clearVerifiedStudentSession: clearVerifiedStudentSession,
     getApprovalStatus: getApprovalStatus,
     roleDisplayLabel: roleDisplayLabel,
     computeRawFinal: computeRawFinal,

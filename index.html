@@ -16,8 +16,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/app.css?v=3.5.0" />
-  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.5.0" />
+  <link rel="stylesheet" href="assets/app.css?v=3.6.0" />
+  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.6.0" />
 </head>
 <body>
   <header class="topbar">
@@ -33,6 +33,7 @@
       <div class="topbar-nav-wrap">
         <nav class="topbar-primary-links" aria-label="Navigasi utama">
           <a class="nav-link" href="#workspace-aktif">Workspace</a>
+          <button type="button" class="nav-link" data-jump-ws="guide">Petunjuk</button>
           <a class="nav-link" href="#portal-akses">5 Portal</a>
           <a class="nav-link" href="#semua-menu">50 Menu</a>
           <a class="nav-link" href="ujian.html">Ujian CBT</a>
@@ -58,6 +59,7 @@
 
         <div id="navOverflowMenu" class="nav-overflow-menu" role="menu">
           <a class="overflow-item" href="#workspace-aktif">Workspace Interaktif</a>
+          <button type="button" class="overflow-item" data-jump-ws="guide">Petunjuk Pemakaian Per Peran</button>
           <button type="button" class="overflow-item" data-jump-ws="rpp" data-jump-sub="impor">Impor PDF / DOCX / Excel (Semua Mapel)</button>
           <a class="overflow-item" href="#portal-akses">Pusat Akses 5 Portal</a>
           <a class="overflow-item" href="#semua-menu">Katalog 50 Menu</a>
@@ -92,6 +94,7 @@
           </p>
           <div class="hero-cta-row">
             <a href="#workspace-aktif" class="btn-primary">Buka Workspace Kerja</a>
+            <button type="button" class="btn-secondary" data-jump-ws="guide">Petunjuk Peran</button>
             <button type="button" class="btn-secondary" data-jump-ws="rpp" data-jump-sub="impor">Impor PDF / DOCX / Excel</button>
             <button type="button" class="btn-secondary" data-jump-ws="rpp" data-jump-sub="bin">Pustaka DL (57+)</button>
             <button type="button" class="btn-secondary" data-jump-ws="gradebook" data-jump-sub="omr">Scanner LJK OMR</button>
@@ -120,6 +123,7 @@
             <h3 id="wsActiveTitle" style="font-size:1.1rem;font-weight:800;">RPP+ &amp; Perangkat</h3>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <button id="wsGuideBtn" type="button" class="btn-outline btn-sm" data-jump-ws="guide">Petunjuk Peran</button>
             <button id="wsSyncStatusBtn" type="button" class="btn-outline btn-sm" title="Status Sinkronisasi Multi-Device (Klik untuk buka Cloud GAS)">Cloud: Lokal</button>
             <a href="#portal-akses" class="btn-outline btn-sm">Pilih Peran Portal</a>
           </div>
@@ -142,7 +146,7 @@
     <!-- COMPLETE 50-MENU CATALOG (100% WIRED) -->
     <section id="semua-menu">
       <div class="section-head">
-        <div class="section-kicker">Katalog Lengkap • v3.5.0 Build 42</div>
+        <div class="section-kicker">Katalog Lengkap • v3.6.0 Build 43</div>
         <h2 class="section-title">Semua Menu &amp; Modul SIM Sekolah Pro</h2>
         <p class="section-sub">Klik tombol pada setiap kartu menu untuk langsung membuka workspace fungsionalnya.</p>
       </div>
@@ -384,7 +388,16 @@
         </div>
       </div>
       <form id="portalStudentForm" style="display:none;flex-direction:column;gap:10px;">
-        <button type="submit" class="btn-primary">Buka Portal Siswa &amp; Orang Tua</button>
+        <div class="school-form-field">
+          <label for="stuLoginNis">NIS / NISN Siswa</label>
+          <input id="stuLoginNis" class="input" required placeholder="Contoh: 2401001" autocomplete="off" />
+        </div>
+        <div class="school-form-field">
+          <label for="stuLoginDob">Tanggal Lahir Siswa (HH-BB-TTTT)</label>
+          <input id="stuLoginDob" class="input" required placeholder="Contoh: 15-08-2013" autocomplete="off" />
+        </div>
+        <div id="stuLoginError" style="display:none;font-size:0.78rem;color:var(--danger);font-weight:700;"></div>
+        <button type="submit" class="btn-primary">Masuk Portal Siswa &amp; Orang Tua</button>
       </form>
     </div>
   </div>
@@ -419,7 +432,7 @@
       <p><strong id="footerAttribution">SIM Sekolah Pro by Ilyas Auliya Alqarany @2026</strong></p>
       <p id="footerSchoolLine">Platform Multi-Sekolah • Permendikdasmen No. 10 &amp; 13/2025 • BSKAP No. 046/H/KR/2025</p>
       <p id="footerTeacherLine"></p>
-      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.5.0 • Build 42</span> • Cek Update</button></p>
+      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.6.0 • Build 43</span> • Cek Update</button></p>
     </div>
   </footer>
 
@@ -427,7 +440,7 @@
 
   <div id="updateToast" class="update-toast" role="status" aria-live="polite">
     <div class="update-toast-head">
-      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.5.0</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
+      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.6.0</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
       <button id="updateToastCloseBtn" class="wa-close-btn" type="button">&times;</button>
     </div>
     <div id="updateToastMsg" style="font-size:0.82rem;color:var(--text-muted);"></div>

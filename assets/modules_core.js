@@ -20,7 +20,12 @@
     var S = getStore();
     var st = S.getState();
     var sub = ctx.subTab || "editor";
-    var editingId = ctx.editingId || null;
+    var canEditRpp = typeof S.canRole === "function" ? S.canRole("manageRpp") : true;
+    var roleLbl = S.roleDisplayLabel ? S.roleDisplayLabel() : "Peran";
+    if (!canEditRpp && (sub === "editor" || sub === "impor")) {
+      sub = "koleksi";
+    }
+    var editingId = canEditRpp ? (ctx.editingId || null) : null;
     var activeDoc = st.documents.find(function (d) { return d.id === editingId; }) || null;
 
     var totalDlCount = ((global.BIN_DL_SEED && global.BIN_DL_SEED.length) || 33) + ((global.CROSS_MAPEL_DL_SEED && global.CROSS_MAPEL_DL_SEED.length) || 0);
@@ -33,12 +38,13 @@
       } catch (e) {}
     }
     var html = '<div class="ws-subtabs">' +
-      '<button type="button" class="ws-subtab ' + (sub === "editor" ? "is-active" : "") + '" data-sub="editor">Studio RPP+ / LKPD / KKA</button>' +
+      (canEditRpp ? '<button type="button" class="ws-subtab ' + (sub === "editor" ? "is-active" : "") + '" data-sub="editor">Studio RPP+ / LKPD / KKA</button>' : '') +
       '<button type="button" class="ws-subtab ' + (sub === "bin" ? "is-active" : "") + '" data-sub="bin">Bank Perangkat Semua Mapel (' + totalDlCount + ')</button>' +
-      '<button type="button" class="ws-subtab ' + (sub === "impor" ? "is-active" : "") + '" data-sub="impor">Impor PDF / DOCX / Excel</button>' +
+      (canEditRpp ? '<button type="button" class="ws-subtab ' + (sub === "impor" ? "is-active" : "") + '" data-sub="impor">Impor PDF / DOCX / Excel</button>' : '') +
       '<button type="button" class="ws-subtab ' + (sub === "cpbank" ? "is-active" : "") + '" data-sub="cpbank">Bank CP BSKAP 046/2025 (' + S.CP_BANK.length + ')</button>' +
       '<button type="button" class="ws-subtab ' + (sub === "koleksi" ? "is-active" : "") + '" data-sub="koleksi">Koleksi &amp; Supervisi (' + (st.documents.length + customDlDocs.length) + ')</button>' +
-      '</div>';
+      '</div>' +
+      (!canEditRpp ? '<div class="sub-card" data-authority-banner="1" style="margin-bottom:12px;border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent);font-size:0.82rem;"><strong>Mode Supervisi / Baca (' + S.esc(roleLbl) + '):</strong> Penyusunan, edit &amp; hapus RPP/Perangkat Ajar dikelola oleh Guru &amp; Admin. Anda tetap dapat meninjau koleksi &amp; mencetak Bundel Supervisi PDF.</div>' : '');
 
     if (sub === "bin") {
       html += '<div id="binDlMountHost"><div class="sub-card">Menyiapkan Pustaka Modul Ajar &amp; ATP Deep Learning Lintas Mapel...</div></div>';
@@ -166,6 +172,13 @@
 
     root.innerHTML = html;
 
+    if (!canEditRpp) {
+      root.querySelectorAll("#btnNewDoc, #btnGoImporKoleksi, [data-edit-doc], [data-dup-doc], [data-del-doc], [data-imp-del], [data-use-cp]").forEach(function (el) {
+        el.style.display = "none";
+        el.disabled = true;
+      });
+    }
+
     root.querySelectorAll("[data-sub]").forEach(function (b) {
       b.addEventListener("click", function () { ctx.setSubTab(b.getAttribute("data-sub")); });
     });
@@ -186,6 +199,7 @@
       });
       root.querySelectorAll("[data-imp-del]").forEach(function (b) {
         b.addEventListener("click", function () {
+          if (!canEditRpp) return;
           var kode = b.getAttribute("data-imp-del");
           if (global.BinDeepLearningModule && typeof global.BinDeepLearningModule.deleteDoc === "function") {
             global.BinDeepLearningModule.deleteDoc("simpro_default", kode);
@@ -280,6 +294,7 @@
     if (form) {
       form.addEventListener("submit", function (e) {
         e.preventDefault();
+        if (!canEditRpp) { ui().toast("Akses Dibatasi", "Hanya Guru atau Admin yang dapat menyimpan perangkat ajar.", "OTORITAS"); return; }
         var doc = readFormDoc();
         S.mutate(function (s) {
           var idx = s.documents.findIndex(function (x) { return x.id === doc.id; });
@@ -338,6 +353,7 @@
 
     root.querySelectorAll("[data-edit-doc]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canEditRpp) return;
         ctx.editingId = b.getAttribute("data-edit-doc");
         ctx.setSubTab("editor");
         try { root.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {}
@@ -345,6 +361,7 @@
     });
     root.querySelectorAll("[data-dup-doc]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canEditRpp) return;
         var src = st.documents.find(function (x) { return x.id === b.getAttribute("data-dup-doc"); });
         if (!src) return;
         var copy = Object.assign({}, src, { id: S.uid("doc"), title: src.title + " (Salinan)", createdAt: S.todayIso() });
@@ -354,6 +371,7 @@
     });
     root.querySelectorAll("[data-del-doc]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canEditRpp) return;
         var id = b.getAttribute("data-del-doc");
         var doc = st.documents.find(function (x) { return x.id === id; });
         ui().confirm("Hapus Perangkat Ajar", "Hapus perangkat \"" + (doc ? doc.title : id) + "\" dari koleksi?", function () {
@@ -768,12 +786,14 @@
     var st = S.getState();
     var sub = ctx.subTab || "daily";
     var dateIso = ctx.attDate || S.todayIso();
+    var canEditAtt = typeof S.canRole === "function" ? S.canRole("manageAttendance") : true;
 
     var html = '<div class="ws-subtabs">' +
       '<button type="button" class="ws-subtab ' + (sub === "daily" ? "is-active" : "") + '" data-sub="daily">Presensi Harian &amp; Mode Kiosk QR/TTS</button>' +
       '<button type="button" class="ws-subtab ' + (sub === "matrix" ? "is-active" : "") + '" data-sub="matrix">Matriks 1–31 &amp; WA Belum Hadir</button>' +
       '<button type="button" class="ws-subtab ' + (sub === "leave" ? "is-active" : "") + '" data-sub="leave">Izin &amp; Sakit Online (' + st.leaveRequests.filter(function (l) { return l.status === "PENDING"; }).length + ')</button>' +
-      '</div>';
+      '</div>' +
+      (!canEditAtt ? '<div class="sub-card" data-authority-banner="1" style="margin-bottom:12px;border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent);font-size:0.82rem;"><strong>Mode Baca Otoritas (' + S.esc(S.roleDisplayLabel ? S.roleDisplayLabel() : "Supervisi") + '):</strong> Pengubahan presensi &amp; persetujuan izin online hanya dilakukan oleh Guru / Wali Kelas &amp; Admin. Rekap matriks 1–31 tetap bisa dicetak.</div>' : '');
 
     if (sub === "matrix") {
       var monthPrefix = dateIso.slice(0, 7);
@@ -845,6 +865,13 @@
 
     root.innerHTML = html;
 
+    if (!canEditAtt) {
+      root.querySelectorAll("#kioskInput, #btnKioskCheckIn, #btnMarkAllHadir, [data-att-stu], [data-edit-att], [data-approve-lr], [data-reject-lr], [data-del-lr]").forEach(function (el) {
+        el.disabled = true;
+        el.style.opacity = "0.55";
+      });
+    }
+
     root.querySelectorAll("[data-sub]").forEach(function (b) {
       b.addEventListener("click", function () { ctx.setSubTab(b.getAttribute("data-sub")); });
     });
@@ -861,6 +888,7 @@
     }
 
     function setAtt(stu, statusVal, noteTxt) {
+      if (!canEditAtt) return;
       S.mutate(function (s) {
         s.attendance = s.attendance.filter(function (a) { return !(a.studentId === stu.id && a.date === dateIso); });
         s.attendance.unshift({ id: S.uid("att"), date: dateIso, studentId: stu.id, name: stu.name, nis: stu.nis, className: stu.className, status: statusVal, note: noteTxt || "" });
@@ -873,6 +901,7 @@
     var btnAll = root.querySelector("#btnMarkAllHadir");
     if (btnAll) {
       btnAll.addEventListener("click", function () {
+        if (!canEditAtt) return;
         S.mutate(function (s) {
           s.students.forEach(function (stu) {
             s.attendance = s.attendance.filter(function (a) { return !(a.studentId === stu.id && a.date === dateIso); });
@@ -885,6 +914,7 @@
     var btnKiosk = root.querySelector("#btnKioskCheckIn");
     if (btnKiosk) {
       btnKiosk.addEventListener("click", function () {
+        if (!canEditAtt) return;
         var raw = (root.querySelector("#kioskInput").value || "").trim();
         var m = raw.match(/NIS:([^|]+)/i);
         var key = (m ? m[1] : raw).toLowerCase();
@@ -957,6 +987,7 @@
 
     root.querySelectorAll("[data-edit-att]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canEditAtt) return;
         var stuId = b.getAttribute("data-edit-att");
         var stu = st.students.find(function (x) { return x.id === stuId; });
         if (!stu) return;
@@ -980,6 +1011,7 @@
 
     root.querySelectorAll("[data-approve-lr]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canEditAtt) return;
         var id = b.getAttribute("data-approve-lr");
         S.mutate(function (s) {
           var lr = s.leaveRequests.find(function (x) { return x.id === id; });
@@ -997,6 +1029,7 @@
 
     root.querySelectorAll("[data-reject-lr]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canEditAtt) return;
         var id = b.getAttribute("data-reject-lr");
         S.mutate(function (s) {
           var lr = s.leaveRequests.find(function (x) { return x.id === id; });
@@ -1008,6 +1041,7 @@
 
     root.querySelectorAll("[data-del-lr]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canEditAtt) return;
         var id = b.getAttribute("data-del-lr");
         ui().confirm("Hapus Pengajuan Izin", "Hapus catatan pengajuan izin/sakit ini?", function () {
           S.mutate(function (s) { s.leaveRequests = s.leaveRequests.filter(function (x) { return x.id !== id; }); }, "Hapus Pengajuan Izin", id);
@@ -1490,6 +1524,22 @@
   CoreModules.questionbank = function (root, ctx) {
     var S = getStore();
     var st = S.getState();
+    var canManageQ = typeof S.canRole === "function" ? S.canRole("manageQuestionBank") : true;
+    if (!canManageQ) {
+      var roleNow = S.getActiveRole ? S.getActiveRole() : "";
+      root.innerHTML = '<div class="panel-card" id="qbAuthorityLock" style="border-color:var(--warn);">' +
+        '<h4>' + ico("lock", 16) + ' Bank Soal &amp; Kunci Jawaban Terlindungi (' + S.esc(S.roleDisplayLabel ? S.roleDisplayLabel() : roleNow) + ')</h4>' +
+        '<p style="font-size:0.86rem;color:var(--text-muted);margin:8px 0 12px;">Demi menjaga kerahasiaan soal ujian &amp; kunci jawaban, modul Bank Soal HOTS hanya dapat dibuka oleh <strong>Guru Pengampu Mapel</strong> dan <strong>Admin Lembaga</strong>.</p>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
+        (roleNow === "SISWA_ORTU" ? '<a href="ujian.html" class="btn-primary btn-sm">Buka Portal Ujian CBT Siswa (ujian.html)</a>' : '') +
+        '<button type="button" class="btn-outline btn-sm" id="btnQbGoGuide">Lihat Petunjuk Peran Saya</button>' +
+        '</div></div>';
+      var bGuide = root.querySelector("#btnQbGoGuide");
+      if (bGuide) bGuide.addEventListener("click", function () {
+        if (typeof global.SimOpenWorkspace === "function") global.SimOpenWorkspace("guide", "main", true);
+      });
+      return;
+    }
     var editQ = ctx.editQId ? st.questions.find(function (x) { return x.id === ctx.editQId; }) : null;
     if (ctx.editQId && !editQ) ctx.editQId = null;
 

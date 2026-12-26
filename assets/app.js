@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.5.0";
-  var APP_BUILD = 42;
+  var APP_VERSION = "3.6.0";
+  var APP_BUILD = 43;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -28,7 +28,8 @@
     { id: "waka", label: "Waka Akademik", ico: "clock" },
     { id: "tu_ops", label: "GTK, Surat & Kas BOS", ico: "briefcase" },
     { id: "toolkit", label: "Alat Kelas", ico: "zap" },
-    { id: "governance", label: "Tata Kelola & Backup", ico: "shield" }
+    { id: "governance", label: "Tata Kelola & Backup", ico: "shield" },
+    { id: "guide", label: "Petunjuk Peran", ico: "help" }
   ];
 
   var wsCtx = {
@@ -106,10 +107,39 @@
   }
   global.SimNavigateByTarget = navigateByTarget;
 
+  function defaultSubForWs(wsId, roleOverride) {
+    var role = roleOverride || (typeof S.getActiveRole === "function" ? S.getActiveRole() : "GURU");
+    if (wsId === "rpp") return role === "KEPALA_SEKOLAH" ? "koleksi" : "editor";
+    if (wsId === "attendance") return "daily";
+    if (wsId === "gradebook") return "rekap";
+    if (wsId === "habits_wali") return "habits";
+    if (wsId === "waka") return "jadwal";
+    if (wsId === "tu_ops") return role === "TAS" ? "surat" : "gtk";
+    if (wsId === "toolkit") return "wheel";
+    if (wsId === "governance") {
+      if (role === "SISWA_ORTU") return "ortu";
+      if (role === "KEPALA_SEKOLAH") return "otoritas";
+      return "exec";
+    }
+    return "main";
+  }
+
   function openWorkspace(wsId, subTab, scrollToIt, forceIconCls) {
-    wsCtx.activeId = wsId || "rpp";
-    if (subTab) wsCtx.subTab = subTab;
-    else wsCtx.subTab = wsId === "rpp" ? "editor" : wsId === "attendance" ? "daily" : wsId === "gradebook" ? "rekap" : wsId === "habits_wali" ? "habits" : wsId === "waka" ? "jadwal" : wsId === "tu_ops" ? "gtk" : wsId === "toolkit" ? "wheel" : wsId === "governance" ? "exec" : "main";
+    var role = typeof S.getActiveRole === "function" ? S.getActiveRole() : "GURU";
+    var reqWs = wsId || (role === "SISWA_ORTU" ? "governance" : "rpp");
+    var reqSub = subTab || defaultSubForWs(reqWs, role);
+    if (typeof S.canAccessWorkspace === "function" && !S.canAccessWorkspace(reqWs, reqSub, role)) {
+      var fallbackWs = role === "SISWA_ORTU" ? "governance" : (role === "TAS" ? "tu_ops" : (role === "KEPALA_SEKOLAH" ? "governance" : "guide"));
+      var fallbackSub = defaultSubForWs(fallbackWs, role);
+      if (typeof showToast === "function") {
+        showToast("Akses Peran", "Menu tersebut dibatasi untuk peran " + (S.roleDisplayLabel ? S.roleDisplayLabel(role) : role) + ".", "Dialihkan ke ruang kerja sesuai otoritas Anda.");
+      }
+      reqWs = fallbackWs;
+      reqSub = fallbackSub;
+      forceIconCls = null;
+    }
+    wsCtx.activeId = reqWs;
+    wsCtx.subTab = reqSub;
     renderWorkspace();
     syncNavigationUi({ ws: wsCtx.activeId, sub: wsCtx.subTab, iconCls: forceIconCls || null });
     if (scrollToIt !== false) {
@@ -124,7 +154,16 @@
     var titleEl = document.getElementById("wsActiveTitle");
     if (!navEl || !bodyEl) return;
 
-    navEl.innerHTML = WS_TABS.map(function (t) {
+    var role = typeof S.getActiveRole === "function" ? S.getActiveRole() : "GURU";
+    var allowedIds = typeof S.getAllowedWorkspaces === "function" ? S.getAllowedWorkspaces(role) : WS_TABS.map(function (t) { return t.id; });
+    var visibleTabs = WS_TABS.filter(function (t) { return allowedIds.indexOf(t.id) >= 0; });
+    if (!visibleTabs.length) visibleTabs = [WS_TABS[WS_TABS.length - 1]];
+    if (typeof S.canAccessWorkspace === "function" && !S.canAccessWorkspace(wsCtx.activeId, wsCtx.subTab, role)) {
+      wsCtx.activeId = visibleTabs[0].id;
+      wsCtx.subTab = defaultSubForWs(wsCtx.activeId, role);
+    }
+
+    navEl.innerHTML = visibleTabs.map(function (t) {
       var act = t.id === wsCtx.activeId;
       return '<button type="button" class="ws-tab-btn ' + (act ? "is-active" : "") + '" data-ws-id="' + t.id + '">' +
         I.get(t.ico, 15) + ' <span>' + S.esc(t.label) + '</span></button>';
@@ -136,7 +175,7 @@
       });
     });
 
-    var activeTab = WS_TABS.find(function (t) { return t.id === wsCtx.activeId; }) || WS_TABS[0];
+    var activeTab = visibleTabs.find(function (t) { return t.id === wsCtx.activeId; }) || visibleTabs[0];
     if (titleEl) titleEl.textContent = activeTab.label;
 
     if (global.UnifiedBridge && typeof global.UnifiedBridge.ensureModuleShims === "function") {
@@ -144,6 +183,9 @@
     }
     var renderer = Core[wsCtx.activeId] || Ops[wsCtx.activeId];
     if (renderer) renderer(bodyEl, wsCtx);
+    if (global.SimPhosphorGallery && typeof global.SimPhosphorGallery.refreshForRole === "function") {
+      global.SimPhosphorGallery.refreshForRole();
+    }
   }
 
   global.SimOpenWorkspace = openWorkspace;
@@ -623,8 +665,10 @@
     grid.innerHTML = PORTALS.map(function (p) {
       var isAct = p.id === portalState.activeRole;
       var hasPin = !!portalState.pins[p.id];
-      var bTxt = p.studentLogin ? "NIS + Tgl Lahir" : (hasPin ? "PIN Aktif" : (p.requiresPin ? "Atur PIN" : "Akses Langsung"));
-      var bCls = p.studentLogin || (!hasPin && !p.requiresPin) ? "portal-lock-badge open" : "portal-lock-badge";
+      var pol = typeof S.getAuthorityPolicy === "function" ? S.getAuthorityPolicy() : {};
+      var needPin = Boolean(p.requiresPin || (p.id === "GURU" && pol.requirePinForGuru));
+      var bTxt = p.studentLogin ? "NIS + Tgl Lahir" : (hasPin ? "PIN Aktif" : (needPin ? "Atur PIN" : "Akses Langsung"));
+      var bCls = p.studentLogin || (!hasPin && !needPin) ? "portal-lock-badge open" : "portal-lock-badge";
       return '<button type="button" class="portal-card ' + (isAct ? "is-active" : "") + '" data-portal-id="' + p.id + '">' +
         '<div class="portal-card-top"><div class="portal-icon">' + I.get(p.ico, 20) + '</div><span class="' + bCls + '">' + bTxt + '</span></div>' +
         '<h3>' + S.esc(p.title) + '</h3><p>' + S.esc(p.desc) + '</p></button>';
@@ -652,7 +696,14 @@
     var cLbl = document.getElementById("menuCountLabel");
     if (!grid) return;
     var q = (qInp ? qInp.value : "").trim().toLowerCase();
+    var role = typeof S.getActiveRole === "function" ? S.getActiveRole() : "GURU";
+    var enforced = typeof S.isAuthorityEnforced === "function" ? S.isAuthorityEnforced() : false;
     var filtered = Ops.ALL_MENUS.filter(function (m) {
+      if (enforced && role !== "ADMIN") {
+        if (m.action === "school" && !S.canRole("manageSchoolIdentity")) return false;
+        if (m.ws && typeof S.canAccessWorkspace === "function" && !S.canAccessWorkspace(m.ws, m.sub, role)) return false;
+        if (role === "SISWA_ORTU" && m.ws !== "governance" && m.href !== "ujian.html" && m.href !== "cek.html") return false;
+      }
       var matchC = activeCat === "Semua" || m.cat === activeCat;
       var hay = (m.name + " " + m.cat + " " + m.desc + " " + m.badge).toLowerCase();
       return matchC && (!q || hay.indexOf(q) >= 0);
@@ -726,12 +777,16 @@
   }
 
   function activatePortalRole(p) {
+    if (p.id !== "SISWA_ORTU" && typeof S.clearVerifiedStudentSession === "function") {
+      S.clearVerifiedStudentSession();
+    }
     portalState.activeRole = p.id;
     try { localStorage.setItem(S.PORTAL_KEY, JSON.stringify(portalState)); } catch (e) {}
     activeCat = p.filterCat;
     renderPortals();
     renderMenuTabs();
     renderAllMenus();
+    renderAgendas();
     updateWsSyncStatusPill();
     openWorkspace(p.ws, p.sub, true);
   }
@@ -743,13 +798,17 @@
     hidePinResetAuth();
     document.getElementById("portalModalTitle").textContent = p.title;
     if (portalPinErr) portalPinErr.textContent = "";
+    var stuErr = document.getElementById("stuLoginError");
+    if (stuErr) { stuErr.style.display = "none"; stuErr.textContent = ""; }
     if (p.studentLogin) {
-      document.getElementById("portalModalDesc").textContent = "Masuk menggunakan NIS/NISN & Tanggal Lahir, atau buka langsung Portal Siswa di Workspace.";
+      document.getElementById("portalModalDesc").textContent = "Masuk menggunakan NIS/NISN & Tanggal Lahir sesuai Buku Induk Sekolah.";
       portalPinArea.style.display = "none";
       portalStudentForm.style.display = "flex";
     } else {
+      var pol = typeof S.getAuthorityPolicy === "function" ? S.getAuthorityPolicy() : {};
+      var needPin = Boolean(p.requiresPin || (p.id === "GURU" && pol.requirePinForGuru));
       var hasPin = !!portalState.pins[p.id];
-      if (!hasPin && !p.requiresPin) { activatePortalRole(p); return; }
+      if (!hasPin && !needPin) { activatePortalRole(p); return; }
       isPinSetup = !hasPin;
       document.getElementById("portalModalDesc").textContent = isPinSetup
         ? "Buat PIN keamanan 6 digit untuk " + p.shortLabel + " (hash SHA-256)."
@@ -865,6 +924,19 @@
   portalStudentForm?.addEventListener("submit", function (e) {
     e.preventDefault();
     var p = PORTALS.find(function (x) { return x.id === "SISWA_ORTU"; });
+    var nisEl = document.getElementById("stuLoginNis");
+    var dobEl = document.getElementById("stuLoginDob");
+    var errEl = document.getElementById("stuLoginError");
+    if (nisEl && dobEl && typeof S.verifyStudentCredentials === "function") {
+      var res = S.verifyStudentCredentials(nisEl.value, dobEl.value);
+      if (!res.ok) {
+        if (errEl) { errEl.textContent = res.error; errEl.style.display = "block"; }
+        return;
+      }
+      if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
+      nisEl.value = "";
+      dobEl.value = "";
+    }
     closePortalModal();
     activatePortalRole(p);
   });
@@ -904,12 +976,21 @@
   }
   function renderAgendas() {
     var lbl = document.getElementById("selectedDateLabel"), list = document.getElementById("agendaList"), cnt = document.getElementById("statAgendaCount");
+    var canAnn = typeof S.canRole === "function" ? S.canRole("manageAnnouncements") : true;
+    var agForm = document.getElementById("agendaForm");
+    if (agForm) agForm.style.display = canAnn ? "flex" : "none";
     if (lbl) lbl.textContent = selectedIso;
     if (cnt) cnt.textContent = String(agendas.length);
     if (!list) return;
     list.innerHTML = "";
+    if (!canAnn) {
+      var notice = document.createElement("p");
+      notice.style.cssText = "font-size:0.78rem;color:var(--text-muted);margin-bottom:8px;";
+      notice.textContent = "Mode baca agenda (" + (S.roleDisplayLabel ? S.roleDisplayLabel() : "Peran Terbatas") + "). Penambahan/edit agenda dikelola Admin, Kepala Sekolah, atau TAS.";
+      list.appendChild(notice);
+    }
     if (!agendas.length) {
-      list.innerHTML = '<p style="font-size:0.84rem;color:var(--text-muted);">Belum ada agenda tercatat. Pilih tanggal dan tambahkan catatan.</p>';
+      list.innerHTML += '<p style="font-size:0.84rem;color:var(--text-muted);">Belum ada agenda tercatat. Pilih tanggal dan tambahkan catatan.</p>';
       return;
     }
     agendas.slice().sort(function (a, b) { return a.date === selectedIso ? -1 : b.date === selectedIso ? 1 : a.date.localeCompare(b.date); }).forEach(function (item) {
@@ -917,8 +998,10 @@
       row.innerHTML = '<div><span class="agenda-badge ' + (item.type === "pengumuman" ? "pengumuman" : "agenda") + '">' + S.esc(item.type) + '</span>' +
         '<div style="font-weight:700;font-size:0.88rem;">' + S.esc(item.title) + '</div>' +
         '<div style="font-size:0.76rem;color:var(--text-muted);">' + S.esc(item.date + (item.note ? " • " + item.note : "")) + '</div></div>' +
-        '<div class="action-row"><button type="button" class="btn-outline btn-sm" data-ag-edit="1">Edit</button><button type="button" class="btn-danger btn-sm" data-ag-del="1">Hapus</button></div>';
-      row.querySelector("[data-ag-edit]").addEventListener("click", function () {
+        (canAnn ? '<div class="action-row"><button type="button" class="btn-outline btn-sm" data-ag-edit="1">Edit</button><button type="button" class="btn-danger btn-sm" data-ag-del="1">Hapus</button></div>' : '');
+      var editBtn = row.querySelector("[data-ag-edit]");
+      if (editBtn) editBtn.addEventListener("click", function () {
+        if (!S.canRole("manageAnnouncements")) return;
         SimUI.openEditModal({
           title: "Edit Agenda / Pengumuman",
           fields: [
@@ -937,7 +1020,9 @@
           }
         });
       });
-      row.querySelector("[data-ag-del]").addEventListener("click", function () {
+      var delBtn = row.querySelector("[data-ag-del]");
+      if (delBtn) delBtn.addEventListener("click", function () {
+        if (!S.canRole("manageAnnouncements")) return;
         SimUI.confirm("Hapus Agenda?", "Hapus agenda \"" + item.title + "\" (" + item.date + ")?", function () {
           agendas = agendas.filter(function (a) { return a.id !== item.id; });
           if (editAgendaId === item.id) editAgendaId = null;
@@ -952,6 +1037,10 @@
   document.getElementById("nextMonthBtn")?.addEventListener("click", function () { viewM++; if (viewM > 11) { viewM = 0; viewY++; } renderCalendar(); });
   document.getElementById("agendaForm")?.addEventListener("submit", function (e) {
     e.preventDefault();
+    if (typeof S.canRole === "function" && !S.canRole("manageAnnouncements")) {
+      showToast(APP_SERIES, "Akses Dibatasi", "Hanya Admin, Kepala Sekolah, atau TAS yang berhak mengubah agenda.");
+      return;
+    }
     var tInp = document.getElementById("agendaTitleInput"), nInp = document.getElementById("agendaNoteInput"), ty = document.getElementById("agendaTypeSelect");
     var t = tInp.value.trim(); if (!t) return;
     if (editAgendaId) {

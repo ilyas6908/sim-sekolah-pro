@@ -36,6 +36,9 @@
     { cls: 'ph-cloud-arrow-up', label: 'Cloud GAS Auto-Sync', cat: 'Tata Kelola, Cloud & Portal', navType: 'ws', ws: 'governance', sub: 'cloud', menuLabel: 'Cloud GAS & Sinkron Otomatis', svg: '<path d="M80,128a80,80,0,1,1,144,48"/><path d="M80,128A48,48,0,1,0,80,208h24"/><polyline points="120 152 152 120 184 152"/><line x1="152" y1="208" x2="152" y2="120"/>' },
     { cls: 'ph-qr-code', label: 'Cek Keaslian QR', cat: 'Tata Kelola, Cloud & Portal', navType: 'page', href: 'cek.html', menuLabel: 'Verifikasi QR Publik', svg: '<rect x="48" y="48" width="64" height="64" rx="8"/><rect x="48" y="144" width="64" height="64" rx="8"/><rect x="144" y="48" width="64" height="64" rx="8"/><line x1="144" y1="144" x2="208" y2="144"/><line x1="144" y1="208" x2="208" y2="208"/>' },
     { cls: 'ph-shield-check', label: 'Pusat 5 Portal PIN', cat: 'Tata Kelola, Cloud & Portal', navType: 'anchor', href: '#portal-akses', menuLabel: 'Pusat Akses 5 Portal PIN', svg: '<path d="M216,112V56a8,8,0,0,0-8-8H48a8,8,0,0,0-8,8v56c0,96,88,120,88,120S216,208,216,112Z"/><polyline points="88 136 112 160 168 104"/>' },
+    { cls: 'ph-guide', label: 'Petunjuk Peran', cat: 'Tata Kelola, Cloud & Portal', navType: 'ws', ws: 'guide', sub: 'main', menuLabel: 'Panduan & Alur Kerja per Peran', svg: '<circle cx="128" cy="128" r="96"/><path d="M96,96a32,32,0,0,1,64,0c0,24-32,32-32,48"/><circle cx="128" cy="180" r="8" fill="currentColor" stroke="none"/>' },
+    { cls: 'ph-ortu', label: 'Portal Siswa & Ortu', cat: 'Tata Kelola, Cloud & Portal', navType: 'ws', ws: 'governance', sub: 'ortu', menuLabel: 'Laporan Nilai & Izin Siswa', svg: '<circle cx="128" cy="128" r="92"/><path d="M88,156a44,44,0,0,0,80,0"/><circle cx="98" cy="108" r="8" fill="currentColor" stroke="none"/><circle cx="158" cy="108" r="8" fill="currentColor" stroke="none"/>' },
+    { cls: 'ph-announce', label: 'Pengumuman Sekolah', cat: 'Tata Kelola, Cloud & Portal', navType: 'ws', ws: 'governance', sub: 'pengumuman', menuLabel: 'Papan Pengumuman Sekolah', svg: '<path d="M40,112L200,56V200L40,144Z"/><path d="M120,172a28,28,0,0,1-56,0"/>' },
     { cls: 'katalog-50', label: 'Katalog 50 Menu', cat: 'Tata Kelola, Cloud & Portal', navType: 'anchor', href: '#semua-menu', menuLabel: 'Katalog Lengkap 50 Menu', svg: '<circle cx="116" cy="116" r="84"/><line x1="175.4" y1="175.4" x2="224" y2="224"/>' },
     { cls: 'toolkit-wheel', label: 'Alat Kelas (Wheel/Timer)', cat: 'Tata Kelola, Cloud & Portal', navType: 'ws', ws: 'toolkit', sub: 'wheel', menuLabel: 'Alat Kelas Interaktif', svg: '<polygon points="136 24 56 144 128 144 112 232 200 112 128 112 136 24"/>' },
     { cls: 'ph-gear-six', label: 'Pengaturan Sekolah', cat: 'Tata Kelola, Cloud & Portal', navType: 'school', menuLabel: 'Identitas, Kop & Logo Sekolah', svg: '<circle cx="128" cy="128" r="40"/><path d="M130.05,206.11c-1.34,0-2.69,0-4,0L94,224,63.39,206.31l.3-36.79a76.7,76.7,0,0,1-4.1-7.09L27.85,144l-.14-35.35,31.69-18.3a76.7,76.7,0,0,1,4.1-7.09L63.2,46.47,93.81,28.78,126,47.89c1.34,0,2.69,0,4,0L162,30l30.61,17.69-.3,36.79a76.7,76.7,0,0,1,4.1,7.09L228.15,110l.14,35.35-31.69,18.3a76.7,76.7,0,0,1-4.1,7.09l.3,36.79L162.19,225.22Z"/>' }
@@ -136,8 +139,43 @@
       return 'ph-envelope-open';
     }
     if (wsId === 'toolkit') return 'toolkit-wheel';
-    if (wsId === 'governance') return subTab === 'cloud' ? 'ph-cloud-arrow-up' : 'ph-chart-bar';
+    if (wsId === 'guide') return 'ph-guide';
+    if (wsId === 'governance') {
+      if (subTab === 'cloud') return 'ph-cloud-arrow-up';
+      if (subTab === 'ortu') return 'ph-ortu';
+      if (subTab === 'pengumuman') return 'ph-announce';
+      return 'ph-chart-bar';
+    }
     return 'ph-house';
+  }
+
+  function isAllowedMenuItem(it) {
+    if (!it) return true;
+    var S = global.SimStore;
+    if (!S || typeof S.canAccessWorkspace !== 'function') return true;
+    var role = S.getActiveRole();
+    var enforced = typeof S.isAuthorityEnforced === 'function' ? S.isAuthorityEnforced() : false;
+    if (!enforced && role === 'GURU') return true;
+    if (it.navType === 'school') return S.canRole('manageSchoolIdentity');
+    if (it.navType === 'ws') return S.canAccessWorkspace(it.ws, it.sub, role);
+    if (role === 'SISWA_ORTU') {
+      return it.cls === 'ph-house' || it.cls === 'ujian-cbt' || it.cls === 'ph-qr-code' || it.cls === 'ph-shield-check';
+    }
+    return true;
+  }
+
+  function activeDockSlotsForRole() {
+    var S = global.SimStore;
+    var role = S && typeof S.getActiveRole === 'function' ? S.getActiveRole() : 'GURU';
+    if (role === 'SISWA_ORTU') {
+      return [
+        DOCK_PRIMARY_SLOTS[0],
+        getItem('ph-ortu'),
+        getItem('ph-announce'),
+        getItem('ph-guide')
+      ];
+    }
+    return DOCK_PRIMARY_SLOTS;
   }
 
   function isDockSlotActive(slotCls, activeCls) {
@@ -145,8 +183,9 @@
   }
 
   function isAnyPrimaryActive(activeCls) {
-    for (var i = 0; i < DOCK_PRIMARY_SLOTS.length; i++) {
-      if (isDockSlotActive(DOCK_PRIMARY_SLOTS[i].cls, activeCls)) return true;
+    var slots = activeDockSlotsForRole();
+    for (var i = 0; i < slots.length; i++) {
+      if (isDockSlotActive(slots[i].cls, activeCls)) return true;
     }
     return false;
   }
@@ -197,7 +236,7 @@
     });
 
     var groupsHtml = catOrder.map(function (cat) {
-      var list = byCat[cat] || [];
+      var list = (byCat[cat] || []).filter(isAllowedMenuItem);
       if (!list.length) return '';
       return '<div class="ph-drawer-grp">' +
         '<div class="ph-drawer-grp-lbl">' + esc(cat) + '</div>' +
@@ -258,8 +297,9 @@
     var variant = opts.variant === 'fixed' ? 'fixed' : 'inline';
 
     function drawDock() {
+      var slots = activeDockSlotsForRole();
       var moreOn = !isAnyPrimaryActive(activeCls);
-      var dockButtonsHtml = DOCK_PRIMARY_SLOTS.map(function (slot) {
+      var dockButtonsHtml = slots.map(function (slot) {
         var on = isDockSlotActive(slot.cls, activeCls);
         return '<button type="button" class="ph-dock-btn' + (on ? ' is-active' : '') + '" data-ph-dock="' + esc(slot.cls) + '" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + esc(slot.menuLabel || slot.label) + '">' +
           svgTag(slot.svg, 21) +
@@ -319,8 +359,9 @@
         if (!dockBtn) return;
         var slotCls = dockBtn.getAttribute('data-ph-dock');
         var slotObj = null;
-        for (var i = 0; i < DOCK_PRIMARY_SLOTS.length; i++) {
-          if (DOCK_PRIMARY_SLOTS[i].cls === slotCls) { slotObj = DOCK_PRIMARY_SLOTS[i]; break; }
+        var slots = activeDockSlotsForRole();
+        for (var i = 0; i < slots.length; i++) {
+          if (slots[i].cls === slotCls) { slotObj = slots[i]; break; }
         }
         setActiveSilent(slotCls);
         syncActive(slotCls, container);
@@ -331,7 +372,7 @@
 
     drawDock();
 
-    var ctrl = { container: container, setActiveSilent: setActiveSilent };
+    var ctrl = { container: container, setActiveSilent: setActiveSilent, redraw: drawDock };
     controllers = controllers.filter(function (c) {
       return c && c.container && c.container !== container && c.container.isConnected !== false;
     });
@@ -349,6 +390,13 @@
     }
   }
 
+  function refreshForRole() {
+    controllers = controllers.filter(function (c) { return c && c.container && c.container.isConnected !== false; });
+    for (var i = 0; i < controllers.length; i++) {
+      if (typeof controllers[i].redraw === 'function') controllers[i].redraw();
+    }
+  }
+
   global.SimPhosphorGallery = {
     ICONS: ALL_DRAWER_MENUS,
     DOCK_ITEMS: DOCK_PRIMARY_SLOTS,
@@ -356,6 +404,7 @@
     openDrawer: openDrawer,
     closeDrawer: closeDrawer,
     syncActive: syncActive,
+    refreshForRole: refreshForRole,
     resolveIconForNav: resolveIconForNav,
     getActiveIcon: function () { return currentActiveCls; }
   };

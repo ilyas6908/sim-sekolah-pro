@@ -1073,6 +1073,102 @@ footer { margin-top: 24px; border-top: 1px solid var(--border); padding: 24px 0 
 .wheel-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .timer-display { font-family: var(--font-mono); font-size: clamp(2.4rem, 6vw, 3.8rem); font-weight: 800; color: var(--accent); text-align: center; padding: 14px; border-radius: 16px; background: var(--surface-soft); border: 1px solid var(--border); }
 
+/* Role Onboarding Guide & Interactive Workflow Cards */
+.guide-hero-card {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, var(--surface)) 0%, var(--surface) 70%);
+  margin-bottom: 14px;
+}
+.guide-role-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.guide-role-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.guide-role-pill:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+.guide-role-pill.is-active {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.guide-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.guide-step-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 15px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+.guide-step-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  transform: translateY(-2px);
+  box-shadow: var(--card-shadow);
+}
+.guide-step-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.guide-step-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: 0.82rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.guide-perm-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+@media (max-width: 640px) {
+  .guide-perm-split { grid-template-columns: 1fr; }
+  .guide-role-pills { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+  .guide-role-pill { flex-shrink: 0; }
+}
+
 @media (max-width: 960px) {
   .topbar-primary-links { display: none; }
   .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

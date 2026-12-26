@@ -57,6 +57,7 @@
     var st = S.getState();
     var sub = ctx.subTab || "habits";
     var dateIso = ctx.habDate || S.todayIso();
+    var canHabits = typeof S.canRole === "function" ? S.canRole("manageHabitsWali") : true;
 
     var html = '<div class="ws-subtabs">' +
       '<button type="button" class="ws-subtab ' + (sub === "habits" ? "is-active" : "") + '" data-sub="habits">7 Kebiasaan Anak Hebat</button>' +
@@ -65,7 +66,8 @@
       '<button type="button" class="ws-subtab ' + (sub === "tandaterima" ? "is-active" : "") + '" data-sub="tandaterima">Tanda Terima Rapor</button>' +
       '<button type="button" class="ws-subtab ' + (sub === "bk" ? "is-active" : "") + '" data-sub="bk">E-Poin BK &amp; Surat Ortu</button>' +
       '<button type="button" class="ws-subtab ' + (sub === "jurnal" ? "is-active" : "") + '" data-sub="jurnal">Jurnal Mengajar Harian (SKP)</button>' +
-      '</div>';
+      '</div>' +
+      (!canHabits ? authorityBannerHtml(S.roleDisplayLabel(), "Input 7 Kebiasaan, E-Poin BK &amp; Jurnal Mengajar dikelola oleh <strong>Guru / Wali Kelas</strong> &amp; Admin. Anda tetap dapat meninjau &amp; mencetak PDF/e-Rapor.") : "");
 
     if (sub === "labelrapor" || sub === "tandaterima") {
       html += '<div id="raporHost"><div class="sub-card">Menyiapkan modul cetak rapor...</div></div>';
@@ -186,6 +188,16 @@
 
     root.innerHTML = html;
 
+    if (!canHabits) {
+      lockControls(root, [
+        "[data-hab-stu]",
+        "#bkForm input, #bkForm select, #bkForm button[type='submit']",
+        "[data-edit-bk], [data-del-bk]",
+        "#jurnalForm input, #jurnalForm textarea, #jurnalForm button[type='submit']",
+        "[data-edit-jrn], [data-del-jrn]"
+      ]);
+    }
+
     root.querySelectorAll("[data-sub]").forEach(function (b) {
       b.addEventListener("click", function () { ctx.setSubTab(b.getAttribute("data-sub")); });
     });
@@ -199,6 +211,7 @@
 
     root.querySelectorAll("[data-hab-stu]").forEach(function (cb) {
       cb.addEventListener("change", function () {
+        if (!canHabits) return;
         var stuId = cb.getAttribute("data-hab-stu");
         var idx = Number(cb.getAttribute("data-hab-idx"));
         var stu = st.students.find(function (x) { return x.id === stuId; });
@@ -265,6 +278,7 @@
     var bkForm = root.querySelector("#bkForm");
     if (bkForm) bkForm.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (!canHabits) return;
       var stu = st.students.find(function (x) { return x.id === root.querySelector("#bkStu").value; });
       if (!stu) return;
       var eId = ctx.editBkId;
@@ -282,6 +296,7 @@
 
     root.querySelectorAll("[data-edit-bk]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canHabits) return;
         var id = b.getAttribute("data-edit-bk");
         var p = st.bkPoints.find(function (x) { return x.id === id; });
         var u = ui();
@@ -316,6 +331,7 @@
 
     root.querySelectorAll("[data-del-bk]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canHabits) return;
         var id = b.getAttribute("data-del-bk");
         var p = st.bkPoints.find(function (x) { return x.id === id; });
         ui().confirm("Hapus Catatan E-Poin BK", "Hapus catatan poin BK milik \"" + (p ? p.studentName : id) + "\"?", function () {
@@ -343,6 +359,7 @@
     var jForm = root.querySelector("#jurnalForm");
     if (jForm) jForm.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (!canHabits) return;
       var eId = ctx.editJrnId;
       ctx.editJrnId = null;
       S.mutate(function (s) {
@@ -358,6 +375,7 @@
 
     root.querySelectorAll("[data-edit-jrn]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canHabits) return;
         var id = b.getAttribute("data-edit-jrn");
         var j = st.journals.find(function (x) { return x.id === id; });
         var u = ui();
@@ -394,6 +412,7 @@
 
     root.querySelectorAll("[data-del-jrn]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canHabits) return;
         var id = b.getAttribute("data-del-jrn");
         var j = st.journals.find(function (x) { return x.id === id; });
         ui().confirm("Hapus Jurnal Mengajar", "Hapus catatan jurnal \"" + (j ? j.topic : id) + "\"?", function () {
@@ -1878,17 +1897,22 @@
       root.querySelector("#btnStopTimer").addEventListener("click", function () { clearInterval(ctx.timerHandle); });
     }
 
+    var canToolkit = typeof S.canRole === "function" ? S.canRole("manageToolkit") : true;
     var ewForm = root.querySelector("#ewForm");
-    if (ewForm) ewForm.addEventListener("submit", function (e) {
-      e.preventDefault();
-      S.mutate(function (s) {
-        s.effectiveWeeks = {
-          totalWeeks: Number(root.querySelector("#ewTot").value) || 20,
-          holidayWeeks: Number(root.querySelector("#ewHol").value) || 0,
-          jpPerWeek: Number(root.querySelector("#ewJp").value) || 4
-        };
-      }, "Hitung Minggu Efektif");
-    });
+    if (ewForm) {
+      if (!canToolkit) lockControls(root, ["#ewForm input, #ewForm button[type='submit']"]);
+      ewForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (!canToolkit) return;
+        S.mutate(function (s) {
+          s.effectiveWeeks = {
+            totalWeeks: Number(root.querySelector("#ewTot").value) || 20,
+            holidayWeeks: Number(root.querySelector("#ewHol").value) || 0,
+            jpPerWeek: Number(root.querySelector("#ewJp").value) || 4
+          };
+        }, "Hitung Minggu Efektif");
+      });
+    }
     var btnEwP = root.querySelector("#btnPrintEw");
     if (btnEwP) btnEwP.addEventListener("click", function () {
       var ew = st.effectiveWeeks;
@@ -1906,8 +1930,12 @@
   OpsModules.governance = function (root, ctx) {
     var S = getStore();
     var st = S.getState();
-    var sub = ctx.subTab || "exec";
+    var roleNow = typeof S.getActiveRole === "function" ? S.getActiveRole() : "GURU";
+    var sub = ctx.subTab || (roleNow === "SISWA_ORTU" ? "ortu" : "exec");
     if (["exec", "otoritas", "cloud", "ortu", "pengumuman", "backup"].indexOf(sub) < 0) sub = "exec";
+    if (typeof S.canAccessWorkspace === "function" && !S.canAccessWorkspace("governance", sub, roleNow)) {
+      sub = roleNow === "SISWA_ORTU" ? "ortu" : "exec";
+    }
     var health = S.computeDataHealth();
     var snps = S.computeAccreditation8Snp();
     var pol = S.getAuthorityPolicy();
@@ -1916,17 +1944,26 @@
     var canApprove = S.canRole("approveDocuments");
     var canCloud = S.canRole("manageCloudSync");
     var canBackup = S.canRole("manageArchiveCloseYear");
+    var canAnnounce = S.canRole("manageAnnouncements");
     var snp8Appr = S.getApprovalStatus("snp8");
     var curGasConnected = global.SEApi ? global.SEApi.hasServer() : false;
     var curSyncMeta = (global.UnifiedBridge && global.UnifiedBridge.getSyncConfig) ? global.UnifiedBridge.getSyncConfig() : {};
 
+    var govTabs = [
+      ["exec", "Eksekutif, Kesehatan Data &amp; 8 SNP"],
+      ["otoritas", "Otoritas &amp; Approval Kepsek"],
+      ["cloud", "Cloud GAS &amp; AI Gemini"],
+      ["ortu", "Portal Siswa &amp; Orang Tua"],
+      ["pengumuman", "Pengumuman &amp; Audit Log"],
+      ["backup", "Backup AES-256 &amp; Tutup Tahun"]
+    ].filter(function (tb) {
+      return typeof S.canAccessWorkspace !== "function" || S.canAccessWorkspace("governance", tb[0], roleNow);
+    });
+
     var html = '<div class="ws-subtabs">' +
-      '<button type="button" class="ws-subtab ' + (sub === "exec" ? "is-active" : "") + '" data-sub="exec">Eksekutif, Kesehatan Data &amp; 8 SNP</button>' +
-      '<button type="button" class="ws-subtab ' + (sub === "otoritas" ? "is-active" : "") + '" data-sub="otoritas">Otoritas &amp; Approval Kepsek</button>' +
-      '<button type="button" class="ws-subtab ' + (sub === "cloud" ? "is-active" : "") + '" data-sub="cloud">Cloud GAS &amp; AI Gemini</button>' +
-      '<button type="button" class="ws-subtab ' + (sub === "ortu" ? "is-active" : "") + '" data-sub="ortu">Portal Siswa &amp; Orang Tua</button>' +
-      '<button type="button" class="ws-subtab ' + (sub === "pengumuman" ? "is-active" : "") + '" data-sub="pengumuman">Pengumuman &amp; Audit Log</button>' +
-      '<button type="button" class="ws-subtab ' + (sub === "backup" ? "is-active" : "") + '" data-sub="backup">Backup AES-256 &amp; Tutup Tahun</button>' +
+      govTabs.map(function (tb) {
+        return '<button type="button" class="ws-subtab ' + (sub === tb[0] ? "is-active" : "") + '" data-sub="' + tb[0] + '">' + tb[1] + '</button>';
+      }).join("") +
       '</div>';
 
     if (sub === "otoritas") {
@@ -1938,8 +1975,7 @@
         { key: "snp8", title: "Laporan Kesiapan Akreditasi 8 SNP", owner: "Tim Mutu Sekolah", summary: "Skor kesehatan data " + health.score + "%" },
         { key: "bos", title: "Buku Kas Umum (BKU) & Keuangan BOS", owner: "TAS / Bendahara", summary: st.financeEntries.length + " transaksi tercatat" }
       ];
-      html += (!canCloud ? authorityBannerHtml(S.roleDisplayLabel(), "Konfigurasi URL Cloud Sekolah, Kunci Master &amp; Pengiriman Snapshot Master dikelola oleh <strong>Admin Lembaga</strong>. Guru &amp; TU tetap dapat memilih Identitas Perangkat, Menguji Koneksi &amp; Tarik Update Terbaru.") : "") +
-        '<div class="panel-card" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">' +
+      html += '<div class="panel-card" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">' +
         '<div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">' +
         '<span class="badge badge-ok">Peran Aktif: ' + S.esc(S.roleDisplayLabel()) + '</span>' +
         '<span class="badge ' + (enforced ? "badge-ok" : "badge-warn") + '">' + (enforced ? "Penegakan Otoritas AKTIF" : "Mode Lokal Default") + '</span>' +
@@ -1950,10 +1986,12 @@
         '<h4>1. Kebijakan Kewenangan (Admin Lembaga)</h4>' +
         (!canAuthority ? '<div class="sub-card" style="margin-bottom:8px;border-color:var(--warn);font-size:0.78rem;">Hanya <strong>Admin Lembaga</strong> yang dapat mengubah kebijakan otoritas ini.</div>' : '') +
         '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin:6px 0;"><input type="checkbox" id="polStrict" ' + (pol.strictConfigured ? "checked" : "") + ' /> Aktifkan penegakan otoritas ketat untuk semua peran</label>' +
+        '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin:6px 0;"><input type="checkbox" id="polPinGuru" ' + (pol.requirePinForGuru ? "checked" : "") + ' /> Wajibkan <strong>PIN 6 Digit</strong> untuk masuk Portal Guru (aman di PC bersama)</label>' +
         '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin:6px 0;"><input type="checkbox" id="polTuStu" ' + (pol.allowTuEditStudents !== false ? "checked" : "") + ' /> Izinkan <strong>TAS / TU</strong> tambah, edit &amp; hapus Data Siswa</label>' +
         '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin:6px 0;"><input type="checkbox" id="polGuruStu" ' + (pol.allowTeacherEditStudents ? "checked" : "") + ' /> Izinkan <strong>Guru / Wali</strong> tambah &amp; edit Data Siswa</label>' +
         '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin:6px 0;"><input type="checkbox" id="polGuruWaka" ' + (pol.allowTeacherEditSchedule ? "checked" : "") + ' /> Izinkan <strong>Guru</strong> mengedit Jadwal Waka &amp; Preset Bel</label>' +
         '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin:6px 0;"><input type="checkbox" id="polGuruWeight" ' + (pol.allowTeacherEditWeights ? "checked" : "") + ' /> Izinkan <strong>Guru</strong> mengubah bobot penilaian &amp; KKTP</label>' +
+        '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin:6px 0;"><input type="checkbox" id="polGuruAnn" ' + (pol.allowTeacherEditAnnouncements ? "checked" : "") + ' /> Izinkan <strong>Guru</strong> menerbitkan Agenda &amp; Pengumuman</label>' +
         '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin:6px 0 10px;"><input type="checkbox" id="polKepsekApp" ' + (pol.kepsekApprovalRequired !== false ? "checked" : "") + ' /> Wajibkan pengesahan resmi oleh <strong>Kepala Sekolah</strong></label>' +
         '<button type="submit" class="btn-primary btn-sm" id="btnSaveAuthorityPolicy">Simpan &amp; Terapkan Otoritas</button></form>' +
         '<form id="recoveryPukForm" class="panel-card">' +
@@ -2115,38 +2153,64 @@
         '<button type="button" class="btn-outline btn-sm" id="btnSyncLjkPush">Kirim LJK ke GAS</button>' +
         '</div></div></div></div>';
     } else if (sub === "ortu") {
-      html += '<div class="grid-2">' +
-        '<form id="webParentForm" class="panel-card"><h4>Masuk Portal Siswa / Orang Tua (NIS + Tanggal Lahir)</h4>' +
-        '<div class="field-group"><label class="field-label">NIS / NISN</label><input id="wpNis" class="input" required placeholder="Contoh: 2401001" /></div>' +
-        '<div class="field-group"><label class="field-label">Tanggal Lahir (HH-BB-TTTT)</label><input id="wpDob" class="input" required placeholder="Contoh: 15-08-2013" /></div>' +
-        '<button type="submit" class="btn-primary btn-sm">Lihat Laporan Siswa</button></form>' +
+      var verifiedStu = typeof S.getVerifiedStudentSession === "function" ? S.getVerifiedStudentSession() : null;
+      var stuForCard = verifiedStu ? st.students.find(function (x) { return x.id === verifiedStu.studentId; }) : null;
+      var cardHtml = "";
+      if (stuForCard) {
+        var grdStu = st.grades.find(function (g) { return g.studentId === stuForCard.id; });
+        var scoreStu = grdStu ? S.computeWeightedFinal(grdStu) : 0;
+        var attStu = st.attendance.filter(function (a) { return a.studentId === stuForCard.id; });
+        var hCnt = attStu.filter(function (a) { return a.status === "H" || a.status === "T"; }).length;
+        var siCnt = attStu.filter(function (a) { return a.status === "S" || a.status === "I"; }).length;
+        var qrStu = "SIMSEKOLAH|LAPORAN|NIS:" + stuForCard.nis + "|RATA:" + scoreStu;
+        cardHtml = '<div class="panel-card" style="margin-bottom:14px;border-color:var(--ok);">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+          '<div><span class="badge badge-ok">Terverifikasi NIS • ' + S.esc(stuForCard.nis) + '</span> <h4 style="display:inline-block;margin:0 0 0 6px;">' + S.esc(stuForCard.name) + ' (' + S.esc(stuForCard.className) + ')</h4></div>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;"><a class="btn-outline btn-sm" href="ujian.html">Buka Ujian CBT</a><button type="button" class="btn-outline btn-sm" id="btnStuPortalLogout">Keluar Akun Siswa</button></div>' +
+          '</div><div class="grid-3">' +
+          '<div class="kpi-box"><div class="kpi-label">Nilai Akhir Terbobot</div><div class="kpi-val">' + scoreStu + '</div></div>' +
+          '<div class="kpi-box"><div class="kpi-label">Status KKTP (' + st.kktpThreshold + ')</div><div class="kpi-val" style="font-size:1rem;">' + (scoreStu >= st.kktpThreshold ? "Tuntas" : "Pendampingan") + '</div></div>' +
+          '<div class="kpi-box"><div class="kpi-label">Kehadiran Tercatat</div><div class="kpi-val" style="font-size:1rem;">' + hCnt + ' Hadir • ' + siCnt + ' S/I</div></div>' +
+          '</div><div style="margin-top:8px;"><a class="btn-outline btn-sm" href="cek.html?data=' + encodeURIComponent(qrStu) + '">Verifikasi Keaslian Laporan QR (cek.html)</a></div></div>';
+      }
+      html += cardHtml + '<div class="grid-2">' +
+        (roleNow === "SISWA_ORTU" && stuForCard
+          ? '<div class="panel-card"><h4>Akun Siswa &amp; Orang Tua Aktif</h4><p class="muted-note" style="margin:6px 0 10px;">Data laporan ditampilkan khusus untuk peserta didik yang sedang login agar privasi antarsiswa tetap terjaga.</p><a class="btn-primary btn-sm" href="ujian.html">Masuk Ruang Ujian Online (CBT)</a></div>'
+          : ('<form id="webParentForm" class="panel-card"><h4>Masuk Portal Siswa / Orang Tua (NIS + Tanggal Lahir)</h4>' +
+             '<div class="field-group"><label class="field-label">NIS / NISN</label><input id="wpNis" class="input" required placeholder="Contoh: 2401001" /></div>' +
+             '<div class="field-group"><label class="field-label">Tanggal Lahir (HH-BB-TTTT)</label><input id="wpDob" class="input" required placeholder="Contoh: 15-08-2013" /></div>' +
+             '<button type="submit" class="btn-primary btn-sm">Lihat Laporan Siswa</button></form>')) +
         '<form id="leaveSubmitForm" class="panel-card"><h4>Ajukan Izin / Sakit Online ke Wali Kelas</h4>' +
-        '<div class="grid-2"><input id="lvName" class="input" required placeholder="Nama Siswa" /><input id="lvNis" class="input" required placeholder="NIS" /></div>' +
+        '<div class="grid-2"><input id="lvName" class="input" required value="' + S.esc(stuForCard ? stuForCard.name : "") + '" ' + (stuForCard ? "readonly" : "") + ' placeholder="Nama Siswa" /><input id="lvNis" class="input" required value="' + S.esc(stuForCard ? stuForCard.nis : "") + '" ' + (stuForCard ? "readonly" : "") + ' placeholder="NIS" /></div>' +
         '<div class="grid-2" style="margin-top:8px;"><select id="lvType" class="select"><option value="IZIN">Izin</option><option value="SAKIT">Sakit</option></select><input id="lvDate" type="date" class="input" value="' + S.todayIso() + '" /></div>' +
         '<input id="lvReason" class="input" style="margin-top:8px;" required placeholder="Keterangan singkat..." />' +
         '<button type="submit" class="btn-outline btn-sm" style="margin-top:8px;">Kirim Pengajuan</button></form></div>' +
         '<div id="wpResultBox" style="margin-top:12px;"></div>';
     } else if (sub === "pengumuman") {
-      var editAnn = ctx.editAnnId ? st.announcements.find(function (x) { return x.id === ctx.editAnnId; }) : null;
-      if (ctx.editAnnId && !editAnn) ctx.editAnnId = null;
+      var editAnn = canAnnounce && ctx.editAnnId ? st.announcements.find(function (x) { return x.id === ctx.editAnnId; }) : null;
+      if (!canAnnounce || (ctx.editAnnId && !editAnn)) ctx.editAnnId = null;
       html += '<div class="grid-2">' +
-        '<form id="annForm" class="panel-card ' + (editAnn ? "edit-form-active" : "") + '">' +
-        (editAnn ? '<div class="edit-banner"><span>Mengedit Pengumuman</span><button type="button" class="btn-outline btn-sm" id="btnCancelEditAnn">Batal</button></div>' : "") +
-        '<h4>' + (editAnn ? "Edit Pengumuman Sekolah" : "Terbitkan Pengumuman Sekolah") + '</h4>' +
-        '<input id="anTitle" class="input" required value="' + S.esc(editAnn ? editAnn.title : "") + '" placeholder="Judul Pengumuman" style="margin-bottom:8px;" />' +
-        '<textarea id="anBody" class="textarea" rows="2" required placeholder="Isi pengumuman...">' + S.esc(editAnn ? editAnn.body : "") + '</textarea>' +
-        '<button type="submit" class="btn-primary btn-sm" style="margin-top:8px;">' + (editAnn ? "Simpan Perubahan" : "Terbitkan Pengumuman") + '</button>' +
-        '<div style="margin-top:12px;">' + st.announcements.map(function (a) {
+        (canAnnounce
+          ? ('<form id="annForm" class="panel-card ' + (editAnn ? "edit-form-active" : "") + '">' +
+             (editAnn ? '<div class="edit-banner"><span>Mengedit Pengumuman</span><button type="button" class="btn-outline btn-sm" id="btnCancelEditAnn">Batal</button></div>' : "") +
+             '<h4>' + (editAnn ? "Edit Pengumuman Sekolah" : "Terbitkan Pengumuman Sekolah") + '</h4>' +
+             '<input id="anTitle" class="input" required value="' + S.esc(editAnn ? editAnn.title : "") + '" placeholder="Judul Pengumuman" style="margin-bottom:8px;" />' +
+             '<textarea id="anBody" class="textarea" rows="2" required placeholder="Isi pengumuman...">' + S.esc(editAnn ? editAnn.body : "") + '</textarea>' +
+             '<button type="submit" class="btn-primary btn-sm" style="margin-top:8px;">' + (editAnn ? "Simpan Perubahan" : "Terbitkan Pengumuman") + '</button>')
+          : '<div id="annForm" class="panel-card"><h4>Papan Pengumuman Sekolah (' + S.esc(S.roleDisplayLabel()) + ')</h4><p class="muted-note" style="margin:4px 0 8px;">Mode baca pengumuman resmi sekolah.</p>') +
+        '<div style="margin-top:12px;">' + (st.announcements.length ? st.announcements.map(function (a) {
           return '<div class="sub-card" style="margin-bottom:6px;display:flex;justify-content:space-between;align-items:start;gap:8px;flex-wrap:wrap;"><div><strong>' + S.esc(a.title) + '</strong><br><small>' + S.esc(a.body) + '</small></div>' +
-            '<div class="action-row"><button type="button" class="btn-outline btn-sm" data-edit-ann="' + S.esc(a.id) + '">' + ico("edit", 13) + ' Edit</button>' +
-            '<button type="button" class="btn-danger btn-sm" data-del-ann="' + S.esc(a.id) + '">' + ico("trash", 13) + ' Hapus</button></div></div>';
-        }).join("") + '</div></form>' +
-        '<div class="panel-card"><h4>Audit Log Aktivitas (' + st.auditLogs.length + ')</h4>' +
-        '<div style="max-height:280px;overflow-y:auto;">' +
-        (st.auditLogs.length ? st.auditLogs.slice(0, 30).map(function (l) {
-          return '<div class="sub-card" style="padding:8px;margin-bottom:6px;font-size:0.78rem;"><strong>[' + S.esc(l.role) + '] ' + S.esc(l.action) + '</strong><br>' + S.esc(l.detail) + '<br><small style="color:var(--text-muted)">' + S.esc(l.at.slice(0, 19).replace("T", " ")) + '</small></div>';
-        }).join("") : '<div class="sub-card">Belum ada aktivitas tercatat.</div>') +
-        '</div></div></div>';
+            (canAnnounce ? ('<div class="action-row"><button type="button" class="btn-outline btn-sm" data-edit-ann="' + S.esc(a.id) + '">' + ico("edit", 13) + ' Edit</button>' +
+            '<button type="button" class="btn-danger btn-sm" data-del-ann="' + S.esc(a.id) + '">' + ico("trash", 13) + ' Hapus</button></div>') : '') + '</div>';
+        }).join("") : '<div class="sub-card">Belum ada pengumuman sekolah.</div>') + '</div>' + (canAnnounce ? '</form>' : '</div>') +
+        (roleNow === "SISWA_ORTU"
+          ? ('<div class="panel-card"><h4>Informasi Ujian &amp; Verifikasi Dokumen</h4><p class="muted-note" style="margin:8px 0 12px;">Gunakan tautan di bawah untuk membuka ruang ujian CBT resmi atau memvalidasi keaslian rapor/surat sekolah.</p><div style="display:flex;flex-wrap:wrap;gap:8px;"><a href="ujian.html" class="btn-primary btn-sm">Portal Ujian CBT</a><a href="cek.html" class="btn-outline btn-sm">Cek Keaslian QR</a></div></div>')
+          : ('<div class="panel-card"><h4>Audit Log Aktivitas (' + st.auditLogs.length + ')</h4>' +
+             '<div style="max-height:280px;overflow-y:auto;">' +
+             (st.auditLogs.length ? st.auditLogs.slice(0, 30).map(function (l) {
+               return '<div class="sub-card" style="padding:8px;margin-bottom:6px;font-size:0.78rem;"><strong>[' + S.esc(l.role) + '] ' + S.esc(l.action) + '</strong><br>' + S.esc(l.detail) + '<br><small style="color:var(--text-muted)">' + S.esc(l.at.slice(0, 19).replace("T", " ")) + '</small></div>';
+             }).join("") : '<div class="sub-card">Belum ada aktivitas tercatat.</div>') +
+             '</div></div>')) + '</div>';
     } else if (sub === "backup") {
       html += (!canBackup ? authorityBannerHtml(S.roleDisplayLabel(), "Pemulihan Backup (Restore Timpa Database) dan <strong>Tutup Tahun Pelajaran</strong> hanya dapat dijalankan oleh <strong>Admin Lembaga</strong>. Unduh cadangan tetap tersedia.") : "") +
         '<div class="grid-2">' +
@@ -2235,10 +2299,12 @@
       S.mutate(function (s) {
         s.authorityPolicy = Object.assign({}, s.authorityPolicy || {}, {
           strictConfigured: !!root.querySelector("#polStrict").checked,
+          requirePinForGuru: !!(root.querySelector("#polPinGuru") && root.querySelector("#polPinGuru").checked),
           allowTuEditStudents: !!root.querySelector("#polTuStu").checked,
           allowTeacherEditStudents: !!root.querySelector("#polGuruStu").checked,
           allowTeacherEditSchedule: !!root.querySelector("#polGuruWaka").checked,
           allowTeacherEditWeights: !!root.querySelector("#polGuruWeight").checked,
+          allowTeacherEditAnnouncements: !!(root.querySelector("#polGuruAnn") && root.querySelector("#polGuruAnn").checked),
           kepsekApprovalRequired: !!root.querySelector("#polKepsekApp").checked
         });
       }, "Perbarui Kebijakan Otoritas", S.roleDisplayLabel());
@@ -2589,18 +2655,28 @@
       S.openPrintReport({ title: "Dasbor Kesiapan Akreditasi 8 Standar Nasional Pendidikan", docType: "AKREDITASI 8 SNP", approvalKey: "snp8", bodyHtml: tbl });
     });
 
+    var btnStuLogout = root.querySelector("#btnStuPortalLogout");
+    if (btnStuLogout && typeof S.clearVerifiedStudentSession === "function") {
+      btnStuLogout.addEventListener("click", function () {
+        S.clearVerifiedStudentSession();
+        ui().toast("Keluar Sesi Siswa", "Silakan masukkan NIS & Tanggal Lahir siswa berikutnya.", "INFO");
+        ctx.render();
+      });
+    }
+
     var wpForm = root.querySelector("#webParentForm");
     if (wpForm) wpForm.addEventListener("submit", function (e) {
       e.preventDefault();
       var nis = root.querySelector("#wpNis").value.trim();
       var dob = root.querySelector("#wpDob").value.trim();
-      var stu = st.students.find(function (x) { return (x.nis === nis || x.nisn === nis) && (!x.birthDate || x.birthDate === dob); });
+      var resStu = typeof S.verifyStudentCredentials === "function" ? S.verifyStudentCredentials(nis, dob) : { ok: false, error: "Data siswa tidak ditemukan." };
       var box = root.querySelector("#wpResultBox");
-      if (!stu) {
-        box.innerHTML = '<div class="sub-card" style="border-color:var(--danger);">Data siswa dengan NIS ' + S.esc(nis) + ' dan tanggal lahir ' + S.esc(dob) + ' tidak ditemukan.</div>';
+      if (!resStu.ok) {
+        box.innerHTML = '<div class="sub-card" style="border-color:var(--danger);">' + S.esc(resStu.error || ("Data siswa dengan NIS " + nis + " tidak ditemukan.")) + '</div>';
         return;
       }
-      var grd = st.grades.find(function (g) { return g.studentId === stu.id; });
+      var stu = resStu.student;
+      var grd = st.grades.find(function (g) { return g.studentId === stu.studentId; });
       var score = grd ? S.computeWeightedFinal(grd) : 0;
       var qr = "SIMSEKOLAH|LAPORAN|NIS:" + stu.nis + "|RATA:" + score;
       box.innerHTML = '<div class="panel-card"><h4>Laporan Kemajuan: ' + S.esc(stu.name) + ' (' + S.esc(stu.className) + ')</h4>' +
@@ -2628,8 +2704,9 @@
     if (btnCancelAnn) btnCancelAnn.addEventListener("click", function () { ctx.editAnnId = null; ctx.render(); });
 
     var annForm = root.querySelector("#annForm");
-    if (annForm) annForm.addEventListener("submit", function (e) {
+    if (annForm && canAnnounce && annForm.tagName === "FORM") annForm.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (!canAnnounce) return;
       var aId = ctx.editAnnId;
       ctx.editAnnId = null;
       S.mutate(function (s) {
@@ -2641,6 +2718,7 @@
 
     root.querySelectorAll("[data-edit-ann]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canAnnounce) return;
         var id = b.getAttribute("data-edit-ann");
         var a = st.announcements.find(function (x) { return x.id === id; });
         var u = ui();
@@ -2668,6 +2746,7 @@
 
     root.querySelectorAll("[data-del-ann]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!canAnnounce) return;
         var id = b.getAttribute("data-del-ann");
         var a = st.announcements.find(function (x) { return x.id === id; });
         ui().confirm("Hapus Pengumuman", "Hapus pengumuman \"" + (a ? a.title : id) + "\"?", function () {
@@ -2734,6 +2813,179 @@
         docType: "ARSIP TERKUNCI",
         qrPayload: "SIMSEKOLAH|ARSIP:" + code + "|TA:" + (st.school.academicYear || "2026/2027") + "|NPSN:" + (st.school.npsn || "-"),
         bodyHtml: '<p><strong>Kode Verifikasi Arsip:</strong> <code>' + S.esc(code) + '</code></p><p>Rekap akhir: Siswa <strong>' + st.students.length + '</strong>, GTK <strong>' + st.staff.length + '</strong>, Perangkat Ajar <strong>' + st.documents.length + '</strong>, Entri Nilai <strong>' + st.grades.length + '</strong>.</p>'
+      });
+    });
+  };
+
+  // =========================================================================
+  // 11. MENU PETUNJUK INTERAKTIF PER PERAN (ADMIN / KEPSEK / TAS / GURU / SISWA)
+  // =========================================================================
+  var ROLE_GUIDES = {
+    ADMIN: {
+      title: "Admin Lembaga / Operator Sekolah",
+      ico: "shield",
+      tagline: "Pengendali pusat identitas sekolah, GTK, siswa, jadwal induk, PIN otoritas & sinkron Cloud GAS.",
+      steps: [
+        { title: "Atur Identitas, Logo Kop & Daerah", desc: "Lengkapi nama sekolah, NPSN, kabupaten/kota, guru aktif, kepala sekolah, serta unggah logo resmi.", action: "school", btn: "Buka Identitas Sekolah" },
+        { title: "Isi Direktori GTK & Impor Daftar Siswa", desc: "Masukkan daftar Guru/Tendik dan impor CSV/Excel Buku Induk siswa agar otomatis masuk ke semua modul.", ws: "tu_ops", sub: "gtk", btn: "Kelola GTK" },
+        { title: "Atur Jadwal Waka, Preset Bel & SK JTM", desc: "Pisahkan bel Senin–Kamis/Jumat/Ramadan, jalankan Auto-Solver bebas bentrok, dan cetak SK JTM PDF.", ws: "waka", sub: "bel", btn: "Buka Waka Akademik" },
+        { title: "Kunci Otoritas, PIN 5 Portal & PUK Darurat", desc: "Tentukan batas akses TAS/Guru, wajibkan PIN Guru (bila perlu), dan terbitkan hash PUK cadangan.", ws: "governance", sub: "otoritas", btn: "Atur Otoritas" },
+        { title: "Hubungkan Cloud GAS & Bagikan Link Guru/TU", desc: "Login Cloud GAS, aktifkan Auto-Push dan salin QR/Tautan Undangan agar Guru & TU langsung tersinkron.", ws: "governance", sub: "cloud", btn: "Buka Cloud GAS" }
+      ],
+      can: ["Kelola Identitas Sekolah, Logo Kop & Daerah", "Tambah/Edit/Hapus GTK, Siswa, Jadwal Waka & Kebijakan Otoritas", "Hubungkan Cloud GAS, Putar Kunci Undangan & Tutup Tahun Pelajaran", "Lihat semua laporan & lakukan backup/restore AES-256"],
+      cant: ["Pengesahan resmi dokumen PDF (SK JTM, Supervisi, Leger, 8 SNP, BOS) tetap eksklusif di Portal Kepala Sekolah bila aturan Wajib Sah aktif"]
+    },
+    KEPALA_SEKOLAH: {
+      title: "Kepala Sekolah / Pimpinan",
+      ico: "graduation",
+      tagline: "Pengawas eksekutif mutu 8 SNP, pemegang Kode Pemulihan (PUK), dan pemberi pengesahan digital QR resmi.",
+      steps: [
+        { title: "Pantau Dasbor Eksekutif & Kesiapan 8 SNP", desc: "Periksa skor kesehatan data, deteksi duplikat NIS/NIP, bentrok jadwal, serta persentase bukti 8 SNP.", ws: "governance", sub: "exec", btn: "Lihat Eksekutif & 8 SNP" },
+        { title: "Simpan Kode Pemulihan Darurat (PUK)", desc: "Buat PUK darurat untuk membuka PIN Admin/Kepsek/TU bila suatu saat ada staf yang lupa PIN.", ws: "governance", sub: "otoritas", btn: "Atur PUK Darurat" },
+        { title: "Tinjau Supervisi Perangkat, Leger & SK JTM", desc: "Periksa koleksi RPP/perangkat ajar guru, leger nilai ketuntasan KKTP, dan rekap beban JTM.", ws: "rpp", sub: "koleksi", btn: "Lihat Supervisi" },
+        { title: "Sahkan 5 Dokumen Utama (+ QR |SAH:)", desc: "Beri catatan dan tekan Sahkan PDF & QR pada SK JTM, Supervisi, Leger Nilai, 8 SNP, dan Kas BOS.", ws: "governance", sub: "otoritas", btn: "Meja Pengesahan" },
+        { title: "Cek Keaslian Surat & Berita Acara QR", desc: "Validasi payload QR pada dokumen fisik maupun arsip tahun pelajaran kapan saja.", href: "cek.html", btn: "Buka Verifikasi QR" }
+      ],
+      can: ["Pengesahan resmi 5 dokumen utama beserta kode verifikasi QR (|SAH:)", "Atur Kode Pemulihan Darurat (PUK) & baca Audit Log aktivitas", "Supervisi baca & cetak PDF pada Buku Induk, RPP+, Absensi, Nilai, Waka & BKU BOS", "Terbitkan Pengumuman & Agenda Sekolah"],
+      cant: ["Tidak mengubah/menghapus data mentah transaksi, nilai siswa, atau pengaturan Cloud (menjaga objektivitas audit)"]
+    },
+    TAS: {
+      title: "TAS / Tata Usaha Sekolah",
+      ico: "briefcase",
+      tagline: "Pengelola Buku Induk siswa, nomor surat keluar & disposisi, Buku Kas Umum BOS, serta inventaris sarpras.",
+      steps: [
+        { title: "Kelola Buku Induk Siswa & Kartu QR", desc: "Tambah/perbarui data siswa aktif/PPDB, cetak surat mutasi PDF, dan cetak Kartu Pelajar QR batch.", ws: "students", sub: "main", btn: "Buka Buku Induk" },
+        { title: "Ambil Nomor Surat & Catat E-Disposisi", desc: "Terbitkan nomor surat otomatis, catat surat masuk, lalu cetak 4 template surat resmi berkop sekolah.", ws: "tu_ops", sub: "surat", btn: "Buka Surat & Disposisi" },
+        { title: "Catat Buku Kas Umum (BKU BOS) & Kuitansi", desc: "Input pemasukan/pengeluaran kas BOS dan cetak kuitansi terbilang otomatis ber-QR.", ws: "tu_ops", sub: "bos", btn: "Buka Kas BOS" },
+        { title: "Perbarui Inventaris Sarana & Prasarana", desc: "Catat kondisi barang/aset sekolah (Baik/Rusak Ringan/Berat) serta cetak laporan aset.", ws: "tu_ops", sub: "sarpras", btn: "Buka Sarpras" },
+        { title: "Terbitkan Pengumuman & Cek Jadwal", desc: "Publikasikan pengumuman resmi ke papan sekolah dan pantau jadwal pelajaran Waka.", ws: "governance", sub: "pengumuman", btn: "Buka Pengumuman" }
+      ],
+      can: ["Kelola Surat Resmi, E-Disposisi, Kas BOS/BKU & Sarpras", "Tambah/Edit/Hapus Siswa & Cetak Kartu/Mutasi (jika diizinkan Admin)", "Terbitkan Pengumuman & Agenda Sekolah", "Lihat Jadwal Waka & Rekap Presensi"],
+      cant: ["Tidak mengubah Identitas Sekolah, GTK, Kebijakan Otoritas, Cloud GAS, Bank Soal CBT, Nilai Siswa, maupun Tutup Tahun"]
+    },
+    GURU: {
+      title: "Guru & Wali Kelas",
+      ico: "book",
+      tagline: "Pusat perangkat ajar Deep Learning (PDF/DOCX/Excel), presensi QR, nilai KKTP/LJK OMR, CBT & rapor wali.",
+      steps: [
+        { title: "Pilih Nama Anda untuk TTD Perangkat", desc: "Pastikan tanda tangan RPP, Jurnal & Leger memakai nama serta NIP Anda sendiri (Data Sekolah ikut Admin).", action: "school", btn: "Pilih Nama Saya" },
+        { title: "Susun / Impor Perangkat Ajar Semua Mapel", desc: "Buka Studio RPP+, Pustaka 57+ Modul DL, atau impor file ATP/CP/KKTP/Prota/Promes (PDF, Word, Excel).", ws: "rpp", sub: "impor", btn: "Buka Studio & Impor" },
+        { title: "Catat Presensi Harian, Kiosk QR & Izin Ortu", desc: "Lakukan absensi H/T/I/S/A, nyalakan Kiosk suara TTS, dan setujui pengajuan izin online orang tua.", ws: "attendance", sub: "daily", btn: "Buka Presensi QR" },
+        { title: "Input Nilai, Scan LJK OMR & Bank Soal CBT", desc: "Catat nilai formatif, jalankan katrol nilai, pindai LJK kamera, atau rilis ujian ujian.html dari Bank Soal.", ws: "gradebook", sub: "omr", btn: "Buka Nilai & LJK" },
+        { title: "Isi Jurnal Harian, 7 Kebiasaan, BK & Cetak Rapor", desc: "Catat jurnal mengajar SKP, ceklis 7 Kebiasaan, pantau poin BK serta cetak Label & Tanda Terima Rapor.", ws: "habits_wali", sub: "jurnal", btn: "Buka Jurnal & Wali" }
+      ],
+      can: ["Kelola penuh Studio RPP+, Pustaka & Impor Perangkat Ajar", "Kelola Presensi, Persetujuan Izin Siswa, Nilai, LJK/OMR & Bank Soal CBT", "Kelola 7 Kebiasaan, BK, Narasi e-Rapor, Cetak Rapor & Jurnal Mengajar", "Tarik update terbaru dari Admin (Cloud GAS) dengan aman tanpa menimpa jurnal pribadi"],
+      cant: ["Bila otoritas dikunci Admin: tidak mengubah Identitas Sekolah, GTK, Jadwal Waka/KKTP (kecuali diizinkan), Kas BOS, Surat TU, maupun pengesahan Kepsek"]
+    },
+    SISWA_ORTU: {
+      title: "Siswa & Orang Tua / Wali",
+      ico: "users",
+      tagline: "Akses aman untuk memantau kemajuan nilai & kehadiran anak, kirim izin online, baca pengumuman & ujian CBT.",
+      steps: [
+        { title: "Masuk Pakai NIS/NISN & Tanggal Lahir Anak", desc: "Gunakan data resmi di Buku Induk sekolah untuk membuka kartu laporan pribadi putra/putri Anda.", ws: "governance", sub: "ortu", btn: "Buka Portal Siswa" },
+        { title: "Lihat Nilai Akhir, KKTP & Kehadiran", desc: "Pantau ketercapaian KKTP serta rekap Hadir/Sakit/Izin beserta tautan verifikasi QR rapor.", ws: "governance", sub: "ortu", btn: "Cek Laporan Anak" },
+        { title: "Ajukan Surat Izin / Sakit Online", desc: "Kirim permohonan izin/sakit langsung ke aplikasi Wali Kelas tanpa perlu datang ke sekolah.", ws: "governance", sub: "ortu", btn: "Ajukan Izin Online" },
+        { title: "Baca Papan Pengumuman & Agenda Sekolah", desc: "Pantau informasi kegiatan terbaru, libur sekolah & pengumuman resmi dari Admin/Kepala Sekolah.", ws: "governance", sub: "pengumuman", btn: "Lihat Pengumuman" },
+        { title: "Ikuti Ujian Online CBT / Cek Keaslian QR", desc: "Masuk ruang ujian CBT (token ujian dari guru) atau scan/cek keaslian dokumen QR sekolah.", href: "ujian.html", btn: "Buka Ujian CBT" }
+      ],
+      can: ["Lihat laporan nilai & kehadiran milik siswa yang login saja", "Kirim pengajuan Izin / Sakit online ke Wali Kelas", "Baca pengumuman sekolah, ikut Ujian CBT (ujian.html) & validasi QR (cek.html)"],
+      cant: ["Dilarang keras membuka Bank Soal/Kunci Jawaban, data siswa lain, input nilai/absen, GTK, Kas BOS, Jadwal Waka, maupun pengaturan Cloud/Admin"]
+    }
+  };
+
+  OpsModules.guide = function (root, ctx) {
+    var S = getStore();
+    var st = S.getState();
+    var activeRole = typeof S.getActiveRole === "function" ? S.getActiveRole() : "GURU";
+    var viewRole = ctx.guideRole && ROLE_GUIDES[ctx.guideRole] ? ctx.guideRole : activeRole;
+    if (!ROLE_GUIDES[viewRole]) viewRole = "GURU";
+    var g = ROLE_GUIDES[viewRole];
+    var isCurrent = viewRole === activeRole;
+
+    var pillsHtml = ["ADMIN", "KEPALA_SEKOLAH", "TAS", "GURU", "SISWA_ORTU"].map(function (rKey) {
+      var item = ROLE_GUIDES[rKey];
+      var act = rKey === viewRole;
+      var curMark = rKey === activeRole ? " (Aktif)" : "";
+      return '<button type="button" class="guide-role-pill' + (act ? " is-active" : "") + '" data-guide-role="' + rKey + '">' +
+        ico(item.ico, 15) + '<span>' + S.esc(S.roleDisplayLabel ? S.roleDisplayLabel(rKey) : rKey) + S.esc(curMark) + '</span></button>';
+    }).join("");
+
+    var stepsHtml = g.steps.map(function (sp, idx) {
+      var canGo = sp.href || sp.action || (typeof S.canAccessWorkspace !== "function") || S.canAccessWorkspace(sp.ws, sp.sub, activeRole);
+      var btnHtml = sp.href
+        ? '<a class="btn-outline btn-sm" href="' + S.esc(sp.href) + '">' + S.esc(sp.btn) + ' &rarr;</a>'
+        : (sp.action === "school"
+          ? '<button type="button" class="btn-outline btn-sm" data-guide-school="1">' + S.esc(sp.btn) + ' &rarr;</button>'
+          : (canGo
+            ? '<button type="button" class="btn-primary btn-sm" data-guide-ws="' + S.esc(sp.ws) + '" data-guide-sub="' + S.esc(sp.sub || "") + '">' + S.esc(sp.btn) + ' &rarr;</button>'
+            : '<button type="button" class="btn-outline btn-sm" data-guide-portal="' + S.esc(viewRole) + '">Pindah ke Portal ' + S.esc(S.roleDisplayLabel(viewRole)) + '</button>'));
+      return '<article class="guide-step-card">' +
+        '<div><div class="guide-step-head"><span class="guide-step-num">' + (idx + 1) + '</span><div><strong style="font-size:0.9rem;">' + S.esc(sp.title) + '</strong></div></div>' +
+        '<p style="font-size:0.8rem;color:var(--text-muted);margin:8px 0 0;line-height:1.45;">' + S.esc(sp.desc) + '</p></div>' +
+        '<div style="display:flex;justify-content:flex-end;">' + btnHtml + '</div>' +
+        '</article>';
+    }).join("");
+
+    root.innerHTML =
+      '<div class="guide-hero-card">' +
+      '<div>' +
+      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">' +
+      '<span class="badge ' + (isCurrent ? "badge-ok" : "badge-warn") + '">' + (isCurrent ? "Panduan Peran Anda Saat Ini" : "Pratinjau Peran Lain") + '</span>' +
+      '<span class="badge">Peran Aktif: ' + S.esc(S.roleDisplayLabel(activeRole)) + '</span>' +
+      (st.school.schoolName ? '<span class="badge">' + S.esc(st.school.schoolName) + '</span>' : '') +
+      '</div>' +
+      '<h3 style="margin:2px 0 4px;font-size:1.12rem;">' + S.esc(g.title) + '</h3>' +
+      '<p style="margin:0;font-size:0.84rem;color:var(--text-muted);max-width:680px;">' + S.esc(g.tagline) + '</p>' +
+      '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+      (!isCurrent ? '<button type="button" class="btn-primary btn-sm" data-guide-portal="' + S.esc(viewRole) + '">Masuk ke Portal Ini</button>' : '') +
+      '<a href="#portal-akses" class="btn-outline btn-sm">Ganti Peran Portal</a>' +
+      '</div></div>' +
+      '<div class="guide-role-pills" role="tablist" aria-label="Pilih panduan peran">' + pillsHtml + '</div>' +
+      '<div class="guide-steps-grid">' + stepsHtml + '</div>' +
+      '<div class="guide-perm-split">' +
+      '<div class="panel-card" style="border-color:color-mix(in srgb,var(--ok) 35%,var(--border));">' +
+      '<h4 style="color:var(--ok);margin-bottom:8px;">' + ico("checkCircle", 15) + ' Bisa Dikelola (' + S.esc(S.roleDisplayLabel(viewRole)) + ')</h4>' +
+      '<ul style="padding-left:18px;font-size:0.81rem;line-height:1.55;margin:0;">' +
+      g.can.map(function (c) { return '<li>' + S.esc(c) + '</li>'; }).join("") +
+      '</ul></div>' +
+      '<div class="panel-card" style="border-color:color-mix(in srgb,var(--warn) 35%,var(--border));">' +
+      '<h4 style="color:var(--warn);margin-bottom:8px;">' + ico("lock", 15) + ' Dibatasi / Terlindungi</h4>' +
+      '<ul style="padding-left:18px;font-size:0.81rem;line-height:1.55;margin:0;">' +
+      g.cant.map(function (c) { return '<li>' + S.esc(c) + '</li>'; }).join("") +
+      '</ul></div></div>' +
+      '<div class="sub-card" style="font-size:0.8rem;line-height:1.5;">' +
+      '<strong>Tips Supaya Lancar:</strong> (1) Gunakan <em>Bilah Navigasi Bawah</em> untuk pindah cepat &amp; ketuk <b>Lainnya</b> untuk semua menu; (2) Guru/TU cukup buka 1x Link Undangan dari Admin agar data sekolah langsung tersinkron tanpa isi ulang; (3) Instal aplikasi ke Layar Utama HP (PWA) agar bisa dipakai offline &amp; aman dari pembersihan cache browser.' +
+      '</div>';
+
+    root.querySelectorAll("[data-guide-role]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        ctx.guideRole = b.getAttribute("data-guide-role");
+        ctx.render();
+      });
+    });
+    root.querySelectorAll("[data-guide-ws]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (typeof global.SimOpenWorkspace === "function") {
+          global.SimOpenWorkspace(b.getAttribute("data-guide-ws"), b.getAttribute("data-guide-sub") || null, true);
+        }
+      });
+    });
+    root.querySelectorAll("[data-guide-school]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var btnSch = document.getElementById("openSchoolModalBtn");
+        if (btnSch) btnSch.click();
+      });
+    });
+    root.querySelectorAll("[data-guide-portal]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var r = b.getAttribute("data-guide-portal");
+        var pBtn = document.querySelector('[data-portal-id="' + r + '"]');
+        if (pBtn) pBtn.click();
+        else {
+          var sec = document.getElementById("portal-akses");
+          if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
       });
     });
   };

@@ -1,5 +1,12 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.6.0 • Build 43
+**Isolasi Penuh 5 Peran + Verifikasi Portal Siswa + Menu Petunjuk Interaktif (`store.js`, `app.js`, `index.html`, `app.css`, `modules_core.js`, `modules_ops.js`, `phosphor-gallery.js`)**
+- Menambahkan penyaringan tab workspace (`getAllowedWorkspaces()`, `canAccessWorkspace()`), penyaringan Drawer & bilah bawah adaptif di [src/modules/phosphor-gallery.js](src/modules/phosphor-gallery.js), serta pengalihan otomatis bila peran membuka tab di luar wewenangnya di [assets/app.js](assets/app.js).
+- Menutup celah hak akses pada 6 area tersisa: **Bank Soal/Kunci CBT** (`manageQuestionBank`, tertutup untuk Siswa/TAS/Kepsek), **Presensi & Persetujuan Izin** (`manageAttendance`), **Studio RPP+** (`manageRpp`), **7 Kebiasaan/BK/Jurnal** (`manageHabitsWali`), **Minggu Efektif** (`manageToolkit`), serta **Pengumuman & Kalender Agenda** (`manageAnnouncements`).
+- Menambahkan autentikasi `NIS/NISN + Tanggal Lahir` di `#portalStudentForm` ([index.html](index.html)) via `verifyStudentCredentials()` sehingga akun `SISWA_ORTU` hanya menampilkan laporan & izin siswa yang login, ditambah opsi `requirePinForGuru` untuk Portal Guru.
+- Menambahkan **Menu Petunjuk Interaktif 5 Peran** (`OpsModules.guide` / `#wsGuideBtn`) berisi panduan langkah demi langkah, tombol pintas 1-klik ke modul kerja, dan ringkasan hak kelola vs pembatasan tiap peran.
+
 ## v3.5.0 • Build 42
 **Tata Kelola Otoritas Lembaga (`Admin` & `Kepala Sekolah`) Lintas Perangkat (`store.js`, `app.js`, `modules_core.js`, `modules_ops.js`, `unified-bridge.js`)**
 - Menambahkan mesin hak akses berbasis peran (`authorityPolicy`, `kepsekApprovals`, `canRole()`, `isAuthorityEnforced()`, `getApprovalStatus()`) di [assets/store.js](assets/store.js) serta menyinkronkannya otomatis lewat [assets/unified-bridge.js](assets/unified-bridge.js).
