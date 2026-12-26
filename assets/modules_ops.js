@@ -3011,12 +3011,12 @@
       tagline: "Pengendali pusat identitas sekolah, GTK, siswa, jadwal induk, PIN otoritas & sinkron Cloud GAS.",
       steps: [
         { title: "Atur Identitas, Logo Kop & Daerah", desc: "Lengkapi nama sekolah, NPSN, kabupaten/kota, guru aktif, kepala sekolah, serta unggah logo resmi.", action: "school", btn: "Buka Identitas Sekolah" },
-        { title: "Isi Direktori GTK & Impor Daftar Siswa", desc: "Masukkan daftar Guru/Tendik dan impor CSV/Excel Buku Induk siswa agar otomatis masuk ke semua modul.", ws: "tu_ops", sub: "gtk", btn: "Kelola GTK" },
+        { title: "Isi Direktori GTK & Impor Daftar Siswa", desc: "Masukkan daftar Guru, Wali Kelas & Tendik/TAS serta impor CSV/Excel Buku Induk siswa agar otomatis masuk ke semua modul.", ws: "tu_ops", sub: "gtk", btn: "Kelola GTK" },
         { title: "Atur Jadwal Waka, Preset Bel & SK JTM", desc: "Pisahkan bel Senin–Kamis/Jumat/Ramadan, jalankan Auto-Solver bebas bentrok, dan cetak SK JTM PDF.", ws: "waka", sub: "bel", btn: "Buka Waka Akademik" },
-        { title: "Kunci Otoritas, PIN 5 Portal & PUK Darurat", desc: "Tentukan batas akses TAS/Guru, wajibkan PIN Guru (bila perlu), dan terbitkan hash PUK cadangan.", ws: "governance", sub: "otoritas", btn: "Atur Otoritas" },
-        { title: "Hubungkan Cloud GAS & Bagikan Link Guru/TU", desc: "Login Cloud GAS, aktifkan Auto-Push dan salin QR/Tautan Undangan agar Guru & TU langsung tersinkron.", ws: "governance", sub: "cloud", btn: "Buka Cloud GAS" }
+        { title: "Kunci Otoritas, PIN 5 Portal & PUK Darurat", desc: "Pastikan data inti Siswa, GTK (Guru/TAS) & Jadwal dikelola Admin, wajibkan PIN portal bila perlu, dan terbitkan hash PUK cadangan.", ws: "governance", sub: "otoritas", btn: "Atur Otoritas" },
+        { title: "Hubungkan Cloud GAS & Bagikan 8 Link Resmi", desc: "Login Cloud GAS, tekan Kirim Update ke Semua Device, lalu salin/kirim link WA per penerima (Kepsek, Guru, TU/TAS, Siswa CBT & Ortu).", ws: "governance", sub: "cloud", btn: "Buka Pusat Link" }
       ],
-      can: ["Kelola Identitas Sekolah, Logo Kop & Daerah", "Tambah/Edit/Hapus GTK, Siswa, Jadwal Waka & Kebijakan Otoritas", "Hubungkan Cloud GAS, Putar Kunci Undangan & Tutup Tahun Pelajaran", "Lihat semua laporan & lakukan backup/restore AES-256"],
+      can: ["Memegang kendali penuh Data Inti: Identitas Sekolah, Logo, Siswa, GTK (Guru & TAS), Jadwal Waka, Bobot KKTP & Otoritas", "Hubungkan Cloud GAS, Putar Kunci Undangan & bagikan 8 Link Resmi per Peran/Siswa", "Lihat semua laporan, Audit Log & lakukan backup/restore AES-256"],
       cant: ["Pengesahan resmi dokumen PDF (SK JTM, Supervisi, Leger, 8 SNP, BOS) tetap eksklusif di Portal Kepala Sekolah bila aturan Wajib Sah aktif"]
     },
     KEPALA_SEKOLAH: {
@@ -3050,30 +3050,30 @@
     GURU: {
       title: "Guru & Wali Kelas",
       ico: "book",
-      tagline: "Pusat perangkat ajar Deep Learning (PDF/DOCX/Excel), presensi QR, nilai KKTP/LJK OMR, CBT & rapor wali.",
+      tagline: "Tinggal pakai data Siswa, Guru/TAS & Jadwal dari Admin (Read-Only), fokus kelola RPP+, Presensi, Nilai, LJK OMR, Bank Soal & Wali Kelas.",
       steps: [
-        { title: "Pilih Nama Anda untuk TTD Perangkat", desc: "Pastikan tanda tangan RPP, Jurnal & Leger memakai nama serta NIP Anda sendiri (Data Sekolah ikut Admin).", action: "school", btn: "Pilih Nama Saya" },
+        { title: "Buka Link Undangan Guru & Pilih Nama Sendiri", desc: "Buka tautan dari Admin agar data Siswa, GTK & Jadwal langsung terisi otomatis, lalu pilih nama Anda di Identitas Sekolah agar TTD memakai NIP Anda.", action: "school", btn: "Pilih Nama Saya" },
         { title: "Susun / Impor Perangkat Ajar Semua Mapel", desc: "Buka Studio RPP+, Pustaka 57+ Modul DL, atau impor file ATP/CP/KKTP/Prota/Promes (PDF, Word, Excel).", ws: "rpp", sub: "impor", btn: "Buka Studio & Impor" },
         { title: "Catat Presensi Harian, Kiosk QR & Izin Ortu", desc: "Lakukan absensi H/T/I/S/A, nyalakan Kiosk suara TTS, dan setujui pengajuan izin online orang tua.", ws: "attendance", sub: "daily", btn: "Buka Presensi QR" },
-        { title: "Input Nilai, Scan LJK OMR & Bank Soal CBT", desc: "Catat nilai formatif, jalankan katrol nilai, pindai LJK kamera, atau rilis ujian ujian.html dari Bank Soal.", ws: "gradebook", sub: "omr", btn: "Buka Nilai & LJK" },
+        { title: "Input Nilai, Scan LJK OMR & Bank Soal CBT", desc: "Catat nilai formatif, jalankan katrol nilai, pindai LJK kamera, atau rilis ujian CBT dari Bank Soal.", ws: "gradebook", sub: "omr", btn: "Buka Nilai & LJK" },
         { title: "Isi Jurnal Harian, 7 Kebiasaan, BK & Cetak Rapor", desc: "Catat jurnal mengajar SKP, ceklis 7 Kebiasaan, pantau poin BK serta cetak Label & Tanda Terima Rapor.", ws: "habits_wali", sub: "jurnal", btn: "Buka Jurnal & Wali" }
       ],
-      can: ["Kelola penuh Studio RPP+, Pustaka & Impor Perangkat Ajar", "Kelola Presensi, Persetujuan Izin Siswa, Nilai, LJK/OMR & Bank Soal CBT", "Kelola 7 Kebiasaan, BK, Narasi e-Rapor, Cetak Rapor & Jurnal Mengajar", "Tarik update terbaru dari Admin (Cloud GAS) dengan aman tanpa menimpa jurnal pribadi"],
-      cant: ["Bila otoritas dikunci Admin: tidak mengubah Identitas Sekolah, GTK, Jadwal Waka/KKTP (kecuali diizinkan), Kas BOS, Surat TU, maupun pengesahan Kepsek"]
+      can: ["Pakai langsung daftar Siswa, GTK (Guru/TAS) & Jadwal dari Admin + cetak Kartu Pelajar, Jadwal PDF & Rapor", "Kelola penuh Studio RPP+, Pustaka 57 Modul & Impor Perangkat Ajar", "Kelola Presensi QR, Persetujuan Izin Siswa, Nilai, LJK/OMR, Bank Soal CBT & Wali Kelas", "Tarik update terbaru dari Admin otomatis tanpa menimpa jurnal/nilai pribadi"],
+      cant: ["Tidak dapat mengubah/menghapus Data Inti Sekolah: Data Siswa, Data Guru/GTK, Data TAS, Identitas/Logo Sekolah, Jadwal Waka Induk, Bobot KKTP & Pengaturan Cloud Admin"]
     },
     SISWA_ORTU: {
       title: "Siswa & Orang Tua / Wali",
       ico: "users",
-      tagline: "Akses aman untuk memantau kemajuan nilai & kehadiran anak, kirim izin online, baca pengumuman & ujian CBT.",
+      tagline: "Akses aman khusus siswa & orang tua: Ujian CBT Online/Paket, pantau nilai & kehadiran anak, kirim izin online, baca pengumuman & cek QR.",
       steps: [
-        { title: "Masuk Pakai NIS/NISN & Tanggal Lahir Anak", desc: "Gunakan data resmi di Buku Induk sekolah untuk membuka kartu laporan pribadi putra/putri Anda.", ws: "governance", sub: "ortu", btn: "Buka Portal Siswa" },
-        { title: "Lihat Nilai Akhir, KKTP & Kehadiran", desc: "Pantau ketercapaian KKTP serta rekap Hadir/Sakit/Izin beserta tautan verifikasi QR rapor.", ws: "governance", sub: "ortu", btn: "Cek Laporan Anak" },
+        { title: "Masuk Portal Siswa/Ortu (NIS/NISN + Tgl Lahir)", desc: "Buka Link Portal Siswa & Ortu dari Admin, lalu masukkan NIS/NISN dan Tanggal Lahir sesuai Buku Induk sekolah.", ws: "governance", sub: "ortu", btn: "Buka Portal Siswa" },
+        { title: "Lihat Nilai Akhir, KKTP & Kehadiran Anak", desc: "Pantau ketercapaian KKTP serta rekap Hadir/Sakit/Izin beserta tautan verifikasi QR rapor.", ws: "governance", sub: "ortu", btn: "Cek Laporan Anak" },
         { title: "Ajukan Surat Izin / Sakit Online", desc: "Kirim permohonan izin/sakit langsung ke aplikasi Wali Kelas tanpa perlu datang ke sekolah.", ws: "governance", sub: "ortu", btn: "Ajukan Izin Online" },
-        { title: "Baca Papan Pengumuman & Agenda Sekolah", desc: "Pantau informasi kegiatan terbaru, libur sekolah & pengumuman resmi dari Admin/Kepala Sekolah.", ws: "governance", sub: "pengumuman", btn: "Lihat Pengumuman" },
-        { title: "Ikuti Ujian Online CBT / Cek Keaslian QR", desc: "Masuk ruang ujian CBT (token ujian dari guru) atau scan/cek keaslian dokumen QR sekolah.", href: "ujian.html", btn: "Buka Ujian CBT" }
+        { title: "Masuk Ruang Ujian CBT (Online & Paket)", desc: "Gunakan link Ujian CBT Online (cloud.html?mode=siswa) memakai username/password kartu peserta, atau ujian.html untuk paket .cbt.json.", href: "ujian.html", btn: "Buka Ruang Ujian CBT" },
+        { title: "Baca Pengumuman & Cek Keaslian QR", desc: "Pantau pengumuman resmi sekolah atau validasi keaslian surat & rapor QR melalui cek.html.", href: "cek.html", btn: "Buka Cek QR" }
       ],
-      can: ["Lihat laporan nilai & kehadiran milik siswa yang login saja", "Kirim pengajuan Izin / Sakit online ke Wali Kelas", "Baca pengumuman sekolah, ikut Ujian CBT (ujian.html) & validasi QR (cek.html)"],
-      cant: ["Dilarang keras membuka Bank Soal/Kunci Jawaban, data siswa lain, input nilai/absen, GTK, Kas BOS, Jadwal Waka, maupun pengaturan Cloud/Admin"]
+      can: ["Masuk Ujian CBT Online (cloud.html?mode=siswa) & CBT Paket (ujian.html)", "Lihat laporan nilai & kehadiran milik siswa yang login saja", "Kirim pengajuan Izin / Sakit online ke Wali Kelas, baca Pengumuman & validasi QR (cek.html)"],
+      cant: ["Dilarang keras membuka Bank Soal/Kunci Jawaban, data siswa lain, input nilai/absen, data Guru/TAS, Kas BOS, Jadwal Waka, maupun pengaturan Admin"]
     }
   };
 
@@ -3138,8 +3138,50 @@
       '<ul style="padding-left:18px;font-size:0.81rem;line-height:1.55;margin:0;">' +
       g.cant.map(function (c) { return '<li>' + S.esc(c) + '</li>'; }).join("") +
       '</ul></div></div>' +
+      (function () {
+        var canShareHub = typeof S.canRole === "function" ? S.canRole("manageCloudSync") : (activeRole === "ADMIN");
+        var ub = global.UnifiedBridge;
+        var adminBundle = (canShareHub && ub && typeof ub.buildInviteBundle === "function") ? ub.buildInviteBundle({}) : [];
+        var linkRows = [
+          { id: "kepsek", who: "Kepala Sekolah", path: "?gas=<URL_GAS>&sync=<KUNCISYNC>&role=KEPALA_SEKOLAH&ws=governance&sub=otoritas", use: "Dasbor 8 SNP, Meja Pengesahan PDF & QR (|SAH:), Supervisi & PUK Darurat (Data inti Read-Only)." },
+          { id: "guru", who: "Guru & Wali Kelas", path: "?gas=<URL_GAS>&sync=<KUNCISYNC>&role=GURU&ws=rpp&sub=editor", use: "Tinggal pakai data Siswa, GTK (Guru/TAS) & Jadwal dari Admin; penuh di RPP+, Presensi, Nilai, LJK OMR & CBT." },
+          { id: "tas", who: "TU / TAS", path: "?gas=<URL_GAS>&sync=<KUNCISYNC>&role=TAS&ws=tu_ops&sub=surat", use: "Persuratan Resmi Nasional (10 Template), E-Disposisi, Buku Kas BOS & Sarpras." },
+          { id: "cloud_staff", who: "Staf Cloud (26. SmartEdu One)", path: "cloud.html?gas=<URL_GAS>&sync=<KUNCISYNC>", use: "Login memakai Username & Password akun masing-masing staf untuk input langsung ke Google Sheets." },
+          { id: "siswa_cbt_cloud", who: "Siswa — Ujian CBT Online", path: "cloud.html?gas=<URL_GAS>&mode=siswa", use: "Peserta ujian CBT Online via Server GAS (Username & Password Kartu Peserta, tanpa syncKey staf)." },
+          { id: "siswa_cbt_paket", who: "Siswa — Ujian CBT Paket", path: "ujian.html?gas=<URL_GAS>", use: "Ruang ujian cepat untuk file paket .cbt.json + Token Guru (dilengkapi tautan ke Ujian Online)." },
+          { id: "siswa_ortu", who: "Siswa & Ortu — Nilai, Izin & Info", path: "?gas=<URL_GAS>&sync=<KUNCISYNC>&role=SISWA_ORTU&ws=governance&sub=ortu", use: "Login NIS/NISN + Tgl Lahir untuk cek nilai KKTP & kehadiran anaknya, ajukan izin online & baca pengumuman." },
+          { id: "cek_qr", who: "Publik — Verifikasi QR Rapor/Surat", path: "cek.html", use: "Scan atau validasi keaslian Surat Dinas, Rapor QR, SK JTM & Berita Acara sekolah." }
+        ];
+        var adminById = {};
+        adminBundle.forEach(function (it) { adminById[it.id] = it; });
+        return '<div id="guideLinkDistCard" class="panel-card" style="margin-bottom:14px;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">' +
+          '<div><h4 style="margin-bottom:2px;">Panduan 8 Link Resmi Sekolah &amp; Aturan Data Inti</h4>' +
+          '<p class="muted-note" style="margin:0;">Data inti (<strong>Siswa, Guru/GTK, TAS, Identitas Sekolah &amp; Jadwal Induk</strong>) dipegang eksklusif oleh <strong>Admin</strong>; peran lain tinggal pakai link di bawah sesuai tugasnya.</p></div>' +
+          (canShareHub ? '<button type="button" class="btn-primary btn-sm" id="btnGuideOpenShareHub">Buka Pusat Salin &amp; Kirim Link WA &rarr;</button>' : '') +
+          '</div>' +
+          '<div class="table-wrap"><table class="data-table"><thead><tr><th>Penerima / Tujuan</th><th>Format Link Resmi (Tinggal Klik)</th><th>Fungsi &amp; Batas Akses</th>' + (canShareHub ? '<th>Aksi Cepat Admin</th>' : '') + '</tr></thead><tbody>' +
+          linkRows.map(function (lr) {
+            var live = adminById[lr.id];
+            var actionTd = '';
+            if (canShareHub) {
+              if (live && live.url) {
+                var waUrl = 'https://wa.me/?text=' + encodeURIComponent(live.waText);
+                actionTd = '<td><div class="action-row"><button type="button" class="btn-primary btn-sm" data-guide-copy="' + S.esc(lr.id) + '">Salin Link</button>' +
+                  '<button type="button" class="btn-outline btn-sm" data-guide-wa="' + S.esc(lr.id) + '">Salin WA</button>' +
+                  '<a class="btn-outline btn-sm" href="' + S.esc(waUrl) + '" target="_blank" rel="noopener">WA</a></div></td>';
+              } else {
+                actionTd = '<td><button type="button" class="btn-outline btn-sm" id="btnGuideSetupCloud-' + S.esc(lr.id) + '" data-guide-ws="governance" data-guide-sub="cloud">Siapkan di Cloud</button></td>';
+              }
+            }
+            return '<tr><td><strong>' + S.esc(lr.who) + '</strong></td>' +
+              '<td><code style="font-size:0.74rem;word-break:break-all;">' + S.esc((live && live.url) ? live.url : lr.path) + '</code></td>' +
+              '<td style="font-size:0.78rem;">' + S.esc(lr.use) + '</td>' + actionTd + '</tr>';
+          }).join("") +
+          '</tbody></table></div></div>';
+      })() +
       '<div class="sub-card" style="font-size:0.8rem;line-height:1.5;">' +
-      '<strong>Tips Supaya Lancar:</strong> (1) Gunakan <em>Bilah Navigasi Bawah</em> untuk pindah cepat &amp; ketuk <b>Lainnya</b> untuk semua menu; (2) Guru/TU cukup buka 1x Link Undangan dari Admin agar data sekolah langsung tersinkron tanpa isi ulang; (3) Instal aplikasi ke Layar Utama HP (PWA) agar bisa dipakai offline &amp; aman dari pembersihan cache browser.' +
+      '<strong>Tips Supaya Lancar:</strong> (1) Gunakan <em>Bilah Navigasi Bawah</em> untuk pindah cepat &amp; ketuk <b>Lainnya</b> untuk semua menu; (2) <strong>Guru, Kepsek, TAS &amp; Siswa/Ortu</strong> cukup klik 1x Link Resmi dari Admin di atas agar data sekolah langsung tersinkron tanpa isi ulang; (3) Instal aplikasi ke Layar Utama HP (PWA) agar tetap cepat &amp; aman.' +
       '</div>';
 
     root.querySelectorAll("[data-guide-role]").forEach(function (b) {
@@ -3159,6 +3201,35 @@
       b.addEventListener("click", function () {
         var btnSch = document.getElementById("openSchoolModalBtn");
         if (btnSch) btnSch.click();
+      });
+    });
+    var btnGuideShareHub = root.querySelector("#btnGuideOpenShareHub");
+    if (btnGuideShareHub) btnGuideShareHub.addEventListener("click", function () {
+      if (typeof global.SimOpenWorkspace === "function") {
+        global.SimOpenWorkspace("governance", "cloud", true);
+        setTimeout(function () {
+          var el = document.getElementById("inviteHubPanel");
+          if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 80);
+      }
+    });
+    root.querySelectorAll("[data-guide-copy], [data-guide-wa]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (!global.UnifiedBridge || typeof global.UnifiedBridge.buildInviteBundle !== "function") return;
+        var idC = b.getAttribute("data-guide-copy");
+        var idW = b.getAttribute("data-guide-wa");
+        var targetId = idC || idW;
+        var found = global.UnifiedBridge.buildInviteBundle({}).find(function (x) { return x.id === targetId; });
+        if (!found || !found.url) return ui().toast("Link Belum Siap", "Hubungkan URL GAS & Kunci Sinkron di Tata Kelola -> Cloud GAS.", "INFO");
+        var payloadTxt = idC ? found.url : found.waText;
+        var lblTxt = idC ? found.title : ("Pesan WA " + found.badge);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(payloadTxt).then(function () {
+            ui().toast(lblTxt + " Disalin", "Tinggal tempel (Paste) dan kirim ke grup atau kontak penerima.", "CLOUD");
+          }).catch(function () { ui().confirm("Salin " + lblTxt, payloadTxt, function () {}, "Tutup"); });
+        } else {
+          ui().confirm("Salin " + lblTxt, payloadTxt, function () {}, "Tutup");
+        }
       });
     });
     root.querySelectorAll("[data-guide-portal]").forEach(function (b) {
