@@ -1508,7 +1508,95 @@ footer { margin-top: 24px; border-top: 1px solid var(--border); padding: 24px 0 
   footer { padding-bottom: calc(108px + env(safe-area-inset-bottom)); }
 }
 
+/* Kontrol Periode Lintas Semester & Widget Jadwal Mengajar Guru */
+.ws-period-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ws-period-select {
+  width: auto !important;
+  min-width: 185px;
+  padding: 6px 10px !important;
+  font-size: 0.79rem !important;
+  font-weight: 700;
+  border-color: var(--accent);
+}
+.ws-archive-banner {
+  margin: 0 14px 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(180, 83, 9, 0.45);
+  background: var(--warn-soft);
+  color: var(--text);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+.teacher-dist-host {
+  margin: 0 14px 12px;
+}
+.teacher-dist-card {
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--border));
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+  padding: 12px 14px;
+}
+.teacher-dist-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.teacher-dist-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.teacher-slot-pill {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.teacher-slot-pill.is-sub {
+  border-color: var(--warn);
+  background: var(--warn-soft);
+}
+.teacher-slot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+.period-vault-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  margin-bottom: 6px;
+  font-size: 0.8rem;
+}
+.period-vault-row.is-viewing {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+}
+
 @media print {
-  .topbar, .wa-widget, .update-toast, .install-modal-backdrop, .ws-nav-strip, .hero-cta-row, .ph-dock-fixed, .ph-drawer-back { display: none !important; }
+  .topbar, .wa-widget, .update-toast, .install-modal-backdrop, .ws-nav-strip, .hero-cta-row, .ph-dock-fixed, .ph-drawer-back, .ws-period-group, .ws-archive-banner, .teacher-dist-host { display: none !important; }
   body { background: #fff !important; color: #0f172a !important; }
 }

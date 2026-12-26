@@ -1224,6 +1224,7 @@ VIEWS.dashboard = function () {
     var upcomingCard = '<div class="card" style="margin-bottom:0"><h3>Ujian Aktif</h3>' + (d.upcoming.length ? d.upcoming.map(function (u) { return '<div style="padding:9px 0;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;gap:8px"><div><b>' + esc(u.title) + '</b><div class="hint" style="margin:2px 0 0">' + esc(u.subject) + ' • ' + (u.start_at ? fmtDT(u.start_at) : 'Tanpa jadwal') + '</div></div><button class="btn sm" data-mon="' + u.id + '">Awasi</button></div>'; }).join('') : '<div class="empty">Tidak ada ujian aktif.</div>') + '</div>';
     c.innerHTML = pageHead('<span class="se-grad-text se-grad-text--surface se-grad-title--dash">Selamat datang, ' + esc(S.boot.name) + '</span>', 'Ringkasan aktivitas ' + esc(d.month) + ' — ' + esc(S.boot.school.school_name || ''), hdrActions) +
       '<div id="dash-hero-banner"></div>' +
+      '<div id="dash-today-sched"></div>' +
       '<div class="kpi-grid">' + cards.map(function (x) {
         return '<div class="sc sc-go se-spot-light" role="button" tabindex="0" data-go="' + x[5] + '" title="Buka menu ' + esc(x[0]) + '">' +
           '<span class="sc-go-cue" aria-hidden="true">' + (global.SEUi ? global.SEUi.ico('chevron-right', 13) : '') + '</span>' +
@@ -1347,6 +1348,50 @@ VIEWS.dashboard = function () {
       }).catch(function () {
         if (c.isConnected) drawDashAnn([]);
       });
+    }
+    var schedHost = $('#dash-today-sched');
+    if (schedHost) {
+      api('scheduleGet', { mode: 'teacher' }).then(function (r) {
+        if (!c.isConnected || !schedHost.isConnected || !r) return;
+        var entries = Array.isArray(r.entries) ? r.entries : [];
+        if (!entries.length) { schedHost.innerHTML = ''; return; }
+        var slots = Array.isArray(r.slots) ? r.slots : [];
+        var dow = new Date().getDay();
+        var dayMap = { senin: 1, selasa: 2, rabu: 3, kamis: 4, jumat: 5, sabtu: 6 };
+        var todayList = entries.filter(function (e) {
+          var dNum = Number(e.day_of_week) || dayMap[String(e.day_of_week || '').toLowerCase()] || 0;
+          return dNum === dow;
+        }).sort(function (a, b) { return Number(a.jp_no || 0) - Number(b.jp_no || 0); });
+        var dayNames = ['', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        var html = '<div class="card" style="margin-bottom:14px;border-left:4px solid var(--pri,#0f766e)"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px"><strong>Jadwal Mengajar Hari Ini (' + esc(dayNames[dow] || 'Hari Ini') + ')</strong><span class="badge">' + todayList.length + ' slot hari ini / ' + entries.length + ' JP minggu ini</span></div>';
+        if (!todayList.length) {
+          html += '<div class="muted" style="font-size:.86rem">Tidak ada jam mengajar terjadwal hari ini. Total beban terdaftar: <strong>' + entries.length + ' JP</strong> minggu ini.</div></div>';
+          schedHost.innerHTML = html;
+          return;
+        }
+        html += '<div style="display:flex;flex-wrap:wrap;gap:8px">' + todayList.map(function (e) {
+          var sl = slots.find(function (s) { return Number(s.jp_no) === Number(e.jp_no); });
+          var jam = sl && sl.start_time ? (sl.start_time + (sl.end_time ? '–' + sl.end_time : '')) : ('JP ' + e.jp_no);
+          return '<div style="flex:1 1 220px;border:1px solid var(--line,#e2e8f0);border-radius:10px;padding:10px 12px;background:var(--card,#fff)">' +
+            '<div style="font-size:.76rem;color:var(--mut,#64748b);font-weight:700">' + esc(jam) + ' (JP ' + esc(String(e.jp_no || '-')) + ')</div>' +
+            '<div style="font-weight:700;margin:2px 0">' + esc(e.subject_name || '-') + '</div>' +
+            '<div style="font-size:.83rem;margin-bottom:8px">Kelas <strong>' + esc(e.class_name || '-') + '</strong></div>' +
+            '<button class="btn b-pri b-sm" type="button" data-dsched-cls="' + esc(e.class_id || '') + '" data-dsched-sub="' + esc(e.subject_id || '') + '" data-dsched-hr="' + esc(String(e.jp_no || '')) + '">Isi Jurnal</button>' +
+            '</div>';
+        }).join('') + '</div></div>';
+        schedHost.innerHTML = html;
+        $$('[data-dsched-cls]', schedHost).forEach(function (btn) {
+          btn.onclick = function () {
+            S.sel = S.sel || {};
+            S.sel.jPre = {
+              class_id: btn.getAttribute('data-dsched-cls') || '',
+              subject_id: btn.getAttribute('data-dsched-sub') || '',
+              lesson_hour: btn.getAttribute('data-dsched-hr') || ''
+            };
+            go('journal');
+          };
+        });
+      }).catch(function () {});
     }
     mkChart('ch1', { type: 'doughnut', data: { labels: ['Hadir', 'Sakit', 'Izin', 'Alpa'], datasets: [{ data: [d.attendance.H, d.attendance.S, d.attendance.I, d.attendance.A], backgroundColor: ['#22c55e', '#3b82f6', '#f59e0b', '#ef4444'], borderWidth: 0 }] }, options: { maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'right' } } } });
     mkChart('ch2', { type: 'bar', data: { labels: d.journalsPerDay.labels.map(function (x) { return x.slice(8); }), datasets: [{ label: 'Jurnal', data: d.journalsPerDay.values, backgroundColor: '#6366f1', borderRadius: 6 }] }, options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } } });
@@ -2545,10 +2590,10 @@ VIEWS.journal = function () {
     var pre = !sup && !classList().length ? classScopeHint() : '';
     box.innerHTML = pre + tbl(cols, rows, { empty: 'Belum ada jurnal pada filter ini.' });
   }
-  function editor(id, defClass) {
+  function editor(id, defClass, defSubj, defHour) {
     safe(api('journalGet', { id: id, class_id: defClass }), 'Memuat…').then(function (g) {
       if (!g) return;
-      var j = g.journal || { date: new Date().toISOString().slice(0, 10), class_id: defClass || '' }, students = g.students;
+      var j = g.journal || { date: new Date().toISOString().slice(0, 10), class_id: defClass || '', subject_id: defSubj || '', lesson_hour: defHour || '' }, students = g.students;
       var sel = function (list, val) { return opts(list, val, 'id', 'name', '— pilih —'); };
       var body = '<div class="grid3"><div><label>Tanggal</label><input type="date" class="inp" id="j_date" value="' + esc(j.date) + '"></div><div><label>Jam ke-</label><input class="inp" id="j_hour" value="' + esc(j.lesson_hour || '') + '" placeholder="1-2"></div><div><label>Kelas</label><select class="inp" id="j_class">' + sel(classList(), j.class_id) + '</select></div></div>' +
         '<div class="grid2"><div><label>Mata Pelajaran</label><select class="inp" id="j_subj">' + sel(S.boot.subjects, j.subject_id) + '</select></div><div><label>Foto kegiatan</label><div style="display:flex;gap:8px"><input class="inp" id="j_photo" value="' + esc(j.photo_url || '') + '" placeholder="Unggah foto"><label class="btn" style="margin:0;cursor:pointer"><i class="fa-solid fa-camera"></i><input type="file" accept="image/*" data-up="j_photo" style="display:none"></label></div></div></div>' +
@@ -2583,6 +2628,11 @@ VIEWS.journal = function () {
   }
   function countAtt(el) { var c = { H: 0, S: 0, I: 0, A: 0 }; $$('.ab.on', el).forEach(function (b) { c[b.textContent]++; }); var t = $('#jcount', el); if (t) t.textContent = 'H ' + c.H + ' • S ' + c.S + ' • I ' + c.I + ' • A ' + c.A; }
   if ($('#jadd')) $('#jadd').onclick = function () { editor(null, $('#jc').value); };
+  if (S.sel && S.sel.jPre) {
+    var _jp = S.sel.jPre;
+    delete S.sel.jPre;
+    editor(null, _jp.class_id, _jp.subject_id, _jp.lesson_hour);
+  }
   $('#jprint').onclick = function () { journalPrintModal($('#jc').value, $('#js').value); };
   ['jt', 'jm', 'jc', 'js'].forEach(function (i) { var el = $('#' + i); if (el) el.onchange = load; });
   c.onclick = function (ev) { var g = ev.target.closest('[data-go]'); if (g) { ev.preventDefault(); return go(g.dataset.go); } var e = ev.target.closest('[data-e]'), d = ev.target.closest('[data-d]'); if (e) editor(e.dataset.e); if (d) confirmBox('Hapus jurnal beserta presensinya?', function () { return api('journalDelete', { id: d.dataset.d }).then(load); }, 'Hapus'); };

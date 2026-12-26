@@ -263,13 +263,16 @@
     } else if (sub === "jurnal") {
       var editJrn = ctx.editJrnId ? st.journals.find(function (x) { return x.id === ctx.editJrnId; }) : null;
       if (ctx.editJrnId && !editJrn) ctx.editJrnId = null;
-      html += '<form id="jurnalForm" class="sub-card ' + (editJrn ? "edit-form-active" : "") + '" style="margin-bottom:12px;">' +
+      var jPre = !editJrn && ctx.journalPrefill ? ctx.journalPrefill : null;
+      ctx.journalPrefill = null;
+      html += '<form id="jurnalForm" class="sub-card ' + (editJrn ? "edit-form-active" : (jPre ? "edit-form-active" : "")) + '" style="margin-bottom:12px;">' +
         (editJrn ? '<div class="edit-banner"><span>Mengedit Jurnal Mengajar (' + S.esc(editJrn.date) + ')</span><button type="button" class="btn-outline btn-sm" id="btnCancelEditJrn">Batal Edit</button></div>' : "") +
+        (jPre ? '<div class="edit-banner"><span>Terisi Otomatis dari Jadwal Mengajar Waka: <strong>' + S.esc(jPre.className + " • " + jPre.subject) + '</strong></span></div>' : "") +
         '<h4>' + (editJrn ? "Edit Jurnal Mengajar Guru" : "Jurnal Mengajar Harian Guru (Terhubung ke SKP &amp; Supervisi)") + '</h4>' +
         '<div class="grid-3">' +
-        '<div class="field-group"><label class="field-label">Tanggal</label><input id="jDate" type="date" class="input" value="' + S.esc(editJrn ? editJrn.date : S.todayIso()) + '" /></div>' +
-        '<div class="field-group"><label class="field-label">Kelas &amp; Jam Ke-</label><input id="jCls" class="input" value="' + S.esc(editJrn ? editJrn.className : "VII-A (Jam 1-2)") + '" /></div>' +
-        '<div class="field-group"><label class="field-label">Mata Pelajaran</label><input id="jSubj" class="input" value="' + S.esc(editJrn ? editJrn.subject : (st.school.defaultSubject || "IPA")) + '" /></div>' +
+        '<div class="field-group"><label class="field-label">Tanggal</label><input id="jDate" type="date" class="input" value="' + S.esc(editJrn ? editJrn.date : (jPre && jPre.date ? jPre.date : S.todayIso())) + '" /></div>' +
+        '<div class="field-group"><label class="field-label">Kelas &amp; Jam Ke-</label><input id="jCls" class="input" value="' + S.esc(editJrn ? editJrn.className : (jPre && jPre.className ? jPre.className : "VII-A (Jam 1-2)")) + '" /></div>' +
+        '<div class="field-group"><label class="field-label">Mata Pelajaran</label><input id="jSubj" class="input" value="' + S.esc(editJrn ? editJrn.subject : (jPre && jPre.subject ? jPre.subject : (st.school.defaultSubject || "IPA"))) + '" /></div>' +
         '</div>' +
         '<div class="field-group"><label class="field-label">Materi &amp; TP yang Diajarkan</label><input id="jTopic" class="input" required value="' + S.esc(editJrn ? editJrn.topic : "") + '" placeholder="Contoh: Ekosistem & Interaksi Makhluk Hidup" /></div>' +
         '<div class="field-group"><label class="field-label">Catatan Kendala &amp; Refleksi Kelas</label><textarea id="jNote" class="textarea" rows="2">' + S.esc(editJrn ? editJrn.note : "") + '</textarea></div>' +
@@ -678,12 +681,13 @@
       var editLoad = ctx.editLoadId ? loads.find(function (x) { return x.id === ctx.editLoadId; }) : null;
       if (ctx.editLoadId && !editLoad) ctx.editLoadId = null;
 
-      html += '<div class="grid-2" style="margin-bottom:14px;">' +
+      var staffDatalist = '<datalist id="wkStaffDatalist">' + (st.staff || []).map(function (m) { return '<option value="' + S.esc(m.name) + '"></option>'; }).join("") + '</datalist>';
+      html += staffDatalist + '<div class="grid-2" style="margin-bottom:14px;">' +
         '<form id="loadForm" class="panel-card ' + (editLoad ? "edit-form-active" : "") + '">' +
         (editLoad ? '<div class="edit-banner"><span>Edit Beban Ajar: ' + S.esc(editLoad.teacher) + '</span><button type="button" class="btn-outline btn-sm" id="btnCancelEditLoad">Batal</button></div>' : "") +
         '<h4>' + (editLoad ? "Edit Beban Mengajar Auto-Solver" : "1. Input Beban Mengajar Guru – Kelas – Mapel") + '</h4>' +
         '<div class="grid-2">' +
-        '<div class="field-group"><label class="field-label">Nama Guru</label><input id="ldTeacher" class="input" required value="' + S.esc(editLoad ? editLoad.teacher : (st.school.teacherName || "Ilyas, S.Pd.")) + '" /></div>' +
+        '<div class="field-group"><label class="field-label">Guru (GTK Terdaftar)</label><input id="ldTeacher" list="wkStaffDatalist" class="input" required value="' + S.esc(editLoad ? editLoad.teacher : (st.school.teacherName || (st.staff[0] ? st.staff[0].name : "Ilyas, S.Pd."))) + '" /></div>' +
         '<div class="field-group"><label class="field-label">Mata Pelajaran</label><input id="ldSubj" class="input" required value="' + S.esc(editLoad ? editLoad.subject : (st.school.defaultSubject || "IPA")) + '" /></div>' +
         '<div class="field-group"><label class="field-label">Kelas</label><input id="ldCls" class="input" required value="' + S.esc(editLoad ? editLoad.className : "VII-A") + '" /></div>' +
         '<div class="field-group"><label class="field-label">Ruang / Lab (Opsional)</label><input id="ldRoom" class="input" value="' + S.esc(editLoad ? editLoad.room : "R. VII-A") + '" /></div>' +
@@ -807,7 +811,8 @@
         return (dayOrd[a.day] || 9) - (dayOrd[b.day] || 9) || Number(a.period) - Number(b.period) || String(a.className).localeCompare(String(b.className));
       });
 
-      html += '<div class="grid-2" style="margin-bottom:14px;">' +
+      var staffDatalistWk = '<datalist id="wkStaffDatalist">' + (st.staff || []).map(function (m) { return '<option value="' + S.esc(m.name) + '"></option>'; }).join("") + '</datalist>';
+      html += staffDatalistWk + '<div class="grid-2" style="margin-bottom:14px;">' +
         '<form id="wakaForm" class="panel-card ' + (editWk ? "edit-form-active" : "") + '">' +
         (editWk ? '<div class="edit-banner"><span>Mengedit Jadwal: ' + S.esc(editWk.day + " JP " + editWk.period + " — " + editWk.teacher) + '</span><button type="button" class="btn-outline btn-sm" id="btnCancelEditWk">Batal Edit</button></div>' : "") +
         '<h4>' + (editWk ? "Edit Slot Jadwal Mengajar" : "Tambah Slot Jadwal Anti-Bentrok 3-Arah (Guru • Kelas • Ruang)") + '</h4>' +
@@ -817,7 +822,9 @@
         '</select></div>' +
         '<div class="field-group"><label class="field-label">JP Ke-</label><input id="wkPeriod" type="number" class="input" value="' + (editWk ? editWk.period : 1) + '" min="1" max="12" /></div>' +
         '<div class="field-group"><label class="field-label">Jumlah JP</label><input id="wkJp" type="number" class="input" value="' + (editWk ? editWk.jp : 2) + '" min="1" max="6" /></div>' +
-        '<div class="field-group"><label class="field-label">Guru</label><input id="wkTeacher" class="input" value="' + S.esc(editWk ? editWk.teacher : (st.school.teacherName || "Ilyas, S.Pd.")) + '" required /></div>' +
+        '<div class="field-group"><label class="field-label">Guru (Pilih GTK / Ketik)</label>' +
+        (st.staff && st.staff.length ? '<select id="wkTeacherPick" class="select" style="margin-bottom:4px;"><option value="">-- Pilih Guru dari Direktori GTK --</option>' + st.staff.map(function (m) { var mSel = (editWk ? editWk.teacherStaffId === m.id || editWk.teacher === m.name : st.school.teacherName === m.name); return '<option value="' + S.esc(m.id) + '"' + (mSel ? ' selected' : '') + '>' + S.esc(m.name) + (m.subject ? ' • ' + S.esc(m.subject) : '') + '</option>'; }).join("") + '</select>' : '') +
+        '<input id="wkTeacher" list="wkStaffDatalist" class="input" value="' + S.esc(editWk ? editWk.teacher : (st.school.teacherName || "Ilyas, S.Pd.")) + '" required /></div>' +
         '<div class="field-group"><label class="field-label">Mapel</label><input id="wkSubj" class="input" value="' + S.esc(editWk ? editWk.subject : (st.school.defaultSubject || "IPA")) + '" required /></div>' +
         '<div class="field-group"><label class="field-label">Kelas</label><input id="wkClass" class="input" value="' + S.esc(editWk ? editWk.className : "VII-A") + '" required /></div>' +
         '</div>' +
@@ -840,7 +847,7 @@
         allClasses.map(function (c) { return '<option ' + (clsFilter === c ? "selected" : "") + '>' + S.esc(c) + '</option>'; }).join("") + '</select>' +
         (tScopeWk.teacherName ? '<button type="button" id="btnWkMyTeacher" class="ws-subtab ' + (onlyMyTeacher ? "is-active" : "") + '">Jadwal Saya (' + S.esc(tScopeWk.teacherName) + ')</button>' : '') +
         '</div></div></div>' +
-        (conflicts.length ? '<div class="sub-card" style="border-color:var(--danger);margin-bottom:12px;"><strong>Peringatan Bentrok Jadwal (' + conflicts.length + '):</strong><br>' + conflicts.map(function (c) { return "• " + S.esc(c); }).join("<br>") + '</div>' : '<div class="sub-card" style="margin-bottom:12px;color:var(--ok);font-weight:700;">Status Jadwal: 0 Bentrok (Guru, Kelas &amp; Ruang Aman).</div>') +
+        (conflicts.length ? '<div class="sub-card" style="border-color:var(--danger);margin-bottom:12px;"><strong>Peringatan Bentrok Jadwal (' + conflicts.length + '):</strong><br>' + conflicts.map(function (c) { return "• " + S.esc(c); }).join("<br>") + '</div>' : '<div class="sub-card" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><span style="color:var(--ok);font-weight:700;">Status Jadwal (' + S.esc((st.school.semester || "Ganjil") + " " + (st.school.academicYear || "2026/2027")) + '): 0 Bentrok • Terdistribusi Otomatis ke ' + jtmSummaries.length + ' Guru</span>' + (canEditWaka && jtmSummaries.length ? '<button type="button" class="btn-outline btn-sm" id="btnWkDistSummary">Lihat Rekap Distribusi &amp; Kirim WA</button>' : '') + '</div>') +
         '<div class="table-wrap"><table class="data-table"><thead><tr><th>Hari / JP &amp; Waktu</th><th>Guru</th><th>Mapel &amp; Kelas</th><th>Ruang</th><th>Aksi</th></tr></thead><tbody>' +
         (visibleSched.length ? visibleSched.map(function (w) {
           var tRange = S.timeRangeForWakaEntry(w, wb);
@@ -915,17 +922,36 @@
     var btnCancelWk = root.querySelector("#btnCancelEditWk");
     if (btnCancelWk) btnCancelWk.addEventListener("click", function () { ctx.editWakaId = null; ctx.render(); });
 
+    var wkTeacherPickEl = root.querySelector("#wkTeacherPick");
+    if (wkTeacherPickEl) {
+      wkTeacherPickEl.addEventListener("change", function () {
+        var matchedSt = (st.staff || []).find(function (m) { return m.id === wkTeacherPickEl.value; });
+        if (!matchedSt) return;
+        var tInp = root.querySelector("#wkTeacher");
+        var sInp = root.querySelector("#wkSubj");
+        if (tInp) tInp.value = matchedSt.name || "";
+        if (sInp && matchedSt.subject && !editWk) sInp.value = matchedSt.subject;
+      });
+    }
+    var btnWkDistSum = root.querySelector("#btnWkDistSummary");
+    if (btnWkDistSum) btnWkDistSum.addEventListener("click", function () { ctx.setSubTab("jtm"); });
+
     var wkForm = root.querySelector("#wakaForm");
     if (wkForm) wkForm.addEventListener("submit", function (e) {
       e.preventDefault();
       if (!canEditWaka) { ui().toast("Akses Dibatasi", "Jadwal Waka hanya dapat diubah oleh Admin Lembaga.", "OTORITAS"); return; }
       var editId = ctx.editWakaId;
+      var tVal = root.querySelector("#wkTeacher").value.trim();
+      var pickVal = wkTeacherPickEl ? wkTeacherPickEl.value : "";
+      var matchedGtk = typeof S.matchTeacherToStaff === "function" ? S.matchTeacherToStaff(tVal, pickVal, "", st.staff) : null;
       var item = {
         id: editId || S.uid("wk"),
         day: root.querySelector("#wkDay").value,
         period: Math.min(12, Math.max(1, Number(root.querySelector("#wkPeriod").value) || 1)),
         jp: Math.min(6, Math.max(1, Number(root.querySelector("#wkJp").value) || 1)),
-        teacher: root.querySelector("#wkTeacher").value.trim(),
+        teacher: tVal,
+        teacherStaffId: matchedGtk ? matchedGtk.id : "",
+        teacherNip: matchedGtk ? (matchedGtk.nip || "") : "",
         subject: root.querySelector("#wkSubj").value.trim(),
         className: root.querySelector("#wkClass").value.trim(),
         room: root.querySelector("#wkRoom").value.trim(),
@@ -1059,6 +1085,7 @@
                 s.wakaBell.classesList.push(it.className);
               }
             });
+            if (typeof S.bindScheduleTeacherRefs === "function") S.bindScheduleTeacherRefs(s);
           }, "Impor Jadwal aSc/CSV", res.entries.length + " sesi diimpor (dilewati: " + res.skipped + ")");
           ui().toast("Impor Jadwal Berhasil", res.entries.length + " sesi jadwal masuk" + (res.skipped ? " (" + res.skipped + " dilewati)" : "") + ".", "IMPOR");
         } catch (err) { ui().toast("Gagal Impor Jadwal", err.message, "ERROR"); }
@@ -1078,9 +1105,13 @@
       ctx.editLoadId = null;
       S.mutate(function (s) {
         if (!Array.isArray(s.wakaLoads)) s.wakaLoads = [];
+        var tNm = root.querySelector("#ldTeacher").value.trim();
+        var mGtk = typeof S.matchTeacherToStaff === "function" ? S.matchTeacherToStaff(tNm, "", "", s.staff) : null;
         var rec = {
           id: editId || S.uid("ld"),
-          teacher: root.querySelector("#ldTeacher").value.trim(),
+          teacher: tNm,
+          teacherStaffId: mGtk ? mGtk.id : "",
+          teacherNip: mGtk ? (mGtk.nip || "") : "",
           subject: root.querySelector("#ldSubj").value.trim(),
           className: root.querySelector("#ldCls").value.trim(),
           room: root.querySelector("#ldRoom").value.trim(),
@@ -1190,6 +1221,7 @@
         res.generatedEntries.forEach(function (it) {
           if (s.wakaBell && Array.isArray(s.wakaBell.classesList) && s.wakaBell.classesList.indexOf(it.className) < 0) s.wakaBell.classesList.push(it.className);
         });
+        if (typeof S.bindScheduleTeacherRefs === "function") S.bindScheduleTeacherRefs(s);
       }, "Jalankan Auto-Solver", ctx.solverReport.summary);
       ui().toast("Auto-Solver Selesai", ctx.solverReport.summary, "AUTO-SOLVER");
     });
@@ -1231,15 +1263,16 @@
         if (!sl || !subT) return;
         var tRange = S.timeRangeForWakaEntry(sl, wb);
         var reason = (root.querySelector("#subReasonInp") ? root.querySelector("#subReasonInp").value.trim() : "") || "Izin";
+        var subMember = (st.staff || []).find(function (x) { return x.name.toLowerCase() === subT.toLowerCase(); });
         S.mutate(function (s) {
           if (!Array.isArray(s.substitutes)) s.substitutes = [];
           s.substitutes.unshift({
             id: S.uid("sub"), date: S.todayIso(), day: sl.day, periodLabel: "JP " + sl.period,
             timeRange: tRange, absentTeacher: sl.teacher, reason: reason,
-            substituteTeacher: subT, subject: sl.subject, className: sl.className, jp: sl.jp
+            substituteTeacher: subT, substituteStaffId: subMember ? subMember.id : "", subject: sl.subject, className: sl.className, jp: sl.jp
           });
         }, "Tugaskan Guru Pengganti", sl.teacher + " -> " + subT + " (" + sl.className + ")");
-        var stMember = st.staff.find(function (x) { return x.name.toLowerCase() === subT.toLowerCase(); });
+        var stMember = subMember;
         var phone = (stMember && stMember.phone ? stMember.phone : "").replace(/\D/g, "").replace(/^0/, "62");
         var msg = "*PENUGASAN GURU PENGGANTI — " + (st.school.schoolName || "SIM Sekolah") + "*\nYth. " + subT + ", mohon menggantikan " + sl.teacher + " (" + reason + ").\nHari/Jam: " + sl.day + " JP " + sl.period + " (" + tRange + ")\nKelas/Mapel: " + sl.className + " - " + sl.subject + " (" + sl.jp + " JP).";
         window.open("https://wa.me/" + (phone || "628315882350") + "?text=" + encodeURIComponent(msg), "_blank");
@@ -2226,11 +2259,20 @@
         (canCloud && ub && typeof ub.buildInviteBundle === "function"
           ? (function () {
               var domainPref = String(ctx.inviteDomain || "");
-              var bundle = ub.buildInviteBundle({ origin: domainPref || undefined });
+              var tidPref = String(ctx.inviteGuruTid || "");
+              var bundle = ub.buildInviteBundle({ origin: domainPref || undefined, guruTid: tidPref || undefined });
               var staffCards = bundle.filter(function (x) { return x.group === "pimpinan_staf"; });
               var stuCards = bundle.filter(function (x) { return x.group === "siswa_ortu"; });
+              var guruList = (st.staff || []).filter(function (m) { return !/kepala\s*sekolah|tas|tata\s*usaha|tendik/i.test(String(m.role || "")); });
               function renderLinkCard(it) {
                 var waHref = it.url ? ("https://wa.me/?text=" + encodeURIComponent(it.waText)) : "#";
+                var guruPickerHtml = it.id === "guru" && guruList.length
+                  ? '<div style="margin:6px 0 8px;"><label style="font-size:0.74rem;font-weight:700;display:block;margin-bottom:3px;">Personalisasi Nama Guru (Jadwal Pribadi Langsung Muncul):</label>' +
+                    '<select id="selInviteGuruTid" class="select" style="font-size:0.77rem;">' +
+                    '<option value=""' + (!tidPref ? ' selected' : '') + '>Semua Guru (Pilih Nama Sendiri saat Buka)</option>' +
+                    guruList.map(function (g) { return '<option value="' + S.esc(g.id) + '"' + (tidPref === g.id ? ' selected' : '') + '>' + S.esc(g.name) + (g.subject ? ' • ' + S.esc(g.subject) : '') + '</option>'; }).join("") +
+                    '</select></div>'
+                  : '';
                 return '<div class="sub-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:8px;">' +
                   '<div>' +
                   '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">' +
@@ -2239,6 +2281,7 @@
                   '</div>' +
                   '<strong style="font-size:0.9rem;display:block;margin-bottom:2px;">' + S.esc(it.title) + '</strong>' +
                   '<div style="font-size:0.77rem;color:var(--text-muted);margin-bottom:6px;">Untuk: <strong>' + S.esc(it.audience) + '</strong> &bull; ' + S.esc(it.desc) + '</div>' +
+                  guruPickerHtml +
                   '<input class="input" readonly data-invite-inp="' + S.esc(it.id) + '" value="' + S.esc(it.url || "(Hubungkan Server GAS & klik Buat Link Undangan terlebih dahulu)") + '" onclick="this.select()" style="font-family:monospace;font-size:0.74rem;" />' +
                   '</div>' +
                   '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
@@ -2328,7 +2371,9 @@
              }).join("") : '<div class="sub-card">Belum ada aktivitas tercatat.</div>') +
              '</div></div>')) + '</div>';
     } else if (sub === "backup") {
-      html += (!canBackup ? authorityBannerHtml(S.roleDisplayLabel(), "Pemulihan Backup (Restore Timpa Database) dan <strong>Tutup Tahun Pelajaran</strong> hanya dapat dijalankan oleh <strong>Admin Lembaga</strong>. Unduh cadangan tetap tersedia.") : "") +
+      var perCtxBak = typeof S.getPeriodContext === "function" ? S.getPeriodContext() : { periods: [], active: {}, view: {}, policy: {} };
+      var perPolicy = perCtxBak.policy || { lockArchiveForNonAdmin: true, allowAdminEditArchive: true };
+      html += (!canBackup ? authorityBannerHtml(S.roleDisplayLabel(), "Pemulihan Backup (Restore Timpa Database) dan <strong>Tutup Tahun / Kunci Periode</strong> hanya dapat dijalankan oleh <strong>Admin Lembaga</strong>. Unduh cadangan tetap tersedia.") : "") +
         '<div class="grid-2">' +
         '<div class="panel-card"><h4>Backup &amp; Restore Data (JSON &amp; AES-256-GCM)</h4>' +
         '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;">' +
@@ -2340,12 +2385,31 @@
         '<button type="button" class="btn-outline btn-sm" id="btnDlAes">' + ico("lock", 14) + ' Unduh Cadangan Terenkripsi (.simbackup)</button>' +
         '<label class="btn-outline btn-sm" style="cursor:pointer;">Buka .simbackup<input type="file" id="inpRestoreAes" accept=".simbackup,.json" style="display:none;" /></label>' +
         '</div></div>' +
-        '<div class="panel-card"><h4>Tutup Tahun Pelajaran &amp; Berita Acara QR</h4>' +
-        '<p style="font-size:0.8rem;color:var(--text-muted);margin:8px 0;">Kunci rekap tahun pelajaran ' + S.esc(st.school.academicYear) + ' dengan kode verifikasi resmi &amp; cetak Berita Acara PDF.</p>' +
-        '<button type="button" class="btn-primary btn-sm" id="btnCloseYear">Kunci Arsip Tahun &amp; Cetak Berita Acara</button>' +
-        '<div style="margin-top:10px;">' + st.archives.map(function (ar) {
-          return '<div class="sub-card" style="margin-bottom:6px;"><strong>TA ' + S.esc(ar.year) + '</strong> • Kode: <code>' + S.esc(ar.code) + '</code> (' + S.esc(ar.date) + ')</div>';
-        }).join("") + '</div></div></div>';
+        '<div class="panel-card"><h4>Brankas Lintas Semester &amp; Tutup Tahun Pelajaran</h4>' +
+        '<p style="font-size:0.8rem;color:var(--text-muted);margin:6px 0 8px;">Periode Aktif: <strong>' + S.esc((st.activePeriod ? st.activePeriod.semester + " " + st.activePeriod.academicYear : (st.school.semester + " " + st.school.academicYear))) + '</strong>. Semua data semester/tahun sebelumnya tersimpan aman dan dapat dipanggil kapan saja.</p>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">' +
+        '<button type="button" class="btn-primary btn-sm" id="btnOpenPerMgr">+ Buka Semester / TP Baru</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnCloseYear">Kunci Arsip Periode &amp; Berita Acara QR</button>' +
+        '</div>' +
+        (canBackup ? ('<div style="font-size:0.78rem;margin-bottom:8px;padding:8px;border-radius:8px;background:var(--surface-soft);">' +
+          '<label style="display:flex;align-items:center;gap:6px;margin-bottom:4px;cursor:pointer;"><input type="checkbox" id="chkLockArchNonAdm" ' + (perPolicy.lockArchiveForNonAdmin !== false ? 'checked' : '') + ' /> Mode Baca Aman untuk Guru/TAS saat membuka periode lama</label>' +
+          '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="chkAllowAdmEditArch" ' + (perPolicy.allowAdminEditArchive !== false ? 'checked' : '') + ' /> Izinkan Admin mengedit/melengkapi data periode sebelumnya</label>' +
+          '</div>') : '') +
+        '<div style="max-height:175px;overflow-y:auto;">' + (perCtxBak.periods || []).map(function (p) {
+          return '<div class="period-vault-row ' + (p.isViewing ? 'is-viewing' : '') + '">' +
+            '<div><strong>TP ' + S.esc(p.academicYear) + ' • ' + S.esc(p.semester) + '</strong> ' +
+            (p.isActive ? '<span class="badge badge-ok">Aktif</span> ' : '') +
+            (p.isViewing ? '<span class="badge">Dibuka</span> ' : '') +
+            (p.archived ? '<span class="badge badge-warn">Terkunci' + (p.archiveCode ? ' ' + S.esc(p.archiveCode) : '') + '</span>' : '') +
+            '<div style="font-size:0.72rem;color:var(--text-muted);">Siswa ' + p.stats.students + ' • Nilai ' + p.stats.grades + ' • Jurnal ' + p.stats.journals + ' • Jadwal ' + p.stats.schedule + '</div></div>' +
+            '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+            (!p.isViewing ? '<button type="button" class="btn-outline btn-sm" data-bak-open="' + S.esc(p.key) + '">Panggil</button>' : '') +
+            (!p.isActive && canBackup ? '<button type="button" class="btn-primary btn-sm" data-bak-act="' + S.esc(p.key) + '">Aktifkan</button>' : '') +
+            (p.archived && canBackup ? '<button type="button" class="btn-outline btn-sm" data-bak-unseal="' + S.esc(p.key) + '">Buka Kunci</button>' : '') +
+            '</div></div>';
+        }).join("") + '</div>' +
+        (st.archives.length ? '<div style="margin-top:8px;font-size:0.75rem;color:var(--text-muted);">Kode Berita Acara: ' + st.archives.slice(0, 4).map(function (ar) { return '<code>' + S.esc(ar.code) + '</code> (' + S.esc(ar.year) + ')'; }).join(", ") + '</div>' : '') +
+        '</div></div>';
     } else {
       html += '<div class="grid-kpi">' +
         '<div class="kpi-box"><div class="kpi-label">Skor Kesehatan Data</div><div class="kpi-val">' + health.score + '%</div></div>' +
@@ -2747,17 +2811,22 @@
       ctx.inviteDomain = selInvDom.value || "";
       ctx.render();
     });
+    var selInvTid = root.querySelector("#selInviteGuruTid");
+    if (selInvTid) selInvTid.addEventListener("change", function () {
+      ctx.inviteGuruTid = selInvTid.value || "";
+      ctx.render();
+    });
     var btnCopyAllInv = root.querySelector("#btnCopyAllInvites");
     if (btnCopyAllInv && global.UnifiedBridge && typeof global.UnifiedBridge.buildBulkShareText === "function") {
       btnCopyAllInv.addEventListener("click", function () {
-        var txt = global.UnifiedBridge.buildBulkShareText({ origin: ctx.inviteDomain || undefined });
+        var txt = global.UnifiedBridge.buildBulkShareText({ origin: ctx.inviteDomain || undefined, guruTid: ctx.inviteGuruTid || undefined });
         copyInvite(txt, "Semua Paket Link Sekolah");
       });
     }
     root.querySelectorAll("[data-copy-invite], [data-copy-wa], [data-qr-invite]").forEach(function (el) {
       el.addEventListener("click", function () {
         if (!global.UnifiedBridge || typeof global.UnifiedBridge.buildInviteBundle !== "function") return;
-        var list = global.UnifiedBridge.buildInviteBundle({ origin: ctx.inviteDomain || undefined });
+        var list = global.UnifiedBridge.buildInviteBundle({ origin: ctx.inviteDomain || undefined, guruTid: ctx.inviteGuruTid || undefined });
         var idCopy = el.getAttribute("data-copy-invite");
         var idWa = el.getAttribute("data-copy-wa");
         var idQr = el.getAttribute("data-qr-invite");
@@ -2985,18 +3054,66 @@
       r.readAsText(f);
     });
 
+    var btnOpenPerMgr = root.querySelector("#btnOpenPerMgr");
+    if (btnOpenPerMgr) btnOpenPerMgr.addEventListener("click", function () {
+      if (typeof global.SimOpenPeriodManager === "function") global.SimOpenPeriodManager();
+    });
+    var chkLockArchNonAdm = root.querySelector("#chkLockArchNonAdm");
+    if (chkLockArchNonAdm) chkLockArchNonAdm.addEventListener("change", function () {
+      if (typeof S.setArchivePolicy === "function") S.setArchivePolicy({ lockArchiveForNonAdmin: !!chkLockArchNonAdm.checked });
+    });
+    var chkAllowAdmEditArch = root.querySelector("#chkAllowAdmEditArch");
+    if (chkAllowAdmEditArch) chkAllowAdmEditArch.addEventListener("change", function () {
+      if (typeof S.setArchivePolicy === "function") S.setArchivePolicy({ allowAdminEditArchive: !!chkAllowAdmEditArch.checked });
+    });
+    root.querySelectorAll("[data-bak-open]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var parts = b.getAttribute("data-bak-open").split("|");
+        if (typeof S.switchPeriodView === "function") {
+          S.switchPeriodView(parts[0], parts[1], { setAsActive: false });
+          ui().toast("Periode Dibuka", parts[1] + " " + parts[0] + " dipulihkan penuh ke layar.", "PERIODE");
+        }
+      });
+    });
+    root.querySelectorAll("[data-bak-act]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (!canBackup) return;
+        var parts = b.getAttribute("data-bak-act").split("|");
+        if (typeof S.switchPeriodView === "function") {
+          S.switchPeriodView(parts[0], parts[1], { setAsActive: true });
+          ui().toast("Periode Aktif", parts[1] + " " + parts[0] + " ditetapkan sebagai Periode Aktif.", "AKTIF");
+        }
+      });
+    });
+    root.querySelectorAll("[data-bak-unseal]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (!canBackup) return;
+        var parts = b.getAttribute("data-bak-unseal").split("|");
+        if (typeof S.sealPeriodArchive === "function") {
+          S.sealPeriodArchive(parts[0], parts[1], "", true);
+          ui().toast("Arsip Dibuka", "Kunci arsip " + parts[1] + " " + parts[0] + " dibuka kembali.", "PERIODE");
+        }
+      });
+    });
+
     var btnCloseYr = root.querySelector("#btnCloseYear");
     if (btnCloseYr) btnCloseYr.addEventListener("click", function () {
       if (!canBackup) return;
       var code = "SIM-" + Math.random().toString(36).slice(2, 6).toUpperCase() + "-" + Math.random().toString(36).slice(2, 6).toUpperCase();
-      S.mutate(function (s) {
-        s.archives.unshift({ id: S.uid("arc"), year: s.school.academicYear || "2026/2027", code: code, date: S.todayIso() });
-      }, "Tutup Tahun Pelajaran", code);
+      var curAy = (st.school && st.school.academicYear) || "2026/2027";
+      var curSem = (st.school && st.school.semester) || "Ganjil";
+      if (typeof S.sealPeriodArchive === "function") {
+        S.sealPeriodArchive(curAy, curSem, code, false);
+      } else {
+        S.mutate(function (s) {
+          s.archives.unshift({ id: S.uid("arc"), year: curAy, code: code, date: S.todayIso() });
+        }, "Tutup Tahun Pelajaran", code);
+      }
       S.openPrintReport({
-        title: "Berita Acara Tutup Tahun Pelajaran " + (st.school.academicYear || "2026/2027"),
+        title: "Berita Acara Tutup Periode " + curSem + " TP " + curAy,
         docType: "ARSIP TERKUNCI",
-        qrPayload: "SIMSEKOLAH|ARSIP:" + code + "|TA:" + (st.school.academicYear || "2026/2027") + "|NPSN:" + (st.school.npsn || "-"),
-        bodyHtml: '<p><strong>Kode Verifikasi Arsip:</strong> <code>' + S.esc(code) + '</code></p><p>Rekap akhir: Siswa <strong>' + st.students.length + '</strong>, GTK <strong>' + st.staff.length + '</strong>, Perangkat Ajar <strong>' + st.documents.length + '</strong>, Entri Nilai <strong>' + st.grades.length + '</strong>.</p>'
+        qrPayload: "SIMSEKOLAH|ARSIP:" + code + "|TA:" + curAy + "|SEM:" + curSem + "|NPSN:" + (st.school.npsn || "-"),
+        bodyHtml: '<p><strong>Kode Verifikasi Arsip:</strong> <code>' + S.esc(code) + '</code></p><p>Periode <strong>' + S.esc(curSem + " " + curAy) + '</strong> telah disimpan aman ke Brankas Periode. Rekap akhir: Siswa <strong>' + st.students.length + '</strong>, GTK <strong>' + st.staff.length + '</strong>, Perangkat Ajar <strong>' + st.documents.length + '</strong>, Entri Nilai <strong>' + st.grades.length + '</strong>.</p>'
       });
     });
   };

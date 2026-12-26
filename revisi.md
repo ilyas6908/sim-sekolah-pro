@@ -1,5 +1,9 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.9.0 • Build 46
+- **Time-Travel Period Vault (Lintas Semester Ganjil/Genap & Lintas Tahun Pelajaran):** Pemisahan 3 lapis data (`Global`, `yearVault[TP]`, `periodVault["TP|Semester"]`) di `store.js` + cadangan IndexedDB (`SEStorage`), pemilih cepat periode di header workspace & identitas sekolah, modal **Buka Semester / TP Baru** dengan opsi Kenaikan Kelas Otomatis & salin jadwal/bel/soal, kunci arsip non-admin/admin, serta penyegelan Berita Acara Tutup Tahun + filter/cakupan dokumen kustom `BinDeepLearningModule` per periode.
+- **Distribusi Otomatis Jadwal Waka ke Guru & SmartEdu One:** Penautan `teacherStaffId`/`teacherNip` di form Waka, Auto-Solver, Impor aSc, dan Guru Pengganti; widget **"Jadwal Mengajar Saya & Tugas Pengganti"** pada workspace guru dengan preset bel harian aktif, tombol pintas 1-klik (`Isi Jurnal`, `Absen Kelas`, `Buku Nilai`), cetak jadwal pribadi PDF & kirim WA; link undangan spesifik per guru (`?tid=<staffId>`); sinkronisasi 2 arah `wakaSchedule`/`wakaBell` & `periodVault` ke `academic_periods`, `schedule_slots`, dan `schedule_entries` di `gas/code.gs` serta widget jadwal hari ini di Dashboard `cloud.html`.
+
 ## v3.8.0 • Build 45
 **Persuratan Resmi Nasional TU/TAS (Tata Naskah Dinas) & Integrasi Penuh 26. SmartEdu One (`src/modules/surat-resmi.js`, `store.js`, `unified-bridge.js`, `modules_core.js`, `modules_ops.js`, `cloud.html`, `src/main.js`, `smartedu-views.js`, `gas/setup.gs`, `gas/code.gs`)**
 - Membangun modul universal `SimSuratResmi` ([src/modules/surat-resmi.js](src/modules/surat-resmi.js)) berstandar **Tata Naskah Dinas Nasional** (*Permendikbudristek 23/2024*, *Perka ANRI 5/2021*, *Permendagri 1/2023 & 83/2022*) dengan **10 template resmi**, pratinjau langsung, **Cetak PDF A4/F4 + QR + stempel `30mm`**, serta **Ekspor Word (`.doc`)**.

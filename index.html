@@ -16,8 +16,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/app.css?v=3.8.0" />
-  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.8.0" />
+  <link rel="stylesheet" href="assets/app.css?v=3.9.0" />
+  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.9.0" />
 </head>
 <body>
   <header class="topbar">
@@ -154,12 +154,18 @@
             <h3 id="wsActiveTitle" style="font-size:1.1rem;font-weight:800;">RPP+ &amp; Perangkat</h3>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <div class="ws-period-group">
+              <select id="wsPeriodSelect" class="select ws-period-select" aria-label="Pilih Tahun Pelajaran dan Semester"></select>
+              <button id="wsPeriodManageBtn" type="button" class="btn-outline btn-sm" title="Buka Semester / Tahun Pelajaran Baru atau Panggil Periode Lain">+ Periode</button>
+            </div>
             <button id="wsGuideBtn" type="button" class="btn-outline btn-sm" data-jump-ws="guide">Petunjuk Peran</button>
             <button id="wsSyncStatusBtn" type="button" class="btn-outline btn-sm" title="Status Sinkronisasi Multi-Device (Klik untuk buka Cloud GAS)">Cloud: Lokal</button>
             <a href="#portal-akses" class="btn-outline btn-sm">Pilih Peran Portal</a>
           </div>
         </div>
         <div id="wsNavStrip" class="ws-nav-strip" role="tablist" aria-label="Pilih modul kerja"></div>
+        <div id="wsPeriodArchiveBanner" class="ws-archive-banner" style="display:none;"></div>
+        <div id="teacherDistHost" class="teacher-dist-host" style="display:none;"></div>
         <div id="wsBody" class="ws-body"></div>
       </div>
     </section>
@@ -177,7 +183,7 @@
     <!-- COMPLETE 50-MENU CATALOG (100% WIRED) -->
     <section id="semua-menu">
       <div class="section-head">
-        <div class="section-kicker">Katalog Lengkap • v3.8.0 Build 45</div>
+        <div class="section-kicker">Katalog Lengkap • v3.9.0 Build 46</div>
         <h2 class="section-title">Semua Menu &amp; Modul SIM Sekolah Pro</h2>
         <p class="section-sub">Klik tombol pada setiap kartu menu untuk langsung membuka workspace fungsionalnya.</p>
       </div>
@@ -391,10 +397,53 @@
           <div class="school-form-field"><label>NIP Guru</label><input id="inputTeacherNip" class="input" maxlength="40" /></div>
           <div class="school-form-field"><label>Nama Kepala Sekolah</label><input id="inputPrincipalName" class="input" maxlength="80" /></div>
           <div class="school-form-field"><label>NIP Kepala Sekolah</label><input id="inputPrincipalNip" class="input" maxlength="40" /></div>
+          <div class="school-form-field"><label>Tahun Pelajaran</label><input id="inputAcademicYear" class="input" maxlength="20" placeholder="2026/2027" /></div>
+          <div class="school-form-field"><label>Semester Aktif</label><select id="inputSemester" class="select"><option value="Ganjil">Ganjil</option><option value="Genap">Genap</option></select></div>
         </div>
         <div style="display:flex;gap:8px;justify-content:flex-end;">
           <button id="resetSchoolBtn" type="button" class="btn-outline btn-sm">Mode Multi-Sekolah</button>
           <button type="submit" class="btn-primary btn-sm">Simpan Identitas</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="periodModalBackdrop" class="install-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="install-modal" style="max-width:590px;">
+      <div class="install-modal-head">
+        <h3>Lintas Semester &amp; Tahun Pelajaran</h3>
+        <button id="periodModalClose" class="wa-close-btn" type="button">&times;</button>
+      </div>
+      <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:10px;">Data semester &amp; tahun pelajaran sebelumnya otomatis disimpan aman dan selalu dapat dipanggil kembali kapan saja tanpa hilang.</p>
+      <div id="periodVaultSummaryBox" style="margin-bottom:12px;"></div>
+      <form id="periodSwitchForm" style="border-top:1px solid var(--border);padding-top:12px;">
+        <h4 style="font-size:0.9rem;margin-bottom:8px;">Buka / Pindah Semester atau Tahun Pelajaran</h4>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+          <button id="btnPmQuickGanjil" type="button" class="btn-outline btn-sm">Ganjil (TP Saat Ini)</button>
+          <button id="btnPmQuickGenap" type="button" class="btn-outline btn-sm">Genap (TP Saat Ini)</button>
+          <button id="btnPmQuickNextTp" type="button" class="btn-outline btn-sm">+ Tahun Pelajaran Baru</button>
+        </div>
+        <div class="school-form-grid" style="margin:6px 0 10px;">
+          <div class="school-form-field"><label for="pmAy">Tahun Pelajaran</label><input id="pmAy" class="input" required placeholder="2026/2027" /></div>
+          <div class="school-form-field"><label for="pmSem">Semester</label><select id="pmSem" class="select"><option value="Ganjil">Ganjil</option><option value="Genap">Genap</option></select></div>
+          <div id="pmStuWrap" class="school-form-field full" style="display:none;">
+            <label for="pmStuMode">Penataan Siswa &amp; Rombel di Tahun Pelajaran Baru</label>
+            <select id="pmStuMode" class="select">
+              <option value="promote">Naik Kelas Otomatis (VII&rarr;VIII, VIII&rarr;IX, IX Lulus/Arsip)</option>
+              <option value="copy">Salin Daftar Siswa &amp; Kelas Apa Adanya</option>
+              <option value="fresh">Mulai Daftar Siswa Baru (Impor Ulang CSV/XLSX)</option>
+            </select>
+          </div>
+        </div>
+        <div id="pmNewPerOpts" style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px;font-size:0.81rem;">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="pmCopySched" checked /> Salin Jadwal Pelajaran Waka &amp; Preset Bel jika periode tujuan masih baru</label>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="pmCopyQ" checked /> Salin Bank Soal HOTS/CBT ke periode baru</label>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="pmCopyDocs" /> Salin koleksi Perangkat RPP+ &amp; Impor ke periode baru</label>
+          <label id="pmSetActiveWrap" style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:700;"><input type="checkbox" id="pmSetActive" checked /> Tetapkan sebagai Periode Aktif Sekolah (Sinkron ke Guru/TU)</label>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+          <button id="periodModalCancel" type="button" class="btn-outline btn-sm">Tutup</button>
+          <button id="periodModalSubmit" type="submit" class="btn-primary btn-sm">Terapkan &amp; Buka Periode</button>
         </div>
       </form>
     </div>
@@ -483,7 +532,7 @@
       <p><strong id="footerAttribution">SIM Sekolah Pro by Ilyas Auliya Alqarany @2026</strong></p>
       <p id="footerSchoolLine">Platform Multi-Sekolah • Permendikdasmen No. 10 &amp; 13/2025 • BSKAP No. 046/H/KR/2025</p>
       <p id="footerTeacherLine"></p>
-      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.8.0 • Build 45</span> • Cek Update</button></p>
+      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.9.0 • Build 46</span> • Cek Update</button></p>
     </div>
   </footer>
   </div>
@@ -493,7 +542,7 @@
 
   <div id="updateToast" class="update-toast" role="status" aria-live="polite">
     <div class="update-toast-head">
-      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.8.0</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
+      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.9.0</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
       <button id="updateToastCloseBtn" class="wa-close-btn" type="button">&times;</button>
     </div>
     <div id="updateToastMsg" style="font-size:0.82rem;color:var(--text-muted);"></div>

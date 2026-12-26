@@ -176,6 +176,14 @@
     });
   }
 
+  function savePeriodVaultBackup(vaultObj) {
+    return idbSet('simpro_period_vault_v1', vaultObj || {});
+  }
+
+  function loadPeriodVaultBackup() {
+    return idbGet('simpro_period_vault_v1');
+  }
+
   global.SEStorage = {
     get: idbGet,
     set: idbSet,
@@ -185,6 +193,8 @@
     queueDelete: queueDelete,
     memGet: memGet,
     memSet: memSet,
-    memInvalidate: memInvalidate
+    memInvalidate: memInvalidate,
+    savePeriodVaultBackup: savePeriodVaultBackup,
+    loadPeriodVaultBackup: loadPeriodVaultBackup
   };
 })(window);

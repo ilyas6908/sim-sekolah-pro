@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.8.0";
-  var APP_BUILD = 45;
+  var APP_VERSION = "3.9.0";
+  var APP_BUILD = 46;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -216,12 +216,370 @@
     if (global.UnifiedBridge && typeof global.UnifiedBridge.ensureModuleShims === "function") {
       global.UnifiedBridge.ensureModuleShims();
     }
+    renderPeriodControls();
+    renderTeacherDistributionBanner();
     var renderer = Core[wsCtx.activeId] || Ops[wsCtx.activeId];
     if (renderer) renderer(bodyEl, wsCtx);
+    applyArchiveReadonlyLock(bodyEl);
     if (global.SimPhosphorGallery && typeof global.SimPhosphorGallery.refreshForRole === "function") {
       global.SimPhosphorGallery.refreshForRole();
     }
   }
+
+  function applyArchiveReadonlyLock(bodyEl) {
+    if (!bodyEl || typeof S.getPeriodContext !== "function") return;
+    var pCtx = S.getPeriodContext();
+    if (pCtx.canEditPeriod) return;
+    bodyEl.querySelectorAll("form button[type='submit'], input[type='file'], [data-del-stu], [data-del-grd], [data-del-jrn], [data-del-doc], [data-del-q], [data-del-bk], [data-del-fmt], [data-del-ljk], [data-del-wk], [data-edit-stu], [data-edit-grd], [data-edit-jrn], [data-edit-doc], [data-edit-q], [data-edit-bk], [data-edit-fmt], [data-edit-ljk], [data-edit-wk], #btnMarkAllHadir, #btnKioskCheckIn, #btnResetCurve, [data-curve], [data-att-stu], [data-hab-stu], [data-approve-lr], [data-reject-lr], [data-del-lr]").forEach(function (el) {
+      el.disabled = true;
+      el.style.opacity = "0.52";
+      if (el.type === "file" && el.parentElement && el.parentElement.tagName === "LABEL") {
+        el.parentElement.style.pointerEvents = "none";
+        el.parentElement.style.opacity = "0.52";
+      }
+    });
+  }
+
+  function openWithPrefill(wsId, subTab, prefill) {
+    if (prefill && typeof prefill === "object") {
+      Object.keys(prefill).forEach(function (k) { wsCtx[k] = prefill[k]; });
+    }
+    openWorkspace(wsId, subTab || null, true);
+  }
+  global.SimOpenWithPrefill = openWithPrefill;
+
+  function renderPeriodControls() {
+    var sel = document.getElementById("wsPeriodSelect");
+    var mBtn = document.getElementById("wsPeriodManageBtn");
+    var banner = document.getElementById("wsPeriodArchiveBanner");
+    if (typeof S.getPeriodContext !== "function") return;
+    var pCtx = S.getPeriodContext();
+    var canManagePer = typeof S.canRole === "function" ? S.canRole("managePeriod") : true;
+    var periods = pCtx.periods || [];
+    if (sel) {
+      sel.innerHTML = periods.map(function (p) {
+        var tags = [];
+        if (p.isActive) tags.push("Aktif");
+        if (p.archived) tags.push("Arsip");
+        var lbl = "TP " + p.academicYear + " • " + p.semester + (tags.length ? " [" + tags.join("/") + "]" : "");
+        return '<option value="' + S.esc(p.key) + '"' + (p.isViewing ? ' selected' : '') + '>' + S.esc(lbl) + '</option>';
+      }).join("") + (canManagePer ? '<option value="__MANAGE__">+ Buka Semester / TP Baru...</option>' : '');
+    }
+    if (mBtn) {
+      mBtn.textContent = canManagePer ? "+ Periode / TP" : "Arsip Periode";
+      mBtn.title = "Kelola lintas semester & tahun pelajaran (buka Genap/Ganjil atau panggil arsip)";
+    }
+    if (banner) {
+      if (pCtx.isArchiveView || pCtx.isSealed) {
+        banner.style.display = "flex";
+        var actLbl = pCtx.active.semester + " " + pCtx.active.academicYear;
+        var viewLbl = pCtx.view.semester + " " + pCtx.view.academicYear;
+        banner.innerHTML =
+          '<div><strong>' + (pCtx.isSealed ? 'Arsip Periode Terkunci' : 'Meninjau Periode Lain') + ':</strong> ' +
+          S.esc(viewLbl) + (pCtx.archiveCode ? ' (<code>' + S.esc(pCtx.archiveCode) + '</code>)' : '') +
+          ' &bull; <span style="color:var(--text-muted);">Periode Aktif Sekolah: <strong>' + S.esc(actLbl) + '</strong>. ' +
+          (pCtx.canEditPeriod ? 'Admin dapat melihat, mencetak &amp; melengkapi data periode ini.' : 'Mode Baca Aman &mdash; cetak PDF/Excel/Leger tetap aktif.') + '</span></div>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+          (pCtx.isArchiveView ? '<button type="button" class="btn-primary btn-sm" id="btnReturnActivePeriod">Kembali ke ' + S.esc(actLbl) + '</button>' : '') +
+          (pCtx.isArchiveView && canManagePer ? '<button type="button" class="btn-outline btn-sm" id="btnMakeThisPeriodActive">Jadikan Aktif Sekolah</button>' : '') +
+          (pCtx.isSealed && canManagePer ? '<button type="button" class="btn-outline btn-sm" id="btnUnsealThisPeriod">Buka Kunci Arsip</button>' : '') +
+          '</div>';
+        banner.querySelector("#btnReturnActivePeriod")?.addEventListener("click", function () {
+          S.switchPeriodView(pCtx.active.academicYear, pCtx.active.semester, { setAsActive: false });
+          if (typeof SimUI !== "undefined") SimUI.toast("Periode Aktif Dibuka", "Kembali ke " + pCtx.active.semester + " " + pCtx.active.academicYear + ".", "PERIODE");
+        });
+        banner.querySelector("#btnMakeThisPeriodActive")?.addEventListener("click", function () {
+          S.switchPeriodView(pCtx.view.academicYear, pCtx.view.semester, { setAsActive: true, force: true });
+          if (typeof SimUI !== "undefined") SimUI.toast("Periode Aktif Diperbarui", pCtx.view.semester + " " + pCtx.view.academicYear + " ditetapkan sebagai Periode Aktif.", "AKTIF");
+        });
+        banner.querySelector("#btnUnsealThisPeriod")?.addEventListener("click", function () {
+          S.sealPeriodArchive(pCtx.view.academicYear, pCtx.view.semester, "", true);
+          if (typeof SimUI !== "undefined") SimUI.toast("Arsip Dibuka", "Periode " + pCtx.view.semester + " " + pCtx.view.academicYear + " dibuka kembali.", "PERIODE");
+        });
+      } else {
+        banner.style.display = "none";
+        banner.innerHTML = "";
+      }
+    }
+  }
+
+  function renderTeacherDistributionBanner() {
+    var host = document.getElementById("teacherDistHost");
+    if (!host || typeof S.getMyDistributedSchedule !== "function") return;
+    var role = typeof S.getActiveRole === "function" ? S.getActiveRole() : "GURU";
+    if (role === "SISWA_ORTU" || role === "TAS") {
+      host.style.display = "none";
+      host.innerHTML = "";
+      return;
+    }
+    var st = S.getState();
+    var ub = global.UnifiedBridge;
+    var myIdCfg = (ub && typeof ub.getMyTeacherIdentity === "function") ? ub.getMyTeacherIdentity() : null;
+    var dist = S.getMyDistributedSchedule();
+    var staffList = Array.isArray(st.staff) ? st.staff : [];
+    var matchedGtk = S.matchTeacherToStaff(dist.teacherName, dist.staffId, dist.nip, staffList);
+    var needGtkPick = (role === "GURU" && staffList.length > 0 && !myIdCfg && (!matchedGtk || (st.wakaSchedule && st.wakaSchedule.length > 0 && !dist.weeklySlots.length)));
+    var hasSchedData = (st.wakaSchedule && st.wakaSchedule.length > 0) || (st.substitutes && st.substitutes.length > 0);
+    if (role !== "GURU" && !dist.weeklySlots.length && !dist.substituteAssignments.length) {
+      host.style.display = "none";
+      host.innerHTML = "";
+      return;
+    }
+    if (!needGtkPick && !hasSchedData) {
+      host.style.display = "none";
+      host.innerHTML = "";
+      return;
+    }
+
+    var collapsed = false;
+    try { collapsed = localStorage.getItem("sim_dist_collapsed") === "1"; } catch (e) {}
+    var todaySubs = dist.substituteAssignments.filter(function (x) { return x.isToday; });
+    var html = '<div class="teacher-dist-card">';
+    html += '<div class="teacher-dist-head">' +
+      '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
+      '<span class="badge badge-ok">JADWAL TERDISTRIBUSI WAKA</span>' +
+      '<strong>' + (dist.teacherName ? S.esc(dist.teacherName) : "Jadwal Mengajar Guru") + '</strong>' +
+      '<span style="font-size:0.78rem;color:var(--text-muted);">' + S.esc(dist.todayName + " • " + dist.activePresetLabel) + ' &bull; Total Beban: <strong>' + dist.totalJp + ' JP/mgg</strong></span>' +
+      '</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">' +
+      (dist.weeklySlots.length ? '<button type="button" class="btn-outline btn-sm" id="btnDistWeeklyPdf">' + I.get("printer", 13) + ' Jadwal Sepekan PDF</button>' : '') +
+      '<button type="button" class="btn-outline btn-sm" id="btnDistOpenWaka">Lihat Jadwal Lengkap</button>' +
+      '<button type="button" class="btn-outline btn-sm" id="btnDistToggle">' + (collapsed ? "Tampilkan Hari Ini" : "Sembunyikan") + '</button>' +
+      '</div></div>';
+
+    if (needGtkPick) {
+      html += '<div id="guruDistPickWrap" style="margin-top:10px;padding:9px 11px;border-radius:10px;background:var(--surface);border:1px solid var(--accent);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">' +
+        '<div style="font-size:0.8rem;"><strong>Pilih Nama Anda (1x Saja):</strong> agar jadwal pelajaran dari Waka &amp; tanda tangan NIP langsung tampil otomatis.</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+        '<select id="distQuickGtkSel" class="select" style="min-width:200px;">' +
+        '<option value="">-- Pilih Nama Anda dari Daftar GTK --</option>' +
+        staffList.map(function (m) {
+          var sel = matchedGtk && matchedGtk.id === m.id;
+          return '<option value="' + S.esc(m.id) + '"' + (sel ? ' selected' : '') + '>' + S.esc(m.name) + (m.subject ? ' • ' + S.esc(m.subject) : '') + '</option>';
+        }).join("") +
+        '</select><button type="button" class="btn-primary btn-sm" id="btnDistQuickGtkApply">Aktifkan Jadwal Saya</button></div></div>';
+    }
+
+    if (!collapsed) {
+      if (todaySubs.length) {
+        html += '<div class="teacher-dist-grid">' + todaySubs.map(function (sb) {
+          return '<div class="teacher-slot-pill is-sub">' +
+            '<div style="display:flex;justify-content:space-between;gap:6px;"><span class="badge badge-warn">TUGAS PENGGANTI</span><small style="font-weight:700;">' + S.esc(sb.timeRange || sb.periodLabel) + '</small></div>' +
+            '<div><strong>' + S.esc(sb.className + " • " + sb.subject) + '</strong><div style="font-size:0.76rem;color:var(--text-muted);">Menggantikan: ' + S.esc(sb.absentTeacher) + ' (' + S.esc(sb.reason || "Izin") + ')</div></div>' +
+            '<div class="teacher-slot-actions">' +
+            '<button type="button" class="btn-outline btn-sm" data-dist-jrn-cls="' + S.esc(sb.className) + '" data-dist-jrn-subj="' + S.esc(sb.subject) + '" data-dist-jrn-p="' + S.esc(sb.periodLabel) + '">Isi Jurnal</button>' +
+            '<button type="button" class="btn-outline btn-sm" data-dist-att="' + S.esc(sb.className) + '">Absen</button>' +
+            '</div></div>';
+        }).join("") + '</div>';
+      }
+      if (dist.todaySlots.length) {
+        html += '<div class="teacher-dist-grid">' + dist.todaySlots.map(function (sl) {
+          var jpLbl = "JP " + sl.period + (sl.jp > 1 ? "–" + (Number(sl.period) + Number(sl.jp) - 1) : "");
+          return '<div class="teacher-slot-pill">' +
+            '<div style="display:flex;justify-content:space-between;gap:6px;align-items:center;"><span class="badge">' + S.esc(jpLbl + " • " + sl.timeRange) + '</span>' + (sl.room ? '<small style="color:var(--text-muted)">' + S.esc(sl.room) + '</small>' : '') + '</div>' +
+            '<div><strong>' + S.esc(sl.className + " — " + sl.subject) + '</strong></div>' +
+            '<div class="teacher-slot-actions">' +
+            '<button type="button" class="btn-primary btn-sm" data-dist-jrn-cls="' + S.esc(sl.className) + '" data-dist-jrn-subj="' + S.esc(sl.subject) + '" data-dist-jrn-p="' + S.esc(jpLbl) + '">Isi Jurnal</button>' +
+            '<button type="button" class="btn-outline btn-sm" data-dist-att="' + S.esc(sl.className) + '">Absen</button>' +
+            '<button type="button" class="btn-outline btn-sm" data-dist-grd="' + S.esc(sl.className) + '">Nilai</button>' +
+            '</div></div>';
+        }).join("") + '</div>';
+      } else if (dist.weeklySlots.length) {
+        html += '<div style="font-size:0.8rem;color:var(--text-muted);margin-top:8px;">Tidak ada jam mengajar terjadwal untuk <strong>' + S.esc(dist.teacherName) + '</strong> pada hari <strong>' + S.esc(dist.todayName) + '</strong> (' + dist.weeklySlots.length + ' sesi aktif pada hari lain minggu ini).</div>';
+      } else if (hasSchedData && !needGtkPick) {
+        html += '<div style="font-size:0.8rem;color:var(--text-muted);margin-top:8px;">Belum ada slot jadwal Waka atas nama <strong>' + S.esc(dist.teacherName || "Anda") + '</strong> pada periode ' + S.esc(st.school.semester + " " + st.school.academicYear) + '. Pastikan nama guru di jadwal Waka sama dengan nama GTK Anda.</div>';
+      }
+    }
+
+    html += '</div>';
+    host.style.display = "block";
+    host.innerHTML = html;
+
+    host.querySelector("#btnDistToggle")?.addEventListener("click", function () {
+      var nxt = !collapsed;
+      try { localStorage.setItem("sim_dist_collapsed", nxt ? "1" : "0"); } catch (e) {}
+      renderTeacherDistributionBanner();
+    });
+    host.querySelector("#btnDistOpenWaka")?.addEventListener("click", function () {
+      wsCtx.wakaMyTeacherOnly = true;
+      openWorkspace("waka", "jadwal", true);
+    });
+    host.querySelector("#btnDistQuickGtkApply")?.addEventListener("click", function () {
+      var val = (host.querySelector("#distQuickGtkSel") || {}).value;
+      var chosen = staffList.find(function (m) { return m.id === val; });
+      if (!chosen) return;
+      if (ub && typeof ub.setMyTeacherIdentity === "function") ub.setMyTeacherIdentity(chosen);
+      else S.mutate(function (s) { s.school.teacherName = chosen.name; s.school.teacherNip = chosen.nip || "-"; });
+      if (typeof SimUI !== "undefined") SimUI.toast("Identitas Diaktifkan", "Jadwal mengajar untuk " + chosen.name + " langsung ditampilkan.", "JADWAL");
+      renderWorkspace();
+    });
+    host.querySelectorAll("[data-dist-jrn-cls]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        openWithPrefill("habits_wali", "jurnal", {
+          editJrnId: null,
+          journalPrefill: {
+            date: S.todayIso(),
+            className: btn.getAttribute("data-dist-jrn-cls") + " (" + btn.getAttribute("data-dist-jrn-p") + ")",
+            subject: btn.getAttribute("data-dist-jrn-subj")
+          }
+        });
+      });
+    });
+    host.querySelectorAll("[data-dist-att]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        openWithPrefill("attendance", "daily", { attClass: btn.getAttribute("data-dist-att") });
+      });
+    });
+    host.querySelectorAll("[data-dist-grd]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        openWithPrefill("gradebook", "rekap", { grdClass: btn.getAttribute("data-dist-grd") });
+      });
+    });
+    host.querySelector("#btnDistWeeklyPdf")?.addEventListener("click", function () {
+      var wb = st.wakaBell || {};
+      var tbl = '<p><strong>Guru Pengampu:</strong> ' + S.esc(dist.teacherName || "-") + ' &bull; <strong>NIP:</strong> ' + S.esc(dist.nip || "-") + ' &bull; <strong>Total Beban:</strong> ' + dist.totalJp + ' JP/minggu</p>' +
+        '<table class="rpt"><thead><tr><th>Hari</th><th>Jam ke- &amp; Waktu Bel</th><th>Kelas</th><th>Mata Pelajaran</th><th>Ruang</th><th>Jml JP</th></tr></thead><tbody>' +
+        dist.weeklySlots.map(function (w) {
+          return '<tr><td><strong>' + S.esc(w.day) + '</strong></td><td>JP ' + w.period + (w.jp > 1 ? '–' + (Number(w.period) + Number(w.jp) - 1) : '') + ' (' + S.esc(S.timeRangeForWakaEntry(w, wb)) + ')</td><td>' + S.esc(w.className) + '</td><td>' + S.esc(w.subject) + '</td><td>' + S.esc(w.room || "-") + '</td><td>' + w.jp + '</td></tr>';
+        }).join("") + '</tbody></table>';
+      S.openPrintReport({
+        title: "Jadwal Mengajar Guru — " + (st.school.semester || "Ganjil") + " TP " + (st.school.academicYear || "2026/2027"),
+        docType: "JADWAL PERSONAL GURU",
+        signerRole: "Guru Mata Pelajaran",
+        landscape: true,
+        bodyHtml: tbl
+      });
+    });
+  }
+
+  var periodModal = document.getElementById("periodModalBackdrop");
+  function refreshPeriodModalContents() {
+    var box = document.getElementById("periodVaultSummaryBox");
+    var pCtx = typeof S.getPeriodContext === "function" ? S.getPeriodContext() : null;
+    if (!box || !pCtx) return;
+    var canManagePer = typeof S.canRole === "function" ? S.canRole("managePeriod") : true;
+    var curAy = pCtx.view.academicYear;
+    var pmAy = document.getElementById("pmAy");
+    var pmSem = document.getElementById("pmSem");
+    var pmSetAct = document.getElementById("pmSetActive");
+    var pmSetWrap = document.getElementById("pmSetActiveWrap");
+    if (pmAy && !pmAy.value) pmAy.value = curAy;
+    if (pmSem && !pmSem.dataset.userTouched) pmSem.value = pCtx.view.semester === "Ganjil" ? "Genap" : "Ganjil";
+    if (pmSetWrap) pmSetWrap.style.display = canManagePer ? "flex" : "none";
+    if (pmSetAct) pmSetAct.checked = canManagePer;
+
+    box.innerHTML = '<div style="font-size:0.78rem;font-weight:700;margin-bottom:6px;">Riwayat Semester &amp; Tahun Pelajaran Tersimpan (' + pCtx.periods.length + ')</div>' +
+      '<div style="max-height:200px;overflow-y:auto;">' +
+      pCtx.periods.map(function (p) {
+        return '<div class="period-vault-row ' + (p.isViewing ? "is-viewing" : "") + '">' +
+          '<div><strong>TP ' + S.esc(p.academicYear) + ' • ' + S.esc(p.semester) + '</strong> ' +
+          (p.isActive ? '<span class="badge badge-ok">Aktif</span> ' : '') +
+          (p.isViewing ? '<span class="badge">Dibuka</span> ' : '') +
+          (p.archived ? '<span class="badge badge-warn">Arsip</span>' : '') +
+          '<div style="font-size:0.72rem;color:var(--text-muted);">Siswa ' + p.stats.students + ' • Nilai ' + p.stats.grades + ' • Jurnal ' + p.stats.journals + ' • Jadwal ' + p.stats.schedule + ' • Dok ' + p.stats.documents + '</div></div>' +
+          '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+          (!p.isViewing ? '<button type="button" class="btn-outline btn-sm" data-pm-open="' + S.esc(p.key) + '">Buka</button>' : '') +
+          (!p.isActive && canManagePer ? '<button type="button" class="btn-primary btn-sm" data-pm-act="' + S.esc(p.key) + '">Aktifkan</button>' : '') +
+          '</div></div>';
+      }).join("") + '</div>';
+
+    box.querySelectorAll("[data-pm-open]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var parts = b.getAttribute("data-pm-open").split("|");
+        S.switchPeriodView(parts[0], parts[1], { setAsActive: false });
+        if (typeof SimUI !== "undefined") SimUI.toast("Periode Dibuka", parts[1] + " " + parts[0] + " dipulihkan penuh ke layar.", "PERIODE");
+        closePeriodManagerModal();
+      });
+    });
+    box.querySelectorAll("[data-pm-act]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var parts = b.getAttribute("data-pm-act").split("|");
+        S.switchPeriodView(parts[0], parts[1], { setAsActive: true });
+        if (typeof SimUI !== "undefined") SimUI.toast("Periode Aktif", parts[1] + " " + parts[0] + " kini aktif untuk seluruh sekolah.", "AKTIF");
+        closePeriodManagerModal();
+      });
+    });
+    syncPmYearVisibility();
+  }
+
+  function syncPmYearVisibility() {
+    var pmAy = document.getElementById("pmAy");
+    var wrap = document.getElementById("pmStuWrap");
+    if (!pmAy || !wrap || typeof S.normalizeAcademicYear !== "function") return;
+    var st = S.getState();
+    var targetAy = S.normalizeAcademicYear(pmAy.value || "");
+    var curAy = S.normalizeAcademicYear(st.school.academicYear || "2026/2027");
+    var existsInVault = Boolean(st.yearVault && st.yearVault[targetAy]);
+    wrap.style.display = (targetAy !== curAy && !existsInVault) ? "flex" : "none";
+  }
+
+  function openPeriodManagerModal() {
+    if (!periodModal) return;
+    var pmSem = document.getElementById("pmSem");
+    if (pmSem) delete pmSem.dataset.userTouched;
+    var pmAy = document.getElementById("pmAy");
+    if (pmAy) pmAy.value = (S.getState().school && S.getState().school.academicYear) || "2026/2027";
+    refreshPeriodModalContents();
+    periodModal.classList.add("is-open");
+  }
+  function closePeriodManagerModal() { if (periodModal) periodModal.classList.remove("is-open"); }
+  global.SimOpenPeriodManager = openPeriodManagerModal;
+
+  document.getElementById("wsPeriodManageBtn")?.addEventListener("click", openPeriodManagerModal);
+  document.getElementById("periodModalClose")?.addEventListener("click", closePeriodManagerModal);
+  document.getElementById("periodModalCancel")?.addEventListener("click", closePeriodManagerModal);
+  document.getElementById("wsPeriodSelect")?.addEventListener("change", function () {
+    var v = this.value;
+    if (v === "__MANAGE__") {
+      renderPeriodControls();
+      openPeriodManagerModal();
+      return;
+    }
+    var parts = v.split("|");
+    if (parts.length === 2) {
+      S.switchPeriodView(parts[0], parts[1], { setAsActive: false });
+      if (typeof SimUI !== "undefined") SimUI.toast("Periode Tampil Diganti", "Membuka TP " + parts[0] + " Semester " + parts[1] + ".", "PERIODE");
+    }
+  });
+  document.getElementById("pmAy")?.addEventListener("input", syncPmYearVisibility);
+  document.getElementById("pmSem")?.addEventListener("change", function () { this.dataset.userTouched = "1"; });
+  document.getElementById("btnPmQuickGanjil")?.addEventListener("click", function () {
+    var st = S.getState();
+    document.getElementById("pmAy").value = st.school.academicYear || "2026/2027";
+    document.getElementById("pmSem").value = "Ganjil";
+    syncPmYearVisibility();
+  });
+  document.getElementById("btnPmQuickGenap")?.addEventListener("click", function () {
+    var st = S.getState();
+    document.getElementById("pmAy").value = st.school.academicYear || "2026/2027";
+    document.getElementById("pmSem").value = "Genap";
+    syncPmYearVisibility();
+  });
+  document.getElementById("btnPmQuickNextTp")?.addEventListener("click", function () {
+    var st = S.getState();
+    document.getElementById("pmAy").value = S.nextAcademicYearLabel(st.school.academicYear || "2026/2027");
+    document.getElementById("pmSem").value = "Ganjil";
+    syncPmYearVisibility();
+  });
+  document.getElementById("periodSwitchForm")?.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var ay = document.getElementById("pmAy").value.trim();
+    var sem = document.getElementById("pmSem").value;
+    var canManagePer = typeof S.canRole === "function" ? S.canRole("managePeriod") : true;
+    var setAct = canManagePer && !!document.getElementById("pmSetActive")?.checked;
+    var res = S.switchPeriodView(ay, sem, {
+      setAsActive: setAct,
+      studentMode: (document.getElementById("pmStuMode") || {}).value || "promote",
+      copySchedule: !!document.getElementById("pmCopySched")?.checked,
+      copyQuestions: !!document.getElementById("pmCopyQ")?.checked,
+      copyDocuments: !!document.getElementById("pmCopyDocs")?.checked
+    });
+    closePeriodManagerModal();
+    var msg = res.createdNew
+      ? ("Periode baru " + sem + " " + S.normalizeAcademicYear(ay) + " dibuka" + (res.promoted ? " (" + res.promoted + " siswa naik kelas, " + res.graduated + " lulus)." : "."))
+      : ("Seluruh data " + sem + " " + S.normalizeAcademicYear(ay) + " dipulihkan kembali.");
+    if (typeof SimUI !== "undefined") SimUI.toast("Lintas Semester & TP", msg, setAct ? "AKTIF" : "ARSIP");
+  });
 
   global.SimOpenWorkspace = openWorkspace;
 
@@ -420,6 +778,7 @@
         "// Identitas Sekolah Aktif",
         '"sekolah": ' + JSON.stringify(schoolName || "Mode Multi-Sekolah") + ",",
         '"npsn": ' + JSON.stringify(npsn || "-") + ",",
+        '"periode": ' + JSON.stringify((sc.semester || "Ganjil") + " " + (sc.academicYear || "2026/2027")) + ",",
         '"guru": ' + JSON.stringify(teacherName || "-") + ",",
         '"kepsek": ' + JSON.stringify(principalName || "-") + ",",
         '"modulAktif": ' + Ops.ALL_MENUS.length + ",",
@@ -502,6 +861,8 @@
     var inpTeacherNip = document.getElementById("inputTeacherNip");
     var inpPrin = document.getElementById("inputPrincipalName");
     var inpPrinNip = document.getElementById("inputPrincipalNip");
+    var inpAcadYr = document.getElementById("inputAcademicYear");
+    var inpSem = document.getElementById("inputSemester");
     if (inpSchool) { inpSchool.value = sc.schoolName || ""; inpSchool.readOnly = isLocked; }
     if (inpNpsn) { inpNpsn.value = sc.npsn || ""; inpNpsn.readOnly = isLocked; }
     if (inpAddr) { inpAddr.value = sc.address || ""; inpAddr.readOnly = isLocked; }
@@ -510,6 +871,8 @@
     if (inpTeacherNip) inpTeacherNip.value = sc.teacherNip || "";
     if (inpPrin) { inpPrin.value = sc.principalName || ""; inpPrin.readOnly = isLocked; }
     if (inpPrinNip) { inpPrinNip.value = sc.principalNip || ""; inpPrinNip.readOnly = isLocked; }
+    if (inpAcadYr) { inpAcadYr.value = sc.academicYear || "2026/2027"; inpAcadYr.readOnly = isLocked; }
+    if (inpSem) { inpSem.value = S.normalizeSemester ? S.normalizeSemester(sc.semester) : (sc.semester || "Ganjil"); inpSem.disabled = isLocked; }
 
     var lockBanner = document.getElementById("schoolMasterLockBanner");
     var resetBtn = document.getElementById("resetSchoolBtn");
@@ -579,6 +942,14 @@
       closeSchoolModal();
       return;
     }
+    var nextAyRaw = document.getElementById("inputAcademicYear") ? document.getElementById("inputAcademicYear").value.trim() : "";
+    var nextSemRaw = document.getElementById("inputSemester") ? document.getElementById("inputSemester").value : "";
+    var curSc = S.getState().school || {};
+    var periodChanged = Boolean(
+      (nextAyRaw || nextSemRaw) &&
+      typeof S.makePeriodKey === "function" &&
+      S.makePeriodKey(nextAyRaw || curSc.academicYear, nextSemRaw || curSc.semester) !== S.makePeriodKey(curSc.academicYear, curSc.semester)
+    );
     S.mutate(function (s) {
       s.school.schoolName = document.getElementById("inputSchoolName").value.trim();
       s.school.npsn = document.getElementById("inputSchoolNpsn").value.trim();
@@ -590,6 +961,14 @@
       s.school.principalName = document.getElementById("inputPrincipalName").value.trim();
       s.school.principalNip = document.getElementById("inputPrincipalNip").value.trim();
     }, "Perbarui Identitas Sekolah");
+    if (periodChanged && typeof S.switchPeriodView === "function") {
+      S.switchPeriodView(nextAyRaw || curSc.academicYear, nextSemRaw || curSc.semester, {
+        setAsActive: true,
+        studentMode: "promote",
+        copySchedule: true,
+        copyQuestions: true
+      });
+    }
     closeSchoolModal();
   });
   document.getElementById("resetSchoolBtn")?.addEventListener("click", function () {
@@ -1664,10 +2043,19 @@
   renderCalendar();
   renderAgendas();
 
+  if (typeof S.hydrateVaultFromIdb === "function") {
+    S.hydrateVaultFromIdb().then(function (hydrated) {
+      if (hydrated) renderPeriodControls();
+    }).catch(function () {});
+  }
+
   var bootHash = String((global.location && global.location.hash) || "");
   var bootInviteNav = (global.UnifiedBridge && typeof global.UnifiedBridge.consumePendingInviteNav === "function")
     ? global.UnifiedBridge.consumePendingInviteNav()
     : null;
+  if (bootInviteNav && bootInviteNav.tid && global.UnifiedBridge && typeof global.UnifiedBridge.applyTeacherIdFromInvite === "function") {
+    global.UnifiedBridge.applyTeacherIdFromInvite(bootInviteNav.tid);
+  }
   if (bootHash.indexOf("#ws=") === 0) {
     var qs = new URLSearchParams(bootHash.slice(1));
     openWorkspace(qs.get("ws") || "rpp", qs.get("sub") || null, false);

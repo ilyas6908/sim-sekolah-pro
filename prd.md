@@ -1,4 +1,4 @@
-# PRD — SIM Sekolah Pro (`v3.8.0 • Build 45`)
+# PRD — SIM Sekolah Pro (`v3.9.0 • Build 46`)
 
 ## 1. Visi & Tujuan Produk
 Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep Learning** dalam satu platform **Single Source of Truth**, lengkap dengan importer perangkat ajar multi-format seluruh mata pelajaran standar Kemendikdasmen, navigasi sinkron lintas menu, pustaka modul lintas mata pelajaran, serta sinkronisasi snapshot otomatis ke Google Apps Script / Google Sheets.
@@ -42,3 +42,6 @@ Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep
    - **Kode & Nomor Surat Bebas Kebijakan Sekolah**: Mendukung preset kode nasional **`400.3.*`** (*Permendagri 83/2022*) maupun **`421.3`** daerah, pengisian kode instansi/dinas di kop surat, serta pola dan kolom `#srMailNumberInp` / `#dAgendaNo` yang bisa diketik bebas atau auto-hitung `MAX + 1`.
    - **Buku Agenda Keluar/Masuk & Lembar E-Disposisi**: Arsip surat keluar (`outgoingLetters`) dan E-Disposisi lengkap cetak Lembar Disposisi fisik PDF + tabel Google Sheets non-underscore (`SuratDinas`, `DisposisiSurat`) serta peran **`TAS`** di `gas/code.gs` & `26. SmartEdu One`.
    - Scanner LJK OMR Kamera + KR-20 (`Gradebook → Scanner LJK OMR`), Label & Tanda Terima Rapor (`7 Kebiasaan & Wali`), Waka Auto-Solver + Excel `.xlsx`, Mode Cloud (`cloud.html`), Portal CBT (`ujian.html`), Cek QR (`cek.html`), dan Android Compose (`app/`).
+6. **Time-Travel Period Vault (Lintas Semester & TP) & Distribusi Otomatis Jadwal Waka (`v3.9.0`)**:
+   - **Lintas Semester (`Ganjil` / `Genap`) & Multi-Tahun Pelajaran:** Arsitektur 3 lapis (`Global Lembaga`, `yearVault[TP]`, dan `periodVault["TP|Semester"]`) disertai cadangan IndexedDB (`SEStorage`), pemilih periode cepat di header workspace & identitas sekolah, modal pembukaan semester/tahun pelajaran baru (Naik Kelas Otomatis / Salin / Baru, opsi salin jadwal/bel/bank soal), proteksi arsip non-admin/admin, penyegelan Berita Acara Tutup Tahun, dan manajemen dokumen kustom Deep Learning per periode.
+   - **Distribusi Otomatis Jadwal Waka ke Guru & Cloud (`26. SmartEdu One`):** Tautan GTK (`teacherStaffId`/`teacherNip`) pada jadwal Waka, Auto-Solver, Impor aSc, dan Guru Pengganti; widget *"Jadwal Mengajar Saya & Tugas Pengganti"* di workspace guru + Dashboard `cloud.html` dengan aksi 1-klik (`Isi Jurnal`, `Absen Kelas`, `Buku Nilai`), kirim jadwal WA, link undangan per guru (`?tid=`), serta sinkronisasi 2 arah `academic_periods`, `schedule_slots`, dan `schedule_entries` di `gas/code.gs`.

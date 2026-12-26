@@ -356,9 +356,9 @@ function ensurePeriodTable_() {
 function ensurePeriodCols_() {
   ensurePeriodTable_();
   ['classes', 'students', 'teaching_journals', 'exam_packages', 'grade_sheets', 'rapor_notes', 'schedule_entries', 'teaching_docs', 'paket_jobs']
-    .forEach(function (t) { ensureCol_(t, 'academic_year'); });
+    .forEach(function (t) { if (ss_().getSheetByName(t)) ensureCol_(t, 'academic_year'); });
   ['teaching_journals', 'exam_packages', 'grade_sheets', 'rapor_notes', 'schedule_entries', 'teaching_docs', 'paket_jobs']
-    .forEach(function (t) { ensureCol_(t, 'semester'); });
+    .forEach(function (t) { if (ss_().getSheetByName(t)) ensureCol_(t, 'semester'); });
 }
 function allPeriods_() {
   if (MEMO_.__periods) return MEMO_.__periods;
@@ -4513,16 +4513,72 @@ function simSyncRotateKey_(p, ctx) {
   return { syncKey: nextKey, scope: scope, rev: getSimSnapshotRev_(scope) };
 }
 
-/** Menyelaraskan Master Data SimStore (Sekolah, Kelas, Siswa) ke tabel native 26. SmartEdu One. */
+/** Menyelaraskan Master Data SimStore (Sekolah, Periode, Kelas, Siswa & Jadwal Waka) ke tabel native 26. SmartEdu One. */
+function normSimTeacherKey_(name) {
+  return String(name || '')
+    .toLowerCase()
+    .replace(/,\s*(s\.?pd\.?|m\.?pd\.?|s\.?ag\.?|s\.?kom\.?|s\.?e\.?|s\.?si\.?|s\.?h\.?|m\.?m\.?|m\.?si\.?|spd|mpd|gr\.?|dra\.?|drs\.?|hj\.?|h\.?)[\s,.]*/gi, ' ')
+    .replace(/[^\w\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function wakaDayNameToNum_(dayName) {
+  var s = String(dayName || '').trim().toLowerCase();
+  if (s.indexOf('senin') === 0 || s === '1') return 1;
+  if (s.indexOf('selasa') === 0 || s === '2') return 2;
+  if (s.indexOf('rabu') === 0 || s === '3') return 3;
+  if (s.indexOf('kamis') === 0 || s === '4') return 4;
+  if (s.indexOf('jum') === 0 || s === '5') return 5;
+  if (s.indexOf('sabtu') === 0 || s === '6') return 6;
+  return 0;
+}
+
+function buildSlotsFromWakaBell_(wb) {
+  if (!wb || typeof wb !== 'object') return null;
+  var startMin = t2m_(String(wb.startHm || '07:00').replace('.', ':'));
+  if (startMin === null) startMin = 420;
+  var jpMin = Math.min(60, Math.max(20, Number(wb.jpMinutes) || 40));
+  var total = Math.min(14, Math.max(3, Number(wb.totalPeriods) || 8));
+  var b1a = Number(wb.break1After) || 0, b1m = Number(wb.break1Min) || 0;
+  var b2a = Number(wb.break2After) || 0, b2m = Number(wb.break2Min) || 0;
+  var cur = startMin;
+  if (wb.includeCeremony) cur += 30;
+  var out = [];
+  for (var p = 1; p <= total; p++) {
+    var endP = cur + jpMin;
+    out.push({ type: 'JP', start: m2t_(cur), end: m2t_(endP), label: '' });
+    cur = endP;
+    if (b1m > 0 && p === b1a && p < total) {
+      var e1 = cur + Math.min(45, Math.max(5, b1m));
+      out.push({ type: 'ISTIRAHAT', start: m2t_(cur), end: m2t_(e1), label: 'Istirahat 1' });
+      cur = e1;
+    }
+    if (b2m > 0 && p === b2a && b2a !== b1a && p < total) {
+      var e2 = cur + Math.min(45, Math.max(5, b2m));
+      out.push({ type: 'ISTIRAHAT', start: m2t_(cur), end: m2t_(e2), label: 'Istirahat 2' });
+      cur = e2;
+    }
+  }
+  return out;
+}
+
 function syncSimMasterToNative_(parsedSnap, ctx) {
   var src = (parsedSnap && parsedSnap.data) ? parsedSnap.data : parsedSnap;
   if (!src || typeof src !== 'object') return { synced: false };
   var sch = src.school || {};
-  var ay = normYear_(sch.academicYear || schoolPeriod_().academic_year) || '2026/2027';
-  var sem = normSem_(sch.semester || schoolPeriod_().semester) || 'Ganjil';
+  var actPer = (src.activePeriod && src.activePeriod.academicYear) ? src.activePeriod : { academicYear: sch.academicYear, semester: sch.semester };
+  var ay = normYear_(actPer.academicYear || sch.academicYear || schoolPeriod_().academic_year) || '2026/2027';
+  var sem = normSem_(actPer.semester || sch.semester || schoolPeriod_().semester) || 'Ganjil';
 
-  // 1) Profil Sekolah
-  if (sch.schoolName || sch.npsn || sch.principalName) {
+  // 1) Profil Sekolah & Sinkron Periode Akademik (academic_periods)
+  try { ensurePeriodTable_(); } catch (ePerTbl) {}
+  ['classes', 'students', 'schedule_entries'].forEach(function (tn) {
+    try { if (ss_().getSheetByName(tn)) ensureCol_(tn, 'academic_year'); } catch (eCol1) {}
+  });
+  try { if (ss_().getSheetByName('schedule_entries')) ensureCol_('schedule_entries', 'semester'); } catch (eCol2) {}
+  var oldPer = schoolPeriod_();
+  if (sch.schoolName || sch.npsn || sch.principalName || actPer.academicYear) {
     var curProf = dbAll_('school_profiles')[0];
     var profPatch = {};
     if (sch.schoolName) profPatch.school_name = String(sch.schoolName);
@@ -4536,6 +4592,28 @@ function syncSimMasterToNative_(parsedSnap, ctx) {
     if (curProf) dbUpdate_('school_profiles', curProf.id, profPatch);
     else dbInsert_('school_profiles', profPatch);
   }
+  if (!samePeriod_(oldPer.academic_year, oldPer.semester, ay, sem)) {
+    dbWhere_('academic_periods', function (r) { return samePeriod_(r.academic_year, r.semester, oldPer.academic_year, oldPer.semester); })
+      .forEach(function (r) { dbUpdate_('academic_periods', r.id, { is_active: false, closed_at: r.closed_at || now_() }); });
+  }
+  var exAp = dbWhere_('academic_periods', function (r) { return samePeriod_(r.academic_year, r.semester, ay, sem); })[0];
+  if (exAp) {
+    if (!exAp.is_active) dbUpdate_('academic_periods', exAp.id, { is_active: true, closed_at: '' });
+  } else {
+    dbInsert_('academic_periods', { academic_year: ay, semester: sem, is_active: true, opened_at: now_(), closed_at: '', note: 'Sinkron SIM Sekolah Pro' });
+  }
+  if (src.periodVault && typeof src.periodVault === 'object') {
+    Object.keys(src.periodVault).forEach(function (pk) {
+      var pv = src.periodVault[pk] || {};
+      var pAy = normYear_(pv.academicYear || pk.split('|')[0]);
+      var pSem = normSem_(pv.semester || pk.split('|')[1]);
+      if (!pAy || !pSem || samePeriod_(pAy, pSem, ay, sem)) return;
+      var hasRow = dbWhere_('academic_periods', function (r) { return samePeriod_(r.academic_year, r.semester, pAy, pSem); })[0];
+      if (!hasRow) {
+        dbInsert_('academic_periods', { academic_year: pAy, semester: pSem, is_active: false, opened_at: pv.updatedAt || now_(), closed_at: pv.archiveDate || now_(), note: pv.archiveCode ? ('Arsip ' + pv.archiveCode) : 'Periode Tersimpan' });
+      }
+    });
+  }
 
   // 2) Kelas
   ensureClassHomeroomCol_();
@@ -4543,6 +4621,7 @@ function syncSimMasterToNative_(parsedSnap, ctx) {
   var wakaClasses = (src.wakaBell && Array.isArray(src.wakaBell.classesList)) ? src.wakaBell.classesList : [];
   wakaClasses.forEach(function (nm) { if (String(nm || '').trim()) classNamesSet[String(nm).trim()] = true; });
   (src.students || []).forEach(function (st) { if (st && String(st.className || '').trim()) classNamesSet[String(st.className).trim()] = true; });
+  (src.wakaSchedule || []).forEach(function (wk) { if (wk && String(wk.className || '').trim()) classNamesSet[String(wk.className).trim()] = true; });
   var curClasses = classesInYear_(ay);
   var clsByNorm = {};
   curClasses.forEach(function (c) { clsByNorm[normClassKey_(c.name)] = c; });
@@ -4616,9 +4695,94 @@ function syncSimMasterToNative_(parsedSnap, ctx) {
     }
   });
   if (toInsert.length) dbInsertMany_('students', toInsert);
+
+  // 4) Jadwal Pelajaran Waka -> schedule_slots, subjects & schedule_entries (26. SmartEdu One)
+  var schedSynced = 0;
+  if (src.wakaBell && typeof src.wakaBell === 'object' && ss_().getSheetByName('schedule_slots')) {
+    try {
+      var builtSlots = buildSlotsFromWakaBell_(src.wakaBell);
+      if (builtSlots && builtSlots.length) {
+        var normSlotRows = normSlots_(builtSlots);
+        dbDeleteWhere_('schedule_slots', function () { return true; });
+        dbInsertMany_('schedule_slots', normSlotRows);
+      }
+    } catch (eBell) {}
+  }
+  if (Array.isArray(src.wakaSchedule) && src.wakaSchedule.length && ss_().getSheetByName('schedule_entries') && ss_().getSheetByName('subjects') && ss_().getSheetByName('users')) {
+    try {
+      var allUsers = dbAll_('users').filter(function (u) { return u.is_active !== false && u.role !== 'SISWA'; });
+      var uByNip = {}, uByExact = {}, uByNorm = {};
+      allUsers.forEach(function (u) {
+        var nNip = normNip_(u.nip);
+        if (nNip && nNip !== '-') uByNip[nNip] = u;
+        var ex = String(u.name || '').trim().toLowerCase();
+        if (ex) uByExact[ex] = u;
+        var nk = normSimTeacherKey_(u.name);
+        if (nk && !uByNorm[nk]) uByNorm[nk] = u;
+      });
+      var allSubjects = dbAll_('subjects');
+      var subByKey = {}, newSubjects = [];
+      allSubjects.forEach(function (sb) {
+        if (sb && sb.name) subByKey[String(sb.name).trim().toLowerCase()] = sb;
+      });
+      src.wakaSchedule.forEach(function (wk) {
+        var sName = String((wk && wk.subject) || '').trim();
+        var sLow = sName.toLowerCase();
+        if (!sName || subByKey[sLow]) return;
+        var sCode = sName.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 6) || ('MP' + (newSubjects.length + 1));
+        var newSub = { id: uid_(), name: sName, code: sCode };
+        newSubjects.push(newSub);
+        subByKey[sLow] = newSub;
+      });
+      if (newSubjects.length) dbInsertMany_('subjects', newSubjects);
+
+      var maxSlotJp = scheduleSlots_().reduce(function (m, s) { return Math.max(m, s.jp_no || 0); }, 0) || 12;
+      var newEntries = [], seenEntry = {};
+      src.wakaSchedule.forEach(function (wk) {
+        if (!wk || !wk.teacher || !wk.className || !wk.subject) return;
+        var dNum = wakaDayNameToNum_(wk.day);
+        if (!dNum) return;
+        var clsMatch = clsByNorm[normClassKey_(wk.className)];
+        var subMatch = subByKey[String(wk.subject).trim().toLowerCase()];
+        var tNip = normNip_(wk.teacherNip);
+        var uMatch = (tNip && tNip !== '-' && uByNip[tNip]) ||
+          uByExact[String(wk.teacher).trim().toLowerCase()] ||
+          uByNorm[normSimTeacherKey_(wk.teacher)];
+        if (!clsMatch || !subMatch || !uMatch) return;
+        var pStart = Math.max(1, Number(wk.period) || 1);
+        var jpLen = Math.min(6, Math.max(1, Number(wk.jp) || 1));
+        for (var k = 0; k < jpLen; k++) {
+          var jn = pStart + k;
+          if (jn > maxSlotJp) continue;
+          var tk = dNum + '|' + jn + '|T|' + uMatch.id;
+          var ck = dNum + '|' + jn + '|C|' + clsMatch.id;
+          if (seenEntry[tk] || seenEntry[ck]) continue;
+          seenEntry[tk] = 1; seenEntry[ck] = 1;
+          newEntries.push({
+            id: uid_(),
+            academic_year: ay,
+            semester: sem,
+            teacher_id: uMatch.id,
+            class_id: clsMatch.id,
+            subject_id: subMatch.id,
+            day: dNum,
+            jp_no: jn,
+            created_by: (ctx && ctx.uid) || 'sync',
+            created_at: now_()
+          });
+        }
+      });
+      if (newEntries.length) {
+        dbDeleteWhere_('schedule_entries', function (e) { return samePeriod_(e.academic_year, e.semester, ay, sem); });
+        dbInsertMany_('schedule_entries', newEntries);
+        schedSynced = newEntries.length;
+      }
+    } catch (eSched) {}
+  }
+
   delete MEMO_.__periods; delete MEMO_.__schPer;
-  log_(ctx, 'SIM_MASTER_TO_SHEETS', 'kelas +' + newClasses.length + ', siswa +' + stuAdded + '/upd ' + stuUpdated);
-  return { synced: true, classesAdded: newClasses.length, studentsAdded: stuAdded, studentsUpdated: stuUpdated };
+  log_(ctx, 'SIM_MASTER_TO_SHEETS', 'kelas +' + newClasses.length + ', siswa +' + stuAdded + '/upd ' + stuUpdated + ', jadwal ' + schedSynced + ' slot');
+  return { synced: true, classesAdded: newClasses.length, studentsAdded: stuAdded, studentsUpdated: stuUpdated, scheduleEntriesSynced: schedSynced };
 }
 
 function simSyncMasterSheets_(p, ctx) {
@@ -4703,7 +4867,8 @@ var SIM_ADMIN_MASTER_KEYS_ = [
   'accentTheme', 'kktpThreshold', 'weights', 'staff', 'students',
   'wakaBell', 'wakaSchedule', 'wakaLoads', 'wakaUnavailabilities',
   'substitutes', 'wakaConfig', 'letterSettings', 'announcements',
-  'archives', 'effectiveWeeks', 'authorityPolicy', 'kepsekApprovals'
+  'archives', 'effectiveWeeks', 'authorityPolicy', 'kepsekApprovals',
+  'yearVault', 'periodVault', 'periodOrder', 'activePeriod', 'archivePolicy'
 ];
 var SIM_GURU_OP_KEYS_ = [
   'documents', 'attendance', 'leaveRequests', 'habits',
@@ -4811,6 +4976,17 @@ function simSnapshotSave_(p, ctx) {
       var nextAgendas = ctx.role === 'TAS' && Array.isArray(parsed.agendas)
         ? mergeSnapRowsByIdGas_(existingSnap.agendas, parsed.agendas)
         : (existingSnap.agendas || []);
+      // Jaga agar periodVault / yearVault milik Admin juga tetap menyimpan pembaruan operasional guru periode aktif
+      var basePv = (baseData.periodVault && typeof baseData.periodVault === 'object') ? baseData.periodVault : {};
+      var curActPer = baseData.activePeriod || baseData.school || { academicYear: '2026/2027', semester: 'Ganjil' };
+      var pKeyAct = normYear_(curActPer.academicYear || '2026/2027') + '|' + normSem_(curActPer.semester || 'Ganjil');
+      if (basePv[pKeyAct] && basePv[pKeyAct].data && typeof basePv[pKeyAct].data === 'object') {
+        roleOps.forEach(function (k) {
+          if (baseData[k] !== undefined) basePv[pKeyAct].data[k] = baseData[k];
+        });
+        basePv[pKeyAct].updatedAt = stamp;
+        baseData.periodVault = basePv;
+      }
       var baseSyncPol = Object.assign({}, existingSnap.syncPolicy || {}, {
         masterLockedForNonAdmin: true,
         lastOpRole: ctx.role,

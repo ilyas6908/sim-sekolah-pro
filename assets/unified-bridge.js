@@ -448,7 +448,8 @@
     'accentTheme', 'kktpThreshold', 'weights', 'staff', 'students',
     'wakaBell', 'wakaSchedule', 'wakaLoads', 'wakaUnavailabilities',
     'substitutes', 'wakaConfig', 'letterSettings', 'announcements', 'archives', 'effectiveWeeks',
-    'questions', 'authorityPolicy', 'kepsekApprovals'
+    'questions', 'authorityPolicy', 'kepsekApprovals',
+    'yearVault', 'periodVault', 'periodOrder', 'activePeriod', 'archivePolicy'
   ];
   var OP_COLLECTION_FIELDS = [
     'documents', 'attendance', 'leaveRequests', 'habits',
@@ -550,12 +551,13 @@
       var roleParam = (sp.get('role') || '').trim().toUpperCase();
       var wsParam = (sp.get('ws') || '').trim();
       var subParam = (sp.get('sub') || '').trim();
+      var tidParam = (sp.get('tid') || '').trim();
       var touched = false;
 
       if (gasParam && global.SEApi && typeof global.SEApi.setGasUrl === 'function') {
         try { global.SEApi.setGasUrl(gasParam); touched = true; } catch (e) {}
       }
-      if (syncParam || scopeParam || roleParam) {
+      if (syncParam || scopeParam || roleParam || tidParam) {
         var patch = {};
         if (syncParam) {
           patch.syncKey = syncParam;
@@ -564,10 +566,12 @@
           patch.remoteUpdatedAt = '';
         }
         if (scopeParam) patch.scope = scopeParam;
+        if (tidParam) patch.myStaffId = tidParam;
         if (roleParam && ['GURU', 'TAS', 'KEPALA_SEKOLAH', 'SISWA_ORTU'].indexOf(roleParam) >= 0) {
           patch.masterLocked = true;
         }
         updateSyncConfig(patch);
+        if (tidParam && global.SimStore) applyTeacherIdFromInvite(tidParam);
         touched = true;
       }
       if (roleParam && ['GURU', 'TAS', 'KEPALA_SEKOLAH', 'SISWA_ORTU'].indexOf(roleParam) >= 0 && global.SimStore) {
@@ -578,15 +582,17 @@
         touched = true;
       }
       if (wsParam) {
-        _pendingInviteNav = { ws: wsParam, sub: subParam || null, role: roleParam || null };
+        _pendingInviteNav = { ws: wsParam, sub: subParam || null, role: roleParam || null, tid: tidParam || null };
         touched = true;
       } else if (roleParam && ['GURU', 'TAS', 'KEPALA_SEKOLAH', 'SISWA_ORTU'].indexOf(roleParam) >= 0) {
         var defNav = roleDefaultLanding(roleParam);
-        if (defNav) _pendingInviteNav = Object.assign({ role: roleParam }, defNav);
+        if (defNav) _pendingInviteNav = Object.assign({ role: roleParam, tid: tidParam || null }, defNav);
+      } else if (tidParam) {
+        _pendingInviteNav = { ws: 'rpp', sub: 'editor', tid: tidParam };
       }
 
       if (touched && global.history && typeof global.history.replaceState === 'function' && /^https?:/i.test(loc.protocol || '')) {
-        ['gas', 'sync', 'synckey', 'scope', 'role', 'ws', 'sub'].forEach(function (k) { sp.delete(k); });
+        ['gas', 'sync', 'synckey', 'scope', 'role', 'ws', 'sub', 'tid'].forEach(function (k) { sp.delete(k); });
         var qStr = sp.toString();
         var cleanUrl = loc.pathname + (qStr ? ('?' + qStr) : '') + (loc.hash || '');
         try { global.history.replaceState(null, '', cleanUrl); } catch (e) {}
@@ -736,7 +742,16 @@
 
   function getMyTeacherIdentity() {
     var cfg = getSyncConfig();
-    return cfg.myName ? { staffId: cfg.myStaffId, name: cfg.myName, nip: cfg.myNip } : null;
+    return (cfg.myName || cfg.myStaffId) ? { staffId: cfg.myStaffId, name: cfg.myName, nip: cfg.myNip } : null;
+  }
+
+  function applyTeacherIdFromInvite(tid) {
+    if (!tid || !global.SimStore) return null;
+    var staffList = (global.SimStore.getState && global.SimStore.getState().staff) || [];
+    var matched = staffList.find(function (m) { return m && m.id === tid; });
+    if (matched) return setMyTeacherIdentity(matched);
+    updateSyncConfig({ myStaffId: String(tid) });
+    return { staffId: String(tid), name: '', nip: '' };
   }
 
   function isMasterLockedOnThisDevice() {
@@ -773,7 +788,7 @@
     }
     return {
       format: 'SIM_SEKOLAH_PRO_CLOUD_V2',
-      version: '3.8.0',
+      version: '3.9.0',
       savedAt: new Date().toISOString(),
       rev: syncCfg.remoteRev || 0,
       data: exportData,
@@ -916,34 +931,56 @@
     try {
       if (useSmart) {
         var dirty = syncCfg.dirtyCols || {};
+        var curPeriodKey = (typeof S.makePeriodKey === 'function') ? S.makePeriodKey((curState.viewPeriod && curState.viewPeriod.academicYear) || curState.school.academicYear, (curState.viewPeriod && curState.viewPeriod.semester) || curState.school.semester) : '';
+        var curActiveKey = (typeof S.makePeriodKey === 'function') ? S.makePeriodKey((curState.activePeriod && curState.activePeriod.academicYear) || curState.school.academicYear, (curState.activePeriod && curState.activePeriod.semester) || curState.school.semester) : '';
+        var remoteActiveKey = (typeof S.makePeriodKey === 'function' && srcData.activePeriod) ? S.makePeriodKey(srcData.activePeriod.academicYear, srcData.activePeriod.semester) : ((typeof S.makePeriodKey === 'function' && srcData.school) ? S.makePeriodKey(srcData.school.academicYear, srcData.school.semester) : '');
+        var wasInspectingArchive = Boolean(curPeriodKey && curActiveKey && curPeriodKey !== curActiveKey && remoteActiveKey && curPeriodKey !== remoteActiveKey);
         S.mutate(function (s) {
           if (srcData.school && typeof srcData.school === 'object') {
             var nextSchool = Object.assign({}, s.school, srcData.school);
-            if (!isAdminDevice && syncCfg.myName) {
+            if (!isAdminDevice && (syncCfg.myName || syncCfg.myStaffId)) {
               var matchedSelf = (Array.isArray(srcData.staff) ? srcData.staff : []).find(function (m) {
                 return (syncCfg.myStaffId && m.id === syncCfg.myStaffId) ||
-                  (String(m.name || '').trim().toLowerCase() === syncCfg.myName.trim().toLowerCase());
+                  (syncCfg.myName && String(m.name || '').trim().toLowerCase() === syncCfg.myName.trim().toLowerCase());
               });
-              nextSchool.teacherName = matchedSelf ? matchedSelf.name : syncCfg.myName;
+              nextSchool.teacherName = matchedSelf ? matchedSelf.name : (syncCfg.myName || nextSchool.teacherName);
               nextSchool.teacherNip = matchedSelf ? (matchedSelf.nip || '-') : (syncCfg.myNip || '-');
               if (matchedSelf) updateSyncConfig({ myStaffId: matchedSelf.id, myName: matchedSelf.name, myNip: matchedSelf.nip || '' });
+            }
+            if (wasInspectingArchive && s.viewPeriod) {
+              nextSchool.academicYear = s.viewPeriod.academicYear;
+              nextSchool.semester = s.viewPeriod.semester;
             }
             s.school = nextSchool;
           }
           MASTER_FIELDS.forEach(function (k) {
-            if (srcData[k] !== undefined) s[k] = srcData[k];
+            if (srcData[k] !== undefined) {
+              if (wasInspectingArchive && ['students', 'wakaBell', 'wakaSchedule', 'wakaLoads', 'wakaUnavailabilities', 'substitutes', 'wakaConfig', 'questions', 'announcements', 'effectiveWeeks', 'kepsekApprovals'].indexOf(k) >= 0) {
+                return;
+              }
+              s[k] = srcData[k];
+            }
           });
-          if (srcData.outgoingMailSeq !== undefined) {
+          if (!wasInspectingArchive && srcData.school && typeof S.makePeriodKey === 'function') {
+            var nextActAy = S.normalizeAcademicYear((srcData.activePeriod && srcData.activePeriod.academicYear) || srcData.school.academicYear);
+            var nextActSem = S.normalizeSemester((srcData.activePeriod && srcData.activePeriod.semester) || srcData.school.semester);
+            s.activePeriod = { academicYear: nextActAy, semester: nextActSem };
+            s.viewPeriod = { academicYear: nextActAy, semester: nextActSem };
+            s.school.academicYear = nextActAy;
+            s.school.semester = nextActSem;
+          }
+          if (srcData.outgoingMailSeq !== undefined && !wasInspectingArchive) {
             s.outgoingMailSeq = Math.max(Number(s.outgoingMailSeq || 1), Number(srcData.outgoingMailSeq || 1));
           }
           OP_COLLECTION_FIELDS.forEach(function (k) {
-            if (srcData[k] === undefined) return;
+            if (srcData[k] === undefined || wasInspectingArchive) return;
             if (!isAdminDevice && dirty[k]) {
               s[k] = mergeByIdUnion(srcData[k], s[k]);
             } else {
               s[k] = srcData[k];
             }
           });
+          if (typeof S.bindScheduleTeacherRefs === 'function') S.bindScheduleTeacherRefs(s);
           cascadeStudentsEverywhere(S);
         });
         if (Array.isArray(snap.agendas)) {
@@ -957,8 +994,12 @@
         var payloadText = JSON.stringify({ data: mergedSnapForImport.data, agendas: mergedSnapForImport.agendas || [] });
         S.importAllJson(payloadText);
         S.mutate(function () { cascadeStudentsEverywhere(S); });
-        if (!isAdminDevice && prevMyName && opts.keepMyIdentity !== false) {
-          setMyTeacherIdentity({ staffId: prevMyId, name: prevMyName, nip: prevMyNip });
+        if (!isAdminDevice && (prevMyName || prevMyId) && opts.keepMyIdentity !== false) {
+          var matchedImport = (Array.isArray(srcData.staff) ? srcData.staff : []).find(function (m) {
+            return (prevMyId && m.id === prevMyId) || (prevMyName && String(m.name || '').trim().toLowerCase() === prevMyName.trim().toLowerCase());
+          });
+          if (matchedImport) setMyTeacherIdentity(matchedImport);
+          else if (prevMyName) setMyTeacherIdentity({ staffId: prevMyId, name: prevMyName, nip: prevMyNip });
         }
       }
 
@@ -1088,6 +1129,7 @@
     if (opts.role && page === 'index.html') params.push('role=' + encodeURIComponent(opts.role));
     if (opts.ws && page === 'index.html') params.push('ws=' + encodeURIComponent(opts.ws));
     if (opts.sub && page === 'index.html') params.push('sub=' + encodeURIComponent(opts.sub));
+    if (opts.tid && page === 'index.html') params.push('tid=' + encodeURIComponent(opts.tid));
     return params.length ? (url + '?' + params.join('&')) : url;
   }
 
@@ -1121,10 +1163,10 @@
         title: 'Link Portal Guru & Wali Kelas',
         audience: 'Semua Guru & Wali Kelas',
         desc: 'Tinggal pakai data Siswa, GTK, Kelas & Jadwal dari Admin (Read-Only). Akses penuh RPP+, Presensi QR, Nilai KKTP, LJK OMR & Bank Soal.',
-        howTo: 'Buka tautan, tunggu notifikasi data sekolah tersinkron, lalu pilih nama Anda di Identitas Sekolah agar TTD memakai NIP Anda.',
+        howTo: 'Buka tautan, tunggu notifikasi data sekolah tersinkron, dan jadwal mengajar dari Waka otomatis langsung tampil di ruang kerja Anda.',
         requiresSyncKey: true,
         requiresGas: true,
-        urlOpts: { role: 'GURU', page: 'index.html', ws: 'rpp', sub: 'editor', includeSync: true }
+        urlOpts: { role: 'GURU', page: 'index.html', ws: 'rpp', sub: 'editor', includeSync: true, tid: opts.guruTid || undefined }
       },
       {
         id: 'tas',
@@ -1380,7 +1422,7 @@
     }).catch(function (err) {
       var msg = (err && err.message) || String(err);
       if (/tidak dikenal.*simSyncStatus/i.test(msg)) {
-        var upgradeHint = 'Backend Google Apps Script belum diperbarui ke v3.8.0 (aksi simSyncStatus belum ada). Tempel ulang gas/code.gs & Deploy New version.';
+        var upgradeHint = 'Backend Google Apps Script belum diperbarui ke v3.9.0 (aksi simSyncStatus belum ada). Tempel ulang gas/code.gs & Deploy New version.';
         updateSyncConfig({ lastPullError: upgradeHint });
         if (tok) {
           return finishPullWithSnapshot(1, '', '').catch(function (e2) {
@@ -1492,6 +1534,7 @@
     setSyncKey: setSyncKey,
     getMyTeacherIdentity: getMyTeacherIdentity,
     setMyTeacherIdentity: setMyTeacherIdentity,
+    applyTeacherIdFromInvite: applyTeacherIdFromInvite,
     isMasterLockedOnThisDevice: isMasterLockedOnThisDevice,
     getCloudSession: getCloudSession,
     loginCloudGas: loginCloudGas,
