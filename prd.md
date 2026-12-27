@@ -1,4 +1,4 @@
-# PRD — SIM Sekolah Pro (`v3.14.0 • Build 51`)
+# PRD — SIM Sekolah Pro (`v3.15.0 • Build 52`)
 
 ## 1. Visi & Tujuan Produk
 Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep Learning** dalam satu platform **Single Source of Truth**, lengkap dengan importer perangkat ajar multi-format seluruh mata pelajaran standar Kemendikdasmen, navigasi sinkron lintas menu, pustaka modul lintas mata pelajaran, serta sinkronisasi snapshot otomatis ke Google Apps Script / Google Sheets.
@@ -68,3 +68,5 @@ Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep
     - **Pemilih Cepat TP/Materi (`#btnPickJrnTp`):** Menarik materi/TP dari Studio RPP+ & Bank 57+ Modul DL sesuai mapel.
     - **Pengesahan Supervisi Jurnal (`approvalKey: "jurnal"`):** Terhubung ke Meja Pengesahan Kepala Sekolah (`|SAH:<code>`) dan disematkan pada cetak PDF Jurnal.
     - **Android Compose (`DailyAdminModels/Store/Screen`):** Input `H/S/I/A` + *Semua Hadir*, persistensi `teacherName/Nip` + rekap `H·S·I·A` pada laporan SKP PDF.
+12. **Dropdown Lengkap 24 Kelas (`VII-A`–`IX-H`) & Mapel Kemendikdasmen 2025 (`v3.15.0`)**:
+    - Master tunggal `STANDARD_CLASSES_SMP` (`VII-A` s.d. `IX-H`), `KEMENDIKDASMEN_SUBJECT_GROUPS` (Wajib, KKA/Mulok, Kokurikuler/Layanan), serta normalisasi `normalizeClassKey` (`"IX A"` / `"9A"` ↔ `"IX-A"`) dan `matchSubjectToOfficial` pada Jurnal Mengajar, filter, cetak, & pencocokan daftar siswa.

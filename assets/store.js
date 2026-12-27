@@ -92,8 +92,8 @@
 
   function defaultState() {
     return {
-      version: "3.14.0",
-      build: 51,
+      version: "3.15.0",
+      build: 52,
       accentTheme: "teal",
       kktpThreshold: 75,
       weights: { formatif: 25, tugas: 15, praktik: 15, sts: 20, sas: 20, proyek: 5 },
@@ -502,8 +502,8 @@
         }
       });
     }
-    base.version = "3.14.0";
-    base.build = 51;
+    base.version = "3.15.0";
+    base.build = 52;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements"].forEach(function (colKey) {
       if (!Array.isArray(base[colKey])) base[colKey] = [];
@@ -2914,12 +2914,180 @@
     };
   }
 
+  var STANDARD_CLASSES_SMP = [
+    "VII-A", "VII-B", "VII-C", "VII-D", "VII-E", "VII-F", "VII-G", "VII-H",
+    "VIII-A", "VIII-B", "VIII-C", "VIII-D", "VIII-E", "VIII-F", "VIII-G", "VIII-H",
+    "IX-A", "IX-B", "IX-C", "IX-D", "IX-E", "IX-F", "IX-G", "IX-H"
+  ];
+
+  var KEMENDIKDASMEN_SUBJECT_GROUPS = [
+    {
+      label: "Mata Pelajaran Wajib (Permendikdasmen 10 & 13/2025)",
+      items: [
+        "Pendidikan Agama Islam dan Budi Pekerti (PAIBP)",
+        "Pendidikan Agama Kristen dan Budi Pekerti",
+        "Pendidikan Agama Katolik dan Budi Pekerti",
+        "Pendidikan Agama Hindu dan Budi Pekerti",
+        "Pendidikan Agama Buddha dan Budi Pekerti",
+        "Pendidikan Agama Khonghucu dan Budi Pekerti",
+        "Pendidikan Pancasila",
+        "Bahasa Indonesia",
+        "Matematika",
+        "Ilmu Pengetahuan Alam (IPA)",
+        "Ilmu Pengetahuan Sosial (IPS)",
+        "Bahasa Inggris",
+        "Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)",
+        "Informatika",
+        "Seni Musik",
+        "Seni Rupa",
+        "Seni Teater",
+        "Seni Tari",
+        "Prakarya"
+      ]
+    },
+    {
+      label: "Pilihan & Muatan Lokal (KKA 127/P/2025)",
+      items: [
+        "Koding dan Kecerdasan Artifisial (KKA)",
+        "Muatan Lokal — Bahasa Jawa / Daerah",
+        "Muatan Lokal — Lainnya"
+      ]
+    },
+    {
+      label: "Layanan, Kokurikuler & Pembiasaan",
+      items: [
+        "Bimbingan dan Konseling (BK)",
+        "Kokurikuler / Penguatan Karakter (7 Kebiasaan)",
+        "Upacara / Literasi & Numerasi"
+      ]
+    }
+  ];
+
+  function normalizeClassKey(raw) {
+    var s = String(raw || "").trim().toUpperCase().replace(/^KELAS\s+/i, "").replace(/[\s_]+/g, "-").replace(/-+/g, "-");
+    s = s.replace(/^7(?=-?[A-Z])/, "VII").replace(/^8(?=-?[A-Z])/, "VIII").replace(/^9(?=-?[A-Z])/, "IX");
+    s = s.replace(/^(VII|VIII|IX)([A-Z])$/, "$1-$2");
+    return s;
+  }
+
+  function getStandardClassList(extraClasses) {
+    var out = STANDARD_CLASSES_SMP.slice();
+    var seen = {};
+    out.forEach(function (c) { seen[normalizeClassKey(c)] = c; });
+    (Array.isArray(extraClasses) ? extraClasses : []).forEach(function (c) {
+      var clean = String(c || "").trim();
+      if (!clean) return;
+      var k = normalizeClassKey(clean);
+      if (!seen[k]) {
+        seen[k] = clean;
+        out.push(clean);
+      }
+    });
+    return out;
+  }
+
+  function getKemendikdasmenSubjects() {
+    var list = [];
+    KEMENDIKDASMEN_SUBJECT_GROUPS.forEach(function (g) {
+      g.items.forEach(function (it) { list.push(it); });
+    });
+    return list;
+  }
+
+  function matchSubjectToOfficial(raw) {
+    var q = String(raw || "").trim();
+    if (!q) return "";
+    var ql = q.toLowerCase();
+    var all = getKemendikdasmenSubjects();
+    var exact = all.find(function (s) { return s.toLowerCase() === ql; });
+    if (exact) return exact;
+    var aliasMap = {
+      "ipa": "Ilmu Pengetahuan Alam (IPA)",
+      "ips": "Ilmu Pengetahuan Sosial (IPS)",
+      "paibp": "Pendidikan Agama Islam dan Budi Pekerti (PAIBP)",
+      "pai": "Pendidikan Agama Islam dan Budi Pekerti (PAIBP)",
+      "pjok": "Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)",
+      "pkn": "Pendidikan Pancasila",
+      "ppkn": "Pendidikan Pancasila",
+      "pancasila": "Pendidikan Pancasila",
+      "bin": "Bahasa Indonesia",
+      "b. indonesia": "Bahasa Indonesia",
+      "bing": "Bahasa Inggris",
+      "b. inggris": "Bahasa Inggris",
+      "mtk": "Matematika",
+      "mat": "Matematika",
+      "kka": "Koding dan Kecerdasan Artifisial (KKA)",
+      "bk": "Bimbingan dan Konseling (BK)",
+      "bahasa jawa": "Muatan Lokal — Bahasa Jawa / Daerah",
+      "b. jawa": "Muatan Lokal — Bahasa Jawa / Daerah",
+      "seni budaya": "Seni Rupa"
+    };
+    if (aliasMap[ql]) return aliasMap[ql];
+    var paren = all.find(function (s) { return s.toLowerCase().indexOf("(" + ql + ")") >= 0; });
+    return paren || q;
+  }
+
+  function buildClassOptionsHtml(selectedVal, extraClasses, includeAllLabel) {
+    var targetKey = selectedVal ? normalizeClassKey(selectedVal) : "";
+    var merged = getStandardClassList(extraClasses);
+    var groups = [
+      { label: "Kelas VII (VII-A s.d. VII-H)", items: STANDARD_CLASSES_SMP.slice(0, 8) },
+      { label: "Kelas VIII (VIII-A s.d. VIII-H)", items: STANDARD_CLASSES_SMP.slice(8, 16) },
+      { label: "Kelas IX (IX-A s.d. IX-H)", items: STANDARD_CLASSES_SMP.slice(16, 24) }
+    ];
+    var extras = merged.filter(function (c) { return STANDARD_CLASSES_SMP.indexOf(c) < 0; });
+    if (extras.length) groups.push({ label: "Kelas Lainnya (Buku Induk / Jadwal)", items: extras });
+    var h = includeAllLabel ? ('<option value="ALL"' + (selectedVal === "ALL" ? " selected" : "") + '>' + esc(includeAllLabel) + '</option>') : "";
+    groups.forEach(function (g) {
+      h += '<optgroup label="' + esc(g.label) + '">' +
+        g.items.map(function (c) {
+          var sel = targetKey && normalizeClassKey(c) === targetKey;
+          return '<option value="' + esc(c) + '"' + (sel ? " selected" : "") + '>' + esc(c) + '</option>';
+        }).join("") + '</optgroup>';
+    });
+    return h;
+  }
+
+  function buildSubjectOptionsHtml(selectedVal, extraSubjects, includeAllLabel) {
+    var matchedSel = selectedVal && selectedVal !== "ALL" ? matchSubjectToOfficial(selectedVal) : "";
+    var allOfficial = getKemendikdasmenSubjects();
+    var h = includeAllLabel ? ('<option value="ALL"' + (selectedVal === "ALL" ? " selected" : "") + '>' + esc(includeAllLabel) + '</option>') : "";
+    KEMENDIKDASMEN_SUBJECT_GROUPS.forEach(function (g) {
+      h += '<optgroup label="' + esc(g.label) + '">' +
+        g.items.map(function (sb) {
+          var sel = matchedSel && sb.toLowerCase() === matchedSel.toLowerCase();
+          return '<option value="' + esc(sb) + '"' + (sel ? " selected" : "") + '>' + esc(sb) + '</option>';
+        }).join("") + '</optgroup>';
+    });
+    var extras = [];
+    var seen = {};
+    allOfficial.forEach(function (s) { seen[s.toLowerCase()] = 1; });
+    (Array.isArray(extraSubjects) ? extraSubjects : []).concat(matchedSel && !seen[matchedSel.toLowerCase()] ? [matchedSel] : []).forEach(function (s) {
+      var clean = String(s || "").trim();
+      if (!clean) return;
+      var k = clean.toLowerCase();
+      if (!seen[k] && !seen[matchSubjectToOfficial(clean).toLowerCase()]) {
+        seen[k] = 1;
+        extras.push(clean);
+      }
+    });
+    if (extras.length) {
+      h += '<optgroup label="Mapel Tambahan Sekolah">' +
+        extras.map(function (sb) {
+          var sel = matchedSel && sb.toLowerCase() === matchedSel.toLowerCase();
+          return '<option value="' + esc(sb) + '"' + (sel ? " selected" : "") + '>' + esc(sb) + '</option>';
+        }).join("") + '</optgroup>';
+    }
+    return h;
+  }
+
   function buildJournalAttendanceSeed(className, dateIso, existingAttendances) {
     var cleanCls = String(className || "").trim();
+    var targetKey = normalizeClassKey(cleanCls);
     var dIso = String(dateIso || todayIso()).slice(0, 10);
     var roster = (state.students || []).filter(function (s) {
       if (!s || s.status === "Pindah/Lulus") return false;
-      return !cleanCls || String(s.className || "").trim().toLowerCase() === cleanCls.toLowerCase();
+      return !targetKey || normalizeClassKey(s.className) === targetKey;
     }).sort(function (a, b) { return String(a.name || "").localeCompare(String(b.name || "")); });
 
     var existingMap = {};
@@ -2931,7 +3099,7 @@
       });
     } else {
       (state.attendance || []).forEach(function (a) {
-        if (a && a.date === dIso && (!cleanCls || String(a.className || "").trim().toLowerCase() === cleanCls.toLowerCase())) {
+        if (a && a.date === dIso && (!targetKey || normalizeClassKey(a.className) === targetKey)) {
           existingMap[a.studentId || a.nis || a.name] = a;
         }
       });
@@ -3317,6 +3485,14 @@
     getTodayBellSchedule: getTodayBellSchedule,
     getLiveKioskSnapshot: getLiveKioskSnapshot,
     computeTeacherTeachingRecap: computeTeacherTeachingRecap,
+    STANDARD_CLASSES_SMP: STANDARD_CLASSES_SMP,
+    KEMENDIKDASMEN_SUBJECT_GROUPS: KEMENDIKDASMEN_SUBJECT_GROUPS,
+    normalizeClassKey: normalizeClassKey,
+    getStandardClassList: getStandardClassList,
+    getKemendikdasmenSubjects: getKemendikdasmenSubjects,
+    matchSubjectToOfficial: matchSubjectToOfficial,
+    buildClassOptionsHtml: buildClassOptionsHtml,
+    buildSubjectOptionsHtml: buildSubjectOptionsHtml,
     normalizeJournalRecord: normalizeJournalRecord,
     computeJournalAttSummary: computeJournalAttSummary,
     buildJournalAttendanceSeed: buildJournalAttendanceSeed,

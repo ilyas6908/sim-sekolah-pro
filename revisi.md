@@ -1,5 +1,10 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.15.0 • Build 52
+- **Dropdown 24 Kelas Lengkap (`VII-A` – `IX-H`) & Mapel Resmi Kemendikdasmen (`store.js`, `modules_ops.js`):**
+  - Mengubah input teks `#jCls` dan `#jSubj` (serta filter & cetak jurnal) menjadi dropdown native terkelompok (`<optgroup>`) mencakup `VII-A` s.d. `VII-H`, `VIII-A` s.d. `VIII-H`, `IX-A` s.d. `IX-H`, dan 25 mapel/layanan sesuai **Permendikdasmen No. 10 & 13/2025, BSKAP 046/H/KR/2025 & KKA 127/P/2025**.
+  - Menambahkan `normalizeClassKey` & `matchSubjectToOfficial` agar penulisan lama `"IX A"` / `"9A"` / `"IPA"` langsung cocok ke opsi resmi & daftar siswa Buku Induk.
+
 ## v3.14.0 • Build 51
 - **Upload Foto Jurnal ke Google Drive (`unified-bridge.js`, `modules_ops.js`):** Menambahkan `UnifiedBridge.uploadJournalPhotoToDrive()` memanggil action `uploadFile` GAS saat login aktif agar URL Drive disimpan ringan dan tampil lintas HP (fallback base64 lokal bila offline).
 - **Pemilih Cepat TP / Materi dari Bank Perangkat (`modules_ops.js`):** Tombol `#btnPickJrnTp` menampilkan panel `#jrnTpPickerBox` yang menarik materi/TP dari `st.documents` (RPP+) dan `BinDeepLearningModule` (57+ modul DL & hasil impor) sesuai mapel.
