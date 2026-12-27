@@ -6,7 +6,7 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.24.0";
+  var APP_VERSION = "3.25.0";
   var APP_BUILD = 61;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
@@ -2198,7 +2198,11 @@
         secEl.querySelector("#waNotifOpenAllBtn")?.addEventListener("click", function () {
           waWidget?.classList.remove("is-open");
           var hasAnn = info.items.some(function (x) { return x.target === "ann"; });
-          if (hasAnn) openWorkspace("governance", "pengumuman", true);
+          var allPip = info.items.length > 0 && info.items.every(function (x) { return x.target === "pip"; });
+          if (allPip) {
+            var activeRolePip = (S && typeof S.getActiveRole === "function" ? S.getActiveRole() : "") === "SISWA_ORTU";
+            window.location.href = activeRolePip ? "pip/index.html?mode=lapor" : "pip/index.html#dashboard";
+          } else if (hasAnn) openWorkspace("governance", "pengumuman", true);
           else {
             var kalEl = document.getElementById("kalender");
             if (kalEl && kalEl.scrollIntoView) kalEl.scrollIntoView({ behavior: "smooth" });
@@ -2211,7 +2215,10 @@
             S.markNotificationRead(nid);
             waWidget?.classList.remove("is-open");
             refreshWaNotifications({ announceNew: false });
-            if (tgt === "ann") openWorkspace("governance", "pengumuman", true);
+            if (tgt === "pip") {
+              var isStudentPip = (S && typeof S.getActiveRole === "function" ? S.getActiveRole() : "") === "SISWA_ORTU";
+              window.location.href = isStudentPip ? "pip/index.html?mode=lapor" : "pip/index.html#dashboard";
+            } else if (tgt === "ann") openWorkspace("governance", "pengumuman", true);
             else {
               var kalEl = document.getElementById("kalender");
               if (kalEl && kalEl.scrollIntoView) kalEl.scrollIntoView({ behavior: "smooth" });

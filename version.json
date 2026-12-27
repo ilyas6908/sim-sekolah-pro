@@ -1,15 +1,21 @@
 {
-  "version": "3.24.0",
-  "build": 61,
+  "version": "3.25.0",
+  "build": 62,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-27",
   "releaseDate": "2026-12-27",
   "highlights": [
-    "Menyatukan proyek **28. LAPORAN PIP (`SIM-PIP`)** sebagai sub-aplikasi terpadu di **`pip/index.html`** (lengkap pembukuan dana Anti-Monev, 4 foto pencairan/nota/barang, KTP Ayah & Ibu atas-bawah, KK, Akta Lahir, SK Aktivasi SimPel, ekspor PDF/ZIP, Word `.docx`, Excel `.xlsx`, serta `gas-receiver/Code.gs`) dengan `seed-data.js` bersih aman untuk repository publik.",
-    "Menambahkan sub-tab **`tu_ops → Laporan PIP & Berkas`**, menu Katalog/`Ctrl+K`, Link Undangan ke-9 (**`Link Siswa: Lapor Dana & Foto PIP`**), tombol **Salin NISN Saya** & **Panduan Aktivasi Rekening SimPel** di Portal Siswa/Orang Tua.",
-    "Menambahkan mitra **Laporan PIP & Berkas**, **iPusnas (Perpusnas)**, dan **Akun belajar.id** (total 19 mitra resmi), plus **Analitik Hitung Klik Populer** (`recordPartnerClick` / `getPartnerClickCount`)."
+    "Kalender **Laporan PIP (`v1.9.0`)** kini jauh lebih ringkas **2 kolom modern** dengan **bingkai warna mengalir** (`@property --pip-beam-angle` conic-gradient, hemat baterai / `prefers-reduced-motion`), **legenda titik warna mini**, **filter kategori cepat** (`Semua`/`Agenda`/`Aktivasi`/`Pencairan`), dan **hitung mundur otomatis** (`HARI INI` / `BESOK` / `H-x`).",
+    "Notifikasi **Agenda & Pengumuman PIP** terhubung langsung ke **gelembung WA** (titik merah berdenyut + angka jumlah belum dibaca, suara chime + tombol mute, `Tandai Dibaca`, klik lompat ke tanggal, format **`+628...`**), serta **jembatan lintas aplikasi** ke gelembung WA utama **SIM Sekolah Pro** (`sim_pip_public_notifs_v1`).",
+    "Seluruh perubahan UI & logika PIP tersinkronisasi identik ke proyek asli **`28. LAPORAN PIP/`** dan **`FOLDER-KHUSUS-GITHUB/`** tanpa menimpa **`src/seed-data.js`** masing-masing proyek."
   ],
   "history": [
+    {
+      "version": "3.25.0",
+      "build": 62,
+      "date": "2026-12-27",
+      "notes": "Kalender PIP v1.9.0 compact 2-kolom dengan bingkai warna mengalir, legenda warna, filter cepat, hitung mundur otomatis, notifikasi agenda/pengumuman ke gelembung WA (titik merah + angka + chime/mute + +628...), jembatan notif ke WA SIM Utama, dan sinkron ke 28. LAPORAN PIP + FOLDER-KHUSUS-GITHUB."
+    },
     {
       "version": "3.24.0",
       "build": 61,

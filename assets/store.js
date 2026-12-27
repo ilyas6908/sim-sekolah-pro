@@ -92,7 +92,7 @@
 
   function defaultState() {
     return {
-      version: "3.24.0",
+      version: "3.25.0",
       build: 53,
       accentTheme: "teal",
       kktpThreshold: 75,
@@ -504,7 +504,7 @@
         }
       });
     }
-    base.version = "3.24.0";
+    base.version = "3.25.0";
     base.build = 61;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements", "agendas"].forEach(function (colKey) {
@@ -1013,6 +1013,33 @@
         target: "agenda"
       });
     });
+
+    // Cross-app bridge: merge public PIP notifications published by pip/index.html
+    var pipBridge = safeParse("sim_pip_public_notifs_v1", null);
+    if (pipBridge && Array.isArray(pipBridge.items)) {
+      pipBridge.items.forEach(function (pi) {
+        if (!pi || !pi.title || !pi.date) return;
+        var pDate = String(pi.date).slice(0, 10);
+        var pMs = Date.parse(pDate + "T00:00:00Z");
+        if (isNaN(pMs)) return;
+        if (pMs < todayMs || pMs > horizonMs) return;
+        var daysUntilPip = Math.max(0, Math.round((pMs - todayMs) / 86400000));
+        var pipId = "pip:" + (pi.id || (pDate + ":" + pi.title));
+        var pipKind = daysUntilPip === 0 ? "PIP HARI INI" : (daysUntilPip === 1 ? "PIP BESOK" : ("PIP H-" + daysUntilPip));
+        var pipUrg = daysUntilPip === 0 ? "today" : (pi.urgency === "important" ? "important" : (daysUntilPip === 1 ? "soon" : "upcoming"));
+        items.push({
+          id: pipId,
+          kind: pipKind,
+          daysUntil: daysUntilPip,
+          date: pDate,
+          title: String(pi.title || "").trim(),
+          body: String(pi.body || "").trim(),
+          urgency: pipUrg,
+          isRead: Boolean(seenMap[pipId]),
+          target: "pip"
+        });
+      });
+    }
 
     items.sort(function (a, b) {
       var rank = { urgent: 0, today: 1, important: 2, soon: 3, high: 4, upcoming: 5, info: 6 };

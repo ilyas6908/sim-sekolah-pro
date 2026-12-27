@@ -1,5 +1,16 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.25.0 • Build 62
+- **Kalender Compact 2 Kolom & Bingkai Warna Mengalir pada `SIM-PIP v1.9.0` (`pip/src/widgets.js`, `pip/src/styles.css`, `pip/src/app.js`):**
+  - Mengubah kartu `.agenda-red-frame` menjadi bingkai **warna mengalir modern** (`@property --pip-beam-angle` + `conic-gradient` + outer soft glow, ramah `prefers-reduced-motion`).
+  - Memadatkan layout menjadi **2 kolom responsif** (`cal-left-col` grid tanggal kompak + **Legenda Titik Warna Mini**; `cal-right-col` Tanggal Terpilih + **Filter Cepat Kategori** `Semua`/`Agenda`/`Aktivasi`/`Pencairan` + **Hitung Mundur Otomatis** `HARI INI`/`BESOK`/`H-x` + CRUD Agenda).
+  - Menambahkan **multi-dot warna per kategori event** (`Agenda`, `Pencairan`, `Batas Aktivasi`, `SK / Laporan`).
+- **Notifikasi Agenda/Pengumuman di Gelembung WA PIP + Jembatan ke SIM Utama (`pip/src/widgets.js`, `assets/store.js`, `assets/app.js`):**
+  - Mengganti titik merah polos dengan **badge titik merah berdenyut + angka jumlah belum dibaca** (`#wa-notif-badge`, `1`–`9+`), daftar notif maks. 4 item di dalam gelembung WA, suara chime Web Audio + mute toggle, `Tandai Dibaca`, klik item lompat ke tanggal kalender, penyaringan peran (`team` tersembunyi di mode siswa), dan format nomor **`+628...`**.
+  - Menambahkan **jembatan lintas aplikasi (`sim_pip_public_notifs_v1`)** agar agenda PIP publik ikut muncul di gelembung WA utama **SIM Sekolah Pro** (`target: 'pip'`).
+- **Sinkronisasi Identik ke Proyek Asli (`28. LAPORAN PIP` & `FOLDER-KHUSUS-GITHUB`):**
+  - Menyalin `src/widgets.js`, `src/styles.css`, `src/app.js`, `version.json`, `sw.js`, dan memperbarui label versi `index.html` ke `v1.9.0` tanpa menimpa `src/seed-data.js` di masing-masing proyek.
+
 ## v3.24.0 • Build 61
 - **Integrasi Penuh Proyek `28. LAPORAN PIP` ke `sim-sekolah-pro/pip/` (`pip/`, `modules_ops.js`, `unified-bridge.js`):**
   - Menyalin sub-aplikasi PWA `SIM-PIP` lengkap (pembukuan dana Anti-Monev, 4 foto pencairan/nota/barang, KTP Ayah & Ibu atas-bawah, KK, Akta Lahir, SK Aktivasi SimPel, ekspor PDF/ZIP, Word `.docx`, Excel `.xlsx`, dan `gas-receiver/Code.gs`) ke folder `pip/` dengan tombol kembali `← SIM Utama`.

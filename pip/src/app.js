@@ -78,14 +78,18 @@ import {
 } from './templates.js';
 import {
   buildAgendaWhatsAppUrl,
+  getPipNotificationsFromCache,
   getTodayIsoDate,
   initFloatingWhatsappWidget,
   mountCalendarGridWidget,
+  playPipNotifChime,
+  refreshWhatsappNotifications,
   renderPartnerLogoSlider,
-  renderUpcomingAgendaBannerHtml
+  renderUpcomingAgendaBannerHtml,
+  syncPublicPipNotifsBridge
 } from './widgets.js';
 
-const APP_VERSION = '1.8.4';
+const APP_VERSION = '1.9.0';
 
 const state = {
   activeTab: 'dashboard',
@@ -113,7 +117,8 @@ const state = {
   calendarState: {
     year: new Date().getFullYear(),
     month: new Date().getMonth(),
-    selectedIso: getTodayIsoDate()
+    selectedIso: getTodayIsoDate(),
+    filterKind: 'all'
   },
   portalState: {
     verifiedStudentId: null,
@@ -186,12 +191,43 @@ function isOperatorUnlocked() {
   }
 }
 
+function jumpToPipCalendarDate(iso) {
+  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m) {
+    state.calendarState.year = Number(m[1]);
+    state.calendarState.month = Number(m[2]) - 1;
+    state.calendarState.selectedIso = iso;
+  }
+  if (state.activeTab === 'lapor' && !isOperatorUnlocked()) {
+    state.portalState.showAgendaCalendar = true;
+    renderPortalSiswaView();
+    const calEl = document.getElementById('portal-cal-card');
+    if (calEl) calEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  setActiveTab('dashboard');
+  setTimeout(() => {
+    const calEl = document.getElementById('dash-calendar-root');
+    if (calEl) calEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, 60);
+}
+
+function mountPipWhatsappWidget() {
+  initFloatingWhatsappWidget(document.getElementById('wa-float-root'), () => getCache().profil, {
+    getCacheFn: () => getCache(),
+    isUnlockedFn: () => isOperatorUnlocked(),
+    onJumpToDate: jumpToPipCalendarDate,
+    onToast: showToast
+  });
+}
+
 function setOperatorUnlockedState(unlocked) {
   try {
     if (unlocked) sessionStorage.setItem(SESSION_OPERATOR_KEY, '1');
     else sessionStorage.removeItem(SESSION_OPERATOR_KEY);
   } catch {}
   document.body.classList.toggle('portal-student-mode', !unlocked);
+  refreshWhatsappNotifications();
 }
 
 function openOperatorLoginModal(targetTabAfterLogin = 'dashboard') {
@@ -643,6 +679,8 @@ function renderDashboardView() {
       } else {
         showToast('Agenda "' + saved.judul + '" tersimpan. Aktifkan GAS / Ekspor JSON agar tampil di HP lain.');
       }
+      syncPublicPipNotifsBridge(getCache());
+      refreshWhatsappNotifications();
       renderDashboardView();
       return saved;
     },
@@ -657,6 +695,8 @@ function renderDashboardView() {
           showToast('Terhapus lokal, Cloud error: ' + err.message, true);
         }
       }
+      syncPublicPipNotifsBridge(getCache());
+      refreshWhatsappNotifications();
       showToast('Agenda PIP dihapus.');
       renderDashboardView();
     },
@@ -2709,7 +2749,7 @@ async function handleRestoreBackupArchive(file, mode = 'merge', onSuccess) {
   }
   const res = await importBackupJson(payload, mode);
   applyBrandLogosToShell();
-  initFloatingWhatsappWidget(document.getElementById('wa-float-root'), () => getCache().profil);
+  mountPipWhatsappWidget();
   showToast(`Restore (${res.mode}) berhasil: ${res.count} entri diproses.`);
   if (onSuccess) onSuccess(res);
   return res;
@@ -2881,7 +2921,7 @@ function renderSyncView() {
     if (confirm('Yakin reset database ke 55 siswa bawaan awal? Pastikan sudah Backup JSON atau ZIP jika ada foto penting.')) {
       await resetAllToDefaultSeed();
       applyBrandLogosToShell();
-      initFloatingWhatsappWidget(document.getElementById('wa-float-root'), () => getCache().profil);
+      mountPipWhatsappWidget();
       showToast('Database dikembalikan ke data awal XLSB.');
       setActiveTab('dashboard');
     }
@@ -3971,7 +4011,7 @@ function renderPengaturanView() {
 
     await saveProfil(data);
     applyBrandLogosToShell();
-    initFloatingWhatsappWidget(document.getElementById('wa-float-root'), () => getCache().profil);
+    mountPipWhatsappWidget();
 
     const profNow = getCache().profil || {};
     if (String(profNow.gasWebhookUrl || '').trim()) {
@@ -4037,7 +4077,7 @@ function renderPengaturanView() {
         const res = await pullPublicProfilFromGasCloud(gasUrl, gasToken);
         if (!res.ok) throw new Error('Belum ada data pengaturan tersimpan di Cloud / Code.gs belum diperbarui.');
         applyBrandLogosToShell();
-        initFloatingWhatsappWidget(document.getElementById('wa-float-root'), () => getCache().profil);
+        mountPipWhatsappWidget();
         showToast('Pengaturan publik (Logo, Stempel, WA Tim & SK Tim) berhasil ditarik dari Cloud!');
         renderPengaturanView();
       } catch (err) {
@@ -4174,7 +4214,7 @@ function bindGlobalNavigation() {
         pullPublicProfilFromGasCloud(prof.gasWebhookUrl, prof.gasToken)
       ]);
       applyBrandLogosToShell();
-      initFloatingWhatsappWidget(document.getElementById('wa-float-root'), () => getCache().profil);
+      mountPipWhatsappWidget();
     }
     renderCurrentView();
     showToast('Data, logo, WA tim & agenda disinkronkan ulang.');
@@ -4383,21 +4423,23 @@ function setupServiceWorkerAndUpdates() {
 }
 
 function maybeNotifyUpcomingAgendas(forceCheck = false) {
+  syncPublicPipNotifsBridge(getCache());
+  refreshWhatsappNotifications();
   const isStudentMode = !isOperatorUnlocked() || state.activeTab === 'lapor';
-  const list = getUpcomingAgendas({ includeTeamOnly: !isStudentMode, maxDaysAhead: 14 }).filter(
-    (a) => a.notifyActive !== false
-  );
-  if (!list.length) return;
-  const sig = list.map((a) => a.id + ':' + (a.updatedAt || '')).join('|');
+  const info = getPipNotificationsFromCache(getCache(), { includeTeamOnly: !isStudentMode, maxDaysAhead: 14 });
+  if (!info.items.length) return;
+  const sig = info.items.map((a) => a.id).join('|');
   try {
     if (!forceCheck && sessionStorage.getItem('simpip_agenda_notif_sig') === sig) return;
     sessionStorage.setItem('simpip_agenda_notif_sig', sig);
   } catch {}
-  const first = list[0];
-  const todayIso = getTodayIsoDate();
-  const prefix = first.tanggal === todayIso ? 'Agenda PIP HARI INI' : 'Jadwal PIP (' + first.tanggal + ')';
-  const extraCount = list.length > 1 ? ' (+' + (list.length - 1) + ' jadwal lainnya)' : '';
-  showToast(prefix + ': ' + first.judul + extraCount);
+  const first = info.unread[0] || info.items[0];
+  const prefix = first.countdownLabel ? first.countdownLabel + ' • ' + first.kindLabel : first.kindLabel;
+  const extraCount = info.unreadCount > 1 ? ' (+' + (info.unreadCount - 1) + ' info lain di gelembung WA)' : ' (Cek gelembung WA)';
+  showToast(prefix + ': ' + first.title + extraCount);
+  if (first.daysUntil === 0 || first.urgency === 'deadline') {
+    playPipNotifChime();
+  }
 }
 
 async function bootstrap() {
@@ -4407,7 +4449,7 @@ async function bootstrap() {
   try {
     await initDatabase();
     applyBrandLogosToShell();
-    initFloatingWhatsappWidget(document.getElementById('wa-float-root'), () => getCache().profil);
+    mountPipWhatsappWidget();
     const params = new URLSearchParams(window.location.search);
     const modeParam = params.get('mode');
     const nisnParam = params.get('nisn');
@@ -4448,9 +4490,11 @@ async function bootstrap() {
           const pubOk = results[1] && results[1].status === 'fulfilled' && results[1].value && results[1].value.ok;
           if (pubOk) {
             applyBrandLogosToShell();
-            initFloatingWhatsappWidget(document.getElementById('wa-float-root'), () => getCache().profil);
+            mountPipWhatsappWidget();
           }
           if (agOk || pubOk) {
+            syncPublicPipNotifsBridge(getCache());
+            refreshWhatsappNotifications();
             if (state.activeTab === 'dashboard' || state.activeTab === 'lapor' || state.activeTab === 'pengaturan') {
               renderCurrentView();
             }
