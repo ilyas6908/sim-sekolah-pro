@@ -1367,7 +1367,12 @@ export async function pullPublicProfilFromGasCloud(gasUrl, gasToken) {
   if (!res.ok) return { ok: false };
   const json = await res.json();
   if (!json.ok || !json.publicProfil) return { ok: false };
-  await saveProfil(json.publicProfil);
+  suppressMasterNotify = true;
+  try {
+    await saveProfil(json.publicProfil);
+  } finally {
+    suppressMasterNotify = false;
+  }
   return { ok: true, publicProfil: memCache.profil };
 }
 

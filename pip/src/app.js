@@ -21,6 +21,7 @@ import {
   pushMasterSnapshotToGasCloud,
   pushPublicProfilToGasCloud,
   saveAgenda,
+  setMasterSyncMeta,
   setSessionAdminPin,
   submitReportToGasCloud,
   syncMasterTwoWayWithGasCloud,
@@ -100,7 +101,7 @@ import {
   syncPublicPipNotifsBridge
 } from './widgets.js';
 
-const APP_VERSION = '1.10.1';
+const APP_VERSION = '1.10.2';
 
 let masterSyncTimer = null;
 let masterSyncInFlight = false;
@@ -171,7 +172,9 @@ function buildDashSyncStripHtml() {
   const prof = getCache().profil || {};
   const hasGas = Boolean(String(prof.gasWebhookUrl || '').trim());
   const unlocked = isOperatorUnlocked();
+  const hasPin = Boolean(getSessionAdminPin());
   const meta = getMasterSyncMeta();
+  const localTotal = (getCache().penerima || []).length + (getCache().nominasi || []).length + (getCache().waliList || []).length;
   const lastStr = meta.lastSyncAt
     ? new Date(meta.lastSyncAt).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
     : 'Belum pernah';
@@ -180,14 +183,17 @@ function buildDashSyncStripHtml() {
   if (!hasGas) {
     statusBadge = '<span class="badge badge-warn">Mode Lokal</span>';
     hint = 'Hubungkan URL GAS (atau pakai Link Setup Tim PIP) agar data selalu sinkron dengan 28. LAPORAN PIP.';
-  } else if (meta.localDirty) {
+  } else if (unlocked && !hasPin) {
+    statusBadge = '<span class="badge badge-warn">PIN Sesi Diperlukan</span>';
+    hint = 'Login ulang PIN 1x agar izin sinkron 2 arah MasterPIP aktif pada tab ini.';
+  } else if (meta.localDirty && (meta.rev > 0 || localTotal > 0)) {
     statusBadge = '<span class="badge badge-warn">Rev #' + meta.rev + ' &bull; Menunggu Push</span>';
-    hint = 'Ada perubahan lokal yang siap disinkronkan ke Cloud.';
+    hint = 'Ada perubahan lokal yang siap dikirim ke Cloud. Klik Sinkron 2 Arah untuk mengirim.';
   } else if (meta.rev > 0) {
     statusBadge = '<span class="badge badge-ok">Cloud Rev #' + meta.rev + ' &bull; Tersinkron</span>';
     hint = 'Terakhir sinkron: ' + esc(lastStr);
   } else {
-    statusBadge = '<span class="badge badge-blue">GAS Terhubung</span>';
+    statusBadge = '<span class="badge badge-blue">Siap Sinkron Cloud</span>';
     hint = unlocked ? 'Klik Sinkron 2 Arah untuk menarik / mendorong Master PIP (55 siswa, nominasi & wali).' : 'Login Tim PIP (PIN) untuk mengaktifkan sinkron otomatis 2 arah.';
   }
   return [
@@ -197,7 +203,8 @@ function buildDashSyncStripHtml() {
     '    <span style="color:var(--slate);">', hint, '</span>',
     '  </div>',
     '  <div class="btn-row">',
-    hasGas && unlocked ? '    <button type="button" class="btn btn-sm btn-emerald" id="dash-btn-sync-2way">Sinkron 2 Arah</button>' : '',
+    hasGas && unlocked && !hasPin ? '    <button type="button" class="btn btn-sm btn-blue" id="dash-btn-sync-login">Aktifkan PIN Sync</button>' : '',
+    hasGas && unlocked && hasPin ? '    <button type="button" class="btn btn-sm btn-emerald" id="dash-btn-sync-2way">Sinkron 2 Arah</button>' : '',
     hasGas && unlocked ? '    <button type="button" class="btn btn-sm" id="dash-btn-copy-setup">Salin Link Setup</button>' : '',
     !unlocked && hasGas ? '    <button type="button" class="btn btn-sm btn-blue" id="dash-btn-sync-login">Login PIN untuk Sync</button>' : '',
     '  </div>',
@@ -4706,6 +4713,12 @@ async function bootstrap() {
   try {
     await initDatabase();
     onMasterDataChanged(scheduleAutoPushMaster);
+    // Clear false localDirty flag caused by earlier pullPublicProfilFromGasCloud calls when no local data exists
+    const initMeta = getMasterSyncMeta();
+    const initLocalTotal = (getCache().penerima || []).length + (getCache().nominasi || []).length + (getCache().waliList || []).length;
+    if (initMeta.localDirty && initMeta.rev === 0 && initLocalTotal === 0) {
+      setMasterSyncMeta({ localDirty: false });
+    }
     const setupRes = await absorbPipSetupFromHash();
     if (setupRes && setupRes.absorbed) {
       showToast('Koneksi Cloud GAS Tim PIP berhasil dipasang otomatis dari Link Setup!');

@@ -1,5 +1,5 @@
 {
-  "version": "1.10.1",
+  "version": "1.10.2",
   "releasedAt": "2026-12-27",
-  "notes": "Pembaruan menyeluruh Pusat Petunjuk (tab Siswa/Ortu, Operator/Tim PIP, dan Cloud GAS MasterPIP) mencakup kalender 2 kolom warna mengalir, gelembung WA titik merah + angka, format +628..., verifikasi siswa Cloud, Link Setup #setup=..., serta sinkronisasi 2 arah MasterPIP."
+  "notes": "Perbaikan bug flag Menunggu Push palsu pada pullPublicProfilFromGasCloud (kini memakai suppressMasterNotify), pembersihan otomatis localDirty kosong saat bootstrap, serta tombol Aktifkan PIN Sync bila sesi login belum membawa PIN untuk MasterPIP."
 }
