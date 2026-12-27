@@ -1,6 +1,6 @@
 {
-  "version": "3.26.0",
-  "build": 63,
+  "version": "3.26.1",
+  "build": 64,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-27",
   "releaseDate": "2026-12-27",
@@ -10,6 +10,12 @@
     "Menghapus duplikasi fungsi `setupPublicSheetIfNeeded()` di `gas-receiver/Code.gs` dan menyinkronkan seluruh file secara identik ke `28. LAPORAN PIP/` & `FOLDER-KHUSUS-GITHUB/` (tetap menjaga `seed-data.js` terpisah)."
   ],
   "history": [
+    {
+      "version": "3.26.1",
+      "build": 64,
+      "date": "2026-12-27",
+      "notes": "Pembaruan menyeluruh menu Petunjuk PIP (v1.10.1, sinkron ke 28. LAPORAN PIP) dan Petunjuk 5 Peran SIM Sekolah Pro (Panduan 9 Link Resmi, Laporan PIP, SimPel, Mitra Pendidikan, Auto-Draft & Gelembung WA titik merah + angka)."
+    },
     {
       "version": "3.26.0",
       "build": 63,

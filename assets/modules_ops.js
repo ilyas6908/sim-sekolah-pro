@@ -3998,9 +3998,10 @@
         { title: "Isi Direktori GTK & Impor Daftar Siswa", desc: "Masukkan daftar Guru, Wali Kelas & Tendik/TAS serta impor CSV/Excel Buku Induk siswa agar otomatis masuk ke semua modul.", ws: "tu_ops", sub: "gtk", btn: "Kelola GTK" },
         { title: "Atur Jadwal Waka, Preset Bel & SK JTM", desc: "Pisahkan bel Senin–Kamis/Jumat/Ramadan, jalankan Auto-Solver bebas bentrok, dan cetak SK JTM PDF.", ws: "waka", sub: "bel", btn: "Buka Waka Akademik" },
         { title: "Kunci Otoritas, PIN 5 Portal & PUK Darurat", desc: "Pastikan data inti Siswa, GTK (Guru/TAS) & Jadwal dikelola Admin, wajibkan PIN portal bila perlu, dan terbitkan hash PUK cadangan.", ws: "governance", sub: "otoritas", btn: "Atur Otoritas" },
-        { title: "Hubungkan Cloud GAS & Bagikan 8 Link Resmi", desc: "Login Cloud GAS, tekan Kirim Update ke Semua Device, lalu salin/kirim link WA per penerima (Kepsek, Guru, TU/TAS, Siswa CBT & Ortu).", ws: "governance", sub: "cloud", btn: "Buka Pusat Link" }
+        { title: "Hubungkan Cloud GAS & Bagikan 9 Link Resmi", desc: "Login Cloud GAS, tekan Kirim Update ke Semua Device, lalu salin/kirim link WA per penerima (Kepsek, Guru, TU/TAS, Siswa CBT, Ortu & Lapor PIP).", ws: "governance", sub: "cloud", btn: "Buka Pusat Link" },
+        { title: "Kelola Mitra Pendidikan, SIPINTAR PIP & Laporan PIP", desc: "Atur tautan mitra resmi (SIPINTAR PIP, Rumah Pendidikan, Dapodik, Info GTK, iPusnas, belajar.id), pantau klik populer, serta kelola hub Laporan PIP 2 arah.", ws: "governance", sub: "mitra", btn: "Kelola Mitra & PIP" }
       ],
-      can: ["Memegang kendali penuh Data Inti: Identitas Sekolah, Logo, Siswa, GTK (Guru & TAS), Jadwal Waka, Bobot KKTP & Otoritas", "Hubungkan Cloud GAS, Putar Kunci Undangan & bagikan 8 Link Resmi per Peran/Siswa", "Lihat semua laporan, Audit Log & lakukan backup/restore AES-256"],
+      can: ["Memegang kendali penuh Data Inti: Identitas Sekolah, Logo, Siswa, GTK (Guru & TAS), Jadwal Waka, Bobot KKTP, Mitra Pendidikan & Otoritas", "Hubungkan Cloud GAS, Putar Kunci Undangan & bagikan 9 Link Resmi (termasuk Link Lapor PIP)", "Cetak Kartu Pegawai/GTK ukuran KTP (2 kolom berkop), pantau analitik klik mitra & backup/restore AES-256"],
       cant: ["Pengesahan resmi dokumen PDF (SK JTM, Supervisi, Leger, 8 SNP, BOS) tetap eksklusif di Portal Kepala Sekolah bila aturan Wajib Sah aktif"]
     },
     KEPALA_SEKOLAH: {
@@ -4026,9 +4027,10 @@
         { title: "Ambil Nomor Surat & Catat E-Disposisi", desc: "Terbitkan nomor surat otomatis, catat surat masuk, lalu cetak 4 template surat resmi berkop sekolah.", ws: "tu_ops", sub: "surat", btn: "Buka Surat & Disposisi" },
         { title: "Catat Buku Kas Umum (BKU BOS) & Kuitansi", desc: "Input pemasukan/pengeluaran kas BOS dan cetak kuitansi terbilang otomatis ber-QR.", ws: "tu_ops", sub: "bos", btn: "Buka Kas BOS" },
         { title: "Perbarui Inventaris Sarana & Prasarana", desc: "Catat kondisi barang/aset sekolah (Baik/Rusak Ringan/Berat) serta cetak laporan aset.", ws: "tu_ops", sub: "sarpras", btn: "Buka Sarpras" },
-        { title: "Terbitkan Pengumuman & Cek Jadwal", desc: "Publikasikan pengumuman resmi ke papan sekolah dan pantau jadwal pelajaran Waka.", ws: "governance", sub: "pengumuman", btn: "Buka Pengumuman" }
+        { title: "Terbitkan Pengumuman, Agenda & Cek Notif WA", desc: "Publikasikan pengumuman (Info/Penting/Darurat + target peran + batas tayang) agar muncul otomatis di gelembung WA (titik merah + angka) dengan tombol Salin WA +628.", ws: "governance", sub: "pengumuman", btn: "Buka Pengumuman" },
+        { title: "Kelola Laporan PIP & Berkas Dinas (2 Arah)", desc: "Buka hub Laporan PIP untuk checklist 6 berkas wajib, SK Aktivasi SimPel, serta sinkron 2 arah MasterPIP antara 28. LAPORAN PIP dan SIM Sekolah Pro.", ws: "tu_ops", sub: "pip", btn: "Buka Hub PIP" }
       ],
-      can: ["Kelola Surat Resmi, E-Disposisi, Kas BOS/BKU & Sarpras", "Tambah/Edit/Hapus Siswa & Cetak Kartu/Mutasi (jika diizinkan Admin)", "Terbitkan Pengumuman & Agenda Sekolah", "Lihat Jadwal Waka & Rekap Presensi"],
+      can: ["Kelola Surat Resmi, E-Disposisi, Kas BOS/BKU, Sarpras & Laporan PIP (pip/index.html)", "Tambah/Edit/Hapus Siswa & Cetak Kartu/Mutasi (jika diizinkan Admin)", "Terbitkan Pengumuman & Agenda Sekolah (otomatis masuk notifikasi gelembung WA)", "Lihat Jadwal Waka & Rekap Presensi"],
       cant: ["Tidak mengubah Identitas Sekolah, GTK, Kebijakan Otoritas, Cloud GAS, Bank Soal CBT, Nilai Siswa, maupun Tutup Tahun"]
     },
     GURU: {
@@ -4040,7 +4042,8 @@
         { title: "Susun / Impor Perangkat Ajar Semua Mapel", desc: "Buka Studio RPP+, Pustaka 57+ Modul DL, atau impor file ATP/CP/KKTP/Prota/Promes (PDF, Word, Excel).", ws: "rpp", sub: "impor", btn: "Buka Studio & Impor" },
         { title: "Catat Presensi Harian, Kiosk QR & Izin Ortu", desc: "Lakukan absensi H/T/I/S/A, nyalakan Kiosk suara TTS, dan setujui pengajuan izin online orang tua.", ws: "attendance", sub: "daily", btn: "Buka Presensi QR" },
         { title: "Input Nilai, Scan LJK OMR & Bank Soal CBT", desc: "Catat nilai formatif, jalankan katrol nilai, pindai LJK kamera, atau rilis ujian CBT dari Bank Soal.", ws: "gradebook", sub: "omr", btn: "Buka Nilai & LJK" },
-        { title: "Isi Jurnal Harian, 7 Kebiasaan, BK & Cetak Rapor", desc: "Catat jurnal mengajar SKP, ceklis 7 Kebiasaan, pantau poin BK serta cetak Label & Tanda Terima Rapor.", ws: "habits_wali", sub: "jurnal", btn: "Buka Jurnal & Wali" }
+        { title: "Isi Jurnal Harian, 7 Kebiasaan, BK & Cetak Rapor", desc: "Catat jurnal mengajar SKP (form otomatis menyimpan draft lokal & sinkron sesudah klik Simpan), ceklis 7 Kebiasaan, pantau poin BK serta cetak Label & Tanda Terima Rapor.", ws: "habits_wali", sub: "jurnal", btn: "Buka Jurnal & Wali" },
+        { title: "Akses Mitra Pendidikan, Info GTK & Notif WA", desc: "Gunakan pita mitra berjalan di bawah Hero (Dapodik, Info GTK, Rapor Pendidikan, ASN Digital, iPusnas, belajar.id) & cek gelembung WA untuk agenda hari ini/H-x.", ws: "governance", sub: "mitra", btn: "Lihat Semua Mitra" }
       ],
       can: ["Pakai langsung daftar Siswa, GTK (Guru/TAS) & Jadwal dari Admin + perbarui No. WA aktif pribadi ke Direktori GTK", "Kelola penuh Studio RPP+, Pustaka 57 Modul & Impor Perangkat Ajar", "Kelola Presensi QR, Persetujuan Izin Siswa, Nilai, LJK/OMR, Bank Soal CBT & Wali Kelas", "Tarik update terbaru dari Admin otomatis tanpa menimpa jurnal/nilai pribadi"],
       cant: ["Tidak dapat masuk sebelum Nama & No. WA aktif Guru terisi lengkap", "Tidak dapat mengubah/menghapus Data Inti Sekolah: Data Siswa, Data Guru/TAS lain, Identitas/Logo Sekolah, Jadwal Waka Induk, Bobot KKTP & Pengaturan Cloud Admin"]
@@ -4054,9 +4057,10 @@
         { title: "2. Cek Status Wajah & Jalur Akses Alternatif", desc: "Sistem menampilkan status 'Wajah Anda sudah tersimpan ✓' atau 'Belum pernah verifikasi wajah'. Anda dapat merekam wajah lewat kamera atau memilih jalur Akses Alternatif (Selain Verifikasi Wajah) untuk Orang Tua/Tanpa Kamera.", ws: "governance", sub: "ortu", btn: "Cek Status Wajah" },
         { title: "3. Wajib Simpan / Update No. WA Aktif", desc: "Klik 'Simpan No. WA yang Sudah Ada' bila nomor masih aktif, atau klik 'Update No. WA Baru' jika berganti nomor. Jika No. WA aktif belum lengkap, portal tidak dapat dibuka.", ws: "governance", sub: "ortu", btn: "Update No. WA" },
         { title: "4. Lihat Nilai, Kehadiran, Ajukan Izin & Ujian CBT", desc: "Pantau Nilai Akhir/KKTP, ajukan Izin/Sakit online, atau masuk Ujian CBT Online (cloud.html?mode=siswa) & CBT Paket (ujian.html).", href: "ujian.html", btn: "Buka Ruang Ujian CBT" },
-        { title: "5. Baca Pengumuman & Cek Keaslian QR", desc: "Pantau pengumuman resmi sekolah atau validasi keaslian surat & rapor QR melalui cek.html.", href: "cek.html", btn: "Buka Cek QR" }
+        { title: "5. Lapor Dana PIP, SimPel & Mitra Belajar", desc: "Salin NISN Anda 1 klik, ikuti panduan aktivasi rekening SimPel, unggah 6 berkas laporan PIP di pip/index.html?mode=lapor, serta akses SIPINTAR PIP, iPusnas & Akun belajar.id.", href: "pip/index.html?mode=lapor", btn: "Lapor Dana & Foto PIP" },
+        { title: "6. Baca Pengumuman, Notif WA & Cek QR", desc: "Pantau pengumuman resmi dan agenda PIP pada gelembung WA (titik merah + angka, tombol mute tersedia), atau validasi keaslian surat & rapor QR melalui cek.html.", href: "cek.html", btn: "Buka Cek QR" }
       ],
-      can: ["Akses melalui Verifikasi Wajah maupun Jalur Alternatif (NIS/NISN + Tgl Lahir + No. WA Aktif)", "Memperbarui No. WhatsApp aktif & merekam status verifikasi wajah ('Wajah Anda sudah tersimpan') secara mandiri", "Masuk Ujian CBT Online & Paket, lihat nilai & kehadiran milik sendiri, ajukan Izin/Sakit, baca Pengumuman & Cek QR"],
+      can: ["Akses melalui Verifikasi Wajah maupun Jalur Alternatif (NIS/NISN + Tgl Lahir + No. WA Aktif)", "Memperbarui No. WhatsApp aktif (+628...) & merekam status verifikasi wajah ('Wajah Anda sudah tersimpan') secara mandiri", "Salin NISN, akses SIPINTAR PIP, Lapor Dana & Foto PIP (?mode=lapor), iPusnas, SIBI, belajar.id & Cek QR", "Masuk Ujian CBT Online & Paket, lihat nilai & kehadiran milik sendiri, ajukan Izin/Sakit, serta terima notif agenda di gelembung WA"],
       cant: ["Tidak dapat melanjutkan masuk bila data No. WA aktif belum lengkap", "Dilarang membuka Bank Soal/Kunci Jawaban, data siswa lain, input nilai/absen, data Guru/TAS, Kas BOS, Jadwal Waka, maupun pengaturan Admin"]
     }
   };
@@ -4133,14 +4137,15 @@
           { id: "cloud_staff", who: "Staf Cloud (26. SmartEdu One)", path: "cloud.html?gas=<URL_GAS>&sync=<KUNCISYNC>", use: "Login memakai Username & Password akun masing-masing staf untuk input langsung ke Google Sheets." },
           { id: "siswa_cbt_cloud", who: "Siswa — Ujian CBT Online", path: "cloud.html?gas=<URL_GAS>&mode=siswa", use: "Peserta ujian CBT Online via Server GAS (Username & Password Kartu Peserta, tanpa syncKey staf)." },
           { id: "siswa_cbt_paket", who: "Siswa — Ujian CBT Paket", path: "ujian.html?gas=<URL_GAS>", use: "Ruang ujian cepat untuk file paket .cbt.json + Token Guru (dilengkapi tautan ke Ujian Online)." },
-          { id: "siswa_ortu", who: "Siswa & Ortu — Nilai, Izin & Info", path: "?gas=<URL_GAS>&sync=<KUNCISYNC>&role=SISWA_ORTU&ws=governance&sub=ortu", use: "Login NIS/NISN + Tgl Lahir untuk cek nilai KKTP & kehadiran anaknya, ajukan izin online & baca pengumuman." },
+          { id: "siswa_ortu", who: "Siswa & Ortu — Nilai, Izin & Info", path: "?gas=<URL_GAS>&sync=<KUNCISYNC>&role=SISWA_ORTU&ws=governance&sub=ortu", use: "Login NIS/NISN + Tgl Lahir untuk cek nilai KKTP & kehadiran anaknya, ajukan izin online, Salin NISN, panduan SimPel & baca pengumuman." },
+          { id: "siswa_pip_lapor", who: "Siswa & Ortu — Lapor Dana & Foto PIP", path: "pip/index.html?mode=lapor", use: "Verifikasi NISN + Tgl Lahir (mendukung cek Cloud verifyStudent) untuk mengisi laporan dana & unggah 6 berkas PIP wajib." },
           { id: "cek_qr", who: "Publik — Verifikasi QR Rapor/Surat", path: "cek.html", use: "Scan atau validasi keaslian Surat Dinas, Rapor QR, SK JTM & Berita Acara sekolah." }
         ];
         var adminById = {};
         adminBundle.forEach(function (it) { adminById[it.id] = it; });
         return '<div id="guideLinkDistCard" class="panel-card" style="margin-bottom:14px;">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">' +
-          '<div><h4 style="margin-bottom:2px;">Panduan 8 Link Resmi Sekolah &amp; Aturan Data Inti</h4>' +
+          '<div><h4 style="margin-bottom:2px;">Panduan 9 Link Resmi Sekolah &amp; Aturan Data Inti</h4>' +
           '<p class="muted-note" style="margin:0;">Data inti (<strong>Siswa, Guru/GTK, TAS, Identitas Sekolah &amp; Jadwal Induk</strong>) dipegang eksklusif oleh <strong>Admin</strong>; peran lain tinggal pakai link di bawah sesuai tugasnya.</p></div>' +
           (canShareHub ? '<button type="button" class="btn-primary btn-sm" id="btnGuideOpenShareHub">Buka Pusat Salin &amp; Kirim Link WA &rarr;</button>' : '') +
           '</div>' +

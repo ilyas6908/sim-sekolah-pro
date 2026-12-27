@@ -1,5 +1,5 @@
 {
-  "version": "1.10.0",
+  "version": "1.10.1",
   "releasedAt": "2026-12-27",
-  "notes": "Sinkronisasi 2 arah Master PIP (Penerima, Nominasi, Alih Wali, Penggunaan, Agenda & Profil) lewat sheet MasterPIP chunked di gas-receiver/Code.gs, auto-push/auto-pull berbasis revisi, status Cloud Rev #X di Dashboard, verifikasi siswa sisi server (verifyStudent), Link Setup Tim PIP 1 klik, serta penghapusan duplikat fungsi setupPublicSheetIfNeeded()."
+  "notes": "Pembaruan menyeluruh Pusat Petunjuk (tab Siswa/Ortu, Operator/Tim PIP, dan Cloud GAS MasterPIP) mencakup kalender 2 kolom warna mengalir, gelembung WA titik merah + angka, format +628..., verifikasi siswa Cloud, Link Setup #setup=..., serta sinkronisasi 2 arah MasterPIP."
 }

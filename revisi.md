@@ -1,5 +1,10 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.26.1 • Build 64
+- **Pembaruan Menyeluruh Menu Petunjuk (`assets/modules_ops.js`, `pip/src/app.js`):**
+  - **Petunjuk SIM-PIP (`v1.10.1`, ikut disinkronkan ke `28. LAPORAN PIP/` & `FOLDER-KHUSUS-GITHUB/`):** memperbarui tab **Siswa & Orang Tua** (verifikasi Cloud `verifyStudent`, `+628...`, kalender 2 kolom & legenda warna, gelembung WA titik merah + angka & mute, tombol `← SIM Utama`), tab **Operator / Tim PIP** (sinkron 2 arah `MasterPIP`, `Cloud Rev #X`, `Salin Link Setup #setup=...`, jembatan notif WA ke SIM Utama), dan tab **Cloud GAS** (panduan deploy ulang *New version* & aturan privasi repo publik).
+  - **Petunjuk 5 Peran SIM Sekolah Pro (`OpsModules.guide`):** memperbarui panduan `ADMIN`, `TAS`, `GURU`, `SISWA_ORTU` (Mitra Pendidikan, SIPINTAR PIP, Laporan PIP, SimPel, Salin NISN, iPusnas, belajar.id, Kartu KTP GTK, Notif WA `+628...`, Auto-Draft) dan menaikkan tabel **`Panduan 8 Link Resmi`** menjadi **`Panduan 9 Link Resmi Sekolah`** (termasuk `siswa_pip_lapor`).
+
 ## v3.26.0 • Build 63
 - **Sinkronisasi 2 Arah Master PIP (`SIM-PIP v1.10.0`: `pip/gas-receiver/Code.gs`, `pip/src/db.js`, `pip/src/app.js`):**
   - Menambahkan sheet `MasterPIP` (chunk `30.000` karakter) di `gas-receiver/Code.gs` beserta endpoint `masterMeta`, `getMasterSnapshot` (wajib Token + PIN Tim PIP), `saveMasterSnapshot` (monoton `rev + 1`), dan `verifyStudent` (verifikasi NISN + Tanggal Lahir sisi server tanpa mengunduh seluruh 55 siswa ke browser publik).
