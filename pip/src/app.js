@@ -101,7 +101,7 @@ import {
   syncPublicPipNotifsBridge
 } from './widgets.js';
 
-const APP_VERSION = '1.10.2';
+const APP_VERSION = '1.10.3';
 
 let masterSyncTimer = null;
 let masterSyncInFlight = false;
@@ -154,6 +154,9 @@ async function runManualTwoWayMasterSync(btnEl) {
     } else if (res.direction === 'pushed') {
       showToast(`Kirim data sukses (Rev #${res.rev}) ke Cloud! Aplikasi satunya otomatis ikut sinkron.`);
       updateDashSyncStrip();
+    } else if (res.direction === 'empty_both') {
+      showToast(res.message || 'Cloud Master masih 0 siswa. Dorong data dari 28. LAPORAN PIP dulu.', true);
+      updateDashSyncStrip();
     } else {
       showToast(`Data sudah paling mutakhir (Cloud Rev #${res.rev || 0}).`);
       updateDashSyncStrip();
@@ -189,6 +192,9 @@ function buildDashSyncStripHtml() {
   } else if (meta.localDirty && (meta.rev > 0 || localTotal > 0)) {
     statusBadge = '<span class="badge badge-warn">Rev #' + meta.rev + ' &bull; Menunggu Push</span>';
     hint = 'Ada perubahan lokal yang siap dikirim ke Cloud. Klik Sinkron 2 Arah untuk mengirim.';
+  } else if (meta.rev > 0 && localTotal === 0) {
+    statusBadge = '<span class="badge badge-warn">Rev #' + meta.rev + ' &bull; Data Siswa Kosong</span>';
+    hint = 'Cloud Master masih 0 siswa. Buka <strong>28. LAPORAN PIP</strong> (Buka-Aplikasi-Lokal.bat), login PIN, lalu klik <strong>Sinkron 2 Arah</strong>.';
   } else if (meta.rev > 0) {
     statusBadge = '<span class="badge badge-ok">Cloud Rev #' + meta.rev + ' &bull; Tersinkron</span>';
     hint = 'Terakhir sinkron: ' + esc(lastStr);

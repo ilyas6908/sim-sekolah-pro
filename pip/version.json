@@ -1,5 +1,5 @@
 {
-  "version": "1.10.2",
+  "version": "1.10.3",
   "releasedAt": "2026-12-27",
-  "notes": "Perbaikan bug flag Menunggu Push palsu pada pullPublicProfilFromGasCloud (kini memakai suppressMasterNotify), pembersihan otomatis localDirty kosong saat bootstrap, serta tombol Aktifkan PIN Sync bila sesi login belum membawa PIN untuk MasterPIP."
+  "notes": "Perlindungan anti-timpa snapshot kosong (empty-snapshot guard): browser dengan 0 siswa tidak akan pernah menimpa Cloud Master, dan 28. LAPORAN PIP yang berisi 55 siswa otomatis mendorong data ke Cloud jika snapshot remote kosong."
 }

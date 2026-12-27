@@ -1401,8 +1401,16 @@ export function buildMasterSnapshotPayload() {
   };
 }
 
-export async function applyMasterSnapshotPayload(snapshot, meta = {}) {
+export async function applyMasterSnapshotPayload(snapshot, meta = {}, { allowEmptyOverwrite = false } = {}) {
   if (!snapshot || typeof snapshot !== 'object') return { ok: false };
+  const localStuCount = (memCache.penerima || []).length + (memCache.nominasi || []).length + (memCache.waliList || []).length;
+  const remoteStuCount =
+    (Array.isArray(snapshot.penerima) ? snapshot.penerima.length : 0) +
+    (Array.isArray(snapshot.nominasi) ? snapshot.nominasi.length : 0) +
+    (Array.isArray(snapshot.wali) ? snapshot.wali.length : 0);
+  if (localStuCount > 0 && remoteStuCount === 0 && !allowEmptyOverwrite) {
+    return { ok: false, blockedEmptyRemote: true, error: 'Snapshot Cloud kosong (0 siswa). Data lokal dilindungi agar tidak tertimpa!' };
+  }
   suppressMasterNotify = true;
   try {
     if (Array.isArray(snapshot.penerima)) {
@@ -1484,12 +1492,16 @@ export async function fetchMasterMetaFromGasCloud(gasUrl, gasToken) {
   return json;
 }
 
-export async function pushMasterSnapshotToGasCloud(gasUrl, gasToken, pin, updatedBy = 'Tim PIP') {
+export async function pushMasterSnapshotToGasCloud(gasUrl, gasToken, pin, updatedBy = 'Tim PIP', { allowEmpty = false } = {}) {
   const url = String(gasUrl || '').trim();
   if (!url) return { ok: false, skipped: true };
   const safePin = String(pin || getSessionAdminPin() || '').trim();
   if (!safePin) return { ok: false, needPin: true, error: 'PIN Tim PIP belum aktif pada sesi ini.' };
   const snapshot = buildMasterSnapshotPayload();
+  const snapTotal = snapshot.penerima.length + snapshot.nominasi.length + snapshot.wali.length;
+  if (snapTotal === 0 && !allowEmpty) {
+    return { ok: false, blockedEmptyLocal: true, error: 'Data lokal masih 0 siswa. Dorong ke Cloud dari proyek 28. LAPORAN PIP yang berisi 55 siswa.' };
+  }
   const res = await fetch(url, {
     method: 'POST',
     body: JSON.stringify({
@@ -1537,7 +1549,8 @@ export async function pullMasterSnapshotFromGasCloud(gasUrl, gasToken, pin, { fo
   if (!json.ok) throw new Error(json.error || 'Server Cloud menolak tarik Master PIP.');
   if (!json.snapshot) return { ok: true, emptyRemote: true, rev: 0 };
 
-  await applyMasterSnapshotPayload(json.snapshot, json);
+  const resSnap = await applyMasterSnapshotPayload(json.snapshot, json, { allowEmptyOverwrite: false });
+  if (resSnap && resSnap.blockedEmptyRemote) return resSnap;
   return { ok: true, pulled: true, rev: json.rev, updatedAt: json.updatedAt, summary: json.summary };
 }
 
@@ -1552,15 +1565,41 @@ export async function syncMasterTwoWayWithGasCloud({ force = false, updatedBy = 
   const localMeta = getMasterSyncMeta();
   const remoteMeta = await fetchMasterMetaFromGasCloud(gasUrl, gasToken);
   const localCount = (memCache.penerima || []).length + (memCache.nominasi || []).length + (memCache.waliList || []).length;
+  const remoteSum = remoteMeta.summary || {};
+  const remoteCount = Number(remoteSum.penerimaCount || 0) + Number(remoteSum.nominasiCount || 0) + Number(remoteSum.waliCount || 0);
 
-  // If Cloud has newer data (or local is empty & Cloud has data) -> Pull first!
-  if (Number(remoteMeta.rev || 0) > Number(localMeta.rev || 0) || (localCount === 0 && Number(remoteMeta.rev || 0) > 0)) {
+  // Safety Guard: if local has real student data and Cloud snapshot is empty (0 students), push local instead of pulling 0!
+  if (localCount > 0 && (Number(remoteMeta.rev || 0) === 0 || remoteCount === 0)) {
+    const pushRes = await pushMasterSnapshotToGasCloud(gasUrl, gasToken, pin, updatedBy);
+    return { ...pushRes, direction: 'pushed' };
+  }
+
+  // If both local & Cloud have 0 students -> do NOT push blank data!
+  if (localCount === 0 && remoteCount === 0) {
+    setMasterSyncMeta({
+      rev: Number(remoteMeta.rev || 0),
+      updatedAt: String(remoteMeta.updatedAt || ''),
+      summary: remoteMeta.summary || null,
+      lastSyncAt: new Date().toISOString(),
+      localDirty: false
+    });
+    return {
+      ok: true,
+      direction: 'empty_both',
+      rev: Number(remoteMeta.rev || 0),
+      summary: remoteMeta.summary || null,
+      message: 'Cloud Master belum berisi data 55 siswa (masih 0). Buka 28. LAPORAN PIP lalu klik Sinkron 2 Arah.'
+    };
+  }
+
+  // If Cloud has newer non-empty data (or local is empty & Cloud has real data) -> Pull!
+  if (remoteCount > 0 && (Number(remoteMeta.rev || 0) > Number(localMeta.rev || 0) || localCount === 0)) {
     const pullRes = await pullMasterSnapshotFromGasCloud(gasUrl, gasToken, pin, { force: true });
     return { ...pullRes, direction: 'pulled' };
   }
 
-  // If local has data and Cloud is empty, or local has unsynced edits -> Push!
-  if (localCount > 0 && (Number(remoteMeta.rev || 0) === 0 || localMeta.localDirty || force)) {
+  // If local has edits to push
+  if (localCount > 0 && (localMeta.localDirty || force)) {
     const pushRes = await pushMasterSnapshotToGasCloud(gasUrl, gasToken, pin, updatedBy);
     return { ...pushRes, direction: 'pushed' };
   }
