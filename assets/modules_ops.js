@@ -1995,22 +1995,44 @@
       var mode = (root.querySelector("#gtkImportMode") && root.querySelector("#gtkImportMode").value) || "append";
       function applyStaff(parsed) {
         if (!parsed || !parsed.staff.length) {
-          ui().toast("Impor GTK Kosong", "Tidak ada baris GTK valid ditemukan.", "INFO");
+          ui().toast("Impor GTK Kosong", "Tidak ada baris GTK valid ditemukan. Pastikan kolom Nama/NIP tersedia atau unduh Template CSV.", "INFO");
           return;
         }
+        ctx.gtkReadyFilter = "ALL";
+        ctx.editGtkId = null;
         S.mutate(function (s) {
           if (mode === "replace") s.staff = parsed.staff.slice();
           else parsed.staff.forEach(function (g) { s.staff.push(g); });
         }, "Impor Data GTK", parsed.staff.length + " GTK");
-        ui().toast("Impor GTK Berhasil", parsed.staff.length + " GTK berhasil diimpor (" + mode + ").", "IMPOR");
+        if (typeof global.SimClearWsFormDirty === "function") {
+          global.SimClearWsFormDirty({ afterSave: true, clearDraftId: "gtkForm", render: true });
+        } else {
+          ctx.render();
+        }
+        var extraMsg = [];
+        if (parsed.skipped) extraMsg.push(parsed.skipped + " baris dilewati");
+        if (parsed.noWa) extraMsg.push(parsed.noWa + " belum WA valid");
+        ui().toast("Impor GTK Berhasil", parsed.staff.length + " GTK masuk ke tabel (" + (mode === "replace" ? "Ganti Semua" : "Tambah Baru") + ")" + (extraMsg.length ? " • " + extraMsg.join(", ") : "") + ".", "IMPOR");
       }
+      var resetInput = function () { try { e.target.value = ""; } catch (err) {} };
       if (/\.xlsx$/i.test(file.name)) {
         file.arrayBuffer().then(function (buf) { return S.readXlsxRowsFromArrayBuffer(buf); }).then(function (rows) {
           applyStaff(S.parseStaffRows(rows));
-        }).catch(function (err) { ui().toast("Gagal Baca Excel GTK", err.message, "ERROR"); });
+          resetInput();
+        }).catch(function (err) {
+          resetInput();
+          ui().toast("Gagal Baca Excel GTK", err.message, "ERROR");
+        });
       } else {
         var r = new FileReader();
-        r.onload = function () { applyStaff(S.parseStaffCsv(String(r.result || ""))); };
+        r.onload = function () {
+          applyStaff(S.parseStaffCsv(String(r.result || "")));
+          resetInput();
+        };
+        r.onerror = function () {
+          resetInput();
+          ui().toast("Gagal Baca File GTK", "File CSV tidak dapat dibaca browser.", "ERROR");
+        };
         r.readAsText(file);
       }
     });

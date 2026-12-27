@@ -1,4 +1,4 @@
-# PRD — SIM Sekolah Pro (`v3.17.0 • Build 54`)
+# PRD — SIM Sekolah Pro (`v3.18.0 • Build 55`)
 
 ## 1. Visi & Tujuan Produk
 Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep Learning** dalam satu platform **Single Source of Truth**, lengkap dengan importer perangkat ajar multi-format seluruh mata pelajaran standar Kemendikdasmen, navigasi sinkron lintas menu, pustaka modul lintas mata pelajaran, serta sinkronisasi snapshot otomatis ke Google Apps Script / Google Sheets.
@@ -77,3 +77,7 @@ Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep
     - Auto-save draft lokal (`localStorage`, key `sim_form_draft_v1:<ws>:<sub>:<formKey>`, debounce 800ms) dengan pemulihan otomatis + tombol *Buang Draft* (dilewati pada form login/password).
     - Sinkronisasi diterapkan ketat **setelah** guru/user selesai menyimpan/memperbarui data via `UnifiedBridge.flushAfterUserSave()` (kirim perubahan lokal terlebih dahulu baru terapkan update Admin yang tertunda).
     - Indikator `#wsDraftStatusBadge` (*Draft belum disimpan*), tombol `#wsSyncNowBtn` (*Sinkron Sekarang*), banner `#wsSyncDeferredBanner` (*Ada Update Admin (Rev #X)* + *Terapkan Sekarang*), callback `SimAppOnCloudSyncDeferred`, dan polling adaptif `getAdaptivePullIntervalMs()` (`25s` normal / `90s` pada `saveData` atau 2G/3G).
+15. **Perbaikan Impor GTK & Siswa Langsung Tampil (`v3.18.0`)**:
+    - `S.subscribe()` hanya menunda render untuk pull cloud eksternal (`_simApplyingCloudPull`), sehingga impor/simpan/hapus lokal langsung tampil di tabel meski fokus berada di formulir.
+    - `#gtkCsvInput`, `#gtkImportMode`, `#stuCsvInput`, `#stuImportMode`, `#wkImportFile` dikecualikan dari dirty-form guard; impor mereset filter aktif & nilai input file serta memicu `flushAfterUserSave`.
+    - `parseDelimitedText()` & `parseStaffRows()` mendukung UTF-8 BOM, deteksi pemisah 6 baris awal, header hingga baris ke-10 (file Excel berjudul), normalisasi No. WA & pengisian `phoneUpdatedAt`.

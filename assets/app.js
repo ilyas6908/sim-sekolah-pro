@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.17.0";
-  var APP_BUILD = 54;
+  var APP_VERSION = "3.18.0";
+  var APP_BUILD = 55;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -2323,7 +2323,7 @@
   var _lastDeferredToastRev = 0;
   var DRAFT_PREFIX = "sim_form_draft_v1:";
   try { _lastSyncToastRev = Number(sessionStorage.getItem("sim_last_sync_toast_rev") || 0) || 0; } catch (e) {}
-  var FILTER_ID_RE = /^(?:stuSearchInp|stuClsFilter|stuReadyFilter|jrnFilter|gtkReadyFilter|attDatePick|attClsFilter|grdClsFilter|rekapMonthSel|menuSearchInput|cmdPaletteInput)/i;
+  var FILTER_ID_RE = /^(?:stuSearchInp|stuClsFilter|stuReadyFilter|jrnFilter|gtkReadyFilter|attDatePick|attClsFilter|grdClsFilter|rekapMonthSel|menuSearchInput|cmdPaletteInput|gtkImportMode|stuImportMode|gtkCsvInput|stuCsvInput|wkImportFile|inpRestoreJson|inpRestoreAes|cbtResImport)/i;
 
   function isDraftEligibleForm(form) {
     if (!form || !form.tagName || String(form.tagName).toUpperCase() !== "FORM") return false;
@@ -2579,6 +2579,8 @@
       if (FILTER_ID_RE.test(t.id || "")) return;
       if (t.closest && t.closest("#jrnPrintOptsPanel")) return;
       var tag = String(t.tagName || "").toUpperCase();
+      var inpType = String(t.type || "").toLowerCase();
+      if (inpType === "file" && t.id !== "jPhotoFile") return;
       var form = (t.closest && t.closest("form")) || null;
       if ((tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") && form) {
         _wsFormDirty = true;
@@ -2631,7 +2633,7 @@
     if (!global._simApplyingCloudPull) _lastLocalMutateMs = Date.now();
     refreshSchoolIdentity();
     updateWsSyncStatusPill();
-    if (isUserEditingWorkspace() && !global.SimForceWorkspaceRender) {
+    if (global._simApplyingCloudPull && isUserEditingWorkspace() && !global.SimForceWorkspaceRender) {
       _deferredWsSyncRender = true;
       return;
     }

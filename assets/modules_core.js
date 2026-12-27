@@ -752,22 +752,40 @@
           ui().toast("Impor Gagal / Kosong", "Tidak ada baris siswa valid ditemukan. Unduh Template CSV untuk format contoh.", "PERINGATAN");
           return;
         }
+        ctx.stuReadyFilter = "ALL";
+        ctx.stuClsFilter = "ALL";
+        ctx.editStudentId = null;
         S.mutate(function (s) {
           if (mode === "replace") s.students = parsed.students.slice();
           else parsed.students.forEach(function (stu) { s.students.push(stu); });
           S.syncStudentsToModules();
         }, "Impor Siswa", parsed.students.length + " siswa (" + mode + ")");
+        if (typeof global.SimClearWsFormDirty === "function") {
+          global.SimClearWsFormDirty({ afterSave: true, clearDraftId: "stuForm", render: true });
+        } else {
+          ctx.render();
+        }
         ui().toast("Impor Siswa Berhasil", parsed.students.length + " siswa berhasil diimpor" + (parsed.skipped ? " (" + parsed.skipped + " baris dilewati)" : "") + " & disinkronkan otomatis.", "IMPOR");
       }
+      var resetStuInp = function () { try { e.target.value = ""; } catch (err) {} };
       if (/\.xlsx$/i.test(file.name)) {
         file.arrayBuffer().then(function (buf) { return S.readXlsxRowsFromArrayBuffer(buf); }).then(function (rows) {
           applyParsed(S.parseStudentRows(rows));
+          resetStuInp();
         }).catch(function (err) {
+          resetStuInp();
           ui().toast("Gagal Membaca Excel", err && err.message ? err.message : "Format .xlsx tidak terbaca.", "ERROR");
         });
       } else {
         var reader = new FileReader();
-        reader.onload = function () { applyParsed(S.parseStudentsCsv(String(reader.result || ""))); };
+        reader.onload = function () {
+          applyParsed(S.parseStudentsCsv(String(reader.result || "")));
+          resetStuInp();
+        };
+        reader.onerror = function () {
+          resetStuInp();
+          ui().toast("Gagal Membaca CSV", "File CSV tidak dapat dibaca browser.", "ERROR");
+        };
         reader.readAsText(file);
       }
     });

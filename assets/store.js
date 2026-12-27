@@ -92,7 +92,7 @@
 
   function defaultState() {
     return {
-      version: "3.17.0",
+      version: "3.18.0",
       build: 53,
       accentTheme: "teal",
       kktpThreshold: 75,
@@ -502,8 +502,8 @@
         }
       });
     }
-    base.version = "3.17.0";
-    base.build = 54;
+    base.version = "3.18.0";
+    base.build = 55;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements"].forEach(function (colKey) {
       if (!Array.isArray(base[colKey])) base[colKey] = [];
@@ -1498,10 +1498,14 @@
   }
 
   function parseDelimitedText(text) {
-    var lines = String(text || "").split(/\r?\n/).filter(function (l) { return l.trim().length > 0; });
+    var cleanText = String(text || "").replace(/^\uFEFF/, "");
+    var lines = cleanText.split(/\r?\n/).filter(function (l) { return l.trim().length > 0; });
     if (!lines.length) return [];
-    var first = lines[0];
-    var sep = first.indexOf("\t") >= 0 ? "\t" : (first.indexOf(";") >= 0 ? ";" : ",");
+    var sample = lines.slice(0, 6).join("\n");
+    var cTab = (sample.match(/\t/g) || []).length;
+    var cSemi = (sample.match(/;/g) || []).length;
+    var cComma = (sample.match(/,/g) || []).length;
+    var sep = (cTab >= cSemi && cTab >= cComma && cTab > 0) ? "\t" : (cSemi >= cComma && cSemi > 0 ? ";" : ",");
     return lines.map(function (ln) {
       var out = [], cur = "", inQ = false;
       for (var i = 0; i < ln.length; i++) {
@@ -1648,28 +1652,50 @@
   }
 
   function parseStaffRows(rows) {
-    if (!Array.isArray(rows) || !rows.length) return { staff: [], skipped: 0 };
-    var first = rows[0].map(function (c) { return String(c || "").trim().toLowerCase(); });
-    var hasHeader = first.some(function (h) { return /nama|name|nip|nuptk|peran|jabatan|role|mapel|wali/.test(h); });
-    var m = { name: 0, nip: 1, role: 2, subject: 3, classWali: 4, phone: 5 };
-    if (hasHeader) {
-      var found = { name: -1, nip: -1, role: -1, subject: -1, classWali: -1, phone: -1 };
-      first.forEach(function (h, i) {
-        if (found.name < 0 && /(nama|name)/.test(h)) found.name = i;
-        else if (found.nip < 0 && /(nip|nuptk|nik)/.test(h)) found.nip = i;
-        else if (found.role < 0 && /(peran|jabatan|role|tugas)/.test(h)) found.role = i;
-        else if (found.subject < 0 && /(mapel|unit|bidang)/.test(h)) found.subject = i;
-        else if (found.classWali < 0 && /(wali|kelas)/.test(h)) found.classWali = i;
-        else if (found.phone < 0 && /(wa|hp|telp|phone)/.test(h)) found.phone = i;
+    if (!Array.isArray(rows) || !rows.length) return { staff: [], skipped: 0, noWa: 0 };
+    var headerIdx = -1;
+    var found = { name: -1, nip: -1, role: -1, subject: -1, classWali: -1, phone: -1 };
+    var scanLimit = Math.min(rows.length, 10);
+    for (var sr = 0; sr < scanLimit; sr++) {
+      var cells = (rows[sr] || []).map(function (c) { return String(c == null ? "" : c).replace(/^\uFEFF/, "").trim().toLowerCase(); });
+      if (cells.length < 2) continue;
+      var hits = 0;
+      var cand = { name: -1, nip: -1, role: -1, subject: -1, classWali: -1, phone: -1 };
+      cells.forEach(function (h, i) {
+        if (!h) return;
+        if (cand.name < 0 && /(nama|name|guru|pegawai|ptk)/.test(h) && !/wali\s*kelas|kelas\s*wali/.test(h)) { cand.name = i; hits++; }
+        else if (cand.nip < 0 && /(nip|nuptk|nik|nbm)/.test(h)) { cand.nip = i; hits++; }
+        else if (cand.role < 0 && /(peran|jabatan|role|tugas|tendik|status\s*peg)/.test(h)) { cand.role = i; hits++; }
+        else if (cand.subject < 0 && /(mapel|mata\s*pelajaran|unit|bidang|jurusan)/.test(h)) { cand.subject = i; hits++; }
+        else if (cand.classWali < 0 && /(wali|kelas|rombel)/.test(h)) { cand.classWali = i; hits++; }
+        else if (cand.phone < 0 && /(wa|whatsapp|hp|telp|telepon|phone|ponsel|kontak)/.test(h)) { cand.phone = i; hits++; }
       });
-      if (found.name >= 0) m = found;
+      if (cand.name >= 0 && hits >= 2) {
+        headerIdx = sr;
+        found = cand;
+        break;
+      }
     }
-    var list = [], skipped = 0;
-    for (var r = hasHeader ? 1 : 0; r < rows.length; r++) {
+    var hasHeader = headerIdx >= 0;
+    var m = hasHeader ? found : { name: 0, nip: 1, role: 2, subject: 3, classWali: 4, phone: 5 };
+    var startRow = hasHeader ? headerIdx + 1 : 0;
+    var list = [], skipped = 0, noWa = 0;
+    var today = todayIso();
+    for (var r = startRow; r < rows.length; r++) {
       var row = rows[r] || [];
-      var g = function (idx) { return idx >= 0 && row[idx] != null ? String(row[idx]).replace(/^"|"$/g, "").trim() : ""; };
+      if (!row.length || row.every(function (c) { return !String(c == null ? "" : c).trim(); })) continue;
+      var g = function (idx) { return idx >= 0 && row[idx] != null ? String(row[idx]).replace(/^"|"$/g, "").replace(/^\uFEFF/, "").trim() : ""; };
       var nm = g(m.name);
-      if (!nm || !/[a-zA-Z]/.test(nm)) { skipped++; continue; }
+      if (!nm && !hasHeader && row[1] && /[a-zA-Z]/.test(String(row[1]))) {
+        // Fallback when first column is row number (No;Nama;NIP;...)
+        nm = g(1);
+        m = { name: 1, nip: 2, role: 3, subject: 4, classWali: 5, phone: 6 };
+      }
+      if (!nm || !/[a-zA-Z]/.test(nm) || /^(no\.?|nama|daftar\s+guru|rekap)/i.test(nm)) { skipped++; continue; }
+      var rawPhone = g(m.phone);
+      var normPhone = rawPhone ? normalizeWaNumber(rawPhone) : "";
+      var waValid = isValidWaNumber(normPhone || rawPhone);
+      if (!waValid) noWa++;
       list.push({
         id: uid("gtk_" + r),
         name: nm,
@@ -1677,10 +1703,11 @@
         role: g(m.role) || "Guru Mapel",
         subject: g(m.subject),
         classWali: g(m.classWali) || "-",
-        phone: g(m.phone)
+        phone: normPhone || rawPhone,
+        phoneUpdatedAt: waValid ? today : ""
       });
     }
-    return { staff: list, skipped: skipped };
+    return { staff: list, skipped: skipped, noWa: noWa };
   }
 
   function parseStaffCsv(text) {
@@ -2183,7 +2210,7 @@
           val = vm2 ? vm2[1] : "";
         }
         while (cells.length <= colIdx) cells.push("");
-        cells[colIdx] = val.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+        cells[colIdx] = val.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;|&#39;/g, "'");
       });
       return cells;
     });

@@ -1,5 +1,11 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.18.0 • Build 55
+- **Perbaikan "Impor Sukses, Tetapi Data Belum Masuk" pada GTK & Siswa (`app.js`, `modules_ops.js`, `modules_core.js`):**
+  - Input file `#gtkCsvInput`/`#stuCsvInput` dan dropdown `#gtkImportMode`/`#stuImportMode` berada di dalam `<form>` sehingga memicu `_wsFormDirty = true` saat memilih file; akibatnya `S.subscribe()` menunda `renderWorkspace()` dan tabel tetap tampil `0/0` walau toast `"Impor Berhasil"` muncul.
+  - Kini `S.subscribe()` hanya menunda render saat **pull cloud eksternal** (`global._simApplyingCloudPull`), kontrol impor dikecualikan dari dirty-form guard, filter otomatis direset ke `ALL`, `input.value` dikosongkan agar file yang sama bisa diimpor ulang, dan `SimClearWsFormDirty({ afterSave: true, render: true })` langsung me-render tabel sekaligus mengirim update ke Cloud GAS.
+- **Penguatan Parser Impor GTK & CSV/XLSX (`store.js`):** Strip UTF-8 BOM, deteksi pemisah dari 6 baris pertama, cari baris header hingga baris ke-10 (file Excel dengan judul), fallback kolom `No;Nama;NIP`, normalisasi No. WA & set `phoneUpdatedAt` otomatis, serta dekode `&apos;`/`&#39;` pada pembaca `.xlsx`.
+
 ## v3.17.0 • Build 54
 - **Auto-Save Draft Lokal per Form (`app.js`, `app.css`):** Menyimpan ketikan sementara (termasuk absensi `H/S/I/A` Jurnal) ke `localStorage` (`sim_form_draft_v1:`) dengan debounce 800ms, memulihkannya otomatis saat form dibuka kembali lengkap dengan bar `.ws-draft-restore-bar` & tombol *Buang Draft* (dikecualikan pada form login/password), serta membersihkannya otomatis saat simpan berhasil atau dibatalkan.
 - **Sinkron Ketat Setelah Simpan Data (`unified-bridge.js`, `app.js`, `modules_ops.js`):** Menambahkan `UnifiedBridge.flushAfterUserSave()` yang mendorong perubahan lokal guru terlebih dahulu sebelum menggabungkan pembaruan Admin yang tertunda, dipicu otomatis setelah simpan/update berhasil (termasuk `#jurnalForm` dan deteksi `_lastLocalMutateMs` pada submit).
