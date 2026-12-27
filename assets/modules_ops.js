@@ -2198,11 +2198,42 @@
 
     var btnGtkCards = root.querySelector("#btnPrintGtkCards");
     if (btnGtkCards) btnGtkCards.addEventListener("click", function () {
-      var cards = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">' + st.staff.map(function (g) {
-        var qr = "SIMSEKOLAH|NIP:" + (g.nip || "-") + "|NAMA:" + g.name;
-        return '<div style="border:1.5px solid #1e3a8a;border-radius:10px;padding:10px;display:flex;justify-content:space-between;align-items:center;"><div><strong>' + S.esc(g.name) + '</strong><br>NIP: ' + S.esc(g.nip || "-") + '<br>' + S.esc(g.role) + '</div>' + S.buildQrMatrixSvg(qr, 56) + '</div>';
-      }).join("") + '</div>';
-      S.openPrintReport({ title: "Kartu Pegawai / GTK QR Code", docType: "KARTU GTK", bodyHtml: cards });
+      if (!st.staff.length) {
+        ui().toast("Data GTK Kosong", "Tambahkan atau impor data GTK terlebih dahulu sebelum mencetak Kartu Pegawai.", "INFO");
+        return;
+      }
+      var u = ui();
+      var launchPrint = function (paper, landscape, roleFilter, cutMarks) {
+        var list = st.staff.filter(function (g) {
+          if (roleFilter === "GURU") return /guru|wali/i.test(g.role || "");
+          if (roleFilter === "WALI") return g.classWali && g.classWali !== "-";
+          if (roleFilter === "TAS") return /tas|tendik|tu\b/i.test(g.role || "");
+          return true;
+        });
+        if (!list.length) {
+          u.toast("Tidak Ada GTK", "Tidak ada pegawai yang sesuai filter cetak tersebut.", "INFO");
+          return;
+        }
+        if (typeof S.openGtkCardsPrint === "function") {
+          S.openGtkCardsPrint({ staff: list, paper: paper, landscape: landscape, cutMarks: cutMarks });
+        }
+      };
+      if (typeof u.openEditModal === "function") {
+        u.openEditModal({
+          title: "Pengaturan Cetak Kartu Pegawai GTK (Ukuran KTP 85,6 × 53,98 mm)",
+          fields: [
+            { id: "orient", label: "Orientasi Kertas", type: "select", value: "P", options: [["P", "Portrait (Tegak)"], ["L", "Landscape (Mendatar)"]] },
+            { id: "paper", label: "Ukuran Kertas", type: "select", value: "A4", options: [["A4", "A4 — Portrait 8/hal • Landscape 6/hal"], ["F4", "F4 / Folio — Portrait 10/hal • Landscape 6/hal"]] },
+            { id: "roleFilter", label: "Filter Pegawai", type: "select", value: "ALL", options: [["ALL", "Semua GTK (" + st.staff.length + ")"], ["GURU", "Guru Mapel & Wali Kelas"], ["WALI", "Khusus Wali Kelas"], ["TAS", "Khusus TAS / Tendik"]], full: true },
+            { id: "cutMarks", label: "Garis Potong", type: "checkbox", value: true, checkLabel: "Tampilkan garis potong putus-putus (ukuran pas KTP 85,6 × 53,98 mm, cetak skala 100%)", full: true }
+          ],
+          onSave: function (vals) {
+            launchPrint(vals.paper || "A4", vals.orient === "L", vals.roleFilter || "ALL", vals.cutMarks !== false);
+          }
+        });
+      } else {
+        launchPrint("A4", false, "ALL", true);
+      }
     });
 
     var btnCancelFin = root.querySelector("#btnCancelEditFin");

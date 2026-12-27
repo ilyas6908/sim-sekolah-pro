@@ -92,7 +92,7 @@
 
   function defaultState() {
     return {
-      version: "3.19.0",
+      version: "3.20.0",
       build: 53,
       accentTheme: "teal",
       kktpThreshold: 75,
@@ -502,8 +502,8 @@
         }
       });
     }
-    base.version = "3.19.0";
-    base.build = 56;
+    base.version = "3.20.0";
+    base.build = 57;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements"].forEach(function (colKey) {
       if (!Array.isArray(base[colKey])) base[colKey] = [];
@@ -2737,6 +2737,217 @@
     return ("PEMERINTAH " + city).toUpperCase();
   }
 
+  function resolveStaffSubjects(staffRec) {
+    if (!staffRec || typeof staffRec !== "object") return "-";
+    var seen = {};
+    var out = [];
+    var addSubj = function (raw) {
+      String(raw || "").split(/[,;/|]+/).forEach(function (part) {
+        var clean = part.trim();
+        if (!clean || clean === "-") return;
+        var k = clean.toLowerCase();
+        if (!seen[k]) { seen[k] = true; out.push(clean); }
+      });
+    };
+    addSubj(staffRec.subject);
+    var tName = String(staffRec.name || "").trim().toLowerCase();
+    if (tName) {
+      (state.wakaSchedule || []).forEach(function (sl) {
+        if (String(sl.teacher || "").trim().toLowerCase() === tName && sl.subject) addSubj(sl.subject);
+      });
+      (state.wakaLoads || []).forEach(function (ld) {
+        if (String(ld.teacher || "").trim().toLowerCase() === tName && ld.subject) addSubj(ld.subject);
+      });
+    }
+    return out.length ? out.join(", ") : "-";
+  }
+
+  function computeKtpCardLayout(paper, landscape) {
+    var p = String(paper || "A4").toUpperCase() === "F4" ? "F4" : "A4";
+    var isLand = Boolean(landscape);
+    var baseW = p === "F4" ? 215 : 210;
+    var baseH = p === "F4" ? 330 : 297;
+    var pageW = isLand ? baseH : baseW;
+    var pageH = isLand ? baseW : baseH;
+    var cardW = 85.6;
+    var cardH = 53.98;
+    var cols = 2;
+    var marginX = 8;
+    var marginY = 8;
+    var sheetHeadH = 6;
+    var gapX = 4;
+    var gapY = 3.5;
+    var usableH = pageH - (marginY * 2) - sheetHeadH;
+    var rows = Math.max(1, Math.floor((usableH + gapY) / (cardH + gapY)));
+    return {
+      paper: p,
+      landscape: isLand,
+      pageW: pageW,
+      pageH: pageH,
+      pageSizeCss: p === "F4" ? (isLand ? "330mm 215mm" : "215mm 330mm") : ("A4 " + (isLand ? "landscape" : "portrait")),
+      cardW: cardW,
+      cardH: cardH,
+      cols: cols,
+      rows: rows,
+      perPage: cols * rows,
+      marginX: marginX,
+      marginY: marginY,
+      sheetHeadH: sheetHeadH,
+      gapX: gapX,
+      gapY: gapY
+    };
+  }
+
+  function buildGtkKtpCardsPrintHtml(staffList, opts) {
+    opts = opts || {};
+    var sc = state.school || {};
+    var lCfg = Object.assign({}, state.letterSettings || {});
+    var schoolName = sc.schoolName || "SMP NEGERI 1 GONDANG";
+    var npsn = sc.npsn || "-";
+    var addr = sc.address || "";
+    var kopInst = String(formatKopInstansi(lCfg.instansiInduk, sc.schoolCity, addr) || "").trim();
+    var kopDin = String(lCfg.bidangDinas || "DINAS PENDIDIKAN").trim();
+    var pName = sc.principalName || "Kepala Sekolah";
+    var acadYear = sc.academicYear || "2026/2027";
+    var list = Array.isArray(staffList) ? staffList : [];
+    var layout = computeKtpCardLayout(opts.paper || "A4", opts.landscape);
+    var cutMarks = opts.cutMarks !== false;
+    var logoData = null, kabLogoData = null;
+    try { logoData = localStorage.getItem(SCHOOL_LOGO_KEY); } catch (e) {}
+    try { kabLogoData = localStorage.getItem(SCHOOL_KAB_LOGO_KEY); } catch (e) {}
+    var leftKopSrc = (kabLogoData && /^data:image\//i.test(kabLogoData)) ? kabLogoData : "assets/logo-kab.png";
+    var rightKopSrc = (logoData && /^data:image\//i.test(logoData)) ? logoData : "assets/logo-sekolah.png";
+    var baseHref = "";
+    try {
+      if (typeof location !== "undefined" && /^https?:/i.test(location.protocol || "")) {
+        baseHref = location.origin + String(location.pathname || "/").replace(/[^/]+$/, "");
+      }
+    } catch (e) {}
+    var totalPages = Math.max(1, Math.ceil(list.length / layout.perPage));
+    var cardItems = list.map(function (g) {
+      var cleanNip = String(g.nip || "-").replace(/^\.+/, "").trim() || "-";
+      var mapel = resolveStaffSubjects(g);
+      var waliTxt = (g.classWali && g.classWali !== "-") ? (" • Wali " + g.classWali) : "";
+      var qrPayload = "SIMSEKOLAH|KARTU:GTK|NIP:" + cleanNip + "|NAMA:" + g.name + "|MAPEL:" + mapel + "|NPSN:" + npsn;
+      return '<div class="ktp-card' + (cutMarks ? ' has-cut' : '') + '">' +
+        '<div class="ktp-kop">' +
+          '<img class="ktp-logo" src="' + esc(leftKopSrc) + '" alt="Logo Kab" onerror="this.style.visibility=\'hidden\'" />' +
+          '<div class="ktp-kop-txt">' +
+            (kopInst ? '<div class="ktp-inst">' + esc(kopInst) + '</div>' : '') +
+            '<div class="ktp-din">' + esc(kopDin) + '</div>' +
+            '<div class="ktp-sch">' + esc(schoolName) + '</div>' +
+            '<div class="ktp-addr">NPSN: ' + esc(npsn) + (addr ? ' • ' + esc(addr.slice(0, 48)) : '') + '</div>' +
+          '</div>' +
+          '<img class="ktp-logo" src="' + esc(rightKopSrc) + '" alt="Logo Sekolah" onerror="this.style.visibility=\'hidden\'" />' +
+        '</div>' +
+        '<div class="ktp-band">KARTU PEGAWAI / GTK &bull; TP ' + esc(acadYear) + '</div>' +
+        '<div class="ktp-body">' +
+          '<div class="ktp-info">' +
+            '<div class="ktp-name">' + esc(g.name || "-") + '</div>' +
+            '<div class="ktp-meta"><span class="k">NIP</span><span>: ' + esc(cleanNip) + '</span></div>' +
+            '<div class="ktp-meta"><span class="k">Jabatan</span><span>: ' + esc((g.role || "Guru Mapel") + waliTxt) + '</span></div>' +
+            '<div class="ktp-meta ktp-mapel"><span class="k">Mapel</span><span>: ' + esc(mapel) + '</span></div>' +
+            (g.phone ? '<div class="ktp-meta"><span class="k">No. WA</span><span>: ' + esc(g.phone) + '</span></div>' : '') +
+          '</div>' +
+          '<div class="ktp-qr-wrap">' + buildQrMatrixSvg(qrPayload, 52) + '<div class="ktp-qr-cap">VERIFIKASI QR</div></div>' +
+        '</div>' +
+        '<div class="ktp-foot"><span>' + esc(sc.schoolCity || "Resmi") + ' • Berlaku Selama Menjabat</span><span>KS: ' + esc(pName) + '</span></div>' +
+      '</div>';
+    });
+
+    function buildSheetsHtml(lay) {
+      var pages = [];
+      for (var p = 0; p < cardItems.length; p += lay.perPage) pages.push(cardItems.slice(p, p + lay.perPage));
+      if (!pages.length) pages.push([]);
+      return pages.map(function (chunk, pi) {
+        return '<section class="ktp-sheet" data-page="' + (pi + 1) + '">' +
+          '<div class="ktp-sheet-head"><span>KARTU PEGAWAI / GTK &bull; ' + esc(schoolName) + ' &bull; Ukuran KTP 85,6 &times; 53,98 mm (2 Kolom &times; ' + lay.rows + ' Baris = ' + lay.perPage + '/Hal)</span><span>Halaman ' + (pi + 1) + '/' + pages.length + '</span></div>' +
+          '<div class="ktp-grid">' + chunk.join("") + '</div>' +
+        '</section>';
+      }).join("");
+    }
+
+    var safeInit = JSON.stringify({ paper: layout.paper, landscape: layout.landscape, cutMarks: cutMarks, count: list.length });
+    return '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8">' +
+      (baseHref ? '<base href="' + esc(baseHref) + '">' : '') +
+      '<title>Kartu Pegawai GTK — ' + esc(schoolName) + '</title>' +
+      '<style id="ktpPageCss">@page{size:' + layout.pageSizeCss + ';margin:0}</style>' +
+      '<style>' +
+      '*{box-sizing:border-box}' +
+      'body{margin:0;padding:0;font-family:"Plus Jakarta Sans",Arial,sans-serif;background:#e2e8f0;color:#0f172a;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      '.ktp-bar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 14px;background:#0f172a;color:#fff;font-size:12px;box-shadow:0 4px 16px rgba(0,0,0,0.22)}' +
+      '.ktp-bar-grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}' +
+      '.ktp-btn{border:1px solid #334155;background:#1e293b;color:#f8fafc;border-radius:7px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer}' +
+      '.ktp-btn.is-on{background:#0d9488;border-color:#14b8a6;color:#fff}' +
+      '.ktp-btn-print{background:#14b8a6;border-color:#2dd4bf;color:#042f2e;border-radius:7px;padding:7px 12px;font-size:12px;font-weight:800;cursor:pointer}' +
+      '.ktp-stage{padding:14px;display:flex;flex-direction:column;align-items:center;gap:14px}' +
+      '.ktp-sheet{width:' + layout.pageW + 'mm;min-height:' + layout.pageH + 'mm;height:' + layout.pageH + 'mm;background:#fff;padding:' + layout.marginY + 'mm ' + layout.marginX + 'mm;box-shadow:0 8px 26px rgba(15,23,42,0.16);overflow:hidden;page-break-after:always;break-after:page;display:flex;flex-direction:column;align-items:center}' +
+      '.ktp-sheet:last-child{page-break-after:auto;break-after:auto}' +
+      '.ktp-sheet-head{width:175.2mm;height:' + layout.sheetHeadH + 'mm;display:flex;justify-content:space-between;align-items:center;font-size:6.2pt;font-weight:700;color:#475569;border-bottom:0.25mm solid #cbd5e1;margin-bottom:1.5mm;padding-bottom:0.8mm}' +
+      '.ktp-grid{display:grid;grid-template-columns:85.6mm 85.6mm;column-gap:' + layout.gapX + 'mm;row-gap:' + layout.gapY + 'mm;justify-content:center;align-content:start}' +
+      '.ktp-card{width:85.6mm;height:53.98mm;border:0.35mm solid #0d6e66;border-radius:2.6mm;background:#fff;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;page-break-inside:avoid;break-inside:avoid}' +
+      '.ktp-card.has-cut{outline:0.2mm dashed #94a3b8;outline-offset:0.6mm}' +
+      '.ktp-kop{display:flex;align-items:center;justify-content:space-between;gap:1.5mm;padding:1.2mm 2mm 1mm;border-bottom:0.45mm double #0f172a;background:linear-gradient(180deg,#f8fafc 0%,#fff 100%)}' +
+      '.ktp-logo{width:9.2mm;height:9.2mm;object-fit:contain;flex-shrink:0;display:block}' +
+      '.ktp-kop-txt{flex:1;min-width:0;text-align:center;line-height:1.15}' +
+      '.ktp-inst{font-size:4.4pt;font-weight:700;text-transform:uppercase;color:#334155;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '.ktp-din{font-size:4.5pt;font-weight:700;text-transform:uppercase;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '.ktp-sch{font-size:6.4pt;font-weight:800;text-transform:uppercase;color:#0d6e66;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '.ktp-addr{font-size:4pt;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '.ktp-band{background:#0d6e66;color:#fff;text-align:center;font-size:5.1pt;font-weight:800;letter-spacing:.06em;padding:0.75mm 2mm;text-transform:uppercase}' +
+      '.ktp-body{flex:1;min-height:0;display:flex;align-items:center;justify-content:space-between;gap:2mm;padding:1.5mm 2.2mm 1mm}' +
+      '.ktp-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:0.55mm;overflow:hidden}' +
+      '.ktp-name{font-size:7.6pt;font-weight:800;color:#0f172a;line-height:1.16;margin-bottom:0.5mm;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
+      '.ktp-meta{display:flex;gap:1mm;font-size:5.5pt;line-height:1.2;color:#1e293b}' +
+      '.ktp-meta .k{width:11.2mm;flex-shrink:0;font-weight:700;color:#475569}' +
+      '.ktp-meta span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+      '.ktp-mapel span:last-child{color:#0d6e66;font-weight:800}' +
+      '.ktp-qr-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0.8mm;border:0.25mm solid #cbd5e1;border-radius:1.4mm;background:#fff;flex-shrink:0}' +
+      '.ktp-qr-wrap svg{width:14mm;height:14mm;display:block}' +
+      '.ktp-qr-cap{font-size:3.6pt;font-weight:800;color:#0d6e66;letter-spacing:.04em;margin-top:0.35mm}' +
+      '.ktp-foot{display:flex;justify-content:space-between;align-items:center;padding:0.8mm 2.2mm;background:#f1f5f9;border-top:0.25mm solid #cbd5e1;font-size:4.1pt;font-weight:700;color:#334155}' +
+      '.ktp-foot span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:48%}' +
+      '@media print{body{background:#fff}.ktp-bar{display:none !important}.ktp-stage{padding:0;gap:0}.ktp-sheet{box-shadow:none;margin:0;border-radius:0}}' +
+      '</style></head><body>' +
+      '<div class="ktp-bar">' +
+        '<div class="ktp-bar-grp">' +
+          '<button type="button" class="ktp-btn' + (layout.paper === "A4" && !layout.landscape ? " is-on" : "") + '" data-mode="A4-P">A4 Portrait (8/hal)</button>' +
+          '<button type="button" class="ktp-btn' + (layout.paper === "A4" && layout.landscape ? " is-on" : "") + '" data-mode="A4-L">A4 Landscape (6/hal)</button>' +
+          '<button type="button" class="ktp-btn' + (layout.paper === "F4" && !layout.landscape ? " is-on" : "") + '" data-mode="F4-P">F4 Portrait (10/hal)</button>' +
+          '<button type="button" class="ktp-btn' + (layout.paper === "F4" && layout.landscape ? " is-on" : "") + '" data-mode="F4-L">F4 Landscape (6/hal)</button>' +
+          '<label style="display:inline-flex;align-items:center;gap:4px;margin-left:6px;cursor:pointer;"><input id="ktpCutChk" type="checkbox"' + (cutMarks ? " checked" : "") + '> Garis Potong</label>' +
+        '</div>' +
+        '<div class="ktp-bar-grp">' +
+          '<span id="ktpSummaryLbl" style="color:#cbd5e1;">' + list.length + ' Kartu • ' + totalPages + ' Hal • ' + layout.perPage + '/Hal</span>' +
+          '<button type="button" class="ktp-btn-print" onclick="window.print()">Cetak / PDF (Skala 100%)</button>' +
+        '</div>' +
+      '</div>' +
+      '<div id="ktpStage" class="ktp-stage">' + buildSheetsHtml(layout) + '</div>' +
+      '<script>(function(){' +
+      'var st=' + safeInit + ';' +
+      'var allCards=Array.prototype.slice.call(document.querySelectorAll(".ktp-card")).map(function(el){return el.outerHTML;});' +
+      'var sch=' + JSON.stringify(schoolName) + ';' +
+      'function layoutFor(paper,land){var bw=paper==="F4"?215:210,bh=paper==="F4"?330:297,pw=land?bh:bw,ph=land?bw:bh,usable=ph-16-6,rows=Math.max(1,Math.floor((usable+3.5)/57.48));return{paper:paper,land:land,pw:pw,ph:ph,rows:rows,per:rows*2,sz:paper==="F4"?(land?"330mm 215mm":"215mm 330mm"):("A4 "+(land?"landscape":"portrait"))};}' +
+      'function render(){var l=layoutFor(st.paper,st.land);var pCss=document.getElementById("ktpPageCss");if(pCss)pCss.textContent="@page{size:"+l.sz+";margin:0}";var stage=document.getElementById("ktpStage");var pages=[];for(var i=0;i<allCards.length;i+=l.per)pages.push(allCards.slice(i,i+l.per));if(!pages.length)pages.push([]);stage.innerHTML=pages.map(function(ch,pi){var fixed=ch.map(function(c){return c.replace(/class="ktp-card(?:\\s+has-cut)?"/,"class=\\"ktp-card"+(st.cutMarks?" has-cut":"")+"\\"");});return "<section class=\\"ktp-sheet\\" style=\\"width:"+l.pw+"mm;min-height:"+l.ph+"mm;height:"+l.ph+"mm\\"><div class=\\"ktp-sheet-head\\"><span>KARTU PEGAWAI / GTK &bull; "+sch.replace(/</g,"&lt;")+" &bull; Ukuran KTP 85,6 &times; 53,98 mm (2 Kolom &times; "+l.rows+" Baris = "+l.per+"/Hal)</span><span>Halaman "+(pi+1)+"/"+pages.length+"</span></div><div class=\\"ktp-grid\\">"+fixed.join("")+"</div></section>";}).join("");document.getElementById("ktpSummaryLbl").textContent=allCards.length+" Kartu • "+pages.length+" Hal • "+l.per+"/Hal";document.querySelectorAll("[data-mode]").forEach(function(b){b.classList.toggle("is-on",b.getAttribute("data-mode")===(st.paper+"-"+(st.land?"L":"P")));});}' +
+      'document.querySelectorAll("[data-mode]").forEach(function(b){b.addEventListener("click",function(){var parts=b.getAttribute("data-mode").split("-");st.paper=parts[0];st.land=parts[1]==="L";render();});});' +
+      'var chk=document.getElementById("ktpCutChk");if(chk)chk.addEventListener("change",function(){st.cutMarks=chk.checked;render();});' +
+      '})();<\/script>' +
+      '</body></html>';
+  }
+
+  function openGtkCardsPrint(opts) {
+    opts = opts || {};
+    var staffList = Array.isArray(opts.staff) ? opts.staff : (state.staff || []);
+    if (!staffList.length) { alert("Belum ada data GTK untuk dicetak."); return false; }
+    var html = buildGtkKtpCardsPrintHtml(staffList, opts);
+    var win = window.open("", "_blank", "width=1020,height=820");
+    if (!win) { alert("Izinkan popup browser untuk membuka pratinjau cetak Kartu Pegawai."); return false; }
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+    return true;
+  }
+
   function openPrintReport(opts) {
     opts = opts || {};
     var sc = state.school || {};
@@ -3744,6 +3955,10 @@
     terbilang: terbilang,
     buildQrMatrixSvg: buildQrMatrixSvg,
     openPrintReport: openPrintReport,
+    resolveStaffSubjects: resolveStaffSubjects,
+    computeKtpCardLayout: computeKtpCardLayout,
+    buildGtkKtpCardsPrintHtml: buildGtkKtpCardsPrintHtml,
+    openGtkCardsPrint: openGtkCardsPrint,
     exportWordDoc: exportWordDoc,
     exportCsv: exportCsv,
     downloadBlob: downloadBlob,

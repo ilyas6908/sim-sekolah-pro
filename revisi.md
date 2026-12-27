@@ -1,5 +1,11 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.20.0 • Build 57
+- **Kartu Pegawai / GTK Ukuran KTP Berkop Sekolah (`store.js`, `modules_ops.js`):**
+  - Mengganti layout lama `#btnPrintGtkCards` menjadi engine cetak khusus `resolveStaffSubjects`, `computeKtpCardLayout`, `buildGtkKtpCardsPrintHtml`, dan `openGtkCardsPrint`.
+  - Setiap kartu berukuran presisi **KTP (85,6 × 53,98 mm)** dengan **Kop Sekolah lengkap** (Logo Kab + Instansi/Dinas/Nama Sekolah/NPSN + Logo Sekolah), **Mapel yang Diampu** otomatis (dari GTK + jadwal/beban Waka), Jabatan & Wali Kelas, NIP bersih (hapus titik nyasar di awal), No. WA, QR Verifikasi, serta nama Kepala Sekolah.
+  - Pilihan cetak **Portrait / Landscape** & **A4 / F4** + filter pegawai + toggle **Garis Potong** dengan pembagian halaman presisi **2 kolom**: A4 Portrait (`8 kartu/hal`), A4 Landscape (`6 kartu/hal`), F4 Portrait (`10 kartu/hal`), dan F4 Landscape (`6 kartu/hal`), serta tombol ganti orientasi langsung di jendela pratinjau cetak.
+
 ## v3.19.0 • Build 56
 - **Modal Pratinjau Impor & Pemetaan Kolom (`app.js`, `app.css`, `modules_ops.js`, `modules_core.js`):** Menambahkan `SimUI.openImportPreviewModal` yang menampilkan pratinjau 8 baris, ringkasan status (Valid, Duplikat, WA Belum Valid, Dilewati), dropdown pemetaan kolom interaktif (re-parse langsung), dan tombol **Unduh Log CSV Baris Bermasalah**.
 - **Deteksi & Penggabungan Duplikat Otomatis (`store.js`):** Menambahkan `detectStaffDuplicates`, `mergeImportedStaff`, `detectStudentDuplicates`, `mergeImportedStudents` (kebijakan `skip`, `update` ber-cascade, `add`) serta `buildImportIssueCsv`.

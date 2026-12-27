@@ -1,4 +1,4 @@
-# PRD — SIM Sekolah Pro (`v3.19.0 • Build 56`)
+# PRD — SIM Sekolah Pro (`v3.20.0 • Build 57`)
 
 ## 1. Visi & Tujuan Produk
 Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep Learning** dalam satu platform **Single Source of Truth**, lengkap dengan importer perangkat ajar multi-format seluruh mata pelajaran standar Kemendikdasmen, navigasi sinkron lintas menu, pustaka modul lintas mata pelajaran, serta sinkronisasi snapshot otomatis ke Google Apps Script / Google Sheets.
@@ -85,3 +85,6 @@ Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep
     - `SimUI.openImportPreviewModal` menampilkan ringkasan valid/duplikat/WA kosong/dilewati, pemetaan kolom dinamis, pratinjau 8 baris, dan unduh log CSV baris bermasalah (`buildImportIssueCsv`).
     - `detectStaffDuplicates` / `mergeImportedStaff` & `detectStudentDuplicates` / `mergeImportedStudents` mendukung kebijakan *Lewati Duplikat*, *Perbarui Data Lama* (cascade), dan *Tetap Tambahkan*.
     - `parseStudentRows()` disetarakan dengan deteksi header baris 1–10, `normalizeClassKey`, serta normalisasi WA + `parentPhoneUpdatedAt`; toolbar impor dipisahkan keluar dari `<form id="gtkForm">` dan `<form id="stuForm">`.
+17. **Kartu Pegawai GTK Ukuran KTP Berkop Sekolah & Presisi 2 Kolom (`v3.20.0`)**:
+    - `buildGtkKtpCardsPrintHtml` & `openGtkCardsPrint` mencetak kartu ID-1 presisi (`85.6mm × 53.98mm`) berkop sekolah penuh (Logo Kab + Instansi/Dinas/Sekolah/NPSN + Logo Sekolah), dilengkapi **Mapel yang Diampu** otomatis (`resolveStaffSubjects`), Jabatan/Wali Kelas, NIP bersih, No. WA, dan QR Verifikasi.
+    - `computeKtpCardLayout` menghitung pembagian halaman otomatis presisi 2 kolom untuk A4 Portrait (`8/hal`), A4 Landscape (`6/hal`), F4 Portrait (`10/hal`), dan F4 Landscape (`6/hal`), dengan pilihan cetak Portrait/Landscape & toggle garis potong.
