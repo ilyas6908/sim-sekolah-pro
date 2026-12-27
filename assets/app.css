@@ -936,18 +936,73 @@ section { padding: 24px 0; }
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   white-space: nowrap;
-  padding: 10px 18px;
+  padding: 10px 16px;
+  min-height: 40px;
   border-radius: 14px;
   background: color-mix(in srgb, var(--surface) 92%, var(--accent) 4%);
   border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--font-sans);
   font-weight: 700;
-  font-size: 0.86rem;
+  font-size: 0.85rem;
+  text-decoration: none;
+  cursor: pointer;
   isolation: isolate;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.partner-pill:hover, .partner-pill:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(20, 184, 166, 0.25);
+  outline: none;
+}
+.partner-arrow {
+  font-size: 0.78rem;
+  opacity: 0.72;
+  font-weight: 800;
 }
 .partner-dot { width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 8px currentColor; }
+.mitra-more-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 2px;
+}
+.mitra-more-btn {
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-muted);
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease;
+}
+.mitra-more-btn:hover { border-color: var(--accent); color: var(--accent); }
+.partner-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+.partner-card-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 13px 14px;
+  border-radius: 14px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  text-decoration: none;
+  color: var(--text);
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+.partner-card-tile:hover { border-color: var(--accent); transform: translateY(-2px); }
+.partner-card-tile strong { font-size: 0.9rem; display: flex; align-items: center; gap: 7px; }
+.partner-card-tile p { margin: 0; font-size: 0.77rem; color: var(--text-muted); line-height: 1.4; }
+.partner-card-foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.72rem; }
 
 .devices-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .device-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }

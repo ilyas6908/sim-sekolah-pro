@@ -92,7 +92,7 @@
 
   function defaultState() {
     return {
-      version: "3.22.0",
+      version: "3.23.0",
       build: 53,
       accentTheme: "teal",
       kktpThreshold: 75,
@@ -157,6 +157,7 @@
       wakaConfig: { minJtm: 24, maxJtm: 40, skNumber: "" },
       announcements: [],
       agendas: [],
+      partnerLinks: [],
       archives: [],
       auditLogs: [],
       effectiveWeeks: { totalWeeks: 20, holidayWeeks: 3, jpPerWeek: 4 },
@@ -503,8 +504,8 @@
         }
       });
     }
-    base.version = "3.22.0";
-    base.build = 59;
+    base.version = "3.23.0";
+    base.build = 60;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements", "agendas"].forEach(function (colKey) {
       if (!Array.isArray(base[colKey])) base[colKey] = [];
@@ -544,6 +545,16 @@
     var legacyAgendas = safeParse(AGENDA_KEY, []);
     if ((!base.agendas || !base.agendas.length) && Array.isArray(legacyAgendas) && legacyAgendas.length) {
       base.agendas = legacyAgendas.slice();
+    }
+    if (!Array.isArray(base.partnerLinks) || !base.partnerLinks.length) {
+      base.partnerLinks = getDefaultPartnerLinks();
+    } else {
+      var pIds = {};
+      base.partnerLinks.forEach(function (p) { if (p && p.id) pIds[p.id] = 1; });
+      if (!pIds.sipintar_pip) {
+        var pipDef = getDefaultPartnerLinks().find(function (d) { return d.id === "sipintar_pip"; });
+        if (pipDef) base.partnerLinks.splice(1, 0, pipDef);
+      }
     }
     bindScheduleTeacherRefs(base);
     syncCurrentStateIntoVault(base, { skipDl: true });
@@ -754,15 +765,78 @@
     var allowed = getAllowedWorkspaces(role);
     if (allowed.indexOf(wsId) < 0) return false;
     if (role === "SISWA_ORTU" && wsId === "governance" && subTab) {
-      return subTab === "ortu" || subTab === "pengumuman";
+      return subTab === "ortu" || subTab === "pengumuman" || subTab === "mitra";
     }
     if (role === "TAS" && wsId === "governance" && subTab) {
-      return subTab === "exec" || subTab === "pengumuman" || subTab === "ortu";
+      return subTab === "exec" || subTab === "pengumuman" || subTab === "ortu" || subTab === "mitra";
     }
     if (role === "KEPALA_SEKOLAH" && wsId === "rpp" && subTab) {
       return subTab === "koleksi" || subTab === "bin" || subTab === "cpbank";
     }
     return true;
+  }
+
+  function sanitizePartnerUrl(raw) {
+    var s = String(raw || "").trim();
+    if (!s) return "";
+    if (/^(javascript|data|vbscript):/i.test(s)) return "";
+    if (/^https?:\/\//i.test(s)) return s;
+    if (/^(cek|ujian|cloud)\.html(?:[?#].*)?$/i.test(s)) return s;
+    return "";
+  }
+
+  function getDefaultPartnerLinks() {
+    var STAFF_ONLY = ["ADMIN", "KEPALA_SEKOLAH", "GURU", "TAS"];
+    var EDU_ROLES = ["ADMIN", "KEPALA_SEKOLAH", "GURU"];
+    var ADMIN_TAS = ["ADMIN", "KEPALA_SEKOLAH", "TAS"];
+    return [
+      { id: "kemendikdasmen", label: "Kemendikdasmen", category: "Resmi", desc: "Portal resmi Kementerian Pendidikan Dasar dan Menengah RI.", mode: "external", url: "https://kemendikdasmen.go.id/", ws: "", sub: "", color: "#0ea5e9", roles: ["ALL"], enabled: true },
+      { id: "sipintar_pip", label: "SIPINTAR PIP", category: "Bantuan Siswa", desc: "Cek status penerima Program Indonesia Pintar (PIP) menggunakan NISN & NIK.", mode: "external", url: "https://pip.kemendikdasmen.go.id/", ws: "", sub: "", color: "#f97316", roles: ["ALL"], enabled: true },
+      { id: "rumah_pendidikan", label: "Rumah Pendidikan", category: "Ekosistem", desc: "Ruang Murid, Ruang GTK, Ruang Sekolah & Orang Tua terpadu Kemendikdasmen.", mode: "external", url: "https://rumah.pendidikan.go.id/", ws: "", sub: "", color: "#10b981", roles: ["ALL"], enabled: true },
+      { id: "cek_nisn", label: "Cek NISN Resmi", category: "Layanan Siswa", desc: "Pencarian & verifikasi Nomor Induk Siswa Nasional (NISN) resmi Kemendikdasmen.", mode: "external", url: "https://nisn.data.kemendikdasmen.go.id/", ws: "", sub: "", color: "#06b6d4", roles: ["ALL"], enabled: true },
+      { id: "sibi_buku", label: "Buku Digital SIBI", category: "Belajar", desc: "Perpustakaan buku teks pelajaran resmi gratis untuk siswa, guru & orang tua.", mode: "external", url: "https://buku.kemendikdasmen.go.id/", ws: "", sub: "", color: "#eab308", roles: ["ALL"], enabled: true },
+      { id: "kurikulum", label: "Kurikulum Merdeka", category: "Kurikulum", desc: "Panduan resmi CP, ATP, Pembelajaran Mendalam & Kurikulum Nasional.", mode: "external", url: "https://kurikulum.kemendikdasmen.go.id/", ws: "", sub: "", color: "#14b8a6", roles: ["ALL"], enabled: true },
+      { id: "ult_kemendikdasmen", label: "ULT Pengaduan", category: "Layanan Publik", desc: "Unit Layanan Terpadu & pengaduan resmi Kemendikdasmen (Hotline 177).", mode: "external", url: "https://ult.kemendikdasmen.go.id/", ws: "", sub: "", color: "#ec4899", roles: ["ALL"], enabled: true },
+      { id: "sekolah", label: "Multi-Sekolah", category: "Sekolah", desc: "Situs resmi sekolah aktif (atur tautan di menu Atur Sekolah).", mode: "school", url: "", ws: "", sub: "", color: "#f59e0b", roles: ["ALL"], enabled: true },
+      { id: "cek_qr", label: "Verifikasi Rapor QR", category: "Verifikasi", desc: "Validasi keaslian rapor, surat keterangan & SK sekolah via kode QR.", mode: "external", url: "cek.html", ws: "", sub: "", color: "#22c55e", roles: ["ALL"], enabled: true },
+      { id: "dl_studio", label: "Deep Learning Studio", category: "Guru", desc: "Pustaka 57+ modul ajar Pembelajaran Mendalam lintas mapel (VII–IX).", mode: "internal", url: "", ws: "rpp", sub: "bin", color: "#8b5cf6", roles: EDU_ROLES, enabled: true },
+      { id: "dapodik", label: "Dapodik Terpadu", category: "Pendataan", desc: "Portal resmi Data Pokok Pendidikan satuan pendidikan.", mode: "external", url: "https://dapo.kemendikdasmen.go.id/", ws: "", sub: "", color: "#d97706", roles: STAFF_ONLY, enabled: true },
+      { id: "info_gtk", label: "Info GTK", category: "GTK", desc: "Cek validitas data kepegawaian & tunjangan profesi guru (TPG).", mode: "external", url: "https://info.gtk.kemendikdasmen.go.id/", ws: "", sub: "", color: "#0284c7", roles: EDU_ROLES, enabled: true },
+      { id: "rapor_pendidikan", label: "Rapor Pendidikan", category: "Mutu Sekolah", desc: "Evaluasi mutu satuan pendidikan & perencanaan berbasis data.", mode: "external", url: "https://raporpendidikan.kemendikdasmen.go.id/", ws: "", sub: "", color: "#6366f1", roles: STAFF_ONLY, enabled: true },
+      { id: "asn_digital", label: "ASN Digital (BKN)", category: "Kepegawaian", desc: "Portal layanan kepegawaian ASN & MyASN Badan Kepegawaian Negara.", mode: "external", url: "https://asndigital.bkn.go.id/", ws: "", sub: "", color: "#0f766e", roles: STAFF_ONLY, enabled: true },
+      { id: "cloud_gas", label: "Google Workspace / GAS", category: "Cloud", desc: "Sinkronisasi data lintas perangkat & generator Gemini AI sekolah.", mode: "internal", url: "", ws: "governance", sub: "cloud", color: "#10b981", roles: STAFF_ONLY, enabled: true },
+      { id: "pdf_kop", label: "PDF Kop Resmi A4", category: "Tata Naskah", desc: "Generator persuratan dinas resmi nasional & PDF berkop sekolah.", mode: "internal", url: "", ws: "tu_ops", sub: "surat", color: "#3b82f6", roles: ADMIN_TAS, enabled: true }
+    ];
+  }
+
+  function getVisiblePartnerLinks(roleOverride, includeDisabled) {
+    var role = String(roleOverride || getActiveRole() || "GURU").toUpperCase();
+    var src = (Array.isArray(state.partnerLinks) && state.partnerLinks.length) ? state.partnerLinks : getDefaultPartnerLinks();
+    var scName = (state.school && state.school.schoolName) || "Multi-Sekolah";
+    var scWeb = sanitizePartnerUrl((state.school && state.school.websiteUrl) || "");
+    return src.filter(function (p) {
+      if (!p || !p.label) return false;
+      if (!includeDisabled && p.enabled === false) return false;
+      var roles = Array.isArray(p.roles) && p.roles.length ? p.roles : ["ALL"];
+      if (role === "ADMIN" || role === "KEPALA_SEKOLAH") return true;
+      return roles.indexOf("ALL") >= 0 || roles.indexOf(role) >= 0;
+    }).map(function (p) {
+      var isSchool = p.id === "sekolah" || p.mode === "school";
+      var cleanUrl = isSchool ? scWeb : sanitizePartnerUrl(p.url);
+      return Object.assign({}, p, {
+        label: isSchool ? scName : p.label,
+        resolvedUrl: cleanUrl,
+        isExternal: p.mode === "external" || (isSchool && Boolean(cleanUrl)),
+        isInternal: p.mode === "internal"
+      });
+    });
+  }
+
+  function resetPartnerLinks() {
+    mutate(function (s) {
+      s.partnerLinks = getDefaultPartnerLinks();
+    }, "Reset Daftar Mitra Pendidikan", "Default Resmi Kemendikdasmen");
+    return state.partnerLinks;
   }
 
   function normalizeDobStr(raw) {
@@ -4061,6 +4135,10 @@
     isNotifMuted: isNotifMuted,
     setNotifMuted: setNotifMuted,
     buildWaBroadcastList: buildWaBroadcastList,
+    sanitizePartnerUrl: sanitizePartnerUrl,
+    getDefaultPartnerLinks: getDefaultPartnerLinks,
+    getVisiblePartnerLinks: getVisiblePartnerLinks,
+    resetPartnerLinks: resetPartnerLinks,
     verifyStudentCredentials: verifyStudentCredentials,
     isStudentAccessComplete: isStudentAccessComplete,
     completeStudentPortalAccess: completeStudentPortalAccess,

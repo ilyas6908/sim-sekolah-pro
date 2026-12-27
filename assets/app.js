@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.22.0";
-  var APP_BUILD = 59;
+  var APP_VERSION = "3.23.0";
+  var APP_BUILD = 60;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -949,6 +949,8 @@
     if (inpPrinNip) { inpPrinNip.value = sc.principalNip || ""; inpPrinNip.readOnly = isLocked; }
     if (inpAcadYr) { inpAcadYr.value = sc.academicYear || "2026/2027"; inpAcadYr.readOnly = isLocked; }
     if (inpSem) { inpSem.value = S.normalizeSemester ? S.normalizeSemester(sc.semester) : (sc.semester || "Ganjil"); inpSem.disabled = isLocked; }
+    var inpWeb = document.getElementById("inputSchoolWebsite");
+    if (inpWeb) { inpWeb.value = sc.websiteUrl || ""; inpWeb.readOnly = isLocked; }
 
     var lockBanner = document.getElementById("schoolMasterLockBanner");
     var resetBtn = document.getElementById("resetSchoolBtn");
@@ -1050,6 +1052,12 @@
       s.school.address = document.getElementById("inputSchoolAddress").value.trim();
       var cityEl = document.getElementById("inputSchoolCity");
       if (cityEl) s.school.schoolCity = cityEl.value.trim();
+      var webEl = document.getElementById("inputSchoolWebsite");
+      if (webEl && typeof S.sanitizePartnerUrl === "function") {
+        s.school.websiteUrl = S.sanitizePartnerUrl(webEl.value.trim());
+      } else if (webEl) {
+        s.school.websiteUrl = webEl.value.trim();
+      }
       s.school.teacherName = tName;
       s.school.teacherNip = tNip;
       s.school.teacherPhone = cleanTPhone;
@@ -2933,12 +2941,123 @@
   global.SimUpdateSyncBadges = updateDraftAndSyncBadges;
 
   // =========================================================================
+  // INTERACTIVE PARTNER MARQUEE & MODAL SEMUA MITRA (ROLE-AWARE)
+  // =========================================================================
+  function buildPartnerPillHtml(p, isClone) {
+    var dot = '<span class="partner-dot" style="background:' + S.esc(p.color || "#0ea5e9") + ';color:' + S.esc(p.color || "#0ea5e9") + ';"></span>';
+    var arrow = p.isExternal ? '<span class="partner-arrow" aria-hidden="true">&#8599;</span>' : '<span class="partner-arrow" aria-hidden="true">&#8594;</span>';
+    var hiddenAttrs = isClone ? ' aria-hidden="true" tabindex="-1"' : '';
+    var tip = S.esc((p.desc || p.label) + (p.isExternal ? " (Buka di tab baru)" : ""));
+    if (p.isExternal && p.resolvedUrl) {
+      return '<a class="partner-pill" href="' + S.esc(p.resolvedUrl) + '" target="_blank" rel="noopener noreferrer" title="' + tip + '"' + hiddenAttrs + '>' + dot + '<span>' + S.esc(p.label) + '</span>' + arrow + '</a>';
+    }
+    return '<button type="button" class="partner-pill" data-partner-id="' + S.esc(p.id) + '" title="' + tip + '"' + hiddenAttrs + '>' + dot + '<span>' + S.esc(p.label) + '</span>' + arrow + '</button>';
+  }
+
+  function handlePartnerClick(p) {
+    if (!p) return;
+    if (p.id === "sekolah" || p.mode === "school") {
+      if (p.resolvedUrl) {
+        window.open(p.resolvedUrl, "_blank", "noopener,noreferrer");
+      } else if (typeof S.canRole === "function" && S.canRole("manageSchoolIdentity")) {
+        openSchoolModal();
+        showToast("WEBSITE SEKOLAH", "Isi Website Resmi Sekolah", "Tambahkan URL website sekolah agar kartu ini langsung membuka situs resmi sekolah.");
+      } else {
+        showToast("WEBSITE SEKOLAH", "Belum Diatur Admin", "Admin sekolah dapat menambahkan URL website resmi melalui menu Atur Sekolah.");
+      }
+      return;
+    }
+    if (p.isInternal && p.ws) {
+      openWorkspace(p.ws, p.sub || null, true);
+      return;
+    }
+    if (p.resolvedUrl) {
+      window.open(p.resolvedUrl, "_blank", "noopener,noreferrer");
+    }
+  }
+
+  function renderPartnerMarquee() {
+    var track = document.getElementById("partnerMarqueeTrack");
+    if (!track || typeof S.getVisiblePartnerLinks !== "function") return;
+    var items = S.getVisiblePartnerLinks();
+    if (!items.length) return;
+    var pass1 = items.map(function (p) { return buildPartnerPillHtml(p, false); }).join("");
+    var pass2 = items.map(function (p) { return buildPartnerPillHtml(p, true); }).join("");
+    track.innerHTML = pass1 + pass2;
+    track.querySelectorAll("[data-partner-id]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var pid = btn.getAttribute("data-partner-id");
+        var chosen = items.find(function (x) { return x.id === pid; });
+        handlePartnerClick(chosen);
+      });
+    });
+  }
+
+  function openAllPartnersModal() {
+    if (typeof S.getVisiblePartnerLinks !== "function") return;
+    var doc = global.document;
+    if (!doc || !doc.body || !doc.createElement) return;
+    var old = doc.getElementById("allPartnersBackdrop");
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var items = S.getVisiblePartnerLinks();
+    var roleLbl = typeof S.roleDisplayLabel === "function" ? S.roleDisplayLabel() : "Pengguna";
+    var roleNow = typeof S.getActiveRole === "function" ? S.getActiveRole() : "GURU";
+    var backdrop = doc.createElement("div");
+    backdrop.id = "allPartnersBackdrop";
+    backdrop.className = "imp-preview-backdrop";
+    backdrop.setAttribute("role", "dialog");
+    backdrop.setAttribute("aria-modal", "true");
+    backdrop.innerHTML =
+      '<div class="imp-preview-modal">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+        '<div><h3 style="margin:0;font-size:1.05rem;">Mitra &amp; Tautan Resmi Pendidikan (' + items.length + ')</h3>' +
+        '<div style="font-size:0.78rem;color:var(--text-muted);">Ditampilkan sesuai peran aktif: <strong>' + S.esc(roleLbl) + '</strong>' + (roleNow === "SISWA_ORTU" ? " (fokus belajar, cek NISN, SIPINTAR PIP &amp; verifikasi rapor)." : ".") + '</div></div>' +
+        '<button type="button" class="btn-outline btn-sm" id="allPartnersCloseBtn">&times; Tutup</button>' +
+      '</div>' +
+      '<div class="partner-cards-grid">' +
+      items.map(function (p) {
+        var footBtn = (p.isExternal && p.resolvedUrl)
+          ? '<span style="color:var(--accent);font-weight:700;">Buka &#8599;</span>'
+          : '<span style="color:var(--accent);font-weight:700;">' + (p.isInternal ? "Buka Modul &#8594;" : (p.resolvedUrl ? "Buka &#8599;" : "Atur URL")) + '</span>';
+        var inner = '<div><strong><span class="partner-dot" style="background:' + S.esc(p.color || "#0ea5e9") + ';color:' + S.esc(p.color || "#0ea5e9") + ';"></span>' + S.esc(p.label) + '</strong><p style="margin-top:5px;">' + S.esc(p.desc || "") + '</p></div>' +
+          '<div class="partner-card-foot"><span class="badge">' + S.esc(p.category || "Mitra") + '</span>' + footBtn + '</div>';
+        if (p.isExternal && p.resolvedUrl) {
+          return '<a class="partner-card-tile" href="' + S.esc(p.resolvedUrl) + '" target="_blank" rel="noopener noreferrer">' + inner + '</a>';
+        }
+        return '<button type="button" class="partner-card-tile" style="text-align:left;cursor:pointer;" data-modal-partner-id="' + S.esc(p.id) + '">' + inner + '</button>';
+      }).join("") +
+      '</div>' +
+      '<div class="imp-foot-row">' +
+        '<button type="button" class="btn-outline btn-sm" id="allPartnersManageBtn">Buka Daftar Lengkap / Kelola Mitra</button>' +
+        '<button type="button" class="btn-primary btn-sm" id="allPartnersDoneBtn">Selesai</button>' +
+      '</div></div>';
+    doc.body.appendChild(backdrop);
+    var closeM = function () { if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop); };
+    backdrop.addEventListener("click", function (ev) { if (ev.target === backdrop) closeM(); });
+    backdrop.querySelector("#allPartnersCloseBtn")?.addEventListener("click", closeM);
+    backdrop.querySelector("#allPartnersDoneBtn")?.addEventListener("click", closeM);
+    backdrop.querySelector("#allPartnersManageBtn")?.addEventListener("click", function () { closeM(); openWorkspace("governance", "mitra", true); });
+    backdrop.querySelectorAll("[data-modal-partner-id]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var pid = btn.getAttribute("data-modal-partner-id");
+        var chosen = items.find(function (x) { return x.id === pid; });
+        closeM();
+        handlePartnerClick(chosen);
+      });
+    });
+  }
+  document.getElementById("btnOpenAllPartners")?.addEventListener("click", openAllPartnersModal);
+  global.SimRenderPartners = renderPartnerMarquee;
+  global.SimOpenAllPartners = openAllPartnersModal;
+
+  // =========================================================================
   // REACTIVE SUBSCRIPTION, HEADER / OVERFLOW / HASH SYNC & BOOT
   // =========================================================================
   S.subscribe(function () {
     if (!global._simApplyingCloudPull) _lastLocalMutateMs = Date.now();
     refreshSchoolIdentity();
     updateWsSyncStatusPill();
+    if (typeof renderPartnerMarquee === "function") renderPartnerMarquee();
     if (typeof refreshWaNotifications === "function") refreshWaNotifications({ announceNew: false });
     if (global._simApplyingCloudPull && isUserEditingWorkspace() && !global.SimForceWorkspaceRender) {
       _deferredWsSyncRender = true;
@@ -3000,6 +3119,7 @@
     renderCalendar();
     renderAgendas();
     renderAllMenus();
+    if (typeof renderPartnerMarquee === "function") renderPartnerMarquee();
     if (typeof refreshWaNotifications === "function") refreshWaNotifications({ announceNew: true });
     if (isUserEditingWorkspace()) {
       _deferredWsSyncRender = true;
@@ -3204,6 +3324,7 @@
   renderAllMenus();
   renderCalendar();
   renderAgendas();
+  if (typeof renderPartnerMarquee === "function") renderPartnerMarquee();
   if (typeof refreshWaNotifications === "function") refreshWaNotifications({ announceNew: true });
 
   if (typeof S.hydrateVaultFromIdb === "function") {

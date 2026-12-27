@@ -474,7 +474,7 @@
   var MASTER_FIELDS = [
     'accentTheme', 'kktpThreshold', 'weights', 'staff', 'students',
     'wakaBell', 'wakaSchedule', 'wakaLoads', 'wakaUnavailabilities',
-    'substitutes', 'wakaConfig', 'letterSettings', 'announcements', 'agendas', 'archives', 'effectiveWeeks',
+    'substitutes', 'wakaConfig', 'letterSettings', 'announcements', 'agendas', 'partnerLinks', 'archives', 'effectiveWeeks',
     'questions', 'authorityPolicy', 'kepsekApprovals',
     'yearVault', 'periodVault', 'periodOrder', 'activePeriod', 'archivePolicy',
     'alumni', 'bellConfig'
@@ -823,7 +823,7 @@
     }
     return {
       format: 'SIM_SEKOLAH_PRO_CLOUD_V2',
-      version: '3.22.0',
+      version: '3.23.0',
       savedAt: new Date().toISOString(),
       rev: syncCfg.remoteRev || 0,
       data: exportData,
@@ -1476,7 +1476,7 @@
     }).catch(function (err) {
       var msg = (err && err.message) || String(err);
       if (/tidak dikenal.*simSyncStatus/i.test(msg)) {
-        var upgradeHint = 'Backend Google Apps Script belum diperbarui ke v3.22.0 (aksi simSyncStatus / simUpdateContactProfile belum ada). Tempel ulang gas/code.gs & Deploy New version.';
+        var upgradeHint = 'Backend Google Apps Script belum diperbarui ke v3.23.0 (aksi simSyncStatus / simUpdateContactProfile belum ada). Tempel ulang gas/code.gs & Deploy New version.';
         updateSyncConfig({ lastPullError: upgradeHint });
         if (tok) {
           return finishPullWithSnapshot(1, '', '').catch(function (e2) {

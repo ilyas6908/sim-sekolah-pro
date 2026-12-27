@@ -1,5 +1,12 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.23.0 • Build 60
+- **Mitra Interaktif Sekali Klik + SIPINTAR PIP (`store.js`, `unified-bridge.js`, `index.html`, `app.js`, `app.css`, `modules_ops.js`):**
+  - Seluruh pill pada marquee `#mitra` (di bawah Hero dengan sinar melingkar bergerak) kini dapat diklik langsung ke situs resmi Kemendikdasmen/BKN atau modul internal aplikasi, ditambah tombol **Lihat Semua Mitra & Tautan Pendidikan** (modal grid kartu ramah HP).
+  - Menambahkan **SIPINTAR PIP (`https://pip.kemendikdasmen.go.id/`)**, **Rumah Pendidikan**, **Cek NISN Resmi**, **Buku Digital SIBI**, **ULT Pengaduan (177)**, **Dapodik Terpadu**, **Info GTK**, **Rapor Pendidikan**, **ASN Digital (BKN)**, dan menyelaraskan `Firebase Cloud` → **`Google Workspace / GAS`**.
+  - **Pembatasan peran cerdas:** `SISWA_ORTU` hanya melihat tautan belajar, PIP, NISN, SIBI, ULT, sekolah & cek QR (tautan internal GTK/Admin disembunyikan).
+  - **Panel Kelola Mitra (Admin Only)** di `Tata Kelola → Mitra & Tautan Pendidikan` (`Tambah / Edit / Aktif-Nonaktif / Hapus / Reset Default`) + sinkron Cloud GAS (`partnerLinks`) + kolom **Website Resmi Sekolah** di modal *Atur Sekolah*.
+
 ## v3.22.0 • Build 59
 - **Posisi Mitra di Bawah Hero & Sinar Melingkar Bergerak (`index.html`, `app.css`):**
   - Memindahkan `<section id="mitra">` (strip marquee berjalan) tepat di bawah blok Hero (`#beranda`).

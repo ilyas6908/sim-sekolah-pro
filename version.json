@@ -1,15 +1,21 @@
 {
-  "version": "3.22.0",
-  "build": 59,
-  "codename": "SIM Sekolah Pro × 26. SmartEdu One — Sinar Melingkar Mitra di Bawah Hero & Notifikasi Cerdas",
+  "version": "3.23.0",
+  "build": 60,
+  "codename": "SIM Sekolah Pro × 26. SmartEdu One — Mitra Interaktif, SIPINTAR PIP & Akses Sesuai Peran",
   "releasedAt": "2026-12-27",
   "releaseDate": "2026-12-27",
   "highlights": [
-    "Strip marquee **Mitra** bergerak dipindahkan tepat di **bawah Hero** dan dipercantik dengan **sinar melingkar bergerak** (`conic-gradient` rotating border beam) pada setiap kartu Mitra, badge Hero, dan judul setiap bagian (`.section-kicker`).",
-    "Agenda Kalender kini tersinkron lintas-perangkat via `SimStore.state.agendas` & `MASTER_FIELDS` Cloud GAS; notifikasi mendukung hitung mundur **`HARI INI` / `BESOK` / `H-2..H-7`**, prioritas (**`Darurat` / `Penting` / `Info`**), filter peran audiens, dan tanggal kedaluwarsa (`expiresAt`).",
-    "Menambahkan bunyi *chime* lembut Web Audio + izin `Notification API` opsional + tombol **🔇/🔔 Mute** di gelembung WA, serta tombol **Salin WA Massal (`+628...`)** per grup GTK / Siswa / Kelas."
+    "Seluruh pill **Mitra Bergerak** (`#partnerMarqueeTrack`) kini aktif sekali klik ke web resmi Kemendikdasmen atau modul internal, lengkap dengan tombol **Lihat Semua Mitra** (grid kartu mobile-friendly) & tab **`Tata Kelola → Mitra & Tautan Pendidikan`**.",
+    "Menambahkan **SIPINTAR PIP (`https://pip.kemendikdasmen.go.id/`)**, **Rumah Pendidikan**, **Cek NISN Resmi**, **Buku Digital SIBI**, **ULT Pengaduan (177)**, **Dapodik Terpadu**, **Info GTK**, **Rapor Pendidikan**, dan **ASN Digital (BKN)**.",
+    "Pembatasan cerdas berbasis peran (`getVisiblePartnerLinks`): **Siswa/Orang Tua** hanya melihat layanan belajar, cek NISN, SIPINTAR PIP, buku SIBI, ULT & verifikasi QR (tanpa tautan internal Dapodik/Info GTK/ASN Digital/Surat Dinas), plus panel **Kelola Mitra (Admin Only)** dengan sinkron Cloud GAS (`partnerLinks`) & input **Website Resmi Sekolah**."
   ],
   "history": [
+    {
+      "version": "3.23.0",
+      "build": 60,
+      "date": "2026-12-27",
+      "notes": "Tambah state.partnerLinks (16 mitra resmi incl. SIPINTAR PIP, NISN, SIBI, ULT, Rumah Pendidikan, Dapodik, Info GTK, Rapor Pendidikan, ASN Digital), filter peran Siswa/Ortu, sanitasi URL, renderPartnerMarquee, modal Semua Mitra, tab governance/mitra (CRUD Admin Only), websiteUrl di Atur Sekolah & MASTER_FIELDS Cloud GAS."
+    },
     {
       "version": "3.22.0",
       "build": 59,

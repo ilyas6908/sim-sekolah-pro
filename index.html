@@ -16,8 +16,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/app.css?v=3.22.0" />
-  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.22.0" />
+  <link rel="stylesheet" href="assets/app.css?v=3.23.0" />
+  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.23.0" />
 </head>
 <body>
   <header class="topbar">
@@ -139,23 +139,13 @@
       </div>
     </section>
 
-    <!-- MARQUEE MITRA (DI BAWAH HERO DENGAN SINAR MELINGKAR BERGERAK) -->
+    <!-- MARQUEE MITRA (DI BAWAH HERO DENGAN SINAR MELINGKAR BERGERAK & LINK SEKALI KLIK) -->
     <section id="mitra" class="hero-mitra-strip" aria-label="Mitra dan ekosistem pendidikan">
       <div class="marquee-wrap">
-        <div class="marquee-track">
-          <div class="partner-pill"><span class="partner-dot" style="background:#0ea5e9;"></span>Kemendikdasmen</div>
-          <div class="partner-pill"><span class="partner-dot" style="background:#14b8a6;"></span>Kurikulum Merdeka</div>
-          <div class="partner-pill"><span class="partner-dot" style="background:#f59e0b;"></span><span id="partnerSchoolText1">Multi-Sekolah</span></div>
-          <div class="partner-pill"><span class="partner-dot" style="background:#8b5cf6;"></span>Deep Learning Studio</div>
-          <div class="partner-pill"><span class="partner-dot" style="background:#10b981;"></span>Firebase Cloud</div>
-          <div class="partner-pill"><span class="partner-dot" style="background:#3b82f6;"></span>PDF Kop Resmi A4</div>
-          <div class="partner-pill" aria-hidden="true"><span class="partner-dot" style="background:#0ea5e9;"></span>Kemendikdasmen</div>
-          <div class="partner-pill" aria-hidden="true"><span class="partner-dot" style="background:#14b8a6;"></span>Kurikulum Merdeka</div>
-          <div class="partner-pill" aria-hidden="true"><span class="partner-dot" style="background:#f59e0b;"></span><span id="partnerSchoolText2">Multi-Sekolah</span></div>
-          <div class="partner-pill" aria-hidden="true"><span class="partner-dot" style="background:#8b5cf6;"></span>Deep Learning Studio</div>
-          <div class="partner-pill" aria-hidden="true"><span class="partner-dot" style="background:#10b981;"></span>Firebase Cloud</div>
-          <div class="partner-pill" aria-hidden="true"><span class="partner-dot" style="background:#3b82f6;"></span>PDF Kop Resmi A4</div>
-        </div>
+        <div id="partnerMarqueeTrack" class="marquee-track"></div>
+      </div>
+      <div class="mitra-more-row">
+        <button id="btnOpenAllPartners" type="button" class="mitra-more-btn">Lihat Semua Mitra &amp; Tautan Pendidikan</button>
       </div>
     </section>
 
@@ -207,7 +197,7 @@
     <!-- COMPLETE 50-MENU CATALOG (100% WIRED) -->
     <section id="semua-menu">
       <div class="section-head">
-        <div class="section-kicker">Katalog Lengkap • v3.22.0 Build 59</div>
+        <div class="section-kicker">Katalog Lengkap • v3.23.0 Build 60</div>
         <h2 class="section-title">Semua Menu &amp; Modul SIM Sekolah Pro</h2>
         <p class="section-sub">Klik tombol pada setiap kartu menu untuk langsung membuka workspace fungsionalnya.</p>
       </div>
@@ -397,6 +387,7 @@
           <div class="school-form-field"><label>Logo Sekolah (Kanan Kop)</label><div style="display:flex;gap:6px;align-items:center;"><img id="schoolLogoPreview" src="assets/logo-sekolah.png" alt="Logo Sekolah" style="height:34px;width:34px;object-fit:contain;border-radius:6px;" /><input id="inputSchoolLogo" type="file" accept="image/*" style="display:none;" /><label for="inputSchoolLogo" class="btn-outline btn-sm" style="cursor:pointer;">Logo Sekolah</label><button id="removeSchoolLogoBtn" type="button" class="btn-danger btn-sm" style="display:none;">Pakai Default</button></div></div>
           <div class="school-form-field"><label>Logo Kabupaten / Daerah (Kiri Kop)</label><div style="display:flex;gap:6px;align-items:center;"><img id="kabLogoPreview" src="assets/logo-kab.png" alt="Logo Daerah" style="height:34px;width:34px;object-fit:contain;border-radius:6px;" /><input id="inputKabLogo" type="file" accept="image/*" style="display:none;" /><label for="inputKabLogo" class="btn-outline btn-sm" style="cursor:pointer;">Logo Daerah</label><button id="removeKabLogoBtn" type="button" class="btn-danger btn-sm" style="display:none;">Pakai Default</button></div></div>
           <div class="school-form-field full"><label>Alamat Sekolah</label><input id="inputSchoolAddress" class="input" maxlength="160" /></div>
+          <div class="school-form-field full"><label>Website Resmi Sekolah (opsional, untuk tautan Mitra)</label><input id="inputSchoolWebsite" class="input" type="url" maxlength="180" placeholder="https://contohsekolah.sch.id/" /></div>
           <div class="school-form-field"><label>Nama Guru</label><input id="inputTeacherName" class="input" maxlength="80" /></div>
           <div class="school-form-field"><label>NIP Guru</label><input id="inputTeacherNip" class="input" maxlength="40" /></div>
           <div class="school-form-field full"><label>No. WhatsApp Aktif Guru (Wajib saat masuk Portal Guru)</label><input id="inputTeacherPhone" class="input" maxlength="24" placeholder="Contoh: 0812xxxxxxxx" /></div>
@@ -619,7 +610,7 @@
       <p><strong id="footerAttribution">SIM Sekolah Pro by Ilyas Auliya Alqarany @2026</strong></p>
       <p id="footerSchoolLine">Platform Multi-Sekolah • Permendikdasmen No. 10 &amp; 13/2025 • BSKAP No. 046/H/KR/2025</p>
       <p id="footerTeacherLine"></p>
-      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.22.0 • Build 59</span> • Cek Update</button></p>
+      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.23.0 • Build 60</span> • Cek Update</button></p>
     </div>
   </footer>
   </div>
@@ -629,7 +620,7 @@
 
   <div id="updateToast" class="update-toast" role="status" aria-live="polite">
     <div class="update-toast-head">
-      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.22.0</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
+      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.23.0</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
       <button id="updateToastCloseBtn" class="wa-close-btn" type="button">&times;</button>
     </div>
     <div id="updateToastMsg" style="font-size:0.82rem;color:var(--text-muted);"></div>

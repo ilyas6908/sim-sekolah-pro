@@ -2604,7 +2604,7 @@
     var st = S.getState();
     var roleNow = typeof S.getActiveRole === "function" ? S.getActiveRole() : "GURU";
     var sub = ctx.subTab || (roleNow === "SISWA_ORTU" ? "ortu" : "exec");
-    if (["exec", "otoritas", "cloud", "ortu", "pengumuman", "backup"].indexOf(sub) < 0) sub = "exec";
+    if (["exec", "otoritas", "cloud", "ortu", "pengumuman", "mitra", "backup"].indexOf(sub) < 0) sub = "exec";
     if (typeof S.canAccessWorkspace === "function" && !S.canAccessWorkspace("governance", sub, roleNow)) {
       sub = roleNow === "SISWA_ORTU" ? "ortu" : "exec";
     }
@@ -2627,6 +2627,7 @@
       ["cloud", "Cloud GAS &amp; AI Gemini"],
       ["ortu", "Portal Siswa &amp; Orang Tua"],
       ["pengumuman", "Pengumuman &amp; Audit Log"],
+      ["mitra", "Mitra &amp; Tautan Pendidikan"],
       ["backup", "Backup AES-256 &amp; Tutup Tahun"]
     ].filter(function (tb) {
       return typeof S.canAccessWorkspace !== "function" || S.canAccessWorkspace("governance", tb[0], roleNow);
@@ -2976,6 +2977,45 @@
                return '<div class="sub-card" style="padding:8px;margin-bottom:6px;font-size:0.78rem;"><strong>[' + S.esc(l.role) + '] ' + S.esc(l.action) + '</strong><br>' + S.esc(l.detail) + '<br><small style="color:var(--text-muted)">' + S.esc(l.at.slice(0, 19).replace("T", " ")) + '</small></div>';
              }).join("") : '<div class="sub-card">Belum ada aktivitas tercatat.</div>') +
              '</div></div>')) + '</div>';
+    } else if (sub === "mitra") {
+      var canManagePartners = roleNow === "ADMIN" || (typeof S.canRole === "function" && S.canRole("manageSchoolIdentity"));
+      var mitraList = typeof S.getVisiblePartnerLinks === "function" ? S.getVisiblePartnerLinks(roleNow, canManagePartners) : [];
+      html += '<div class="panel-card" style="margin-bottom:12px;">' +
+        '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">' +
+          '<div><h4 style="margin:0;">Mitra &amp; Tautan Resmi Pendidikan (' + mitraList.length + ')</h4>' +
+          '<p class="muted-note" style="margin:3px 0 0;">Sekali klik langsung menuju portal resmi (SIPINTAR PIP, Kemendikdasmen, Rumah Pendidikan, NISN, SIBI, dll.).' + (roleNow === "SISWA_ORTU" ? ' Ditampilkan khusus layanan yang relevan bagi Siswa &amp; Orang Tua.' : '') + '</p></div>' +
+          (canManagePartners
+            ? '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+                '<button type="button" class="btn-primary btn-sm" id="btnAddPartnerLink">' + ico("plus", 14) + ' Tambah Mitra</button>' +
+                '<button type="button" class="btn-outline btn-sm" id="btnResetPartnerLinks">Reset Default Resmi</button>' +
+              '</div>'
+            : '<span class="badge">' + S.esc(S.roleDisplayLabel()) + '</span>') +
+        '</div>' +
+        '<div class="partner-cards-grid">' +
+        mitraList.map(function (p) {
+          var isOff = p.enabled === false;
+          var roleHint = (!Array.isArray(p.roles) || p.roles.indexOf("ALL") >= 0) ? "Semua Peran" : "Khusus " + p.roles.join("/");
+          var actionBtn = (p.isExternal && p.resolvedUrl)
+            ? '<a class="btn-primary btn-sm" href="' + S.esc(p.resolvedUrl) + '" target="_blank" rel="noopener noreferrer">Buka &#8599;</a>'
+            : (p.isInternal ? '<button type="button" class="btn-primary btn-sm" data-open-partner-ws="' + S.esc(p.ws) + '" data-open-partner-sub="' + S.esc(p.sub || "") + '">Buka &#8594;</button>'
+              : (p.resolvedUrl ? '<a class="btn-primary btn-sm" href="' + S.esc(p.resolvedUrl) + '" target="_blank" rel="noopener noreferrer">Buka &#8599;</a>' : '<span class="badge">Isi di Atur Sekolah</span>'));
+          return '<div class="partner-card-tile"' + (isOff ? ' style="opacity:0.55;"' : '') + '>' +
+            '<div><strong><span class="partner-dot" style="background:' + S.esc(p.color || "#0ea5e9") + ';color:' + S.esc(p.color || "#0ea5e9") + ';"></span>' + S.esc(p.label) + (isOff ? ' <span class="badge">Nonaktif</span>' : '') + '</strong>' +
+            '<p style="margin-top:5px;">' + S.esc(p.desc || "") + '</p></div>' +
+            '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-top:6px;">' +
+              '<div style="display:flex;gap:4px;flex-wrap:wrap;"><span class="badge">' + S.esc(p.category || "Mitra") + '</span>' + (canManagePartners ? '<span class="badge" style="font-size:0.62rem;">' + S.esc(roleHint) + '</span>' : '') + '</div>' +
+              actionBtn +
+            '</div>' +
+            (canManagePartners && p.id !== "sekolah"
+              ? '<div class="action-row" style="margin-top:6px;border-top:1px dashed var(--border);padding-top:6px;">' +
+                '<button type="button" class="btn-outline btn-sm" data-edit-partner="' + S.esc(p.id) + '">' + ico("edit", 12) + ' Edit</button>' +
+                '<button type="button" class="btn-outline btn-sm" data-toggle-partner="' + S.esc(p.id) + '">' + (isOff ? "Aktifkan" : "Nonaktifkan") + '</button>' +
+                '<button type="button" class="btn-danger btn-sm" data-del-partner="' + S.esc(p.id) + '">' + ico("trash", 12) + ' Hapus</button>' +
+                '</div>'
+              : '') +
+          '</div>';
+        }).join("") +
+        '</div></div>';
     } else if (sub === "backup") {
       var perCtxBak = typeof S.getPeriodContext === "function" ? S.getPeriodContext() : { periods: [], active: {}, view: {}, policy: {} };
       var perPolicy = perCtxBak.policy || { lockArchiveForNonAdmin: true, allowAdminEditArchive: true };
@@ -3665,6 +3705,100 @@
           S.mutate(function (s) { s.announcements = s.announcements.filter(function (x) { return x.id !== id; }); if (ctx.editAnnId === id) ctx.editAnnId = null; });
           ui().toast("Pengumuman Dihapus", a ? a.title : id, "HAPUS");
         }, "Hapus");
+      });
+    });
+
+    root.querySelectorAll("[data-open-partner-ws]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (typeof global.SimNavigateByTarget === "function") {
+          global.SimNavigateByTarget({ ws: b.getAttribute("data-open-partner-ws"), sub: b.getAttribute("data-open-partner-sub") || null });
+        }
+      });
+    });
+
+    var canManagePartnersBtn = roleNow === "ADMIN" || (typeof S.canRole === "function" && S.canRole("manageSchoolIdentity"));
+    var btnResetPartners = root.querySelector("#btnResetPartnerLinks");
+    if (btnResetPartners && canManagePartnersBtn) btnResetPartners.addEventListener("click", function () {
+      ui().confirm("Reset Mitra Pendidikan", "Kembalikan seluruh daftar Mitra ke tautan resmi bawaan Kemendikdasmen (termasuk SIPINTAR PIP)?", function () {
+        if (typeof S.resetPartnerLinks === "function") S.resetPartnerLinks();
+        if (typeof global.SimRenderPartners === "function") global.SimRenderPartners();
+        ui().toast("Mitra Direset", "Daftar mitra dikembalikan ke bawaan resmi.", "SUKSES");
+      });
+    });
+
+    var openPartnerEditor = function (existing) {
+      var u = ui();
+      if (typeof u.openEditModal !== "function") return;
+      var roleVal = (!existing || !Array.isArray(existing.roles) || existing.roles.indexOf("ALL") >= 0)
+        ? "ALL"
+        : (existing.roles.indexOf("TAS") >= 0 && existing.roles.indexOf("GURU") >= 0 ? "STAFF" : "EDU");
+      u.openEditModal({
+        title: existing ? ("Edit Mitra — " + existing.label) : "Tambah Mitra / Tautan Pendidikan Baru",
+        fields: [
+          { id: "label", label: "Nama Mitra", value: existing ? existing.label : "", required: true },
+          { id: "category", label: "Kategori", value: existing ? (existing.category || "Mitra") : "Layanan", placeholder: "Bantuan Siswa / Kurikulum / Sekolah" },
+          { id: "url", label: "URL Website (https://...)", value: existing ? (existing.url || "") : "https://", required: true, full: true, placeholder: "https://pip.kemendikdasmen.go.id/" },
+          { id: "desc", label: "Deskripsi Singkat", type: "textarea", value: existing ? (existing.desc || "") : "", full: true },
+          { id: "access", label: "Akses Peran", type: "select", value: roleVal, options: [["ALL", "Semua Peran (termasuk Siswa/Ortu)"], ["STAFF", "Staf, Guru, TAS, Kepsek & Admin"], ["EDU", "Guru, Kepsek & Admin"]] },
+          { id: "color", label: "Warna Titik", type: "select", value: existing ? (existing.color || "#0ea5e9") : "#0ea5e9", options: [["#0ea5e9", "Biru Langit"], ["#f97316", "Oranye"], ["#10b981", "Hijau"], ["#8b5cf6", "Ungu"], ["#14b8a6", "Teal"], ["#ec4899", "Merah Muda"], ["#f59e0b", "Amber"]] }
+        ],
+        onSave: function (vals, setErr) {
+          var cleanUrl = typeof S.sanitizePartnerUrl === "function" ? S.sanitizePartnerUrl(vals.url) : vals.url;
+          if (!vals.label) { setErr("Nama mitra wajib diisi."); return false; }
+          if (!cleanUrl) { setErr("URL tidak valid. Gunakan awalan https:// atau http://."); return false; }
+          var nextRoles = vals.access === "STAFF" ? ["ADMIN", "KEPALA_SEKOLAH", "GURU", "TAS"] : (vals.access === "EDU" ? ["ADMIN", "KEPALA_SEKOLAH", "GURU"] : ["ALL"]);
+          var rec = {
+            id: existing ? existing.id : S.uid("mitra"),
+            label: vals.label,
+            category: vals.category || "Mitra",
+            desc: vals.desc || "",
+            mode: "external",
+            url: cleanUrl,
+            ws: "",
+            sub: "",
+            color: vals.color || "#0ea5e9",
+            roles: nextRoles,
+            enabled: existing ? (existing.enabled !== false) : true
+          };
+          S.mutate(function (s) {
+            if (!Array.isArray(s.partnerLinks)) s.partnerLinks = S.getDefaultPartnerLinks();
+            if (existing) s.partnerLinks = s.partnerLinks.map(function (x) { return x.id === existing.id ? rec : x; });
+            else s.partnerLinks.push(rec);
+          }, existing ? "Edit Mitra" : "Tambah Mitra", rec.label);
+          if (typeof global.SimRenderPartners === "function") global.SimRenderPartners();
+          u.toast(existing ? "Mitra Diperbarui" : "Mitra Ditambahkan", rec.label, "TERSIMPAN");
+        }
+      });
+    };
+
+    var btnAddPartner = root.querySelector("#btnAddPartnerLink");
+    if (btnAddPartner && canManagePartnersBtn) btnAddPartner.addEventListener("click", function () { openPartnerEditor(null); });
+    root.querySelectorAll("[data-edit-partner]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (!canManagePartnersBtn) return;
+        var found = (st.partnerLinks || []).find(function (x) { return x.id === b.getAttribute("data-edit-partner"); });
+        if (found) openPartnerEditor(found);
+      });
+    });
+    root.querySelectorAll("[data-toggle-partner]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (!canManagePartnersBtn) return;
+        var pid = b.getAttribute("data-toggle-partner");
+        S.mutate(function (s) {
+          s.partnerLinks = (s.partnerLinks || []).map(function (x) { return x.id === pid ? Object.assign({}, x, { enabled: x.enabled === false }) : x; });
+        }, "Ubah Status Mitra", pid);
+        if (typeof global.SimRenderPartners === "function") global.SimRenderPartners();
+      });
+    });
+    root.querySelectorAll("[data-del-partner]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (!canManagePartnersBtn) return;
+        var pid = b.getAttribute("data-del-partner");
+        var found = (st.partnerLinks || []).find(function (x) { return x.id === pid; });
+        ui().confirm("Hapus Mitra", "Hapus tautan mitra \"" + (found ? found.label : pid) + "\"?", function () {
+          S.mutate(function (s) { s.partnerLinks = (s.partnerLinks || []).filter(function (x) { return x.id !== pid; }); }, "Hapus Mitra", pid);
+          if (typeof global.SimRenderPartners === "function") global.SimRenderPartners();
+        });
       });
     });
 
