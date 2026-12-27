@@ -1,5 +1,9 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.16.0 • Build 53
+- **Perbaikan Auto-Sync Mereset Entri Guru (`app.js`, `unified-bridge.js`):** Menambahkan pelindung `SimIsUserEditingForm` + antrean `UnifiedBridge.hasPendingCloudPull()` / `flushPendingCloudPull()` sehingga polling Cloud GAS 25 detik & `focus`/`visibilitychange` **tidak lagi** menimpa atau mereset input guru saat sedang mengisi form Jurnal, Presensi, Nilai, RPP+, maupun data lainnya. Update Admin baru diterapkan setelah guru selesai menyimpan atau membatalkan edit.
+- **Deduplikasi Revisi & Toast + Perapihan CSS (`app.js`, `unified-bridge.js`, `app.css`):** Mencegah pull ulang & toast berulang pada `remoteRev` yang sama, menghapus listener ganda `wsKioskBtn`, serta menambahkan styling `.toast-head`, `.toast-close`, dan `.toast-msg`.
+
 ## v3.15.0 • Build 52
 - **Dropdown 24 Kelas Lengkap (`VII-A` – `IX-H`) & Mapel Resmi Kemendikdasmen (`store.js`, `modules_ops.js`):**
   - Mengubah input teks `#jCls` dan `#jSubj` (serta filter & cetak jurnal) menjadi dropdown native terkelompok (`<optgroup>`) mencakup `VII-A` s.d. `VII-H`, `VIII-A` s.d. `VIII-H`, `IX-A` s.d. `IX-H`, dan 25 mapel/layanan sesuai **Permendikdasmen No. 10 & 13/2025, BSKAP 046/H/KR/2025 & KKA 127/P/2025**.

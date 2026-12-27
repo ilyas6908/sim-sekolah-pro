@@ -1,15 +1,21 @@
 {
-  "version": "3.15.0",
-  "build": 52,
-  "codename": "SIM Sekolah Pro × 26. SmartEdu One — Dropdown 24 Kelas (VII-A–IX-H) & Mapel Kemendikdasmen 2025",
+  "version": "3.16.0",
+  "build": 53,
+  "codename": "SIM Sekolah Pro × 26. SmartEdu One — Pelindung Form Entri Aktif (Anti-Reset Auto-Sync)",
   "releasedAt": "2026-12-27",
   "releaseDate": "2026-12-27",
   "highlights": [
-    "Pilihan Kelas / Rombel di Jurnal Mengajar, filter, dan cetak kini berupa dropdown lengkap 24 rombel standar SMP (VII-A s.d. VII-H, VIII-A s.d. VIII-H, IX-A s.d. IX-H) + normalisasi otomatis 'IX A' / '9A' <-> 'IX-A'.",
-    "Pilihan Mata Pelajaran diubah menjadi dropdown resmi terkelompok sesuai ketentuan Kemendikdasmen 2025 (Permendikdasmen No. 10 & 13/2025, BSKAP 046/H/KR/2025, KKA 127/P/2025): Mapel Wajib, Pilihan/Mulok, dan Layanan/Kokurikuler.",
-    "Daftar siswa kelas otomatis tetap cocok saat guru memilih 'IX-A' walaupun di Buku Induk tertulis 'IX A' atau '9A'."
+    "Memperbaiki bug kritis auto-sync yang mereset form entri guru kembali ke nol saat sedang mengetik: sinkron otomatis kini DITUNDA saat guru sedang mengisi form/presensi (SimIsUserEditingForm) dan otomatis diterapkan (flushPendingCloudPull) begitu selesai menyimpan.",
+    "Menghilangkan pull ulang & spam toast untuk revisi (Rev) yang sama serta menghapus listener ganda wsKioskBtn pada S.subscribe & SimAppOnCloudSyncApplied.",
+    "Merapikan tampilan tombol tutup × pada kartu toast notifikasi (.toast-head, .toast-close, .toast-msg) di app.css."
   ],
   "history": [
+    {
+      "version": "3.16.0",
+      "build": 53,
+      "date": "2026-12-27",
+      "notes": "Dirty-Form Sync Guard (app.js, unified-bridge.js) menunda auto-pull & re-render workspace ketika guru sedang mengetik, deduplikasi remoteRev & lastSyncToastRev, pembersihan listener ganda wsKioskBtn, dan perbaikan CSS tombol tutup .toast-close."
+    },
     {
       "version": "3.15.0",
       "build": 52,

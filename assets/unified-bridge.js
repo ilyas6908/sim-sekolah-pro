@@ -796,7 +796,7 @@
     }
     return {
       format: 'SIM_SEKOLAH_PRO_CLOUD_V2',
-      version: '3.15.0',
+      version: '3.16.0',
       savedAt: new Date().toISOString(),
       rev: syncCfg.remoteRev || 0,
       data: exportData,
@@ -1399,6 +1399,11 @@
       var curCfg = getSyncConfig();
       return pullCloudSnapshot({ scope: opts.scope || curCfg.scope }).then(function (pulled) {
         if (!pulled || !pulled.exists || !pulled.snapshot) return { updated: false, rev: remoteRev };
+        if (!opts.force && typeof global.SimIsUserEditingForm === 'function' && global.SimIsUserEditingForm()) {
+          global.UnifiedBridge._pendingPullMeta = { scope: opts.scope || curCfg.scope, remoteRev: pulled.rev || remoteRev, updatedAt: pulled.updated_at || remoteAt, updatedBy: pulled.updated_by || remoteBy || '', snapshot: pulled.snapshot, nativeMaster: pulled.nativeMaster || null };
+          return { updated: false, deferred: true, rev: pulled.rev || remoteRev, reason: 'user_editing' };
+        }
+        global.UnifiedBridge._pendingPullMeta = null;
         var summary = applyUnifiedSnapshot(pulled.snapshot, {
           mode: opts.replace ? 'replace' : 'smart',
           remoteRev: pulled.rev || remoteRev,
@@ -1425,18 +1430,22 @@
       var curCfg = getSyncConfig();
       var remoteRev = Number(st.rev || 0);
       var remoteAt = String(st.updated_at || '');
-      if (!opts.force && remoteRev > 0 && curCfg.remoteRev === remoteRev && curCfg.remoteUpdatedAt === remoteAt) {
+      if (!opts.force && remoteRev > 0 && curCfg.remoteRev === remoteRev) {
         return { updated: false, rev: remoteRev, updated_at: remoteAt };
       }
       var autoCfg = getAutoSyncConfig();
       if (autoCfg.pending && curCfg.remoteRev === remoteRev && !opts.force) {
         return { updated: false, rev: remoteRev, reason: 'local_pending' };
       }
+      if (!opts.force && typeof global.SimIsUserEditingForm === 'function' && global.SimIsUserEditingForm()) {
+        global.UnifiedBridge._pendingPullMeta = { scope: opts.scope || curCfg.scope, remoteRev: remoteRev, updatedAt: remoteAt, updatedBy: st.updated_by || '', needsFetch: true };
+        return { updated: false, deferred: true, rev: remoteRev, reason: 'user_editing' };
+      }
       return finishPullWithSnapshot(remoteRev, remoteAt, st.updated_by || '');
     }).catch(function (err) {
       var msg = (err && err.message) || String(err);
       if (/tidak dikenal.*simSyncStatus/i.test(msg)) {
-        var upgradeHint = 'Backend Google Apps Script belum diperbarui ke v3.15.0 (aksi simSyncStatus / simUpdateContactProfile belum ada). Tempel ulang gas/code.gs & Deploy New version.';
+        var upgradeHint = 'Backend Google Apps Script belum diperbarui ke v3.16.0 (aksi simSyncStatus / simUpdateContactProfile belum ada). Tempel ulang gas/code.gs & Deploy New version.';
         updateSyncConfig({ lastPullError: upgradeHint });
         if (tok) {
           return finishPullWithSnapshot(1, '', '').catch(function (e2) {
@@ -1631,6 +1640,28 @@
     });
   }
 
+  function hasPendingCloudPull() {
+    return Boolean(global.UnifiedBridge && global.UnifiedBridge._pendingPullMeta);
+  }
+
+  function flushPendingCloudPull() {
+    var pending = global.UnifiedBridge && global.UnifiedBridge._pendingPullMeta;
+    if (!pending) return Promise.resolve({ updated: false });
+    if (pending.snapshot) {
+      global.UnifiedBridge._pendingPullMeta = null;
+      var summary = applyUnifiedSnapshot(pending.snapshot, {
+        mode: 'smart',
+        remoteRev: pending.remoteRev,
+        updatedAt: pending.updatedAt,
+        updatedBy: pending.updatedBy || '',
+        nativeMaster: pending.nativeMaster || null
+      });
+      return Promise.resolve({ updated: true, rev: pending.remoteRev, summary: summary });
+    }
+    global.UnifiedBridge._pendingPullMeta = null;
+    return checkAndPullCloudSnapshot({ force: true, scope: pending.scope });
+  }
+
   function pushContactUpdate(contactPayload) {
     if (!contactPayload || typeof contactPayload !== 'object') return Promise.resolve({ skipped: true });
     var cfg = getSyncConfig();
@@ -1691,6 +1722,9 @@
     pushCloudSnapshot: pushCloudSnapshot,
     pullCloudSnapshot: pullCloudSnapshot,
     pushContactUpdate: pushContactUpdate,
+    hasPendingCloudPull: hasPendingCloudPull,
+    flushPendingCloudPull: flushPendingCloudPull,
+    _pendingPullMeta: null,
     pullJournalsFromGas: pullJournalsFromGas,
     pushJournalToGas: pushJournalToGas,
     uploadJournalPhotoToDrive: uploadJournalPhotoToDrive,

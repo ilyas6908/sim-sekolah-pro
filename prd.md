@@ -1,4 +1,4 @@
-# PRD — SIM Sekolah Pro (`v3.15.0 • Build 52`)
+# PRD — SIM Sekolah Pro (`v3.16.0 • Build 53`)
 
 ## 1. Visi & Tujuan Produk
 Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep Learning** dalam satu platform **Single Source of Truth**, lengkap dengan importer perangkat ajar multi-format seluruh mata pelajaran standar Kemendikdasmen, navigasi sinkron lintas menu, pustaka modul lintas mata pelajaran, serta sinkronisasi snapshot otomatis ke Google Apps Script / Google Sheets.
@@ -70,3 +70,6 @@ Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep
     - **Android Compose (`DailyAdminModels/Store/Screen`):** Input `H/S/I/A` + *Semua Hadir*, persistensi `teacherName/Nip` + rekap `H·S·I·A` pada laporan SKP PDF.
 12. **Dropdown Lengkap 24 Kelas (`VII-A`–`IX-H`) & Mapel Kemendikdasmen 2025 (`v3.15.0`)**:
     - Master tunggal `STANDARD_CLASSES_SMP` (`VII-A` s.d. `IX-H`), `KEMENDIKDASMEN_SUBJECT_GROUPS` (Wajib, KKA/Mulok, Kokurikuler/Layanan), serta normalisasi `normalizeClassKey` (`"IX A"` / `"9A"` ↔ `"IX-A"`) dan `matchSubjectToOfficial` pada Jurnal Mengajar, filter, cetak, & pencocokan daftar siswa.
+13. **Pelindung Form Entri Aktif / Anti-Reset Auto-Sync (`v3.16.0`)**:
+    - `SimIsUserEditingForm` + `UnifiedBridge.flushPendingCloudPull()` menunda penerapan update Cloud Admin selama guru sedang mengetik form/presensi dan baru menggabungkannya begitu guru selesai menyimpan (`submit` / `Batal Edit`).
+    - Deduplikasi `remoteRev` & `lastSyncToastRev` mencegah pull ulang/toast berulang untuk revisi yang sama, serta perapihan CSS `.toast-head` & `.toast-close`.

@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.15.0";
-  var APP_BUILD = 52;
+  var APP_VERSION = "3.16.0";
+  var APP_BUILD = 53;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -2275,18 +2275,92 @@
   });
 
   // =========================================================================
+  // DIRTY FORM GUARD (MENCEGAH AUTO-SYNC MERESET ENTRI DATA GURU)
+  // =========================================================================
+  var _wsFormDirty = false;
+  var _deferredWsSyncRender = false;
+  var _lastSyncToastRev = 0;
+  try { _lastSyncToastRev = Number(sessionStorage.getItem("sim_last_sync_toast_rev") || 0) || 0; } catch (e) {}
+  var FILTER_ID_RE = /^(?:stuSearchInp|stuClsFilter|stuReadyFilter|jrnFilter|gtkReadyFilter|attDatePick|attClsFilter|grdClsFilter|rekapMonthSel|menuSearchInput|cmdPaletteInput)/i;
+
+  function isUserEditingWorkspace() {
+    if (_wsFormDirty) return true;
+    try {
+      var wsEl = document.getElementById("wsBody");
+      var ae = document.activeElement;
+      if (wsEl && ae && wsEl.contains && wsEl.contains(ae)) {
+        var tag = String(ae.tagName || "").toUpperCase();
+        if ((tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") && !FILTER_ID_RE.test(ae.id || "")) {
+          var t = String(ae.type || "").toLowerCase();
+          if (t !== "search" && t !== "button" && t !== "submit") return true;
+        }
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function clearWsFormDirty(opts) {
+    _wsFormDirty = false;
+    var hadDefer = _deferredWsSyncRender;
+    _deferredWsSyncRender = false;
+    if ((!opts || opts.flushCloud !== false) && global.UnifiedBridge && typeof global.UnifiedBridge.flushPendingCloudPull === "function") {
+      if (typeof global.UnifiedBridge.hasPendingCloudPull === "function" && global.UnifiedBridge.hasPendingCloudPull()) {
+        setTimeout(function () {
+          if (!isUserEditingWorkspace()) {
+            global.UnifiedBridge.flushPendingCloudPull().catch(function () {});
+          }
+        }, 450);
+        return;
+      }
+    }
+    if (hadDefer && (!opts || opts.render !== false)) renderWorkspace();
+  }
+
+  (function bindDirtyFormGuard() {
+    var wsEl = document.getElementById("wsBody");
+    if (!wsEl || !wsEl.addEventListener) return;
+    var markIfEntry = function (e) {
+      var t = e && e.target;
+      if (!t) return;
+      if (FILTER_ID_RE.test(t.id || "")) return;
+      if (t.closest && t.closest("#jrnPrintOptsPanel")) return;
+      var tag = String(t.tagName || "").toUpperCase();
+      if ((tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") && t.closest && t.closest("form")) {
+        _wsFormDirty = true;
+      } else if (t.getAttribute && (t.getAttribute("data-jatt-code") || t.hasAttribute("data-jatt-note"))) {
+        _wsFormDirty = true;
+      }
+    };
+    wsEl.addEventListener("input", markIfEntry);
+    wsEl.addEventListener("change", markIfEntry);
+    wsEl.addEventListener("click", function (e) {
+      var t = e && e.target;
+      if (!t || !t.closest) return;
+      if (t.closest("[data-jatt-code]") || t.closest("#btnJrnAllHadir") || t.closest("[data-jrn-tp-idx]")) {
+        _wsFormDirty = true;
+      }
+      if (t.closest("#btnCancelEditJrn") || t.closest("#btnCancelEditStu") || t.closest("#btnCancelEditGtk") || t.closest("#btnCancelEditFin") || t.closest("#btnCancelEditSr")) {
+        clearWsFormDirty({ render: false });
+      }
+    });
+    wsEl.addEventListener("submit", function () {
+      setTimeout(function () { clearWsFormDirty({ render: false }); }, 80);
+    });
+  })();
+
+  global.SimIsUserEditingForm = isUserEditingWorkspace;
+  global.SimClearWsFormDirty = clearWsFormDirty;
+
+  // =========================================================================
   // REACTIVE SUBSCRIPTION, HEADER / OVERFLOW / HASH SYNC & BOOT
   // =========================================================================
   S.subscribe(function () {
-    var wsKioskBtn = document.getElementById("wsKioskBtn");
-  if (wsKioskBtn) wsKioskBtn.addEventListener("click", function () {
-    if (global.SimProAddons && typeof global.SimProAddons.openKiosk === "function") {
-      global.SimProAddons.openKiosk();
-    }
-  });
-
-  refreshSchoolIdentity();
+    refreshSchoolIdentity();
     updateWsSyncStatusPill();
+    if (isUserEditingWorkspace() && !global.SimForceWorkspaceRender) {
+      _deferredWsSyncRender = true;
+      return;
+    }
     renderWorkspace();
   });
 
@@ -2327,21 +2401,25 @@
     portalState = S.safeParse(S.PORTAL_KEY, { activeRole: portalState.activeRole || "GURU", pins: {} }) || { activeRole: "GURU", pins: {} };
     if (!portalState.pins) portalState.pins = {};
     agendas = S.safeParse(S.AGENDA_KEY, []);
-    var wsKioskBtn = document.getElementById("wsKioskBtn");
-  if (wsKioskBtn) wsKioskBtn.addEventListener("click", function () {
-    if (global.SimProAddons && typeof global.SimProAddons.openKiosk === "function") {
-      global.SimProAddons.openKiosk();
-    }
-  });
-
-  refreshSchoolIdentity();
+    refreshSchoolIdentity();
     updateWsSyncStatusPill();
     renderPortals();
     renderCalendar();
     renderAgendas();
     renderAllMenus();
+    if (isUserEditingWorkspace()) {
+      _deferredWsSyncRender = true;
+      if (info && !info.pushed && info.rev && Number(info.rev) > _lastSyncToastRev) {
+        _lastSyncToastRev = Number(info.rev);
+        try { sessionStorage.setItem("sim_last_sync_toast_rev", String(_lastSyncToastRev)); } catch (e) {}
+        showToast("SINKRON DITUNDA", "Update Admin Tersedia (Rev #" + info.rev + ")", "Menunggu Anda selesai menyimpan entri data agar ketikan tidak hilang.");
+      }
+      return;
+    }
     renderWorkspace();
-    if (info && !info.pushed && info.rev) {
+    if (info && !info.pushed && info.rev && Number(info.rev) > _lastSyncToastRev) {
+      _lastSyncToastRev = Number(info.rev);
+      try { sessionStorage.setItem("sim_last_sync_toast_rev", String(_lastSyncToastRev)); } catch (e) {}
       showToast("v" + APP_VERSION, "Data Tersinkron dari Admin (Rev #" + info.rev + ")", (info.schoolName || "Sekolah") + " diperbarui otomatis.");
     }
   };
