@@ -508,7 +508,7 @@
         '<div class="field-group"><label class="field-label">NISN</label><input id="stuNisn" class="input" value="' + S.esc(editStu ? editStu.nisn : "") + '" placeholder="0091200001" /></div>' +
         '<div class="field-group"><label class="field-label">Kelas / Rombel</label><input id="stuClass" class="input" value="' + S.esc(editStu ? editStu.className : "VII-A") + '" required /></div>' +
         '<div class="field-group"><label class="field-label">Tgl Lahir (Login Ortu)</label><input id="stuDob" class="input" value="' + S.esc(editStu ? editStu.birthDate : "") + '" placeholder="15-08-2013" /></div>' +
-        '<div class="field-group"><label class="field-label">No. WA Orang Tua</label><input id="stuWa" class="input" value="' + S.esc(editStu ? editStu.parentPhone : "") + '" placeholder="08xxxxxxxxxx" /></div>' +
+        '<div class="field-group"><label class="field-label">No. WA Orang Tua</label><input id="stuWa" class="input" value="' + S.esc(editStu ? editStu.parentPhone : "") + '" placeholder="+628xxxxxxxxxx" /></div>' +
         '</div>' +
         '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
         '<select id="stuGender" class="select" style="width:90px;"><option value="L" ' + (editStu && editStu.gender === "L" ? "selected" : "") + '>L</option><option value="P" ' + (editStu && editStu.gender === "P" ? "selected" : "") + '>P</option></select>' +
@@ -926,7 +926,7 @@
               { id: "className", label: "Kelas / Rombel", value: target.className, required: true, placeholder: "VII-A / IX-D" },
               { id: "gender", label: "Jenis Kelamin (L/P)", type: "select", value: target.gender === "P" ? "P" : "L", options: [["L", "L (Laki-laki)"], ["P", "P (Perempuan)"]] },
               { id: "birthDate", label: "Tanggal Lahir (Login Ortu)", value: target.birthDate, placeholder: "15-08-2013" },
-              { id: "parentPhone", label: "No. WA Orang Tua", value: target.parentPhone, placeholder: "08xxxxxxxxxx" },
+              { id: "parentPhone", label: "No. WA Orang Tua", value: target.parentPhone, placeholder: "+628xxxxxxxxxx" },
               { id: "status", label: "Status Siswa", type: "select", value: target.status || "Aktif", options: ["Aktif", "PPDB Baru", "Pindah/Lulus"], full: true }
             ],
             onSave: function (vals, setErr) {

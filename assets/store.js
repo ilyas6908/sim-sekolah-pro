@@ -92,7 +92,7 @@
 
   function defaultState() {
     return {
-      version: "3.20.0",
+      version: "3.21.0",
       build: 53,
       accentTheme: "teal",
       kktpThreshold: 75,
@@ -502,8 +502,8 @@
         }
       });
     }
-    base.version = "3.20.0";
-    base.build = 57;
+    base.version = "3.21.0";
+    base.build = 58;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements"].forEach(function (colKey) {
       if (!Array.isArray(base[colKey])) base[colKey] = [];
@@ -526,6 +526,19 @@
       base.school.principalName = legacySchool.principalName || base.school.principalName;
       base.school.principalNip = legacySchool.principalNip || base.school.principalNip;
     }
+    // Standarisasi semua nomor HP/WA lama ke format +628XXXXXX saat memuat state
+    if (base.school && base.school.teacherPhone && isValidWaNumber(base.school.teacherPhone)) {
+      base.school.teacherPhone = normalizeWaNumber(base.school.teacherPhone);
+    }
+    (base.staff || []).forEach(function (g) {
+      if (g && g.phone && isValidWaNumber(g.phone)) g.phone = normalizeWaNumber(g.phone);
+    });
+    (base.students || []).forEach(function (st) {
+      if (st && st.parentPhone && isValidWaNumber(st.parentPhone)) st.parentPhone = normalizeWaNumber(st.parentPhone);
+    });
+    (base.alumni || []).forEach(function (al) {
+      if (al && al.parentPhone && isValidWaNumber(al.parentPhone)) al.parentPhone = normalizeWaNumber(al.parentPhone);
+    });
     bindScheduleTeacherRefs(base);
     syncCurrentStateIntoVault(base, { skipDl: true });
     return base;
@@ -758,23 +771,125 @@
   function normalizeWaNumber(raw) {
     var d = String(raw || "").trim().replace(/[^0-9+]/g, "").replace(/^\+/, "");
     if (!d) return "";
-    if (d.indexOf("620") === 0) d = "0" + d.slice(3);
-    else if (d.indexOf("628") === 0) d = "0" + d.slice(2);
-    else if (d.indexOf("8") === 0 && d.length >= 9) d = "0" + d;
+    if (d.indexOf("0062") === 0) d = d.slice(2);
+    if (d.indexOf("620") === 0) d = "62" + d.slice(3);
+    else if (d.indexOf("08") === 0) d = "62" + d.slice(1);
+    else if (d.indexOf("8") === 0 && d.length >= 9) d = "62" + d;
+    if (/^628\d+$/.test(d)) return "+" + d;
     return d;
   }
 
   function isValidWaNumber(raw) {
     var n = normalizeWaNumber(raw);
-    if (!/^08\d{8,13}$/.test(n)) return false;
-    if (/^08(\d)\1{6,}$/.test(n)) return false;
+    if (!/^\+628\d{8,13}$/.test(n)) return false;
+    if (/^\+628(\d)\1{6,}$/.test(n)) return false;
     return true;
   }
 
   function formatWaMeDigits(raw) {
     var n = normalizeWaNumber(raw);
     if (!n) return "";
-    return n.indexOf("0") === 0 ? ("62" + n.slice(1)) : n;
+    return n.replace(/^\+/, "");
+  }
+
+  var NOTIF_SEEN_KEY = "sim_notif_seen_ids_v1";
+
+  function getSeenNotificationIds() {
+    var arr = safeParse(NOTIF_SEEN_KEY, []);
+    return Array.isArray(arr) ? arr : [];
+  }
+
+  function saveSeenNotificationIds(ids) {
+    try {
+      var uniq = [];
+      var seen = {};
+      (ids || []).forEach(function (x) {
+        var k = String(x || "");
+        if (k && !seen[k]) { seen[k] = 1; uniq.push(k); }
+      });
+      localStorage.setItem(NOTIF_SEEN_KEY, JSON.stringify(uniq.slice(-200)));
+    } catch (e) {}
+  }
+
+  function getActiveNotifications(opts) {
+    opts = opts || {};
+    var today = todayIso();
+    var todayMs = Date.parse(today + "T00:00:00Z");
+    var horizonMs = todayMs + (Number(opts.daysAhead || 7) * 86400000);
+    var seenArr = getSeenNotificationIds();
+    var seenMap = {};
+    seenArr.forEach(function (id) { seenMap[id] = true; });
+    var items = [];
+
+    (state.announcements || []).forEach(function (a) {
+      if (!a || !a.title) return;
+      var id = "ann:" + (a.id || a.title);
+      items.push({
+        id: id,
+        kind: "PENGUMUMAN",
+        date: String(a.date || today).slice(0, 10),
+        title: String(a.title || "").trim(),
+        body: String(a.body || "").trim(),
+        urgency: a.pinned ? "high" : "info",
+        isRead: Boolean(seenMap[id]),
+        target: "ann"
+      });
+    });
+
+    var agendas = safeParse(AGENDA_KEY, []);
+    (Array.isArray(agendas) ? agendas : []).forEach(function (ag) {
+      if (!ag || !ag.title || !ag.date) return;
+      var dStr = String(ag.date).slice(0, 10);
+      var dMs = Date.parse(dStr + "T00:00:00Z");
+      if (isNaN(dMs)) return;
+      if (dMs < todayMs || dMs > horizonMs) return;
+      var isToday = dStr === today;
+      var id = "evt:" + (ag.id || (dStr + ":" + ag.title));
+      items.push({
+        id: id,
+        kind: isToday ? "HARI INI" : "AGENDA",
+        date: dStr,
+        title: String(ag.title || "").trim(),
+        body: String(ag.note || ag.type || "").trim(),
+        urgency: isToday ? "today" : "upcoming",
+        isRead: Boolean(seenMap[id]),
+        target: "agenda"
+      });
+    });
+
+    items.sort(function (a, b) {
+      var rank = { today: 0, high: 1, upcoming: 2, info: 3 };
+      var ra = rank[a.urgency] != null ? rank[a.urgency] : 9;
+      var rb = rank[b.urgency] != null ? rank[b.urgency] : 9;
+      if (ra !== rb) return ra - rb;
+      return String(b.date || "").localeCompare(String(a.date || ""));
+    });
+
+    var unread = items.filter(function (x) { return !x.isRead; });
+    return {
+      items: items,
+      unread: unread,
+      unreadCount: unread.length,
+      todayCount: items.filter(function (x) { return x.urgency === "today"; }).length,
+      annCount: items.filter(function (x) { return x.kind === "PENGUMUMAN"; }).length
+    };
+  }
+
+  function markNotificationRead(id) {
+    if (!id) return;
+    var cur = getSeenNotificationIds();
+    if (cur.indexOf(id) < 0) {
+      cur.push(id);
+      saveSeenNotificationIds(cur);
+    }
+  }
+
+  function markAllNotificationsRead() {
+    var cur = getSeenNotificationIds();
+    var res = getActiveNotifications({ daysAhead: 30 });
+    res.items.forEach(function (it) { if (cur.indexOf(it.id) < 0) cur.push(it.id); });
+    saveSeenNotificationIds(cur);
+    return 0;
   }
 
   function getWaFreshnessInfo(rawPhone, updatedAtIso) {
@@ -1642,8 +1757,8 @@
 
   function sampleStudentCsvTemplate() {
     return "NIS;NISN;Nama;LP;Kelas;TglLahir;WAOrtu;Status\n" +
-      "10007;0091200007;ANANDA LOVEY ANGGREINI;P;IX-D;15-08-2011;081234500007;Aktif\n" +
-      "10008;0091200008;BAGAS PRATAMA;L;VII-A;21-03-2013;081234500008;Aktif\n";
+      "10007;0091200007;ANANDA LOVEY ANGGREINI;P;IX-D;15-08-2011;+6281234500007;Aktif\n" +
+      "10008;0091200008;BAGAS PRATAMA;L;VII-A;21-03-2013;+6281234500008;Aktif\n";
   }
 
   function isMalformedStudent(stu) {
@@ -1801,7 +1916,7 @@
           role: g.role || match.role,
           subject: g.subject || match.subject,
           classWali: (g.classWali && g.classWali !== "-") ? g.classWali : match.classWali,
-          phone: g.phone || match.phone,
+          phone: normalizeWaNumber(g.phone || match.phone),
           phoneUpdatedAt: g.phoneUpdatedAt || match.phoneUpdatedAt
         });
         src = src.map(function (x) { return x.id === match.id ? nextRec : x; });
@@ -1859,7 +1974,7 @@
           nis: stu.nis || match.nis,
           nisn: stu.nisn || match.nisn,
           birthDate: stu.birthDate || match.birthDate,
-          parentPhone: stu.parentPhone || match.parentPhone,
+          parentPhone: normalizeWaNumber(stu.parentPhone || match.parentPhone),
           parentPhoneUpdatedAt: stu.parentPhoneUpdatedAt || match.parentPhoneUpdatedAt,
           status: stu.status || match.status
         });
@@ -1892,8 +2007,8 @@
 
   function sampleStaffCsvTemplate() {
     return "Nama;NIP;Peran;Mapel;WaliKelas;WA\n" +
-      "Ilyas, S.Pd.;196908052007011026;Guru Mapel;IPA;VII-A;08315882350\n" +
-      "Hendra Wijaya, S.E.;198807192015021002;TAS / Tendik;Tata Usaha;-;081300000004\n";
+      "Ilyas, S.Pd.;196908052007011026;Guru Mapel;IPA;VII-A;+628315882350\n" +
+      "Hendra Wijaya, S.E.;198807192015021002;TAS / Tendik;Tata Usaha;-;+6281300000004\n";
   }
 
   // =========================================================================
@@ -3885,6 +4000,10 @@
     isValidWaNumber: isValidWaNumber,
     formatWaMeDigits: formatWaMeDigits,
     getWaFreshnessInfo: getWaFreshnessInfo,
+    getActiveNotifications: getActiveNotifications,
+    getSeenNotificationIds: getSeenNotificationIds,
+    markNotificationRead: markNotificationRead,
+    markAllNotificationsRead: markAllNotificationsRead,
     verifyStudentCredentials: verifyStudentCredentials,
     isStudentAccessComplete: isStudentAccessComplete,
     completeStudentPortalAccess: completeStudentPortalAccess,

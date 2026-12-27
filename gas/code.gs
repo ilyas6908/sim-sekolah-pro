@@ -5138,11 +5138,12 @@ function simSnapshotGet_(p, ctx, token) {
 function normSimPhoneWa_(raw) {
   var d = String(raw || '').trim().replace(/[^0-9+]/g, '').replace(/^\+/, '');
   if (!d) return '';
-  if (d.indexOf('620') === 0) d = '0' + d.slice(3);
-  else if (d.indexOf('628') === 0) d = '0' + d.slice(2);
-  else if (d.indexOf('8') === 0 && d.length >= 9) d = '0' + d;
-  if (!/^08\d{8,13}$/.test(d)) return '';
-  return d;
+  if (d.indexOf('0062') === 0) d = d.slice(2);
+  if (d.indexOf('620') === 0) d = '62' + d.slice(3);
+  else if (d.indexOf('08') === 0) d = '62' + d.slice(1);
+  else if (d.indexOf('8') === 0 && d.length >= 9) d = '62' + d;
+  if (!/^628\d{8,13}$/.test(d)) return '';
+  return '+' + d;
 }
 
 /** Mengizinkan Guru & Siswa/Ortu memutakhirkan No. WA aktif & status wajah miliknya tanpa membuka izin ubah data inti sekolah. */

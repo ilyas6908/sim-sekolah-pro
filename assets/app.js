@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.20.0";
-  var APP_BUILD = 57;
+  var APP_VERSION = "3.21.0";
+  var APP_BUILD = 58;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -838,7 +838,7 @@
       footerTeacher.textContent = parts.length ? parts.join(" • ") : "Klik 'Atur Sekolah' untuk mengatur nama sekolah, NPSN, guru & kepala sekolah.";
     }
 
-    var waMsg = "Halo Admin SIM Sekolah Pro (08315882350) [" + APP_SERIES + "]" + (hasSchool ? " dari " + schoolName : "") + ", saya ingin bertanya.";
+    var waMsg = "Halo Admin SIM Sekolah Pro (+628315882350) [" + APP_SERIES + "]" + (hasSchool ? " dari " + schoolName : "") + ", saya ingin bertanya.";
     var waUrl = "https://wa.me/628315882350?text=" + encodeURIComponent(waMsg);
     var wa1 = document.getElementById("waAdminChipLink"), wa2 = document.getElementById("waSendLink");
     if (wa1) wa1.href = waUrl;
@@ -2067,11 +2067,98 @@
       agendas.push({ id: S.uid("evt"), date: selectedIso, type: ty.value, title: t, note: nInp.value.trim() });
     }
     saveAgendas(); tInp.value = ""; nInp.value = ""; renderCalendar(); renderAgendas();
+    if (typeof refreshWaNotifications === "function") refreshWaNotifications({ announceNew: true });
   });
 
   // =========================================================================
-  // DRAGGABLE FLOATING WHATSAPP ADMIN (08315882350)
+  // DRAGGABLE FLOATING WHATSAPP ADMIN (+628315882350) + NOTIFIKASI AGENDA/PENGUMUMAN
   // =========================================================================
+  var _waToastSeenMap = {};
+  function refreshWaNotifications(opts) {
+    opts = opts || {};
+    var badgeEl = document.getElementById("waNotifBadge");
+    var secEl = document.getElementById("waNotifSection");
+    if (!S || typeof S.getActiveNotifications !== "function") return null;
+    var info = S.getActiveNotifications({ daysAhead: 7 });
+    if (badgeEl) {
+      if (info.unreadCount > 0) {
+        badgeEl.style.display = "inline-flex";
+        badgeEl.textContent = info.unreadCount > 9 ? "9+" : String(info.unreadCount);
+        badgeEl.title = info.unreadCount + " Agenda / Pengumuman belum dibaca";
+      } else {
+        badgeEl.style.display = "none";
+        badgeEl.textContent = "0";
+      }
+    }
+    if (secEl) {
+      if (!info.items.length) {
+        secEl.style.display = "none";
+        secEl.innerHTML = "";
+      } else {
+        var topItems = info.items.slice(0, 4);
+        var shareText = "INFO SEKOLAH (" + ((S.getState().school && S.getState().school.schoolName) || "SIM Sekolah Pro") + "):\n" +
+          topItems.map(function (it, i) { return (i + 1) + ". [" + it.kind + "] " + it.title + " (" + it.date + ")" + (it.body ? " — " + it.body.slice(0, 60) : ""); }).join("\n");
+        secEl.style.display = "block";
+        secEl.innerHTML =
+          '<div class="wa-notif-head">' +
+            '<strong>Agenda &amp; Pengumuman (' + info.items.length + ')</strong>' +
+            (info.unreadCount > 0 ? '<button type="button" id="waNotifMarkAllBtn">Tandai Dibaca</button>' : '<span style="color:var(--ok);font-size:0.68rem;font-weight:700;">Terbaca</span>') +
+          '</div>' +
+          topItems.map(function (it) {
+            var tagCls = it.urgency === "today" ? " is-today" : (it.kind === "PENGUMUMAN" ? " is-ann" : "");
+            return '<button type="button" class="wa-notif-item' + (!it.isRead ? " is-unread" : "") + '" data-wa-notif-id="' + S.esc(it.id) + '" data-wa-notif-target="' + S.esc(it.target) + '">' +
+              '<div><span class="wa-notif-tag' + tagCls + '">' + S.esc(it.kind) + '</span><small style="color:var(--text-muted);font-size:0.66rem;">' + S.esc(it.date) + '</small></div>' +
+              '<div style="font-size:0.78rem;font-weight:700;margin-top:2px;">' + S.esc(it.title) + '</div>' +
+              (it.body ? '<div style="font-size:0.7rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + S.esc(it.body) + '</div>' : '') +
+            '</button>';
+          }).join("") +
+          '<div class="wa-notif-actions">' +
+            '<button type="button" id="waNotifOpenAllBtn">Lihat Semua</button>' +
+            '<a href="https://wa.me/?text=' + encodeURIComponent(shareText) + '" target="_blank" rel="noopener noreferrer">Bagikan ke WA</a>' +
+          '</div>';
+        secEl.querySelector("#waNotifMarkAllBtn")?.addEventListener("click", function () {
+          S.markAllNotificationsRead();
+          refreshWaNotifications({ announceNew: false });
+        });
+        secEl.querySelector("#waNotifOpenAllBtn")?.addEventListener("click", function () {
+          waWidget?.classList.remove("is-open");
+          var hasAnn = info.items.some(function (x) { return x.kind === "PENGUMUMAN"; });
+          if (hasAnn) openWorkspace("governance", "ortu", true);
+          else {
+            var kalEl = document.getElementById("kalender");
+            if (kalEl && kalEl.scrollIntoView) kalEl.scrollIntoView({ behavior: "smooth" });
+          }
+        });
+        secEl.querySelectorAll("[data-wa-notif-id]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var nid = btn.getAttribute("data-wa-notif-id");
+            var tgt = btn.getAttribute("data-wa-notif-target");
+            S.markNotificationRead(nid);
+            waWidget?.classList.remove("is-open");
+            refreshWaNotifications({ announceNew: false });
+            if (tgt === "ann") openWorkspace("governance", "ortu", true);
+            else {
+              var kalEl = document.getElementById("kalender");
+              if (kalEl && kalEl.scrollIntoView) kalEl.scrollIntoView({ behavior: "smooth" });
+            }
+          });
+        });
+      }
+    }
+    if (opts.announceNew && info.unreadCount > 0) {
+      var fresh = info.unread.filter(function (x) { return !_waToastSeenMap[x.id]; });
+      if (fresh.length) {
+        fresh.forEach(function (x) { _waToastSeenMap[x.id] = 1; });
+        var first = fresh[0];
+        var lbl = first.urgency === "today" ? "AGENDA HARI INI" : (first.kind === "PENGUMUMAN" ? "PENGUMUMAN BARU" : "AGENDA BARU");
+        var extra = fresh.length > 1 ? (" (+ " + (fresh.length - 1) + " info lain di gelembung WA)") : " (Cek gelembung WA)";
+        showToast(lbl, first.title, (first.body ? first.body.slice(0, 70) + " " : "") + first.date + extra);
+      }
+    }
+    return info;
+  }
+  global.SimRefreshWaNotif = refreshWaNotifications;
+
   var waWidget = document.getElementById("waWidget"), waFabWrap = document.getElementById("waFabWrap"), waFabBtn = document.getElementById("waFabBtn");
   var waOX = 0, waOY = 0, dragWa = false, movedWa = false, spX = 0, spY = 0, soX = 0, soY = 0;
   function updateWaOrient() {
@@ -2777,6 +2864,7 @@
     if (!global._simApplyingCloudPull) _lastLocalMutateMs = Date.now();
     refreshSchoolIdentity();
     updateWsSyncStatusPill();
+    if (typeof refreshWaNotifications === "function") refreshWaNotifications({ announceNew: false });
     if (global._simApplyingCloudPull && isUserEditingWorkspace() && !global.SimForceWorkspaceRender) {
       _deferredWsSyncRender = true;
       return;
@@ -2836,6 +2924,7 @@
     renderCalendar();
     renderAgendas();
     renderAllMenus();
+    if (typeof refreshWaNotifications === "function") refreshWaNotifications({ announceNew: true });
     if (isUserEditingWorkspace()) {
       _deferredWsSyncRender = true;
       if (info && !info.pushed && info.rev && Number(info.rev) > _lastSyncToastRev) {
@@ -3039,6 +3128,7 @@
   renderAllMenus();
   renderCalendar();
   renderAgendas();
+  if (typeof refreshWaNotifications === "function") refreshWaNotifications({ announceNew: true });
 
   if (typeof S.hydrateVaultFromIdb === "function") {
     S.hydrateVaultFromIdb().then(function (hydrated) {

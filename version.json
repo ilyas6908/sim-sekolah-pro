@@ -1,15 +1,21 @@
 {
-  "version": "3.20.0",
-  "build": 57,
-  "codename": "SIM Sekolah Pro × 26. SmartEdu One — Kartu Pegawai KTP Berkop Sekolah & Presisi 2 Kolom",
+  "version": "3.21.0",
+  "build": 58,
+  "codename": "SIM Sekolah Pro × 26. SmartEdu One — Notifikasi Agenda/Pengumuman di Gelembung WA & Standar +628XXXXXX",
   "releasedAt": "2026-12-27",
   "releaseDate": "2026-12-27",
   "highlights": [
-    "Kartu Pegawai / GTK QR kini berukuran presisi KTP (ID-1: 85,6 × 53,98 mm) lengkap dengan Kop Sekolah di dalam setiap kartu (Logo Kabupaten + Instansi/Dinas/Nama Sekolah/NPSN + Logo Sekolah).",
-    "Pilihan cetak Portrait / Landscape & A4 / F4 dengan pembagian halaman otomatis presisi 2 kolom (A4 Portrait 8/hal • A4 Landscape 6/hal • F4 Portrait 10/hal • F4 Landscape 6/hal), garis potong putus-putus, dan tombol ganti orientasi langsung di jendela pratinjau.",
-    "Dilengkapi Mapel yang Diampu otomatis (dari data GTK + jadwal/beban Waka Akademik), Wali Kelas, NIP bersih (tanpa titik nyasar di depan), No. WA, QR Verifikasi, dan nama Kepala Sekolah."
+    "Notifikasi Agenda & Pengumuman terpadu (`getActiveNotifications`, `markNotificationRead`, `markAllNotificationsRead`) ditempelkan langsung pada gelembung WA mengambang: lencana angka merah berdenyut (`#waNotifBadge`) + daftar ringkas `#waNotifSection` + toast otomatis + tombol *Tandai Dibaca* & *Bagikan ke WA*.",
+    "Standarisasi menyeluruh format nomor HP/WA menjadi **`+628XXXXXX`** di `store.js`, `gas/code.gs` (`normSimPhoneWa_`), auto-migrasi data lama (`school`, `staff`, `students`, `alumni`), template CSV, placeholder input, dan tampilan WA Admin (`+628315882350`).",
+    "Memperbaiki path SVG minor pada ikon gelembung WA di `index.html`."
   ],
   "history": [
+    {
+      "version": "3.21.0",
+      "build": 58,
+      "date": "2026-12-27",
+      "notes": "Notifikasi Agenda & Pengumuman terpasang pada gelembung WA (#waNotifBadge + #waNotifSection + SimRefreshWaNotif + Share WA) dan standarisasi universal format HP/WA +628XXXXXX di store.js, gas/code.gs, UI & template CSV."
+    },
     {
       "version": "3.20.0",
       "build": 57,

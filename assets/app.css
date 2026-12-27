@@ -909,6 +909,102 @@ section { padding: 24px 0; }
 .wa-fab-wrap { position: relative; display: inline-flex; flex-direction: column; align-items: center; padding-bottom: 9px; touch-action: none; user-select: none; }
 .wa-fab { width: 58px; height: 58px; border-radius: 50%; border: none; background: #25d366; color: #fff; cursor: grab; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 12px 28px rgba(37, 211, 102, 0.44); }
 .wa-admin-pill { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); padding: 2px 9px; border-radius: 999px; background: #064e3b; border: 1.5px solid #25d366; color: #ecfdf5; font-size: 0.64rem; font-weight: 800; white-space: nowrap; pointer-events: none; }
+.wa-notif-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--surface);
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.55);
+  z-index: 3;
+  pointer-events: none;
+  animation: waBadgePulse 1.8s ease-in-out infinite;
+}
+@keyframes waBadgePulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}
+.wa-notif-box {
+  margin-bottom: 10px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  max-height: 215px;
+  overflow-y: auto;
+}
+.wa-notif-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 7px;
+  font-size: 0.76rem;
+}
+.wa-notif-head button {
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+.wa-notif-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 9px;
+  padding: 6px 8px;
+  margin-bottom: 5px;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  transition: border-color 0.15s ease;
+}
+.wa-notif-item:hover { border-color: var(--accent); }
+.wa-notif-item.is-unread { border-left: 3px solid #dc2626; }
+.wa-notif-tag {
+  display: inline-block;
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  margin-right: 4px;
+  background: var(--pill-bg);
+  color: var(--accent);
+}
+.wa-notif-tag.is-today { background: rgba(220, 38, 38, 0.14); color: #dc2626; }
+.wa-notif-tag.is-ann { background: rgba(245, 158, 11, 0.18); color: #b45309; }
+.wa-notif-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 0.7rem;
+}
+.wa-notif-actions a, .wa-notif-actions button {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 2px 0;
+}
 
 footer { margin-top: 24px; border-top: 1px solid var(--border); padding: 24px 0 calc(96px + env(safe-area-inset-bottom)); text-align: center; color: var(--text-muted); font-size: 0.84rem; }
 .version-pill-btn { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface-soft); color: var(--text); font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700; cursor: pointer; }

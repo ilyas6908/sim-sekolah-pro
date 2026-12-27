@@ -1,4 +1,4 @@
-# PRD — SIM Sekolah Pro (`v3.20.0 • Build 57`)
+# PRD — SIM Sekolah Pro (`v3.21.0 • Build 58`)
 
 ## 1. Visi & Tujuan Produk
 Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep Learning** dalam satu platform **Single Source of Truth**, lengkap dengan importer perangkat ajar multi-format seluruh mata pelajaran standar Kemendikdasmen, navigasi sinkron lintas menu, pustaka modul lintas mata pelajaran, serta sinkronisasi snapshot otomatis ke Google Apps Script / Google Sheets.
@@ -88,3 +88,6 @@ Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep
 17. **Kartu Pegawai GTK Ukuran KTP Berkop Sekolah & Presisi 2 Kolom (`v3.20.0`)**:
     - `buildGtkKtpCardsPrintHtml` & `openGtkCardsPrint` mencetak kartu ID-1 presisi (`85.6mm × 53.98mm`) berkop sekolah penuh (Logo Kab + Instansi/Dinas/Sekolah/NPSN + Logo Sekolah), dilengkapi **Mapel yang Diampu** otomatis (`resolveStaffSubjects`), Jabatan/Wali Kelas, NIP bersih, No. WA, dan QR Verifikasi.
     - `computeKtpCardLayout` menghitung pembagian halaman otomatis presisi 2 kolom untuk A4 Portrait (`8/hal`), A4 Landscape (`6/hal`), F4 Portrait (`10/hal`), dan F4 Landscape (`6/hal`), dengan pilihan cetak Portrait/Landscape & toggle garis potong.
+18. **Notifikasi Agenda/Pengumuman di Gelembung WA & Standar Nomor HP/WA `+628XXXXXX` (`v3.21.0`)**:
+    - `getActiveNotifications`, `markNotificationRead`, dan `markAllNotificationsRead` menampilkan lencana angka merah berdenyut (`#waNotifBadge`) dan daftar ringkas (`#waNotifSection`) langsung di gelembung WA mengambang, dengan tombol *Tandai Dibaca*, *Lihat Semua*, dan *Bagikan ke WA*.
+    - `normalizeWaNumber` (`store.js`) dan `normSimPhoneWa_` (`gas/code.gs`) disatukan ke format internasional **`+628XXXXXX`** (auto-migrasi data lama saat memuat state, sementara link `wa.me/` tetap menggunakan digit `628XXXXXX` tanpa `+`).

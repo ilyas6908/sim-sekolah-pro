@@ -1870,7 +1870,7 @@
         '<select id="gRole" class="select">' + ["Guru Mapel", "Wali Kelas", "Kepala Sekolah", "TAS / Tendik"].map(function (r) { return '<option ' + (editGtk && editGtk.role === r ? "selected" : "") + '>' + r + '</option>'; }).join("") + '</select>' +
         '<input id="gSubj" class="input" value="' + S.esc(editGtk ? editGtk.subject : "") + '" placeholder="Mapel / Unit" />' +
         '<input id="gWali" class="input" value="' + S.esc(editGtk ? editGtk.classWali : "") + '" placeholder="Wali Kelas (mis VII-A)" />' +
-        '<input id="gPhone" class="input" required value="' + S.esc(editGtk ? editGtk.phone : "") + '" placeholder="No. WA Aktif (wajib 08...)" />' +
+        '<input id="gPhone" class="input" required value="' + S.esc(editGtk ? editGtk.phone : "") + '" placeholder="No. WA Aktif (+628xxxxxxxxxx)" />' +
         '</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">' +
         '<button type="submit" class="btn-primary btn-sm">' + ico(editGtk ? "checkCircle" : "plus", 14) + (editGtk ? " Simpan Perubahan GTK" : " Simpan GTK") + '</button>' +
         '</div></form>' +
@@ -3597,6 +3597,7 @@
         if (aId) s.announcements = s.announcements.map(function (x) { return x.id === aId ? rec : x; });
         else s.announcements.unshift(rec);
       }, aId ? "Edit Pengumuman" : "Terbitkan Pengumuman");
+      if (typeof global.SimRefreshWaNotif === "function") global.SimRefreshWaNotif({ announceNew: true });
     });
 
     root.querySelectorAll("[data-edit-ann]").forEach(function (b) {

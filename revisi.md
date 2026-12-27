@@ -1,5 +1,13 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.21.0 • Build 58
+- **Notifikasi Agenda & Pengumuman di Gelembung WA (`store.js`, `index.html`, `app.js`, `app.css`, `modules_ops.js`):**
+  - Menambahkan lencana angka merah berdenyut (`#waNotifBadge`) di sudut tombol WA mengambang dan panel `#waNotifSection` di dalam gelembung WA berisi agenda hari ini/mendatang (7 hari) & pengumuman terbaru lengkap dengan tombol **Tandai Dibaca**, **Lihat Semua**, dan **Bagikan ke WA**.
+  - Otomatis memicu toast deduped saat ada Agenda baru, Pengumuman baru, atau hasil sinkronisasi Cloud Admin.
+- **Standarisasi Format Nomor HP/WA `+628XXXXXX` (`store.js`, `gas/code.gs`, `index.html`, `app.js`, `modules_ops.js`, `modules_core.js`):**
+  - Menyatukan `normalizeWaNumber()` & `normSimPhoneWa_()` ke format seragam **`+628XXXXXX`** (otomatis mengonversi `08...`, `628...`, `6208...`, `00628...`, `8...`), auto-migrasi data lama (`school`, `staff`, `students`, `alumni`) saat memuat state, sementara URL `wa.me/` tetap memakai digit `628XXXXXX`.
+  - Memperbarui tampilan WA Admin (`+628315882350`), template CSV, dan placeholder form.
+
 ## v3.20.0 • Build 57
 - **Kartu Pegawai / GTK Ukuran KTP Berkop Sekolah (`store.js`, `modules_ops.js`):**
   - Mengganti layout lama `#btnPrintGtkCards` menjadi engine cetak khusus `resolveStaffSubjects`, `computeKtpCardLayout`, `buildGtkKtpCardsPrintHtml`, dan `openGtkCardsPrint`.
