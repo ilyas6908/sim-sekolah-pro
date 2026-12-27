@@ -1,21 +1,32 @@
 import {
+  absorbPipSetupFromHash,
   buildFullBackupJson,
+  buildPipTeamSetupUrl,
   buildStudentPackageJson,
   changeOperatorPin,
+  clearSessionAdminPin,
   deleteAgenda,
   deleteAgendaFromGasCloud,
   getAllAgendas,
+  getMasterSyncMeta,
+  getSessionAdminPin,
   getTeamWaContacts,
   getUpcomingAgendas,
+  onMasterDataChanged,
   pullAgendasFromGasCloud,
+  pullMasterSnapshotFromGasCloud,
   pullPublicProfilFromGasCloud,
   pullReportsFromGasCloud,
   pushAgendaToGasCloud,
+  pushMasterSnapshotToGasCloud,
   pushPublicProfilToGasCloud,
   saveAgenda,
+  setSessionAdminPin,
   submitReportToGasCloud,
+  syncMasterTwoWayWithGasCloud,
   verifyOperatorPin,
   verifyStudentForPortal,
+  verifyStudentViaGasCloud,
   computeDashboardStats,
   computeUsageTotals,
   createDefaultBerkas,
@@ -89,7 +100,142 @@ import {
   syncPublicPipNotifsBridge
 } from './widgets.js';
 
-const APP_VERSION = '1.9.0';
+const APP_VERSION = '1.10.0';
+
+let masterSyncTimer = null;
+let masterSyncInFlight = false;
+
+function scheduleAutoPushMaster() {
+  if (!isOperatorUnlocked()) return;
+  const prof = getCache().profil || {};
+  if (!String(prof.gasWebhookUrl || '').trim() || !getSessionAdminPin()) return;
+  if (masterSyncTimer) clearTimeout(masterSyncTimer);
+  masterSyncTimer = setTimeout(async () => {
+    if (masterSyncInFlight) return;
+    masterSyncInFlight = true;
+    try {
+      const res = await pushMasterSnapshotToGasCloud(prof.gasWebhookUrl, prof.gasToken, getSessionAdminPin(), 'Tim PIP');
+      if (res && res.ok) {
+        updateDashSyncStrip();
+      }
+    } catch {
+      // Quiet retry on next edit or manual sync
+    } finally {
+      masterSyncInFlight = false;
+    }
+  }, 1800);
+}
+
+async function runManualTwoWayMasterSync(btnEl) {
+  const prof = getCache().profil || {};
+  if (!String(prof.gasWebhookUrl || '').trim()) {
+    showToast('URL Google Apps Script belum diisi. Buka Pengaturan terlebih dahulu.', true);
+    return;
+  }
+  if (!getSessionAdminPin()) {
+    showToast('Silakan Login Tim PIP (PIN) terlebih dahulu untuk sinkron 2 arah Master.', true);
+    openOperatorLoginModal(state.activeTab);
+    return;
+  }
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.dataset.origLabel = btnEl.textContent;
+    btnEl.textContent = 'Menyinkronkan...';
+  }
+  try {
+    const res = await syncMasterTwoWayWithGasCloud({ force: false, updatedBy: 'Tim PIP' });
+    if (!res.ok) throw new Error(res.error || 'Sinkron 2 arah gagal.');
+    if (res.direction === 'pulled') {
+      syncPublicPipNotifsBridge(getCache());
+      refreshWhatsappNotifications();
+      showToast(`Tarik data sukses (Rev #${res.rev}): ${getCache().penerima.length} siswa, ${getCache().nominasi.length} nominasi, ${getCache().waliList.length} wali.`);
+      renderCurrentView();
+    } else if (res.direction === 'pushed') {
+      showToast(`Kirim data sukses (Rev #${res.rev}) ke Cloud! Aplikasi satunya otomatis ikut sinkron.`);
+      updateDashSyncStrip();
+    } else {
+      showToast(`Data sudah paling mutakhir (Cloud Rev #${res.rev || 0}).`);
+      updateDashSyncStrip();
+    }
+  } catch (err) {
+    showToast('Sinkron Cloud gagal: ' + err.message, true);
+  } finally {
+    if (btnEl) {
+      btnEl.disabled = false;
+      btnEl.textContent = btnEl.dataset.origLabel || 'Sinkron 2 Arah';
+    }
+  }
+}
+
+function buildDashSyncStripHtml() {
+  const prof = getCache().profil || {};
+  const hasGas = Boolean(String(prof.gasWebhookUrl || '').trim());
+  const unlocked = isOperatorUnlocked();
+  const meta = getMasterSyncMeta();
+  const lastStr = meta.lastSyncAt
+    ? new Date(meta.lastSyncAt).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+    : 'Belum pernah';
+  let statusBadge = '';
+  let hint = '';
+  if (!hasGas) {
+    statusBadge = '<span class="badge badge-warn">Mode Lokal</span>';
+    hint = 'Hubungkan URL GAS (atau pakai Link Setup Tim PIP) agar data selalu sinkron dengan 28. LAPORAN PIP.';
+  } else if (meta.localDirty) {
+    statusBadge = '<span class="badge badge-warn">Rev #' + meta.rev + ' &bull; Menunggu Push</span>';
+    hint = 'Ada perubahan lokal yang siap disinkronkan ke Cloud.';
+  } else if (meta.rev > 0) {
+    statusBadge = '<span class="badge badge-ok">Cloud Rev #' + meta.rev + ' &bull; Tersinkron</span>';
+    hint = 'Terakhir sinkron: ' + esc(lastStr);
+  } else {
+    statusBadge = '<span class="badge badge-blue">GAS Terhubung</span>';
+    hint = unlocked ? 'Klik Sinkron 2 Arah untuk menarik / mendorong Master PIP (55 siswa, nominasi & wali).' : 'Login Tim PIP (PIN) untuk mengaktifkan sinkron otomatis 2 arah.';
+  }
+  return [
+    '<div id="dash-sync-bar" class="card" style="padding:0.62rem 0.9rem; margin-bottom:0.85rem; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.55rem;">',
+    '  <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.45rem; font-size:0.8rem;">',
+    '    <strong>Sinkron Master PIP:</strong> ', statusBadge,
+    '    <span style="color:var(--slate);">', hint, '</span>',
+    '  </div>',
+    '  <div class="btn-row">',
+    hasGas && unlocked ? '    <button type="button" class="btn btn-sm btn-emerald" id="dash-btn-sync-2way">Sinkron 2 Arah</button>' : '',
+    hasGas && unlocked ? '    <button type="button" class="btn btn-sm" id="dash-btn-copy-setup">Salin Link Setup</button>' : '',
+    !unlocked && hasGas ? '    <button type="button" class="btn btn-sm btn-blue" id="dash-btn-sync-login">Login PIN untuk Sync</button>' : '',
+    '  </div>',
+    '</div>'
+  ].join('');
+}
+
+function updateDashSyncStrip() {
+  const el = document.getElementById('dash-sync-bar');
+  if (!el) return;
+  const wrap = document.createElement('div');
+  wrap.innerHTML = buildDashSyncStripHtml();
+  const nextEl = wrap.firstElementChild;
+  if (nextEl && el.parentNode) {
+    el.parentNode.replaceChild(nextEl, el);
+    bindDashSyncStripEvents();
+  }
+}
+
+function bindDashSyncStripEvents() {
+  const btnSync = document.getElementById('dash-btn-sync-2way');
+  if (btnSync) btnSync.addEventListener('click', () => runManualTwoWayMasterSync(btnSync));
+  const btnSetup = document.getElementById('dash-btn-copy-setup');
+  if (btnSetup) {
+    btnSetup.addEventListener('click', async () => {
+      const link = buildPipTeamSetupUrl();
+      if (!link) return showToast('URL GAS belum diisi.', true);
+      try {
+        await navigator.clipboard.writeText(link);
+        showToast('Link Setup Tim PIP disalin! Buka di aplikasi satunya agar otomatis tersambung ke Cloud GAS yang sama.');
+      } catch {
+        window.prompt('Salin Link Setup Tim PIP berikut:', link);
+      }
+    });
+  }
+  const btnLogin = document.getElementById('dash-btn-sync-login');
+  if (btnLogin) btnLogin.addEventListener('click', () => openOperatorLoginModal('dashboard'));
+}
 
 const state = {
   activeTab: 'dashboard',
@@ -224,7 +370,10 @@ function mountPipWhatsappWidget() {
 function setOperatorUnlockedState(unlocked) {
   try {
     if (unlocked) sessionStorage.setItem(SESSION_OPERATOR_KEY, '1');
-    else sessionStorage.removeItem(SESSION_OPERATOR_KEY);
+    else {
+      sessionStorage.removeItem(SESSION_OPERATOR_KEY);
+      clearSessionAdminPin();
+    }
   } catch {}
   document.body.classList.toggle('portal-student-mode', !unlocked);
   refreshWhatsappNotifications();
@@ -280,6 +429,7 @@ function openOperatorLoginModal(targetTabAfterLogin = 'dashboard') {
         pinInp.select();
         return;
       }
+      setSessionAdminPin(pinInp.value);
       setOperatorUnlockedState(true);
       closeModal();
       try {
@@ -288,9 +438,25 @@ function openOperatorLoginModal(targetTabAfterLogin = 'dashboard') {
         }
       } catch {}
       const nextTab = ADMIN_ONLY_TABS.has(targetTabAfterLogin) ? targetTabAfterLogin : 'dashboard';
-      showToast('Login Tim Pengelola berhasil! Seluruh menu admin terbuka.');
+      showToast('Login Tim Pengelola berhasil! Memeriksa sinkron data Master PIP...');
       setActiveTab(nextTab);
       maybeNotifyUpcomingAgendas(true);
+      const profLogin = getCache().profil || {};
+      if (String(profLogin.gasWebhookUrl || '').trim()) {
+        syncMasterTwoWayWithGasCloud({ force: false, updatedBy: 'Tim PIP' })
+          .then((syncRes) => {
+            if (syncRes && syncRes.direction === 'pulled') {
+              syncPublicPipNotifsBridge(getCache());
+              refreshWhatsappNotifications();
+              showToast(`Master PIP tersinkron (Rev #${syncRes.rev}): ${getCache().penerima.length} siswa aktif.`);
+              renderCurrentView();
+            } else if (syncRes && syncRes.direction === 'pushed') {
+              showToast(`Master PIP diunggah ke Cloud (Rev #${syncRes.rev}).`);
+              updateDashSyncStrip();
+            }
+          })
+          .catch(() => {});
+      }
     } finally {
       submitBtn.disabled = false;
       submitBtn.textContent = 'Buka Menu Admin';
@@ -625,6 +791,8 @@ function renderDashboardView() {
     headActionsHtml,
     '</div>',
 
+    buildDashSyncStripHtml(),
+
     '<div class="stats-grid">',
     '  <div class="stat-card">',
     '    <div class="stat-label">Penerima PIP Aktif</div>',
@@ -726,6 +894,7 @@ function renderDashboardView() {
     const el = document.getElementById(id);
     if (el) el.addEventListener('click', fn);
   };
+  bindDashSyncStripEvents();
   bindClick('dash-go-cetak', () => setActiveTab('cetak'));
   bindClick('dash-go-siswa', () => setActiveTab('siswa'));
   bindClick('dash-go-lapor', () => setActiveTab('lapor'));
@@ -2783,8 +2952,29 @@ function renderSyncView() {
       ].join('')
     : '';
 
+  const masterMeta = getMasterSyncMeta();
+  const hasGasUrl = Boolean(String(cache.profil?.gasWebhookUrl || '').trim());
+  const masterCardHtml = [
+    '<div class="card" style="margin-bottom:1rem; border-left:4px solid #14b8a6;">',
+    '  <div class="card-title">0. Sinkron 2 Arah Cloud Master (28. LAPORAN PIP &harr; SIM Sekolah Pro)</div>',
+    '  <div class="btn-row" style="margin-bottom:0.55rem;">',
+    hasGasUrl ? '    <span class="badge badge-ok">GAS Terhubung</span>' : '    <span class="badge badge-warn">URL GAS Belum Diisi</span>',
+    '    <span class="badge badge-blue">Cloud Rev #' + masterMeta.rev + '</span>',
+    masterMeta.localDirty ? '    <span class="badge badge-warn">Ada Perubahan Lokal Belum Terkirim</span>' : '',
+    '  </div>',
+    '  <p style="font-size:0.83rem; color:var(--slate); margin-top:0;">Setiap perubahan <strong>Penerima PIP, SK Nominasi, Alih Wali, Penggunaan Dana, &amp; Agenda</strong> otomatis saling sinkron 2 arah lewat Google Sheets privat sekolah Anda &mdash; <strong>tanpa</strong> mempublikasikan data siswa ke GitHub publik.</p>',
+    '  <div class="btn-row">',
+    '    <button type="button" class="btn btn-emerald" id="btn-sync-master-2way">Sinkron 2 Arah Sekarang</button>',
+    '    <button type="button" class="btn btn-sm btn-blue" id="btn-sync-master-pull">Tarik dari Cloud</button>',
+    '    <button type="button" class="btn btn-sm" id="btn-sync-master-push">Dorong ke Cloud</button>',
+    '    <button type="button" class="btn btn-sm" id="btn-copy-setup-link">Salin Link Setup Tim PIP</button>',
+    '  </div>',
+    '</div>'
+  ].join('');
+
   mainEl.innerHTML = [
-    '<div class="page-head"><div><h1>Impor Excel (.xlsb / .xlsx), Backup (.json / .zip) &amp; Restore Multi-Device</h1><p>Perbarui data langsung dari file SIPINTAR, cadangkan seluruh database beserta foto ke file JSON atau ZIP, dan pulihkan antar perangkat.</p></div></div>',
+    '<div class="page-head"><div><h1>Impor Excel (.xlsb / .xlsx), Backup (.json / .zip) &amp; Restore Multi-Device</h1><p>Perbarui data langsung dari file SIPINTAR, sinkron 2 arah via Cloud GAS, cadangkan database beserta foto ke JSON/ZIP, dan pulihkan antar perangkat.</p></div></div>',
+    masterCardHtml,
     '<div class="grid-2">',
     '  <div class="card">',
     '    <div class="card-title">1. Impor Data dari File Excel (.xlsb / .xlsx / .csv)</div>',
@@ -2841,6 +3031,45 @@ function renderSyncView() {
     '  <button class="btn btn-danger" id="btn-reset-seed">Reset Data Awal SMPN 1 Gondang</button>',
     '</div>'
   ].join('');
+
+  document.getElementById('btn-sync-master-2way')?.addEventListener('click', (e) => {
+    runManualTwoWayMasterSync(e.currentTarget);
+  });
+  document.getElementById('btn-sync-master-pull')?.addEventListener('click', async () => {
+    const prof = getCache().profil || {};
+    try {
+      const res = await pullMasterSnapshotFromGasCloud(prof.gasWebhookUrl, prof.gasToken, getSessionAdminPin(), { force: true });
+      if (!res.ok) throw new Error(res.error || 'Gagal menarik data.');
+      if (res.emptyRemote) return showToast('Cloud Master masih kosong. Klik "Dorong ke Cloud" dari 28. LAPORAN PIP dulu.', true);
+      syncPublicPipNotifsBridge(getCache());
+      refreshWhatsappNotifications();
+      showToast(`Tarik penuh sukses (Rev #${res.rev}): ${getCache().penerima.length} siswa aktif.`);
+      renderSyncView();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
+  document.getElementById('btn-sync-master-push')?.addEventListener('click', async () => {
+    const prof = getCache().profil || {};
+    try {
+      const res = await pushMasterSnapshotToGasCloud(prof.gasWebhookUrl, prof.gasToken, getSessionAdminPin(), 'Tim PIP');
+      if (!res.ok) throw new Error(res.error || 'Gagal mendorong data.');
+      showToast(`Data master berhasil dikirim ke Cloud (Rev #${res.rev})!`);
+      renderSyncView();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
+  document.getElementById('btn-copy-setup-link')?.addEventListener('click', async () => {
+    const link = buildPipTeamSetupUrl();
+    if (!link) return showToast('URL GAS belum diisi di menu Pengaturan.', true);
+    try {
+      await navigator.clipboard.writeText(link);
+      showToast('Link Setup Tim PIP disalin! Buka link tersebut di perangkat / aplikasi satunya.');
+    } catch {
+      window.prompt('Salin Link Setup Tim PIP berikut:', link);
+    }
+  });
 
   document.getElementById('inp-import-excel').addEventListener('change', async (e) => {
     const file = e.target.files && e.target.files[0];
@@ -3322,13 +3551,24 @@ function renderPortalSiswaView() {
   if (!student || ps.subStep === 1) {
     const formVerify = document.getElementById('portal-verify-form');
     if (formVerify) {
-      formVerify.addEventListener('submit', (e) => {
+      formVerify.addEventListener('submit', async (e) => {
         e.preventDefault();
         const nisnVal = document.getElementById('portal-nisn').value.trim();
         const dobVal = document.getElementById('portal-dob').value.trim();
         ps.nisnInput = nisnVal;
         ps.dobInput = dobVal;
-        const res = verifyStudentForPortal(nisnVal, dobVal);
+        let res = verifyStudentForPortal(nisnVal, dobVal);
+        if (!res.ok && String((getCache().profil || {}).gasWebhookUrl || '').trim()) {
+          const btnSub = formVerify.querySelector('button[type="submit"]');
+          if (btnSub) { btnSub.disabled = true; btnSub.textContent = 'Memeriksa Cloud...'; }
+          try {
+            const cRes = await verifyStudentViaGasCloud(getCache().profil.gasWebhookUrl, getCache().profil.gasToken, nisnVal, dobVal);
+            if (cRes && cRes.ok && cRes.student) res = cRes;
+            else if (cRes && cRes.error) res = { ok: false, error: cRes.error };
+          } finally {
+            if (btnSub) { btnSub.disabled = false; btnSub.textContent = 'Masuk Portal'; }
+          }
+        }
         if (!res.ok) {
           ps.verifyError = res.error;
           renderPortalSiswaView();
@@ -3336,8 +3576,8 @@ function renderPortalSiswaView() {
         }
         ps.verifyError = '';
         ps.verifiedStudentId = res.student.id;
-        ps.draftUsage = JSON.parse(JSON.stringify(cache.penggunaanMap.get(res.student.id) || createDefaultUsage(res.student)));
-        ps.draftBerkas = JSON.parse(JSON.stringify(cache.berkasMap.get(res.student.id) || createDefaultBerkas(res.student.id)));
+        ps.draftUsage = JSON.parse(JSON.stringify(getCache().penggunaanMap.get(res.student.id) || createDefaultUsage(res.student)));
+        ps.draftBerkas = JSON.parse(JSON.stringify(getCache().berkasMap.get(res.student.id) || createDefaultBerkas(res.student.id)));
         ps.lastCloudResult = null;
         ps.subStep = 2;
         showToast('Selamat datang, ' + res.student.namaPd + '. Silakan lengkapi laporan Anda.');
@@ -4416,6 +4656,21 @@ function setupServiceWorkerAndUpdates() {
     if (document.visibilityState === 'visible' && Date.now() - lastUpdateCheckAt > 300000) {
       checkForAppUpdate(false);
     }
+    if (document.visibilityState === 'visible' && isOperatorUnlocked() && getSessionAdminPin() && !masterSyncInFlight) {
+      const profVis = getCache().profil || {};
+      if (String(profVis.gasWebhookUrl || '').trim()) {
+        syncMasterTwoWayWithGasCloud({ force: false, updatedBy: 'Tim PIP' })
+          .then((syncRes) => {
+            if (syncRes && syncRes.direction === 'pulled') {
+              syncPublicPipNotifsBridge(getCache());
+              refreshWhatsappNotifications();
+              showToast(`Master PIP diperbarui otomatis (Rev #${syncRes.rev}).`);
+              renderCurrentView();
+            }
+          })
+          .catch(() => {});
+      }
+    }
   });
   window.addEventListener('online', () => {
     checkForAppUpdate(false);
@@ -4448,6 +4703,11 @@ async function bootstrap() {
   bindGlobalNavigation();
   try {
     await initDatabase();
+    onMasterDataChanged(scheduleAutoPushMaster);
+    const setupRes = await absorbPipSetupFromHash();
+    if (setupRes && setupRes.absorbed) {
+      showToast('Koneksi Cloud GAS Tim PIP berhasil dipasang otomatis dari Link Setup!');
+    }
     applyBrandLogosToShell();
     mountPipWhatsappWidget();
     const params = new URLSearchParams(window.location.search);
@@ -4481,21 +4741,26 @@ async function bootstrap() {
 
     const prof = getCache().profil || {};
     if (String(prof.gasWebhookUrl || '').trim()) {
-      Promise.allSettled([
+      const initPulls = [
         pullAgendasFromGasCloud(prof.gasWebhookUrl, prof.gasToken),
         pullPublicProfilFromGasCloud(prof.gasWebhookUrl, prof.gasToken)
-      ])
+      ];
+      if (unlocked && getSessionAdminPin()) {
+        initPulls.push(syncMasterTwoWayWithGasCloud({ force: false, updatedBy: 'Tim PIP' }));
+      }
+      Promise.allSettled(initPulls)
         .then((results) => {
           const agOk = results[0] && results[0].status === 'fulfilled' && results[0].value && results[0].value.ok;
           const pubOk = results[1] && results[1].status === 'fulfilled' && results[1].value && results[1].value.ok;
+          const masterRes = results[2] && results[2].status === 'fulfilled' ? results[2].value : null;
           if (pubOk) {
             applyBrandLogosToShell();
             mountPipWhatsappWidget();
           }
-          if (agOk || pubOk) {
+          if (agOk || pubOk || (masterRes && (masterRes.direction === 'pulled' || masterRes.direction === 'pushed'))) {
             syncPublicPipNotifsBridge(getCache());
             refreshWhatsappNotifications();
-            if (state.activeTab === 'dashboard' || state.activeTab === 'lapor' || state.activeTab === 'pengaturan') {
+            if (state.activeTab === 'dashboard' || state.activeTab === 'lapor' || state.activeTab === 'pengaturan' || state.activeTab === 'siswa' || state.activeTab === 'nominasi' || state.activeTab === 'wali') {
               renderCurrentView();
             }
             maybeNotifyUpcomingAgendas(false);

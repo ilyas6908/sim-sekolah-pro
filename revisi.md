@@ -1,5 +1,12 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.26.0 • Build 63
+- **Sinkronisasi 2 Arah Master PIP (`SIM-PIP v1.10.0`: `pip/gas-receiver/Code.gs`, `pip/src/db.js`, `pip/src/app.js`):**
+  - Menambahkan sheet `MasterPIP` (chunk `30.000` karakter) di `gas-receiver/Code.gs` beserta endpoint `masterMeta`, `getMasterSnapshot` (wajib Token + PIN Tim PIP), `saveMasterSnapshot` (monoton `rev + 1`), dan `verifyStudent` (verifikasi NISN + Tanggal Lahir sisi server tanpa mengunduh seluruh 55 siswa ke browser publik).
+  - Menghapus duplikasi deklarasi fungsi `setupPublicSheetIfNeeded()`.
+  - Menambahkan *auto-push* debounced (`1.8s`), *auto-pull* saat login PIN / buka aplikasi / `visibilitychange`, strip **`Cloud Rev #X`** + tombol **`Sinkron 2 Arah`** di Dashboard, Kartu `0` di tab Sync (`Tarik`, `Dorong`, `Sinkron 2 Arah`, **`Salin Link Setup Tim PIP`** `#setup=...`), serta fallback `verifyStudentViaGasCloud` di Portal Siswa.
+  - Menyinkronkan identik ke proyek asli **`28. LAPORAN PIP/`** dan **`FOLDER-KHUSUS-GITHUB/`** tanpa menimpa `src/seed-data.js` di masing-masing proyek.
+
 ## v3.25.0 • Build 62
 - **Kalender Compact 2 Kolom & Bingkai Warna Mengalir pada `SIM-PIP v1.9.0` (`pip/src/widgets.js`, `pip/src/styles.css`, `pip/src/app.js`):**
   - Mengubah kartu `.agenda-red-frame` menjadi bingkai **warna mengalir modern** (`@property --pip-beam-angle` + `conic-gradient` + outer soft glow, ramah `prefers-reduced-motion`).

@@ -1,15 +1,21 @@
 {
-  "version": "3.25.0",
-  "build": 62,
+  "version": "3.26.0",
+  "build": 63,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-27",
   "releaseDate": "2026-12-27",
   "highlights": [
-    "Kalender **Laporan PIP (`v1.9.0`)** kini jauh lebih ringkas **2 kolom modern** dengan **bingkai warna mengalir** (`@property --pip-beam-angle` conic-gradient, hemat baterai / `prefers-reduced-motion`), **legenda titik warna mini**, **filter kategori cepat** (`Semua`/`Agenda`/`Aktivasi`/`Pencairan`), dan **hitung mundur otomatis** (`HARI INI` / `BESOK` / `H-x`).",
-    "Notifikasi **Agenda & Pengumuman PIP** terhubung langsung ke **gelembung WA** (titik merah berdenyut + angka jumlah belum dibaca, suara chime + tombol mute, `Tandai Dibaca`, klik lompat ke tanggal, format **`+628...`**), serta **jembatan lintas aplikasi** ke gelembung WA utama **SIM Sekolah Pro** (`sim_pip_public_notifs_v1`).",
-    "Seluruh perubahan UI & logika PIP tersinkronisasi identik ke proyek asli **`28. LAPORAN PIP/`** dan **`FOLDER-KHUSUS-GITHUB/`** tanpa menimpa **`src/seed-data.js`** masing-masing proyek."
+    "Menambahkan **Sinkronisasi 2 Arah Cloud Master PIP (`v1.10.0`)** melalui sheet `MasterPIP` (berbasis *chunk* `30.000` karakter) di `pip/gas-receiver/Code.gs` agar **`28. LAPORAN PIP`** dan **`sim-sekolah-pro/pip/`** selalu saling sinkron otomatis (`penerima`, `nominasi`, `wali`, `penggunaan`, `agenda`, `profil`) **tanpa** membuka data pribadi siswa di repo GitHub publik.",
+    "Menambahkan **auto-push debounced**, **auto-pull saat login / buka app / kembali aktif tab**, **indikator `Cloud Rev #X`** + tombol **`Sinkron 2 Arah`** di Dashboard, **Link Setup Tim PIP 1-klik (`#setup=`)**, serta endpoint **`verifyStudent`** sisi server untuk Portal Siswa.",
+    "Menghapus duplikasi fungsi `setupPublicSheetIfNeeded()` di `gas-receiver/Code.gs` dan menyinkronkan seluruh file secara identik ke `28. LAPORAN PIP/` & `FOLDER-KHUSUS-GITHUB/` (tetap menjaga `seed-data.js` terpisah)."
   ],
   "history": [
+    {
+      "version": "3.26.0",
+      "build": 63,
+      "date": "2026-12-27",
+      "notes": "Sinkronisasi 2 arah Master PIP (28. LAPORAN PIP <-> sim-sekolah-pro/pip/) via sheet MasterPIP chunked di gas-receiver/Code.gs (masterMeta/getMasterSnapshot/saveMasterSnapshot/verifyStudent), auto-push/pull, status Cloud Rev #X, Link Setup Tim PIP 1 klik, dan hapus duplikat setupPublicSheetIfNeeded()."
+    },
     {
       "version": "3.25.0",
       "build": 62,

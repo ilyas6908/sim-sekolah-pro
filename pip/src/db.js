@@ -602,10 +602,76 @@ export function computeDashboardStats() {
   };
 }
 
+const MASTER_SYNC_META_KEY = 'simpip_master_sync_meta_v1';
+const SESSION_PIN_KEY = 'simpip_session_pin_v1';
+let masterChangeListeners = [];
+let suppressMasterNotify = false;
+
+export function onMasterDataChanged(fn) {
+  if (typeof fn === 'function') masterChangeListeners.push(fn);
+}
+
+function notifyMasterChanged(reason = 'mutation') {
+  if (suppressMasterNotify) return;
+  setMasterSyncMeta({ localDirty: true, lastLocalChangeAt: new Date().toISOString() });
+  masterChangeListeners.forEach((fn) => {
+    try { fn(reason); } catch {}
+  });
+}
+
+export function setSessionAdminPin(pin) {
+  try {
+    const clean = String(pin || '').trim();
+    if (clean) sessionStorage.setItem(SESSION_PIN_KEY, clean);
+    else sessionStorage.removeItem(SESSION_PIN_KEY);
+  } catch {}
+}
+
+export function getSessionAdminPin() {
+  try {
+    return String(sessionStorage.getItem(SESSION_PIN_KEY) || '').trim();
+  } catch {
+    return '';
+  }
+}
+
+export function clearSessionAdminPin() {
+  try { sessionStorage.removeItem(SESSION_PIN_KEY); } catch {}
+}
+
+export function getMasterSyncMeta() {
+  try {
+    const raw = localStorage.getItem(MASTER_SYNC_META_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return {
+      rev: Number(parsed.rev || 0),
+      updatedAt: String(parsed.updatedAt || ''),
+      updatedBy: String(parsed.updatedBy || ''),
+      lastSyncAt: String(parsed.lastSyncAt || ''),
+      lastLocalChangeAt: String(parsed.lastLocalChangeAt || ''),
+      localDirty: Boolean(parsed.localDirty),
+      summary: parsed.summary || null
+    };
+  } catch {
+    return { rev: 0, updatedAt: '', updatedBy: '', lastSyncAt: '', lastLocalChangeAt: '', localDirty: false, summary: null };
+  }
+}
+
+export function setMasterSyncMeta(partial = {}) {
+  try {
+    const next = { ...getMasterSyncMeta(), ...partial };
+    localStorage.setItem(MASTER_SYNC_META_KEY, JSON.stringify(next));
+    return next;
+  } catch {
+    return getMasterSyncMeta();
+  }
+}
+
 export async function saveProfil(profilData) {
   const merged = { ...memCache.profil, ...profilData, id: 'default' };
   await txPut(STORES.PROFIL, merged);
   memCache.profil = merged;
+  notifyMasterChanged('profil');
   return merged;
 }
 
@@ -618,6 +684,7 @@ export async function saveStudent(studentData) {
   if (idx >= 0) memCache.penerima[idx] = normalized;
   else memCache.penerima.push(normalized);
   memCache.penerima.sort((a, b) => a.noUrut - b.noUrut);
+  notifyMasterChanged('student');
   return normalized;
 }
 
@@ -630,12 +697,14 @@ export async function deleteStudent(id) {
   memCache.penerima = (memCache.penerima || []).filter((s) => s.id !== id);
   memCache.penggunaanMap.delete(id);
   memCache.berkasMap.delete(id);
+  notifyMasterChanged('student_delete');
 }
 
 export async function replacePenerimaBulk(rows) {
   const normalized = rows.map((r, i) => normalizePenerimaRow(r, i));
   await txPutMany(STORES.PENERIMA, normalized, true);
   memCache.penerima = normalized.sort((a, b) => a.noUrut - b.noUrut);
+  notifyMasterChanged('penerima_replace');
   return normalized.length;
 }
 
@@ -663,6 +732,7 @@ export async function mergePenerimaBulk(rows) {
     count++;
   }
   memCache.penerima.sort((a, b) => a.noUrut - b.noUrut);
+  notifyMasterChanged('penerima_merge');
   return count;
 }
 
@@ -675,18 +745,21 @@ export async function saveNominasi(nomData) {
   if (idx >= 0) memCache.nominasi[idx] = normalized;
   else memCache.nominasi.push(normalized);
   memCache.nominasi.sort((a, b) => a.noUrut - b.noUrut);
+  notifyMasterChanged('nominasi');
   return normalized;
 }
 
 export async function deleteNominasi(id) {
   await txDelete(STORES.NOMINASI, id);
   memCache.nominasi = (memCache.nominasi || []).filter((n) => n.id !== id);
+  notifyMasterChanged('nominasi_delete');
 }
 
 export async function replaceNominasiBulk(rows) {
   const normalized = rows.map((r, i) => normalizeNominasiRow(r, i));
   await txPutMany(STORES.NOMINASI, normalized, true);
   memCache.nominasi = normalized.sort((a, b) => a.noUrut - b.noUrut);
+  notifyMasterChanged('nominasi_replace');
   return normalized.length;
 }
 
@@ -707,6 +780,7 @@ export async function mergeNominasiBulk(rows) {
     count++;
   }
   memCache.nominasi.sort((a, b) => a.noUrut - b.noUrut);
+  notifyMasterChanged('nominasi_merge');
   return count;
 }
 
@@ -724,6 +798,7 @@ export async function saveUsage(usageData) {
   };
   await txPut(STORES.PENGGUNAAN, record);
   memCache.penggunaanMap.set(record.siswaId, record);
+  notifyMasterChanged('usage');
   return record;
 }
 
@@ -756,12 +831,14 @@ export async function saveWali(waliData) {
   if (idx >= 0) memCache.waliList[idx] = record;
   else memCache.waliList.push(record);
   memCache.waliList.sort((a, b) => a.noUrut - b.noUrut);
+  notifyMasterChanged('wali');
   return record;
 }
 
 export async function deleteWali(id) {
   await txDelete(STORES.WALI, id);
   memCache.waliList = memCache.waliList.filter((w) => w.id !== id);
+  notifyMasterChanged('wali_delete');
 }
 
 export async function logDocumentExport(jenis, siswaId, kertas, orientasi) {
@@ -1075,12 +1152,14 @@ export async function saveAgenda(agendaData) {
   else list.push(record);
   list.sort((a, b) => (a.tanggal || '').localeCompare(b.tanggal || '') || (a.waktu || '').localeCompare(b.waktu || ''));
   memCache.agendaList = list;
+  notifyMasterChanged('agenda');
   return record;
 }
 
 export async function deleteAgenda(id) {
   await txDelete(STORES.AGENDA, id);
   memCache.agendaList = (memCache.agendaList || []).filter((a) => a.id !== id);
+  notifyMasterChanged('agenda_delete');
 }
 
 export async function pushAgendaToGasCloud(gasUrl, gasToken, agendaRecord) {
@@ -1290,4 +1369,258 @@ export async function pullPublicProfilFromGasCloud(gasUrl, gasToken) {
   if (!json.ok || !json.publicProfil) return { ok: false };
   await saveProfil(json.publicProfil);
   return { ok: true, publicProfil: memCache.profil };
+}
+
+// =========================================================================
+// SINKRONISASI 2 ARAH MASTER PIP (28. LAPORAN PIP <-> SIM SEKOLAH PRO)
+// =========================================================================
+
+export function buildMasterSnapshotPayload() {
+  const p = { ...(memCache.profil || DEFAULT_PROFIL_SEKOLAH) };
+  delete p.operatorPin;
+  delete p.gasWebhookUrl;
+  delete p.gasToken;
+  delete p.logoKabDataUrl;
+  delete p.logoSekolahDataUrl;
+  delete p.stempelTtdDataUrl;
+
+  return {
+    format: 'SIMPIP_MASTER_V1',
+    savedAt: new Date().toISOString(),
+    profil: p,
+    penerima: memCache.penerima || [],
+    nominasi: memCache.nominasi || [],
+    wali: memCache.waliList || [],
+    penggunaan: Array.from((memCache.penggunaanMap || new Map()).values()),
+    agenda: memCache.agendaList || []
+  };
+}
+
+export async function applyMasterSnapshotPayload(snapshot, meta = {}) {
+  if (!snapshot || typeof snapshot !== 'object') return { ok: false };
+  suppressMasterNotify = true;
+  try {
+    if (Array.isArray(snapshot.penerima)) {
+      const normP = snapshot.penerima.map((r, i) => normalizePenerimaRow(r, i));
+      await txPutMany(STORES.PENERIMA, normP, true);
+      memCache.penerima = normP.sort((a, b) => a.noUrut - b.noUrut);
+    }
+    if (Array.isArray(snapshot.nominasi)) {
+      const normN = snapshot.nominasi.map((r, i) => normalizeNominasiRow(r, i));
+      await txPutMany(STORES.NOMINASI, normN, true);
+      memCache.nominasi = normN.sort((a, b) => a.noUrut - b.noUrut);
+    }
+    if (Array.isArray(snapshot.wali)) {
+      const normW = snapshot.wali.map((r, i) => normalizeWaliRow(r, i));
+      await txPutMany(STORES.WALI, normW, true);
+      memCache.waliList = normW.sort((a, b) => a.noUrut - b.noUrut);
+    }
+    if (Array.isArray(snapshot.agenda)) {
+      const normA = snapshot.agenda.map((a) => normalizeAgendaRow(a)).filter((a) => a.id && a.judul);
+      await txPutMany(STORES.AGENDA, normA, true);
+      memCache.agendaList = normA.sort((a, b) => (a.tanggal || '').localeCompare(b.tanggal || ''));
+    }
+    if (Array.isArray(snapshot.penggunaan)) {
+      for (const u of snapshot.penggunaan) {
+        if (!u || !u.siswaId) continue;
+        const cur = memCache.penggunaanMap.get(u.siswaId);
+        const incTime = String(u.updatedAt || '');
+        const curTime = String((cur && cur.updatedAt) || '');
+        if (!cur || !curTime || incTime >= curTime) {
+          await txPut(STORES.PENGGUNAAN, u);
+          memCache.penggunaanMap.set(u.siswaId, u);
+        }
+      }
+    }
+    if (snapshot.profil && typeof snapshot.profil === 'object') {
+      const curProf = memCache.profil || DEFAULT_PROFIL_SEKOLAH;
+      const merged = {
+        ...curProf,
+        ...snapshot.profil,
+        id: 'default',
+        gasWebhookUrl: curProf.gasWebhookUrl,
+        gasToken: curProf.gasToken,
+        operatorPin: curProf.operatorPin,
+        logoKabDataUrl: curProf.logoKabDataUrl,
+        logoSekolahDataUrl: curProf.logoSekolahDataUrl,
+        stempelTtdDataUrl: curProf.stempelTtdDataUrl
+      };
+      await txPut(STORES.PROFIL, merged);
+      memCache.profil = merged;
+    }
+    setMasterSyncMeta({
+      rev: Number(meta.rev || 0),
+      updatedAt: String(meta.updatedAt || new Date().toISOString()),
+      updatedBy: String(meta.updatedBy || 'Cloud GAS'),
+      lastSyncAt: new Date().toISOString(),
+      localDirty: false,
+      summary: meta.summary || {
+        penerimaCount: (memCache.penerima || []).length,
+        nominasiCount: (memCache.nominasi || []).length,
+        waliCount: (memCache.waliList || []).length,
+        penggunaanCount: (memCache.penggunaanMap || new Map()).size,
+        agendaCount: (memCache.agendaList || []).length
+      }
+    });
+    return { ok: true };
+  } finally {
+    suppressMasterNotify = false;
+  }
+}
+
+export async function fetchMasterMetaFromGasCloud(gasUrl, gasToken) {
+  const url = String(gasUrl || '').trim();
+  if (!url) return { ok: false, skipped: true };
+  const sep = url.includes('?') ? '&' : '?';
+  const res = await fetch(`${url}${sep}action=masterMeta&token=${encodeURIComponent(String(gasToken || '').trim())}`);
+  if (!res.ok) throw new Error(`Gagal cek status Master Cloud (HTTP ${res.status}).`);
+  const json = await res.json();
+  if (!json.ok) throw new Error(json.error || 'Server Cloud belum diperbarui untuk masterMeta.');
+  return json;
+}
+
+export async function pushMasterSnapshotToGasCloud(gasUrl, gasToken, pin, updatedBy = 'Tim PIP') {
+  const url = String(gasUrl || '').trim();
+  if (!url) return { ok: false, skipped: true };
+  const safePin = String(pin || getSessionAdminPin() || '').trim();
+  if (!safePin) return { ok: false, needPin: true, error: 'PIN Tim PIP belum aktif pada sesi ini.' };
+  const snapshot = buildMasterSnapshotPayload();
+  const res = await fetch(url, {
+    method: 'POST',
+    body: JSON.stringify({
+      action: 'saveMasterSnapshot',
+      token: String(gasToken || '').trim(),
+      pin: safePin,
+      updatedBy,
+      snapshot
+    })
+  });
+  if (!res.ok) throw new Error(`Gagal menyimpan Master PIP ke Cloud (HTTP ${res.status}).`);
+  const json = await res.json();
+  if (!json.ok) throw new Error(json.error || 'Server Cloud menolak simpan Master PIP.');
+  setMasterSyncMeta({
+    rev: Number(json.rev || 0),
+    updatedAt: String(json.updatedAt || new Date().toISOString()),
+    updatedBy: String(json.updatedBy || updatedBy),
+    lastSyncAt: new Date().toISOString(),
+    localDirty: false,
+    summary: json.summary || null
+  });
+  return json;
+}
+
+export async function pullMasterSnapshotFromGasCloud(gasUrl, gasToken, pin, { force = false } = {}) {
+  const url = String(gasUrl || '').trim();
+  if (!url) return { ok: false, skipped: true };
+  const safePin = String(pin || getSessionAdminPin() || '').trim();
+  if (!safePin) return { ok: false, needPin: true, error: 'PIN Tim PIP belum aktif pada sesi ini.' };
+
+  if (!force) {
+    const meta = await fetchMasterMetaFromGasCloud(url, gasToken);
+    const localMeta = getMasterSyncMeta();
+    if (!meta.rev || (meta.rev <= localMeta.rev && (memCache.penerima || []).length > 0)) {
+      return { ok: true, upToDate: true, rev: meta.rev, updatedAt: meta.updatedAt, summary: meta.summary };
+    }
+  }
+
+  const sep = url.includes('?') ? '&' : '?';
+  const res = await fetch(
+    `${url}${sep}action=getMasterSnapshot&token=${encodeURIComponent(String(gasToken || '').trim())}&pin=${encodeURIComponent(safePin)}`
+  );
+  if (!res.ok) throw new Error(`Gagal menarik Master PIP dari Cloud (HTTP ${res.status}).`);
+  const json = await res.json();
+  if (!json.ok) throw new Error(json.error || 'Server Cloud menolak tarik Master PIP.');
+  if (!json.snapshot) return { ok: true, emptyRemote: true, rev: 0 };
+
+  await applyMasterSnapshotPayload(json.snapshot, json);
+  return { ok: true, pulled: true, rev: json.rev, updatedAt: json.updatedAt, summary: json.summary };
+}
+
+export async function syncMasterTwoWayWithGasCloud({ force = false, updatedBy = 'Tim PIP' } = {}) {
+  const prof = memCache.profil || DEFAULT_PROFIL_SEKOLAH;
+  const gasUrl = String(prof.gasWebhookUrl || '').trim();
+  const gasToken = String(prof.gasToken || '').trim();
+  const pin = getSessionAdminPin();
+  if (!gasUrl) return { ok: false, skipped: true, reason: 'no_gas_url' };
+  if (!pin) return { ok: false, needPin: true, reason: 'no_session_pin' };
+
+  const localMeta = getMasterSyncMeta();
+  const remoteMeta = await fetchMasterMetaFromGasCloud(gasUrl, gasToken);
+  const localCount = (memCache.penerima || []).length + (memCache.nominasi || []).length + (memCache.waliList || []).length;
+
+  // If Cloud has newer data (or local is empty & Cloud has data) -> Pull first!
+  if (Number(remoteMeta.rev || 0) > Number(localMeta.rev || 0) || (localCount === 0 && Number(remoteMeta.rev || 0) > 0)) {
+    const pullRes = await pullMasterSnapshotFromGasCloud(gasUrl, gasToken, pin, { force: true });
+    return { ...pullRes, direction: 'pulled' };
+  }
+
+  // If local has data and Cloud is empty, or local has unsynced edits -> Push!
+  if (localCount > 0 && (Number(remoteMeta.rev || 0) === 0 || localMeta.localDirty || force)) {
+    const pushRes = await pushMasterSnapshotToGasCloud(gasUrl, gasToken, pin, updatedBy);
+    return { ...pushRes, direction: 'pushed' };
+  }
+
+  return { ok: true, direction: 'up_to_date', rev: remoteMeta.rev, updatedAt: remoteMeta.updatedAt, summary: remoteMeta.summary };
+}
+
+export async function verifyStudentViaGasCloud(gasUrl, gasToken, nisnInput, dobInput) {
+  const url = String(gasUrl || '').trim();
+  if (!url) return { ok: false, skipped: true };
+  const sep = url.includes('?') ? '&' : '?';
+  const res = await fetch(
+    `${url}${sep}action=verifyStudent&token=${encodeURIComponent(String(gasToken || '').trim())}&nisn=${encodeURIComponent(String(nisnInput || '').trim())}&dob=${encodeURIComponent(String(dobInput || '').trim())}`
+  );
+  if (!res.ok) return { ok: false, error: `Server verifikasi tidak merespons (HTTP ${res.status}).` };
+  const json = await res.json();
+  if (!json.ok || !json.student) return { ok: false, error: json.error || 'Data siswa tidak ditemukan di Cloud.' };
+
+  suppressMasterNotify = true;
+  try {
+    const normStu = normalizePenerimaRow(json.student, (memCache.penerima || []).length);
+    const existsIdx = (memCache.penerima || []).findIndex((s) => s.id === normStu.id);
+    if (existsIdx >= 0) memCache.penerima[existsIdx] = normStu;
+    else memCache.penerima.push(normStu);
+    if (json.penggunaan && json.penggunaan.siswaId) {
+      memCache.penggunaanMap.set(json.penggunaan.siswaId, json.penggunaan);
+    }
+    return { ok: true, student: normStu };
+  } finally {
+    suppressMasterNotify = false;
+  }
+}
+
+export function buildPipTeamSetupUrl(targetBaseUrl) {
+  const prof = memCache.profil || DEFAULT_PROFIL_SEKOLAH;
+  const gasUrl = String(prof.gasWebhookUrl || '').trim();
+  const token = String(prof.gasToken || '').trim();
+  if (!gasUrl) return '';
+  const base = String(targetBaseUrl || (window.location.origin + window.location.pathname)).split('#')[0];
+  const payload = btoa(unescape(encodeURIComponent(JSON.stringify({ gasUrl, token }))));
+  return `${base}#setup=${payload}`;
+}
+
+export async function absorbPipSetupFromHash() {
+  try {
+    const hash = String(window.location.hash || '');
+    const m = hash.match(/#setup=([A-Za-z0-9+/=_-]+)/);
+    if (!m) return { ok: false, skipped: true };
+    const decoded = JSON.parse(decodeURIComponent(escape(atob(m[1]))));
+    const gasUrl = String(decoded.gasUrl || '').trim();
+    const token = String(decoded.token || '').trim();
+    if (!gasUrl.startsWith('https://script.google.com/')) {
+      return { ok: false, error: 'URL GAS pada link setup tidak valid.' };
+    }
+    suppressMasterNotify = true;
+    try {
+      await saveProfil({ gasWebhookUrl: gasUrl, gasToken: token || DEFAULT_PROFIL_SEKOLAH.gasToken });
+    } finally {
+      suppressMasterNotify = false;
+    }
+    try {
+      window.history.replaceState({}, '', window.location.pathname + window.location.search);
+    } catch {}
+    return { ok: true, absorbed: true, gasUrl };
+  } catch (err) {
+    return { ok: false, error: err && err.message };
+  }
 }
