@@ -1,5 +1,10 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.19.0 • Build 56
+- **Modal Pratinjau Impor & Pemetaan Kolom (`app.js`, `app.css`, `modules_ops.js`, `modules_core.js`):** Menambahkan `SimUI.openImportPreviewModal` yang menampilkan pratinjau 8 baris, ringkasan status (Valid, Duplikat, WA Belum Valid, Dilewati), dropdown pemetaan kolom interaktif (re-parse langsung), dan tombol **Unduh Log CSV Baris Bermasalah**.
+- **Deteksi & Penggabungan Duplikat Otomatis (`store.js`):** Menambahkan `detectStaffDuplicates`, `mergeImportedStaff`, `detectStudentDuplicates`, `mergeImportedStudents` (kebijakan `skip`, `update` ber-cascade, `add`) serta `buildImportIssueCsv`.
+- **Hardening `parseStudentRows()` & Pemisahan Toolbar Impor (`store.js`, `modules_ops.js`, `modules_core.js`):** Menyetarakan `parseStudentRows` (deteksi header baris 1–10, normalisasi kelas `IX A` → `IX-A`, WA `+62` → `08` + `parentPhoneUpdatedAt`, dukungan `customMap`) dan memisahkan toolbar impor CSV/XLSX keluar dari `<form id="gtkForm">` & `<form id="stuForm">` ke `.import-toolbar-card`.
+
 ## v3.18.0 • Build 55
 - **Perbaikan "Impor Sukses, Tetapi Data Belum Masuk" pada GTK & Siswa (`app.js`, `modules_ops.js`, `modules_core.js`):**
   - Input file `#gtkCsvInput`/`#stuCsvInput` dan dropdown `#gtkImportMode`/`#stuImportMode` berada di dalam `<form>` sehingga memicu `_wsFormDirty = true` saat memilih file; akibatnya `S.subscribe()` menunda `renderWorkspace()` dan tabel tetap tampil `0/0` walau toast `"Impor Berhasil"` muncul.

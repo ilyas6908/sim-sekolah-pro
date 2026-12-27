@@ -1,4 +1,4 @@
-# PRD — SIM Sekolah Pro (`v3.18.0 • Build 55`)
+# PRD — SIM Sekolah Pro (`v3.19.0 • Build 56`)
 
 ## 1. Visi & Tujuan Produk
 Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep Learning** dalam satu platform **Single Source of Truth**, lengkap dengan importer perangkat ajar multi-format seluruh mata pelajaran standar Kemendikdasmen, navigasi sinkron lintas menu, pustaka modul lintas mata pelajaran, serta sinkronisasi snapshot otomatis ke Google Apps Script / Google Sheets.
@@ -81,3 +81,7 @@ Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep
     - `S.subscribe()` hanya menunda render untuk pull cloud eksternal (`_simApplyingCloudPull`), sehingga impor/simpan/hapus lokal langsung tampil di tabel meski fokus berada di formulir.
     - `#gtkCsvInput`, `#gtkImportMode`, `#stuCsvInput`, `#stuImportMode`, `#wkImportFile` dikecualikan dari dirty-form guard; impor mereset filter aktif & nilai input file serta memicu `flushAfterUserSave`.
     - `parseDelimitedText()` & `parseStaffRows()` mendukung UTF-8 BOM, deteksi pemisah 6 baris awal, header hingga baris ke-10 (file Excel berjudul), normalisasi No. WA & pengisian `phoneUpdatedAt`.
+16. **Pratinjau Impor, Pemetaan Kolom, Deteksi Duplikat & Toolbar Terpisah (`v3.19.0`)**:
+    - `SimUI.openImportPreviewModal` menampilkan ringkasan valid/duplikat/WA kosong/dilewati, pemetaan kolom dinamis, pratinjau 8 baris, dan unduh log CSV baris bermasalah (`buildImportIssueCsv`).
+    - `detectStaffDuplicates` / `mergeImportedStaff` & `detectStudentDuplicates` / `mergeImportedStudents` mendukung kebijakan *Lewati Duplikat*, *Perbarui Data Lama* (cascade), dan *Tetap Tambahkan*.
+    - `parseStudentRows()` disetarakan dengan deteksi header baris 1–10, `normalizeClassKey`, serta normalisasi WA + `parentPhoneUpdatedAt`; toolbar impor dipisahkan keluar dari `<form id="gtkForm">` dan `<form id="stuForm">`.

@@ -1743,7 +1743,75 @@ footer { margin-top: 24px; border-top: 1px solid var(--border); padding: 24px 0 
 }
 .ws-draft-restore-bar strong { color: #b45309; }
 
+/* Toolbar Impor Terpisah & Modal Pratinjau Impor CSV/XLSX */
+.import-toolbar-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+}
+.import-toolbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.imp-preview-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(9, 15, 28, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+.imp-preview-modal {
+  width: min(920px, 100%);
+  max-height: 92vh;
+  overflow: auto;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  padding: 16px 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.imp-map-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.imp-map-field label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 3px;
+}
+.imp-stat-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  align-items: center;
+}
+.imp-foot-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
 @media print {
-  .topbar, .wa-widget, .update-toast, .install-modal-backdrop, .ws-nav-strip, .hero-cta-row, .ph-dock-fixed, .ph-drawer-back, .ws-period-group, .ws-archive-banner, .teacher-dist-host, .kiosk-backdrop, .ws-draft-badge, .ws-sync-defer-banner, .ws-draft-restore-bar { display: none !important; }
+  .topbar, .wa-widget, .update-toast, .install-modal-backdrop, .ws-nav-strip, .hero-cta-row, .ph-dock-fixed, .ph-drawer-back, .ws-period-group, .ws-archive-banner, .teacher-dist-host, .kiosk-backdrop, .ws-draft-badge, .ws-sync-defer-banner, .ws-draft-restore-bar, .imp-preview-backdrop { display: none !important; }
   body { background: #fff !important; color: #0f172a !important; }
 }

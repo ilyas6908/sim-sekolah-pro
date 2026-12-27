@@ -92,7 +92,7 @@
 
   function defaultState() {
     return {
-      version: "3.18.0",
+      version: "3.19.0",
       build: 53,
       accentTheme: "teal",
       kktpThreshold: 75,
@@ -502,8 +502,8 @@
         }
       });
     }
-    base.version = "3.18.0";
-    base.build = 55;
+    base.version = "3.19.0";
+    base.build = 56;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements"].forEach(function (colKey) {
       if (!Array.isArray(base[colKey])) base[colKey] = [];
@@ -1533,29 +1533,54 @@
     return /^(?:1[0-2]|[1-9])(?:[-\s.]+[A-Z0-9]+(?:\s+[A-Z0-9]+)?|[A-Z][A-Z0-9-]{0,5})$/i.test(s);
   }
 
-  function parseStudentRows(rows) {
-    if (!Array.isArray(rows) || !rows.length) return { students: [], skipped: 0 };
-    var first = rows[0].map(function (c) { return String(c || "").trim().toLowerCase(); });
-    var hasHeader = first.some(function (h) { return /nama|name|nis|nisn|kelas|rombel|kelamin|\bjk\b|no\b/.test(h); });
-    var idxMap = { nis: -1, nisn: -1, name: -1, gender: -1, className: -1, birthDate: -1, parentPhone: -1, status: -1 };
-    if (hasHeader) {
-      first.forEach(function (h, i) {
-        if (idxMap.nisn < 0 && /nisn/.test(h)) idxMap.nisn = i;
-        else if (idxMap.nis < 0 && /(\bnis\b|induk|nomor_induk)/.test(h)) idxMap.nis = i;
-        else if (idxMap.name < 0 && /(nama|name|peserta)/.test(h)) idxMap.name = i;
-        else if (idxMap.gender < 0 && /(kelamin|gender|\bl\/p\b|\blp\b|\bjk\b|^sex$)/.test(h)) idxMap.gender = i;
-        else if (idxMap.className < 0 && /(kelas|rombel|class)/.test(h)) idxMap.className = i;
-        else if (idxMap.birthDate < 0 && /(lahir|dob|ttl|birth)/.test(h)) idxMap.birthDate = i;
-        else if (idxMap.parentPhone < 0 && /(wa|hp|telp|phone|ortu|wali)/.test(h)) idxMap.parentPhone = i;
-        else if (idxMap.status < 0 && /status|ket/.test(h)) idxMap.status = i;
-      });
+  function parseStudentRows(rows, customMap) {
+    if (!Array.isArray(rows) || !rows.length) {
+      return { students: [], skipped: 0, noWa: 0, issues: [], rawRows: [], headerIdx: -1, colMap: { nis: -1, nisn: -1, name: -1, gender: -1, className: -1, birthDate: -1, parentPhone: -1, status: -1 } };
     }
-    var students = [], skipped = 0;
-    for (var r = hasHeader ? 1 : 0; r < rows.length; r++) {
-      var raw = (rows[r] || []).map(function (c) { return String(c == null ? "" : c).replace(/^"|"$/g, "").trim(); });
+    var headerIdx = -1;
+    var idxMap = { nis: -1, nisn: -1, name: -1, gender: -1, className: -1, birthDate: -1, parentPhone: -1, status: -1 };
+    var hasCustom = Boolean(customMap && typeof customMap === "object");
+    if (hasCustom) {
+      idxMap = Object.assign({}, idxMap, customMap);
+      var firstScan = Math.min(rows.length, 10);
+      for (var cs = 0; cs < firstScan; cs++) {
+        var cc = (rows[cs] || []).map(function (c) { return String(c == null ? "" : c).replace(/^\uFEFF/, "").trim().toLowerCase(); });
+        if (cc.some(function (h) { return /nama|name|nis|nisn|kelas|rombel/.test(h); })) { headerIdx = cs; break; }
+      }
+      if (headerIdx < 0 && customMap._headerIdx >= 0) headerIdx = Number(customMap._headerIdx);
+    } else {
+      var scanLim = Math.min(rows.length, 10);
+      for (var sr = 0; sr < scanLim; sr++) {
+        var first = (rows[sr] || []).map(function (c) { return String(c == null ? "" : c).replace(/^\uFEFF/, "").trim().toLowerCase(); });
+        if (first.length < 2) continue;
+        var hits = 0;
+        var cand = { nis: -1, nisn: -1, name: -1, gender: -1, className: -1, birthDate: -1, parentPhone: -1, status: -1 };
+        first.forEach(function (h, i) {
+          if (!h) return;
+          if (cand.nisn < 0 && /nisn/.test(h)) { cand.nisn = i; hits++; }
+          else if (cand.nis < 0 && /(\bnis\b|induk|nomor_induk)/.test(h)) { cand.nis = i; hits++; }
+          else if (cand.name < 0 && /(nama|name|peserta|siswa)/.test(h)) { cand.name = i; hits++; }
+          else if (cand.gender < 0 && /(kelamin|gender|\bl\/p\b|\blp\b|\bjk\b|^sex$)/.test(h)) { cand.gender = i; hits++; }
+          else if (cand.className < 0 && /(kelas|rombel|class)/.test(h)) { cand.className = i; hits++; }
+          else if (cand.birthDate < 0 && /(lahir|dob|ttl|birth)/.test(h)) { cand.birthDate = i; hits++; }
+          else if (cand.parentPhone < 0 && /(wa|whatsapp|hp|telp|telepon|phone|ortu|wali|kontak)/.test(h)) { cand.parentPhone = i; hits++; }
+          else if (cand.status < 0 && /status|ket/.test(h)) { cand.status = i; hits++; }
+        });
+        if (cand.name >= 0 && hits >= 2) {
+          headerIdx = sr;
+          idxMap = cand;
+          break;
+        }
+      }
+    }
+    var hasHeader = headerIdx >= 0;
+    var students = [], skipped = 0, noWa = 0, issues = [];
+    var today = todayIso();
+    for (var r = hasHeader ? headerIdx + 1 : 0; r < rows.length; r++) {
+      var raw = (rows[r] || []).map(function (c) { return String(c == null ? "" : c).replace(/^"|"$/g, "").replace(/^\uFEFF/, "").trim(); });
       if (!raw.length || raw.every(function (c) { return !c; })) continue;
       var nis = "", nisn = "", name = "", gender = "L", className = "VII-A", birthDate = "", parentPhone = "", status = "Aktif";
-      if (hasHeader && idxMap.name >= 0) {
+      if ((hasHeader || hasCustom) && idxMap.name >= 0) {
         nis = idxMap.nis >= 0 ? (raw[idxMap.nis] || "") : "";
         nisn = idxMap.nisn >= 0 ? (raw[idxMap.nisn] || "") : "";
         name = raw[idxMap.name] || "";
@@ -1583,20 +1608,32 @@
         if (!name) name = cols.find(function (c) { return /[a-zA-Z]{2,}/.test(c); }) || cols[0] || "";
         if (!nis) nis = String(Date.now() + r).slice(-6);
       }
-      if (!name || !/[a-zA-Z]/.test(name)) { skipped++; continue; }
+      if (!name || !/[a-zA-Z]/.test(name) || /^(no\.?|nama|daftar\s+siswa|rekap)/i.test(name)) {
+        skipped++;
+        issues.push({ row: r + 1, name: name || "-", reason: "Baris dilewati (nama kosong / bukan data siswa)", raw: raw.join(" | ") });
+        continue;
+      }
+      var normCls = className ? (typeof normalizeClassKey === "function" ? normalizeClassKey(className) : className) : "VII-A";
+      var normWa = parentPhone ? normalizeWaNumber(parentPhone) : "";
+      var waValid = isValidWaNumber(normWa || parentPhone);
+      if (!waValid) {
+        noWa++;
+        issues.push({ row: r + 1, name: name, reason: parentPhone ? "No. WA Ortu tidak valid (" + parentPhone + ")" : "No. WA Ortu kosong", raw: raw.join(" | ") });
+      }
       students.push({
         id: uid("stu_" + r),
         nis: nis || String(Date.now() + r).slice(-6),
         nisn: /[a-zA-Z]{3,}/.test(nisn) ? "" : nisn,
         name: name,
         gender: gender === "P" ? "P" : "L",
-        className: className || "VII-A",
+        className: normCls || "VII-A",
         birthDate: birthDate,
-        parentPhone: parentPhone,
+        parentPhone: normWa || parentPhone,
+        parentPhoneUpdatedAt: waValid ? today : "",
         status: status || "Aktif"
       });
     }
-    return { students: students, skipped: skipped };
+    return { students: students, skipped: skipped, noWa: noWa, issues: issues, rawRows: rows, headerIdx: headerIdx, colMap: idxMap };
   }
 
   function parseStudentsCsv(text) {
@@ -1651,10 +1688,13 @@
     return fixed;
   }
 
-  function parseStaffRows(rows) {
-    if (!Array.isArray(rows) || !rows.length) return { staff: [], skipped: 0, noWa: 0 };
+  function parseStaffRows(rows, customMap) {
+    if (!Array.isArray(rows) || !rows.length) {
+      return { staff: [], skipped: 0, noWa: 0, issues: [], rawRows: [], headerIdx: -1, colMap: { name: -1, nip: -1, role: -1, subject: -1, classWali: -1, phone: -1 } };
+    }
     var headerIdx = -1;
     var found = { name: -1, nip: -1, role: -1, subject: -1, classWali: -1, phone: -1 };
+    var hasCustom = Boolean(customMap && typeof customMap === "object");
     var scanLimit = Math.min(rows.length, 10);
     for (var sr = 0; sr < scanLimit; sr++) {
       var cells = (rows[sr] || []).map(function (c) { return String(c == null ? "" : c).replace(/^\uFEFF/, "").trim().toLowerCase(); });
@@ -1677,25 +1717,31 @@
       }
     }
     var hasHeader = headerIdx >= 0;
-    var m = hasHeader ? found : { name: 0, nip: 1, role: 2, subject: 3, classWali: 4, phone: 5 };
+    var m = hasCustom ? Object.assign({ name: -1, nip: -1, role: -1, subject: -1, classWali: -1, phone: -1 }, customMap) : (hasHeader ? found : { name: 0, nip: 1, role: 2, subject: 3, classWali: 4, phone: 5 });
     var startRow = hasHeader ? headerIdx + 1 : 0;
-    var list = [], skipped = 0, noWa = 0;
+    var list = [], skipped = 0, noWa = 0, issues = [];
     var today = todayIso();
     for (var r = startRow; r < rows.length; r++) {
       var row = rows[r] || [];
       if (!row.length || row.every(function (c) { return !String(c == null ? "" : c).trim(); })) continue;
       var g = function (idx) { return idx >= 0 && row[idx] != null ? String(row[idx]).replace(/^"|"$/g, "").replace(/^\uFEFF/, "").trim() : ""; };
       var nm = g(m.name);
-      if (!nm && !hasHeader && row[1] && /[a-zA-Z]/.test(String(row[1]))) {
-        // Fallback when first column is row number (No;Nama;NIP;...)
+      if (!nm && !hasHeader && !hasCustom && row[1] && /[a-zA-Z]/.test(String(row[1]))) {
         nm = g(1);
         m = { name: 1, nip: 2, role: 3, subject: 4, classWali: 5, phone: 6 };
       }
-      if (!nm || !/[a-zA-Z]/.test(nm) || /^(no\.?|nama|daftar\s+guru|rekap)/i.test(nm)) { skipped++; continue; }
+      if (!nm || !/[a-zA-Z]/.test(nm) || /^(no\.?|nama|daftar\s+guru|rekap)/i.test(nm)) {
+        skipped++;
+        issues.push({ row: r + 1, name: nm || "-", reason: "Baris dilewati (nama kosong / bukan data GTK)", raw: row.join(" | ") });
+        continue;
+      }
       var rawPhone = g(m.phone);
       var normPhone = rawPhone ? normalizeWaNumber(rawPhone) : "";
       var waValid = isValidWaNumber(normPhone || rawPhone);
-      if (!waValid) noWa++;
+      if (!waValid) {
+        noWa++;
+        issues.push({ row: r + 1, name: nm, reason: rawPhone ? "No. WA tidak valid (" + rawPhone + ")" : "No. WA kosong", raw: row.join(" | ") });
+      }
       list.push({
         id: uid("gtk_" + r),
         name: nm,
@@ -1707,7 +1753,137 @@
         phoneUpdatedAt: waValid ? today : ""
       });
     }
-    return { staff: list, skipped: skipped, noWa: noWa };
+    return { staff: list, skipped: skipped, noWa: noWa, issues: issues, rawRows: rows, headerIdx: headerIdx, colMap: m };
+  }
+
+  function normNipKey(v) {
+    var d = String(v || "").replace(/\D/g, "");
+    return d.length >= 6 ? d : "";
+  }
+
+  function detectStaffDuplicates(existing, incoming) {
+    var byNip = {}, byName = {};
+    (existing || []).forEach(function (g) {
+      var nk = normNipKey(g.nip);
+      if (nk) byNip[nk] = g;
+      var nm = String(g.name || "").trim().toLowerCase();
+      if (nm) byName[nm] = g;
+    });
+    var dupMap = {};
+    var count = 0;
+    (incoming || []).forEach(function (inc, idx) {
+      var nk = normNipKey(inc.nip);
+      var nm = String(inc.name || "").trim().toLowerCase();
+      var match = (nk && byNip[nk]) || (nm && byName[nm]) || null;
+      if (match) { dupMap[idx] = match; count++; }
+    });
+    return { dupMap: dupMap, count: count };
+  }
+
+  function mergeImportedStaff(existing, incoming, mode, dupPolicy) {
+    var src = Array.isArray(existing) ? existing.slice() : [];
+    var inc = Array.isArray(incoming) ? incoming : [];
+    var policy = dupPolicy || "skip";
+    if (mode === "replace") {
+      return { list: inc.slice(), added: inc.length, updated: 0, skippedDup: 0, dupIssues: [] };
+    }
+    var det = detectStaffDuplicates(src, inc);
+    var added = 0, updated = 0, skippedDup = 0, dupIssues = [];
+    inc.forEach(function (g, idx) {
+      var match = det.dupMap[idx];
+      if (!match) {
+        src.push(g);
+        added++;
+      } else if (policy === "update") {
+        var nextRec = Object.assign({}, match, g, {
+          id: match.id,
+          nip: g.nip || match.nip,
+          role: g.role || match.role,
+          subject: g.subject || match.subject,
+          classWali: (g.classWali && g.classWali !== "-") ? g.classWali : match.classWali,
+          phone: g.phone || match.phone,
+          phoneUpdatedAt: g.phoneUpdatedAt || match.phoneUpdatedAt
+        });
+        src = src.map(function (x) { return x.id === match.id ? nextRec : x; });
+        updated++;
+      } else if (policy === "add") {
+        src.push(g);
+        added++;
+      } else {
+        skippedDup++;
+        dupIssues.push({ row: idx + 1, name: g.name, reason: "Duplikat dilewati (cocok dengan " + match.name + ")", raw: [g.name, g.nip, g.phone].join(" | ") });
+      }
+    });
+    return { list: src, added: added, updated: updated, skippedDup: skippedDup, dupIssues: dupIssues };
+  }
+
+  function detectStudentDuplicates(existing, incoming) {
+    var byNisn = {}, byNis = {}, byNameCls = {};
+    (existing || []).forEach(function (s) {
+      var nisnK = normNipKey(s.nisn);
+      if (nisnK) byNisn[nisnK] = s;
+      var nisK = String(s.nis || "").trim().toLowerCase();
+      if (nisK) byNis[nisK] = s;
+      var ncK = String(s.name || "").trim().toLowerCase() + "|" + String(s.className || "").trim().toLowerCase();
+      if (s.name) byNameCls[ncK] = s;
+    });
+    var dupMap = {};
+    var count = 0;
+    (incoming || []).forEach(function (inc, idx) {
+      var nisnK = normNipKey(inc.nisn);
+      var nisK = String(inc.nis || "").trim().toLowerCase();
+      var ncK = String(inc.name || "").trim().toLowerCase() + "|" + String(inc.className || "").trim().toLowerCase();
+      var match = (nisnK && byNisn[nisnK]) || (nisK && byNis[nisK]) || byNameCls[ncK] || null;
+      if (match) { dupMap[idx] = match; count++; }
+    });
+    return { dupMap: dupMap, count: count };
+  }
+
+  function mergeImportedStudents(existing, incoming, mode, dupPolicy) {
+    var src = Array.isArray(existing) ? existing.slice() : [];
+    var inc = Array.isArray(incoming) ? incoming : [];
+    var policy = dupPolicy || "skip";
+    if (mode === "replace") {
+      return { list: inc.slice(), added: inc.length, updated: 0, skippedDup: 0, updatedRecords: [], dupIssues: [] };
+    }
+    var det = detectStudentDuplicates(src, inc);
+    var added = 0, updated = 0, skippedDup = 0, updatedRecords = [], dupIssues = [];
+    inc.forEach(function (stu, idx) {
+      var match = det.dupMap[idx];
+      if (!match) {
+        src.push(stu);
+        added++;
+      } else if (policy === "update") {
+        var nextStu = Object.assign({}, match, stu, {
+          id: match.id,
+          nis: stu.nis || match.nis,
+          nisn: stu.nisn || match.nisn,
+          birthDate: stu.birthDate || match.birthDate,
+          parentPhone: stu.parentPhone || match.parentPhone,
+          parentPhoneUpdatedAt: stu.parentPhoneUpdatedAt || match.parentPhoneUpdatedAt,
+          status: stu.status || match.status
+        });
+        src = src.map(function (x) { return x.id === match.id ? nextStu : x; });
+        updatedRecords.push(nextStu);
+        updated++;
+      } else if (policy === "add") {
+        src.push(stu);
+        added++;
+      } else {
+        skippedDup++;
+        dupIssues.push({ row: idx + 1, name: stu.name, reason: "Duplikat dilewati (cocok dengan " + match.name + " / " + match.className + ")", raw: [stu.nis, stu.nisn, stu.name, stu.className].join(" | ") });
+      }
+    });
+    return { list: src, added: added, updated: updated, skippedDup: skippedDup, updatedRecords: updatedRecords, dupIssues: dupIssues };
+  }
+
+  function buildImportIssueCsv(issues) {
+    var q = function (v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; };
+    var lines = ["Baris;Nama;Alasan;DataMentah"];
+    (issues || []).forEach(function (it) {
+      lines.push([q(it.row || "-"), q(it.name || "-"), q(it.reason || ""), q(it.raw || "")].join(";"));
+    });
+    return "\uFEFF" + lines.join("\n");
   }
 
   function parseStaffCsv(text) {
@@ -3541,6 +3717,11 @@
     parseStaffRows: parseStaffRows,
     parseStaffCsv: parseStaffCsv,
     sampleStaffCsvTemplate: sampleStaffCsvTemplate,
+    detectStaffDuplicates: detectStaffDuplicates,
+    mergeImportedStaff: mergeImportedStaff,
+    detectStudentDuplicates: detectStudentDuplicates,
+    mergeImportedStudents: mergeImportedStudents,
+    buildImportIssueCsv: buildImportIssueCsv,
     activeWakaDays: activeWakaDays,
     bellSlotsForPreset: bellSlotsForPreset,
     bellSlotsForDay: bellSlotsForDay,

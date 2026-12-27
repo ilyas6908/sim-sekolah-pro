@@ -516,11 +516,16 @@
         ["Aktif", "PPDB Baru", "Pindah/Lulus"].map(function (opt) { return '<option value="' + opt + '" ' + (editStu && editStu.status === opt ? "selected" : "") + '>' + opt + '</option>'; }).join("") +
         '</select>' +
         '<button type="submit" class="btn-primary btn-sm">' + ico(editStu ? "checkCircle" : "plus", 14) + (editStu ? " Simpan Perubahan" : " Simpan Siswa") + '</button>' +
+        '</div></form>' +
+        '<div class="sub-card import-toolbar-card">' +
+        '<div class="import-toolbar-group">' +
+        '<strong style="font-size:0.8rem;">Impor Massal Siswa:</strong>' +
         '<select id="stuImportMode" class="select" style="width:155px;" title="Mode impor CSV/Excel"><option value="append">Impor: Tambah Baru</option><option value="replace">Impor: Ganti Semua</option></select>' +
         '<label class="btn-outline btn-sm" style="cursor:pointer;">' + ico("download", 14) + ' Impor CSV/XLSX<input type="file" id="stuCsvInput" accept=".csv,.tsv,.txt,.xlsx" style="display:none;" /></label>' +
+        '</div><div class="import-toolbar-group">' +
         '<button type="button" class="btn-outline btn-sm" id="btnDlStuTpl">Template CSV</button>' +
         '<a class="btn-outline btn-sm" href="data/template-daftar-siswa-7A-9H.csv" download="template-daftar-siswa-7A-9H.csv">' + ico("fileText", 14) + ' Contoh 7A–9H</a>' +
-        '</div></form>'
+        '</div></div>'
       ) : "") +
       '<div class="sub-card" style="margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">' +
       '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1;">' +
@@ -747,25 +752,79 @@
       var file = e.target.files && e.target.files[0];
       if (!file) return;
       var mode = (root.querySelector("#stuImportMode") && root.querySelector("#stuImportMode").value) || "append";
-      function applyParsed(parsed) {
+      function commitStuImport(parsed, selMode, dupPolicy) {
         if (!parsed || !parsed.students.length) {
           ui().toast("Impor Gagal / Kosong", "Tidak ada baris siswa valid ditemukan. Unduh Template CSV untuk format contoh.", "PERINGATAN");
           return;
         }
+        var mergeRes = typeof S.mergeImportedStudents === "function"
+          ? S.mergeImportedStudents(st.students, parsed.students, selMode, dupPolicy || "skip")
+          : { list: selMode === "replace" ? parsed.students.slice() : st.students.concat(parsed.students), added: parsed.students.length, updated: 0, skippedDup: 0, updatedRecords: [], dupIssues: [] };
         ctx.stuReadyFilter = "ALL";
         ctx.stuClsFilter = "ALL";
         ctx.editStudentId = null;
         S.mutate(function (s) {
-          if (mode === "replace") s.students = parsed.students.slice();
-          else parsed.students.forEach(function (stu) { s.students.push(stu); });
+          s.students = mergeRes.list;
+          (mergeRes.updatedRecords || []).forEach(function (ur) {
+            if (typeof S.updateStudentCascade === "function") S.updateStudentCascade(ur.id, ur);
+          });
           S.syncStudentsToModules();
-        }, "Impor Siswa", parsed.students.length + " siswa (" + mode + ")");
+        }, "Impor Siswa", (mergeRes.added + mergeRes.updated) + " siswa (" + selMode + ")");
         if (typeof global.SimClearWsFormDirty === "function") {
           global.SimClearWsFormDirty({ afterSave: true, clearDraftId: "stuForm", render: true });
         } else {
           ctx.render();
         }
-        ui().toast("Impor Siswa Berhasil", parsed.students.length + " siswa berhasil diimpor" + (parsed.skipped ? " (" + parsed.skipped + " baris dilewati)" : "") + " & disinkronkan otomatis.", "IMPOR");
+        var parts = [];
+        if (mergeRes.added) parts.push(mergeRes.added + " baru");
+        if (mergeRes.updated) parts.push(mergeRes.updated + " diperbarui");
+        if (mergeRes.skippedDup) parts.push(mergeRes.skippedDup + " duplikat dilewati");
+        if (parsed.skipped) parts.push(parsed.skipped + " dilewati");
+        if (parsed.noWa) parts.push(parsed.noWa + " WA belum valid");
+        ui().toast("Impor Siswa Berhasil", (parts.length ? parts.join(" • ") : parsed.students.length + " siswa") + " & disinkronkan otomatis.", "IMPOR");
+      }
+      function applyParsed(parsed) {
+        if (!parsed || !parsed.students.length) {
+          ui().toast("Impor Gagal / Kosong", "Tidak ada baris siswa valid ditemukan. Unduh Template CSV untuk format contoh.", "PERINGATAN");
+          return;
+        }
+        var u = ui();
+        if (typeof u.openImportPreviewModal === "function" && parsed.rawRows && parsed.rawRows.length) {
+          u.openImportPreviewModal({
+            title: "Pratinjau Impor Siswa (" + file.name + ")",
+            listKey: "students",
+            rawRows: parsed.rawRows,
+            headerIdx: parsed.headerIdx,
+            initialMap: parsed.colMap,
+            initialParsed: parsed,
+            mode: mode,
+            dupPolicy: "skip",
+            logFilename: "log_impor_siswa_bermasalah.csv",
+            fields: [
+              { key: "name", label: "Nama Lengkap *" },
+              { key: "nis", label: "NIS" },
+              { key: "nisn", label: "NISN" },
+              { key: "gender", label: "L / P" },
+              { key: "className", label: "Kelas / Rombel" },
+              { key: "birthDate", label: "Tgl Lahir" },
+              { key: "parentPhone", label: "No. WA Ortu" },
+              { key: "status", label: "Status" }
+            ],
+            columns: [
+              { key: "nis", label: "NIS" },
+              { key: "name", label: "Nama" },
+              { key: "className", label: "Kelas" },
+              { key: "parentPhone", label: "WA Ortu" }
+            ],
+            reparse: function (cmap) { return S.parseStudentRows(parsed.rawRows, cmap); },
+            detectDuplicates: function (items) {
+              return typeof S.detectStudentDuplicates === "function" ? S.detectStudentDuplicates(st.students, items) : { dupMap: {}, count: 0 };
+            },
+            onConfirm: function (res) { commitStuImport(res.parsed, res.mode, res.dupPolicy); }
+          });
+        } else {
+          commitStuImport(parsed, mode, "skip");
+        }
       }
       var resetStuInp = function () { try { e.target.value = ""; } catch (err) {} };
       if (/\.xlsx$/i.test(file.name)) {

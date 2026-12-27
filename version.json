@@ -1,15 +1,21 @@
 {
-  "version": "3.18.0",
-  "build": 55,
-  "codename": "SIM Sekolah Pro × 26. SmartEdu One — Fix Impor GTK & Siswa Langsung Tampil",
+  "version": "3.19.0",
+  "build": 56,
+  "codename": "SIM Sekolah Pro × 26. SmartEdu One — Pratinjau Impor, Pemetaan Kolom & Deteksi Duplikat",
   "releasedAt": "2026-12-27",
   "releaseDate": "2026-12-27",
   "highlights": [
-    "Memperbaiki bug kritis \"Impor Sukses, Tetapi Data Belum Masuk\" pada GTK & Siswa: input file `#gtkCsvInput`/`#stuCsvInput` dan dropdown `#gtkImportMode`/`#stuImportMode` kini dikecualikan dari `bindDirtyFormGuard`, dan `S.subscribe()` hanya menunda re-render untuk pull cloud eksternal (`_simApplyingCloudPull`) — aksi impor/simpan/hapus lokal langsung tampil di tabel.",
-    "Impor GTK & Siswa otomatis mereset filter (`gtkReadyFilter`/`stuReadyFilter`/`stuClsFilter`), mereset `input.value` agar impor ulang file yang sama tetap terbaca, dan langsung memicu `flushAfterUserSave` ke Cloud GAS.",
-    "Memperkuat `parseDelimitedText()` & `parseStaffRows()` di `store.js`: deteksi otomatis pemisah (tab/`;`/`,`) lintas 6 baris awal, hapus BOM UTF-8, deteksi baris header hingga baris ke-10 (file Excel berjudul), normalisasi No. WA + `phoneUpdatedAt` otomatis, dan dekode `&apos;`/`&#39;` di `.xlsx`."
+    "Modal Pratinjau Impor (`SimUI.openImportPreviewModal`) sebelum simpan GTK & Siswa: pemetaan kolom interaktif (ubah bila kolom Excel bergeser), pratinjau 8 baris dengan lencana Baru/Duplikat/WA Kosong, dan tombol `Simpan Hasil Impor`.",
+    "Deteksi & Penggabungan Duplikat Otomatis (`detectStaffDuplicates`, `mergeImportedStaff`, `detectStudentDuplicates`, `mergeImportedStudents`): pilihan Lewati Duplikat, Perbarui Data Lama (cascade otomatis), atau Tetap Tambahkan.",
+    "Laporan Log CSV Baris Bermasalah (`buildImportIssueCsv`), hardening `parseStudentRows()` (scan header baris 1–10, normalisasi kelas `IX A` → `IX-A`, WA `+62` → `08` + `parentPhoneUpdatedAt`), dan pemisahan toolbar Impor CSV/XLSX keluar dari `<form id=\"gtkForm\">` & `<form id=\"stuForm\">`."
   ],
   "history": [
+    {
+      "version": "3.19.0",
+      "build": 56,
+      "date": "2026-12-27",
+      "notes": "SimUI.openImportPreviewModal (pemetaan kolom & pratinjau), detect/merge duplicate helpers GTK & Siswa, buildImportIssueCsv, hardening parseStudentRows (header row 1-10, normalizeClassKey, normalizeWaNumber), dan pemisahan card toolbar impor dari <form>."
+    },
     {
       "version": "3.18.0",
       "build": 55,

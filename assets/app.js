@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.18.0";
-  var APP_BUILD = 55;
+  var APP_VERSION = "3.19.0";
+  var APP_BUILD = 56;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -2252,6 +2252,150 @@
       crudBackdrop.classList.add("is-open");
       var firstInp = crudFieldsEl.querySelector("input, select, textarea");
       if (firstInp) setTimeout(function () { try { firstInp.focus(); } catch (e) {} }, 40);
+    },
+    openImportPreviewModal: function (opts) {
+      opts = opts || {};
+      var doc = global.document;
+      if (!doc || !doc.body || !doc.createElement) return;
+      var old = doc.getElementById("importPreviewBackdrop");
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+
+      var rawRows = Array.isArray(opts.rawRows) ? opts.rawRows : [];
+      var hdrIdx = typeof opts.headerIdx === "number" ? opts.headerIdx : -1;
+      var maxCols = 0;
+      rawRows.slice(0, 15).forEach(function (r) { if (Array.isArray(r) && r.length > maxCols) maxCols = r.length; });
+      if (maxCols < 1) maxCols = 6;
+      var hdrRow = hdrIdx >= 0 && Array.isArray(rawRows[hdrIdx]) ? rawRows[hdrIdx] : [];
+      var curMap = Object.assign({}, opts.initialMap || {});
+      var curMode = opts.mode || "append";
+      var curDupPolicy = opts.dupPolicy || "skip";
+      var lastParsed = opts.initialParsed || null;
+
+      var backdrop = doc.createElement("div");
+      backdrop.id = "importPreviewBackdrop";
+      backdrop.className = "imp-preview-backdrop";
+      backdrop.setAttribute("role", "dialog");
+      backdrop.setAttribute("aria-modal", "true");
+      doc.body.appendChild(backdrop);
+
+      function closeModal() {
+        if (backdrop && backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+      }
+
+      function colOptionsHtml(selectedIdx) {
+        var out = '<option value="-1"' + (Number(selectedIdx) < 0 ? ' selected' : '') + '>-- Lewati --</option>';
+        for (var i = 0; i < maxCols; i++) {
+          var lbl = hdrRow[i] ? ("Kolom " + (i + 1) + ": " + String(hdrRow[i]).slice(0, 26)) : ("Kolom " + (i + 1));
+          out += '<option value="' + i + '"' + (Number(selectedIdx) === i ? ' selected' : '') + '>' + S.esc(lbl) + '</option>';
+        }
+        return out;
+      }
+
+      function renderBody() {
+        var parsed = typeof opts.reparse === "function" ? opts.reparse(curMap) : lastParsed;
+        lastParsed = parsed;
+        var items = (parsed && Array.isArray(parsed[opts.listKey || "items"])) ? parsed[opts.listKey || "items"] : [];
+        var dupInfo = typeof opts.detectDuplicates === "function" ? opts.detectDuplicates(items) : { dupMap: {}, count: 0 };
+        var issues = (parsed && Array.isArray(parsed.issues)) ? parsed.issues : [];
+        var previewRows = items.slice(0, 8);
+        var cols = opts.columns || [];
+
+        backdrop.innerHTML =
+          '<div class="imp-preview-modal">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+          '<div><h3 style="margin:0;font-size:1.05rem;">' + S.esc(opts.title || "Pratinjau Impor CSV / Excel") + '</h3>' +
+          '<div style="font-size:0.78rem;color:var(--text-muted);">Periksa pemetaan kolom &amp; pratinjau baris sebelum menyimpan ke data inti.</div></div>' +
+          '<button type="button" class="btn-outline btn-sm" id="impPrevCloseBtn">&times; Tutup</button></div>' +
+          '<div class="imp-stat-row">' +
+          '<span class="badge badge-ok">Valid: ' + items.length + '</span>' +
+          '<span class="badge ' + (dupInfo.count ? 'badge-warn' : '') + '">Duplikat: ' + dupInfo.count + '</span>' +
+          '<span class="badge ' + (parsed && parsed.noWa ? 'badge-warn' : '') + '">WA Belum Valid: ' + ((parsed && parsed.noWa) || 0) + '</span>' +
+          '<span class="badge">Dilewati: ' + ((parsed && parsed.skipped) || 0) + '</span>' +
+          '</div>' +
+          '<div class="sub-card" style="padding:10px 12px;">' +
+          '<div style="font-size:0.76rem;font-weight:700;margin-bottom:6px;color:var(--text-muted);">Pemetaan Kolom (ubah bila kolom bergeser):</div>' +
+          '<div class="imp-map-grid">' +
+          (opts.fields || []).map(function (f) {
+            return '<div class="imp-map-field"><label>' + S.esc(f.label) + '</label>' +
+              '<select class="select" data-imp-map="' + S.esc(f.key) + '">' + colOptionsHtml(curMap[f.key] != null ? curMap[f.key] : -1) + '</select></div>';
+          }).join("") +
+          '</div></div>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:0.8rem;">' +
+          '<label>Mode Impor: <select id="impPrevModeSel" class="select" style="width:170px;margin-left:4px;">' +
+          '<option value="append"' + (curMode === "append" ? " selected" : "") + '>Tambah Baru</option>' +
+          '<option value="replace"' + (curMode === "replace" ? " selected" : "") + '>Ganti Semua Data</option>' +
+          '</select></label>' +
+          '<label>Jika Duplikat: <select id="impPrevDupSel" class="select" style="width:195px;margin-left:4px;"' + (curMode === "replace" ? " disabled" : "") + '>' +
+          '<option value="skip"' + (curDupPolicy === "skip" ? " selected" : "") + '>Lewati Duplikat</option>' +
+          '<option value="update"' + (curDupPolicy === "update" ? " selected" : "") + '>Perbarui Data Lama</option>' +
+          '<option value="add"' + (curDupPolicy === "add" ? " selected" : "") + '>Tetap Tambahkan</option>' +
+          '</select></label>' +
+          '</div>' +
+          '<div class="table-wrap" style="max-height:260px;"><table class="data-table"><thead><tr><th>#</th>' +
+          cols.map(function (c) { return '<th>' + S.esc(c.label) + '</th>'; }).join("") +
+          '<th>Status</th></tr></thead><tbody>' +
+          (previewRows.length ? previewRows.map(function (row, idx) {
+            var isDup = Boolean(dupInfo.dupMap && dupInfo.dupMap[idx]);
+            var waVal = row.phone || row.parentPhone || "";
+            var waOk = typeof S.isValidWaNumber === "function" ? S.isValidWaNumber(waVal) : Boolean(waVal);
+            var stBadge = isDup
+              ? '<span class="badge badge-warn">Duplikat</span>'
+              : (waOk ? '<span class="badge badge-ok">Baru</span>' : '<span class="badge">WA Kosong</span>');
+            return '<tr><td>' + (idx + 1) + '</td>' +
+              cols.map(function (c) { return '<td>' + S.esc(row[c.key] || "-") + '</td>'; }).join("") +
+              '<td>' + stBadge + '</td></tr>';
+          }).join("") : '<tr><td colspan="' + (cols.length + 2) + '" style="text-align:center;padding:12px;color:var(--text-muted);">Tidak ada baris valid dengan pemetaan kolom saat ini.</td></tr>') +
+          '</tbody></table></div>' +
+          (items.length > previewRows.length ? '<div style="font-size:0.74rem;color:var(--text-muted);">Menampilkan 8 dari ' + items.length + ' baris valid.</div>' : '') +
+          '<div class="imp-foot-row">' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+          ((issues.length || dupInfo.count)
+            ? '<button type="button" class="btn-outline btn-sm" id="impPrevDlLogBtn">Unduh Log CSV Baris Bermasalah (' + (issues.length + dupInfo.count) + ')</button>'
+            : '<span style="font-size:0.76rem;color:var(--ok);">Semua baris bersih &amp; siap disimpan.</span>') +
+          '</div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+          '<button type="button" class="btn-outline btn-sm" id="impPrevCancelBtn">Batal</button>' +
+          '<button type="button" class="btn-primary btn-sm" id="impPrevConfirmBtn"' + (!items.length ? " disabled" : "") + '>Simpan Hasil Impor (' + items.length + ')</button>' +
+          '</div></div></div>';
+
+        backdrop.querySelector("#impPrevCloseBtn")?.addEventListener("click", closeModal);
+        backdrop.querySelector("#impPrevCancelBtn")?.addEventListener("click", closeModal);
+        backdrop.querySelector("#impPrevModeSel")?.addEventListener("change", function (ev) {
+          curMode = ev.target.value;
+          renderBody();
+        });
+        backdrop.querySelector("#impPrevDupSel")?.addEventListener("change", function (ev) {
+          curDupPolicy = ev.target.value;
+        });
+        backdrop.querySelectorAll("[data-imp-map]").forEach(function (sel) {
+          sel.addEventListener("change", function () {
+            curMap[sel.getAttribute("data-imp-map")] = Number(sel.value);
+            renderBody();
+          });
+        });
+        backdrop.querySelector("#impPrevDlLogBtn")?.addEventListener("click", function () {
+          var allIssues = issues.slice();
+          if (dupInfo.dupMap) {
+            Object.keys(dupInfo.dupMap).forEach(function (k) {
+              var it = items[Number(k)];
+              var mt = dupInfo.dupMap[k];
+              if (it && mt) allIssues.push({ row: Number(k) + 1, name: it.name, reason: "Duplikat dengan data lama (" + mt.name + ")", raw: [it.nis || it.nip || "", it.name, it.phone || it.parentPhone || ""].join(" | ") });
+            });
+          }
+          if (typeof S.buildImportIssueCsv === "function") {
+            S.downloadBlob(opts.logFilename || "log_impor_bermasalah.csv", S.buildImportIssueCsv(allIssues), "text/csv;charset=utf-8");
+          }
+        });
+        backdrop.querySelector("#impPrevConfirmBtn")?.addEventListener("click", function () {
+          closeModal();
+          if (typeof opts.onConfirm === "function") {
+            opts.onConfirm({ parsed: lastParsed, mode: curMode, dupPolicy: curDupPolicy, colMap: curMap });
+          }
+        });
+      }
+
+      backdrop.addEventListener("click", function (ev) { if (ev.target === backdrop) closeModal(); });
+      renderBody();
     }
   };
   global.SimUI = SimUI;

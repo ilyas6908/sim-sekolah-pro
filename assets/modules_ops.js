@@ -1873,12 +1873,17 @@
         '<input id="gPhone" class="input" required value="' + S.esc(editGtk ? editGtk.phone : "") + '" placeholder="No. WA Aktif (wajib 08...)" />' +
         '</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">' +
         '<button type="submit" class="btn-primary btn-sm">' + ico(editGtk ? "checkCircle" : "plus", 14) + (editGtk ? " Simpan Perubahan GTK" : " Simpan GTK") + '</button>' +
+        '</div></form>' +
+        '<div class="sub-card import-toolbar-card">' +
+        '<div class="import-toolbar-group">' +
+        '<strong style="font-size:0.8rem;">Impor / Ekspor GTK:</strong>' +
         '<select id="gtkImportMode" class="select" style="width:155px;" title="Mode impor GTK"><option value="append">Impor: Tambah Baru</option><option value="replace">Impor: Ganti Semua</option></select>' +
         '<label class="btn-outline btn-sm" style="cursor:pointer;">' + ico("upload", 14) + ' Impor GTK CSV/XLSX<input type="file" id="gtkCsvInput" accept=".csv,.tsv,.txt,.xlsx" style="display:none;" /></label>' +
         '<button type="button" class="btn-outline btn-sm" id="btnDlGtkTpl">Template CSV</button>' +
+        '</div><div class="import-toolbar-group">' +
         '<button type="button" class="btn-outline btn-sm" id="btnExportGtkCsv">Ekspor CSV GTK</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnPrintGtkCards">' + ico("idCard", 14) + ' Cetak Kartu Pegawai QR PDF</button>' +
-        '</div></form>' +
+        '</div></div>' +
         '<div id="gtkReadinessStrip" class="sub-card" style="margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:0.8rem;">' +
         '<div style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;">' +
         '<strong>Kelengkapan WA GTK:</strong>' +
@@ -1993,26 +1998,73 @@
       var file = e.target.files && e.target.files[0];
       if (!file) return;
       var mode = (root.querySelector("#gtkImportMode") && root.querySelector("#gtkImportMode").value) || "append";
-      function applyStaff(parsed) {
+      function commitStaffImport(parsed, selMode, dupPolicy) {
         if (!parsed || !parsed.staff.length) {
           ui().toast("Impor GTK Kosong", "Tidak ada baris GTK valid ditemukan. Pastikan kolom Nama/NIP tersedia atau unduh Template CSV.", "INFO");
           return;
         }
+        var mergeRes = typeof S.mergeImportedStaff === "function"
+          ? S.mergeImportedStaff(st.staff, parsed.staff, selMode, dupPolicy || "skip")
+          : { list: selMode === "replace" ? parsed.staff.slice() : st.staff.concat(parsed.staff), added: parsed.staff.length, updated: 0, skippedDup: 0, dupIssues: [] };
         ctx.gtkReadyFilter = "ALL";
         ctx.editGtkId = null;
         S.mutate(function (s) {
-          if (mode === "replace") s.staff = parsed.staff.slice();
-          else parsed.staff.forEach(function (g) { s.staff.push(g); });
-        }, "Impor Data GTK", parsed.staff.length + " GTK");
+          s.staff = mergeRes.list;
+        }, "Impor Data GTK", (mergeRes.added + mergeRes.updated) + " GTK");
         if (typeof global.SimClearWsFormDirty === "function") {
           global.SimClearWsFormDirty({ afterSave: true, clearDraftId: "gtkForm", render: true });
         } else {
           ctx.render();
         }
         var extraMsg = [];
+        if (mergeRes.added) extraMsg.push(mergeRes.added + " baru");
+        if (mergeRes.updated) extraMsg.push(mergeRes.updated + " diperbarui");
+        if (mergeRes.skippedDup) extraMsg.push(mergeRes.skippedDup + " duplikat dilewati");
         if (parsed.skipped) extraMsg.push(parsed.skipped + " baris dilewati");
         if (parsed.noWa) extraMsg.push(parsed.noWa + " belum WA valid");
-        ui().toast("Impor GTK Berhasil", parsed.staff.length + " GTK masuk ke tabel (" + (mode === "replace" ? "Ganti Semua" : "Tambah Baru") + ")" + (extraMsg.length ? " • " + extraMsg.join(", ") : "") + ".", "IMPOR");
+        ui().toast("Impor GTK Berhasil", (extraMsg.length ? extraMsg.join(" • ") : parsed.staff.length + " GTK masuk ke tabel") + ".", "IMPOR");
+      }
+      function applyStaff(parsed) {
+        if (!parsed || !parsed.staff.length) {
+          ui().toast("Impor GTK Kosong", "Tidak ada baris GTK valid ditemukan. Pastikan kolom Nama/NIP tersedia atau unduh Template CSV.", "INFO");
+          return;
+        }
+        var u = ui();
+        if (typeof u.openImportPreviewModal === "function" && parsed.rawRows && parsed.rawRows.length) {
+          u.openImportPreviewModal({
+            title: "Pratinjau Impor GTK (" + file.name + ")",
+            listKey: "staff",
+            rawRows: parsed.rawRows,
+            headerIdx: parsed.headerIdx,
+            initialMap: parsed.colMap,
+            initialParsed: parsed,
+            mode: mode,
+            dupPolicy: "skip",
+            logFilename: "log_impor_gtk_bermasalah.csv",
+            fields: [
+              { key: "name", label: "Nama & Gelar *" },
+              { key: "nip", label: "NIP / NUPTK" },
+              { key: "role", label: "Peran / Jabatan" },
+              { key: "subject", label: "Mapel / Unit" },
+              { key: "classWali", label: "Wali Kelas" },
+              { key: "phone", label: "No. WA Aktif" }
+            ],
+            columns: [
+              { key: "name", label: "Nama" },
+              { key: "nip", label: "NIP" },
+              { key: "role", label: "Peran" },
+              { key: "subject", label: "Mapel" },
+              { key: "phone", label: "WA" }
+            ],
+            reparse: function (cmap) { return S.parseStaffRows(parsed.rawRows, cmap); },
+            detectDuplicates: function (items) {
+              return typeof S.detectStaffDuplicates === "function" ? S.detectStaffDuplicates(st.staff, items) : { dupMap: {}, count: 0 };
+            },
+            onConfirm: function (res) { commitStaffImport(res.parsed, res.mode, res.dupPolicy); }
+          });
+        } else {
+          commitStaffImport(parsed, mode, "skip");
+        }
       }
       var resetInput = function () { try { e.target.value = ""; } catch (err) {} };
       if (/\.xlsx$/i.test(file.name)) {
