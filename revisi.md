@@ -1,5 +1,11 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.17.0 • Build 54
+- **Auto-Save Draft Lokal per Form (`app.js`, `app.css`):** Menyimpan ketikan sementara (termasuk absensi `H/S/I/A` Jurnal) ke `localStorage` (`sim_form_draft_v1:`) dengan debounce 800ms, memulihkannya otomatis saat form dibuka kembali lengkap dengan bar `.ws-draft-restore-bar` & tombol *Buang Draft* (dikecualikan pada form login/password), serta membersihkannya otomatis saat simpan berhasil atau dibatalkan.
+- **Sinkron Ketat Setelah Simpan Data (`unified-bridge.js`, `app.js`, `modules_ops.js`):** Menambahkan `UnifiedBridge.flushAfterUserSave()` yang mendorong perubahan lokal guru terlebih dahulu sebelum menggabungkan pembaruan Admin yang tertunda, dipicu otomatis setelah simpan/update berhasil (termasuk `#jurnalForm` dan deteksi `_lastLocalMutateMs` pada submit).
+- **Chip Tunda, Indikator Draft & Tombol Sinkron Sekarang (`index.html`, `app.js`, `unified-bridge.js`, `app.css`):** Menambahkan `#wsDraftStatusBadge` (*Draft belum disimpan*), `#wsSyncNowBtn` (*Sinkron Sekarang* dengan konfirmasi bila ada draft aktif), banner `#wsSyncDeferredBanner` (*Ada Update Admin (Rev #X)* + *Terapkan Sekarang*), serta callback langsung `SimAppOnCloudSyncDeferred` agar toast `"SINKRON DITUNDA"` muncul sekali per revisi baru.
+- **Polling Adaptif Hemat Data (`unified-bridge.js`):** Mengganti `setInterval` tetap 25 detik dengan loop `setTimeout` adaptif (`getAdaptivePullIntervalMs()`): 90 detik saat `navigator.connection.saveData` atau `effectiveType` 2G/3G, dan 25 detik pada jaringan normal.
+
 ## v3.16.0 • Build 53
 - **Perbaikan Auto-Sync Mereset Entri Guru (`app.js`, `unified-bridge.js`):** Menambahkan pelindung `SimIsUserEditingForm` + antrean `UnifiedBridge.hasPendingCloudPull()` / `flushPendingCloudPull()` sehingga polling Cloud GAS 25 detik & `focus`/`visibilitychange` **tidak lagi** menimpa atau mereset input guru saat sedang mengisi form Jurnal, Presensi, Nilai, RPP+, maupun data lainnya. Update Admin baru diterapkan setelah guru selesai menyimpan atau membatalkan edit.
 - **Deduplikasi Revisi & Toast + Perapihan CSS (`app.js`, `unified-bridge.js`, `app.css`):** Mencegah pull ulang & toast berulang pada `remoteRev` yang sama, menghapus listener ganda `wsKioskBtn`, serta menambahkan styling `.toast-head`, `.toast-close`, dan `.toast-msg`.

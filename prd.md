@@ -1,4 +1,4 @@
-# PRD — SIM Sekolah Pro (`v3.16.0 • Build 53`)
+# PRD — SIM Sekolah Pro (`v3.17.0 • Build 54`)
 
 ## 1. Visi & Tujuan Produk
 Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep Learning** dalam satu platform **Single Source of Truth**, lengkap dengan importer perangkat ajar multi-format seluruh mata pelajaran standar Kemendikdasmen, navigasi sinkron lintas menu, pustaka modul lintas mata pelajaran, serta sinkronisasi snapshot otomatis ke Google Apps Script / Google Sheets.
@@ -73,3 +73,7 @@ Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep
 13. **Pelindung Form Entri Aktif / Anti-Reset Auto-Sync (`v3.16.0`)**:
     - `SimIsUserEditingForm` + `UnifiedBridge.flushPendingCloudPull()` menunda penerapan update Cloud Admin selama guru sedang mengetik form/presensi dan baru menggabungkannya begitu guru selesai menyimpan (`submit` / `Batal Edit`).
     - Deduplikasi `remoteRev` & `lastSyncToastRev` mencegah pull ulang/toast berulang untuk revisi yang sama, serta perapihan CSS `.toast-head` & `.toast-close`.
+14. **Auto-Draft Lokal, Post-Save Sync, Chip Tunda & Polling Hemat Data (`v3.17.0`)**:
+    - Auto-save draft lokal (`localStorage`, key `sim_form_draft_v1:<ws>:<sub>:<formKey>`, debounce 800ms) dengan pemulihan otomatis + tombol *Buang Draft* (dilewati pada form login/password).
+    - Sinkronisasi diterapkan ketat **setelah** guru/user selesai menyimpan/memperbarui data via `UnifiedBridge.flushAfterUserSave()` (kirim perubahan lokal terlebih dahulu baru terapkan update Admin yang tertunda).
+    - Indikator `#wsDraftStatusBadge` (*Draft belum disimpan*), tombol `#wsSyncNowBtn` (*Sinkron Sekarang*), banner `#wsSyncDeferredBanner` (*Ada Update Admin (Rev #X)* + *Terapkan Sekarang*), callback `SimAppOnCloudSyncDeferred`, dan polling adaptif `getAdaptivePullIntervalMs()` (`25s` normal / `90s` pada `saveData` atau 2G/3G).

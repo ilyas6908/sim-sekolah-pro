@@ -442,7 +442,34 @@
   var _autoPullTimer = null;
   var _lastPullCheckMs = 0;
   var _pullInFlight = null;
+  var _lastDeferredNotifyRev = 0;
   var _suppressAutoSync = false;
+
+  function isDataSaverActive() {
+    try {
+      var conn = global.navigator && (global.navigator.connection || global.navigator.mozConnection || global.navigator.webkitConnection);
+      if (!conn) return false;
+      if (conn.saveData) return true;
+      var eff = String(conn.effectiveType || '').toLowerCase();
+      return eff === 'slow-2g' || eff === '2g' || eff === '3g';
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function getAdaptivePullIntervalMs() {
+    return isDataSaverActive() ? 90000 : 25000;
+  }
+
+  function notifyDeferredPull(meta) {
+    if (!meta || !meta.remoteRev) return;
+    var rev = Number(meta.remoteRev || 0);
+    if (rev > 0 && rev === _lastDeferredNotifyRev) return;
+    _lastDeferredNotifyRev = rev;
+    if (typeof global.SimAppOnCloudSyncDeferred === 'function') {
+      try { global.SimAppOnCloudSyncDeferred(meta); } catch (e) {}
+    }
+  }
   var _autoSyncInitialized = false;
   var MASTER_FIELDS = [
     'accentTheme', 'kktpThreshold', 'weights', 'staff', 'students',
@@ -796,7 +823,7 @@
     }
     return {
       format: 'SIM_SEKOLAH_PRO_CLOUD_V2',
-      version: '3.16.0',
+      version: '3.17.0',
       savedAt: new Date().toISOString(),
       rev: syncCfg.remoteRev || 0,
       data: exportData,
@@ -939,6 +966,7 @@
     var isAdminDevice = (localRole === 'ADMIN') || (sess && sess.user && sess.user.role === 'ADMIN');
 
     _suppressAutoSync = true;
+    global._simApplyingCloudPull = true;
     global.UnifiedBridge._suppressExternal = true;
     try {
       if (useSmart) {
@@ -1066,6 +1094,7 @@
       }
     } finally {
       _suppressAutoSync = false;
+      global._simApplyingCloudPull = false;
       global.UnifiedBridge._suppressExternal = false;
     }
     return snap.summary || {};
@@ -1401,6 +1430,7 @@
         if (!pulled || !pulled.exists || !pulled.snapshot) return { updated: false, rev: remoteRev };
         if (!opts.force && typeof global.SimIsUserEditingForm === 'function' && global.SimIsUserEditingForm()) {
           global.UnifiedBridge._pendingPullMeta = { scope: opts.scope || curCfg.scope, remoteRev: pulled.rev || remoteRev, updatedAt: pulled.updated_at || remoteAt, updatedBy: pulled.updated_by || remoteBy || '', snapshot: pulled.snapshot, nativeMaster: pulled.nativeMaster || null };
+          notifyDeferredPull(global.UnifiedBridge._pendingPullMeta);
           return { updated: false, deferred: true, rev: pulled.rev || remoteRev, reason: 'user_editing' };
         }
         global.UnifiedBridge._pendingPullMeta = null;
@@ -1439,13 +1469,14 @@
       }
       if (!opts.force && typeof global.SimIsUserEditingForm === 'function' && global.SimIsUserEditingForm()) {
         global.UnifiedBridge._pendingPullMeta = { scope: opts.scope || curCfg.scope, remoteRev: remoteRev, updatedAt: remoteAt, updatedBy: st.updated_by || '', needsFetch: true };
+        notifyDeferredPull(global.UnifiedBridge._pendingPullMeta);
         return { updated: false, deferred: true, rev: remoteRev, reason: 'user_editing' };
       }
       return finishPullWithSnapshot(remoteRev, remoteAt, st.updated_by || '');
     }).catch(function (err) {
       var msg = (err && err.message) || String(err);
       if (/tidak dikenal.*simSyncStatus/i.test(msg)) {
-        var upgradeHint = 'Backend Google Apps Script belum diperbarui ke v3.16.0 (aksi simSyncStatus / simUpdateContactProfile belum ada). Tempel ulang gas/code.gs & Deploy New version.';
+        var upgradeHint = 'Backend Google Apps Script belum diperbarui ke v3.17.0 (aksi simSyncStatus / simUpdateContactProfile belum ada). Tempel ulang gas/code.gs & Deploy New version.';
         updateSyncConfig({ lastPullError: upgradeHint });
         if (tok) {
           return finishPullWithSnapshot(1, '', '').catch(function (e2) {
@@ -1524,11 +1555,18 @@
         }
       });
     }
-    if (!_autoPullTimer && typeof global.setInterval === 'function') {
-      _autoPullTimer = global.setInterval(function () {
-        if (global.document && global.document.hidden) return;
-        checkAndPullCloudSnapshot({}).catch(function () {});
-      }, 25000);
+    if (!_autoPullTimer && typeof global.setTimeout === 'function') {
+      var scheduleNextAutoPull = function () {
+        var waitMs = getAdaptivePullIntervalMs();
+        _autoPullTimer = global.setTimeout(function () {
+          _autoPullTimer = null;
+          if (!global.document || !global.document.hidden) {
+            checkAndPullCloudSnapshot({}).catch(function () {});
+          }
+          scheduleNextAutoPull();
+        }, waitMs);
+      };
+      scheduleNextAutoPull();
     }
     if (bootInvite.hasInvite || getSyncKey() || getCloudSession()) {
       setTimeout(function () {
@@ -1644,9 +1682,14 @@
     return Boolean(global.UnifiedBridge && global.UnifiedBridge._pendingPullMeta);
   }
 
+  function getPendingCloudPullMeta() {
+    return (global.UnifiedBridge && global.UnifiedBridge._pendingPullMeta) || null;
+  }
+
   function flushPendingCloudPull() {
     var pending = global.UnifiedBridge && global.UnifiedBridge._pendingPullMeta;
     if (!pending) return Promise.resolve({ updated: false });
+    _lastDeferredNotifyRev = 0;
     if (pending.snapshot) {
       global.UnifiedBridge._pendingPullMeta = null;
       var summary = applyUnifiedSnapshot(pending.snapshot, {
@@ -1660,6 +1703,21 @@
     }
     global.UnifiedBridge._pendingPullMeta = null;
     return checkAndPullCloudSnapshot({ force: true, scope: pending.scope });
+  }
+
+  function flushAfterUserSave(opts) {
+    opts = opts || {};
+    var autoCfg = getAutoSyncConfig();
+    var sess = getCloudSession();
+    var canPush = Boolean(autoCfg.enabled && autoCfg.pending && sess && global.SEApi && global.SEApi.hasServer && navigator.onLine);
+    var pushP = canPush
+      ? pushCloudSnapshot({ silent: opts.silent !== false }).catch(function () { return null; })
+      : Promise.resolve(null);
+    return pushP.then(function () {
+      if (hasPendingCloudPull()) return flushPendingCloudPull();
+      if (opts.checkRemote) return checkAndPullCloudSnapshot({ force: Boolean(opts.forcePull) });
+      return { updated: false };
+    });
   }
 
   function pushContactUpdate(contactPayload) {
@@ -1723,7 +1781,11 @@
     pullCloudSnapshot: pullCloudSnapshot,
     pushContactUpdate: pushContactUpdate,
     hasPendingCloudPull: hasPendingCloudPull,
+    getPendingCloudPullMeta: getPendingCloudPullMeta,
     flushPendingCloudPull: flushPendingCloudPull,
+    flushAfterUserSave: flushAfterUserSave,
+    isDataSaverActive: isDataSaverActive,
+    getAdaptivePullIntervalMs: getAdaptivePullIntervalMs,
     _pendingPullMeta: null,
     pullJournalsFromGas: pullJournalsFromGas,
     pushJournalToGas: pushJournalToGas,

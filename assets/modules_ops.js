@@ -867,6 +867,9 @@
         if (global.UnifiedBridge && typeof global.UnifiedBridge.pushJournalToGas === "function") {
           global.UnifiedBridge.pushJournalToGas(saved.journal, attRows).catch(function () {});
         }
+        if (typeof global.SimClearWsFormDirty === "function") {
+          global.SimClearWsFormDirty({ afterSave: true, clearDraftId: "jurnalForm", render: false });
+        }
       }
       ctx.render();
     });

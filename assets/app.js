@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.16.0";
-  var APP_BUILD = 53;
+  var APP_VERSION = "3.17.0";
+  var APP_BUILD = 54;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -221,6 +221,8 @@
     var renderer = Core[wsCtx.activeId] || Ops[wsCtx.activeId];
     if (renderer) renderer(bodyEl, wsCtx);
     applyArchiveReadonlyLock(bodyEl);
+    if (typeof restoreWorkspaceDrafts === "function") restoreWorkspaceDrafts(bodyEl);
+    if (typeof updateDraftAndSyncBadges === "function") updateDraftAndSyncBadges();
     if (global.SimPhosphorGallery && typeof global.SimPhosphorGallery.refreshForRole === "function") {
       global.SimPhosphorGallery.refreshForRole();
     }
@@ -865,17 +867,53 @@
     var sess = ub.getCloudSession ? ub.getCloudSession() : null;
     var cfg = ub.getSyncConfig ? ub.getSyncConfig() : {};
     var autoCfg = ub.getAutoSyncConfig ? ub.getAutoSyncConfig() : {};
+    var saverTag = (ub.isDataSaverActive && ub.isDataSaverActive()) ? " • Hemat" : "";
     if (sess && sess.token && sess.user && sess.user.role === "ADMIN") {
-      btn.textContent = autoCfg.pending ? "Sync: Mengirim..." : ("Cloud Admin" + (cfg.remoteRev ? " • Rev #" + cfg.remoteRev : ""));
+      btn.textContent = (autoCfg.pending ? "Sync: Mengirim..." : ("Cloud Admin" + (cfg.remoteRev ? " • Rev #" + cfg.remoteRev : ""))) + saverTag;
     } else if (cfg.syncKey || (sess && sess.token)) {
-      btn.textContent = cfg.remoteRev ? ("Sinkron Admin • Rev #" + cfg.remoteRev) : "Cloud: Siap Tarik";
+      btn.textContent = (cfg.remoteRev ? ("Sinkron Admin • Rev #" + cfg.remoteRev) : "Cloud: Siap Tarik") + saverTag;
     } else {
       btn.textContent = "Cloud: Belum Login";
     }
+    if (typeof updateDraftAndSyncBadges === "function") updateDraftAndSyncBadges();
   }
 
   document.getElementById("wsSyncStatusBtn")?.addEventListener("click", function () {
     openWorkspace("governance", "cloud", true);
+  });
+
+  document.getElementById("wsSyncNowBtn")?.addEventListener("click", function () {
+    var ub = global.UnifiedBridge;
+    var hasSrv = global.SEApi && global.SEApi.hasServer && global.SEApi.hasServer();
+    if (!ub || !hasSrv) {
+      showToast("CLOUD LOKAL", "Server Cloud GAS Belum Terhubung", "Buka Tata Kelola → Cloud GAS untuk menghubungkan URL /exec sekolah.");
+      return;
+    }
+    if (isUserEditingWorkspace() && typeof global.confirm === "function") {
+      var okProceed = global.confirm("Ada draft belum disimpan pada formulir aktif. Simpan dulu agar ketikan aman — tetap sinkronkan sekarang?");
+      if (!okProceed) return;
+      _wsFormDirty = false;
+    }
+    var btnNow = document.getElementById("wsSyncNowBtn");
+    var origLbl = btnNow ? btnNow.textContent : "Sinkron Sekarang";
+    if (btnNow) { btnNow.disabled = true; btnNow.textContent = "Menyinkronkan..."; }
+    var doneUi = function () {
+      if (btnNow) { btnNow.disabled = false; btnNow.textContent = origLbl; }
+      updateWsSyncStatusPill();
+    };
+    ub.flushAfterUserSave({ silent: true, checkRemote: true, forcePull: true }).then(function (res) {
+      doneUi();
+      if (res && res.updated) {
+        showToast("SINKRON SELESAI", "Data Diperbarui (Rev #" + (res.rev || 1) + ")", "Perubahan Anda telah disinkronkan dengan data terbaru dari Admin.");
+      } else if (res && res.error) {
+        showToast("SINKRON GAGAL", "Tidak Dapat Terhubung ke Cloud", String(res.error));
+      } else {
+        showToast("SUDAH SINKRON", "Data Sudah Paling Baru", "Seluruh perubahan lokal aman & tidak ada revisi baru dari Admin.");
+      }
+    }).catch(function (err) {
+      doneUi();
+      showToast("SINKRON GAGAL", "Gagal Menyinkronkan", (err && err.message) || String(err));
+    });
   });
 
   // School Identity Modal
@@ -2275,13 +2313,221 @@
   });
 
   // =========================================================================
-  // DIRTY FORM GUARD (MENCEGAH AUTO-SYNC MERESET ENTRI DATA GURU)
+  // DIRTY FORM GUARD, AUTO-SAVE DRAFT LOKAL & POST-SAVE SYNC
   // =========================================================================
   var _wsFormDirty = false;
   var _deferredWsSyncRender = false;
+  var _lastLocalMutateMs = 0;
+  var _draftSaveTimer = null;
   var _lastSyncToastRev = 0;
+  var _lastDeferredToastRev = 0;
+  var DRAFT_PREFIX = "sim_form_draft_v1:";
   try { _lastSyncToastRev = Number(sessionStorage.getItem("sim_last_sync_toast_rev") || 0) || 0; } catch (e) {}
   var FILTER_ID_RE = /^(?:stuSearchInp|stuClsFilter|stuReadyFilter|jrnFilter|gtkReadyFilter|attDatePick|attClsFilter|grdClsFilter|rekapMonthSel|menuSearchInput|cmdPaletteInput)/i;
+
+  function isDraftEligibleForm(form) {
+    if (!form || !form.tagName || String(form.tagName).toUpperCase() !== "FORM") return false;
+    if (form.getAttribute && form.getAttribute("data-no-draft") === "1") return false;
+    var fid = String(form.id || "");
+    if (/^(?:gasLoginForm|portalGasForm|authPolForm|pukForm|gasForm)$/i.test(fid)) return false;
+    if (form.querySelector && form.querySelector("input[type='password']")) return false;
+    return true;
+  }
+
+  function getFormDraftKey(form, fallbackIdx) {
+    var fKey = (form && (form.id || (form.getAttribute && form.getAttribute("data-form-key")))) || ("f" + (fallbackIdx || 0));
+    return DRAFT_PREFIX + (wsCtx.activeId || "ws") + ":" + (wsCtx.subTab || "main") + ":" + fKey;
+  }
+
+  function collectFormDraftData(form) {
+    var fields = {};
+    var jatt = [];
+    var hasValue = false;
+    if (!form || !form.querySelectorAll) return null;
+    form.querySelectorAll("input, textarea, select").forEach(function (el) {
+      if (FILTER_ID_RE.test(el.id || "")) return;
+      var t = String(el.type || "").toLowerCase();
+      if (t === "password" || t === "file" || t === "submit" || t === "button" || t === "hidden" || t === "reset") return;
+      if (el.hasAttribute && el.hasAttribute("data-jatt-note")) return;
+      var k = el.id || el.name;
+      if (!k) return;
+      if (t === "checkbox" || t === "radio") {
+        fields[k] = { checked: Boolean(el.checked), type: t };
+        hasValue = true;
+      } else {
+        fields[k] = String(el.value == null ? "" : el.value);
+        if (fields[k].trim()) hasValue = true;
+      }
+    });
+    if (form.id === "jurnalForm" && form.querySelectorAll) {
+      form.querySelectorAll("[data-jatt-row]").forEach(function (tr) {
+        var sid = tr.getAttribute("data-jatt-id") || "";
+        var onBtn = tr.querySelector("[data-jatt-code][data-jatt-on='1']");
+        var noteInp = tr.querySelector("[data-jatt-note]");
+        var stCode = onBtn ? onBtn.getAttribute("data-jatt-code") : "H";
+        var noteVal = noteInp ? String(noteInp.value || "") : "";
+        if (sid && (stCode !== "H" || noteVal.trim())) {
+          jatt.push({ id: sid, status: stCode, note: noteVal });
+          hasValue = true;
+        }
+      });
+    }
+    if (!hasValue) return null;
+    return { savedAt: Date.now(), fields: fields, jatt: jatt };
+  }
+
+  function saveFormDraftNow(form) {
+    if (!isDraftEligibleForm(form)) return;
+    if (form.id === "jurnalForm" && wsCtx.editJrnId) return;
+    if (wsCtx.editingId) return;
+    var key = getFormDraftKey(form, 0);
+    var data = collectFormDraftData(form);
+    try {
+      if (!data) localStorage.removeItem(key);
+      else localStorage.setItem(key, JSON.stringify(data));
+    } catch (e) {}
+  }
+
+  function scheduleFormDraftSave(form) {
+    if (!isDraftEligibleForm(form)) return;
+    if (_draftSaveTimer) clearTimeout(_draftSaveTimer);
+    _draftSaveTimer = setTimeout(function () {
+      _draftSaveTimer = null;
+      saveFormDraftNow(form);
+    }, 800);
+  }
+
+  function clearFormDraft(formOrKey) {
+    if (_draftSaveTimer) { clearTimeout(_draftSaveTimer); _draftSaveTimer = null; }
+    try {
+      if (!formOrKey) {
+        var prefix = DRAFT_PREFIX + (wsCtx.activeId || "ws") + ":" + (wsCtx.subTab || "main") + ":";
+        var toDel = [];
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (k && k.indexOf(prefix) === 0) toDel.push(k);
+        }
+        toDel.forEach(function (k) { localStorage.removeItem(k); });
+        return;
+      }
+      var targetKey = (typeof formOrKey === "string")
+        ? (formOrKey.indexOf(DRAFT_PREFIX) === 0 ? formOrKey : (DRAFT_PREFIX + (wsCtx.activeId || "ws") + ":" + (wsCtx.subTab || "main") + ":" + formOrKey))
+        : getFormDraftKey(formOrKey, 0);
+      localStorage.removeItem(targetKey);
+    } catch (e) {}
+  }
+
+  function formatDraftClock(ts) {
+    try {
+      var d = new Date(ts || Date.now());
+      var hh = String(d.getHours()).padStart(2, "0");
+      var mm = String(d.getMinutes()).padStart(2, "0");
+      return hh + ":" + mm;
+    } catch (e) { return "--:--"; }
+  }
+
+  function restoreWorkspaceDrafts(bodyEl) {
+    if (!bodyEl || !bodyEl.querySelectorAll || wsCtx.editingId || wsCtx.editJrnId) return;
+    var forms = bodyEl.querySelectorAll("form");
+    if (!forms || !forms.length) return;
+    forms.forEach(function (form, idx) {
+      if (!isDraftEligibleForm(form)) return;
+      var key = getFormDraftKey(form, idx);
+      var raw = null;
+      try { raw = localStorage.getItem(key); } catch (e) {}
+      if (!raw) return;
+      var draft = null;
+      try { draft = JSON.parse(raw); } catch (e) {}
+      if (!draft || !draft.fields || typeof draft.fields !== "object") return;
+      var applied = 0;
+      Object.keys(draft.fields).forEach(function (fk) {
+        var el = form.querySelector("#" + fk) || form.querySelector("[name='" + fk + "']");
+        if (!el || FILTER_ID_RE.test(el.id || "")) return;
+        var val = draft.fields[fk];
+        if (val && typeof val === "object" && "checked" in val) {
+          if (Boolean(el.checked) !== Boolean(val.checked)) {
+            el.checked = Boolean(val.checked);
+            applied++;
+          }
+        } else {
+          var sVal = String(val == null ? "" : val);
+          if (sVal && String(el.value || "") !== sVal) {
+            el.value = sVal;
+            applied++;
+          }
+        }
+      });
+      if (Array.isArray(draft.jatt) && draft.jatt.length && form.id === "jurnalForm") {
+        draft.jatt.forEach(function (jr) {
+          var tr = form.querySelector("[data-jatt-row][data-jatt-id='" + jr.id + "']");
+          if (!tr) return;
+          if (jr.status) {
+            tr.querySelectorAll("[data-jatt-code]").forEach(function (b) {
+              var on = b.getAttribute("data-jatt-code") === jr.status;
+              b.setAttribute("data-jatt-on", on ? "1" : "0");
+              b.classList.toggle("is-active", on);
+            });
+            applied++;
+          }
+          var noteInp = tr.querySelector("[data-jatt-note]");
+          if (noteInp && jr.note) { noteInp.value = jr.note; applied++; }
+        });
+      }
+      if (!applied) return;
+      _wsFormDirty = true;
+      if (typeof document !== "undefined" && document.createElement && form.insertBefore) {
+        var oldBar = form.querySelector(".ws-draft-restore-bar");
+        if (oldBar && oldBar.parentNode) oldBar.parentNode.removeChild(oldBar);
+        var bar = document.createElement("div");
+        bar.className = "ws-draft-restore-bar";
+        bar.innerHTML = '<div><strong>Draft dipulihkan</strong> &bull; Ketikan terakhir Anda (pukul ' + S.esc(formatDraftClock(draft.savedAt)) + ') disimpan lokal agar tidak hilang.</div>' +
+          '<button type="button" class="btn-outline btn-sm" data-discard-draft="1">Buang Draft</button>';
+        form.insertBefore(bar, form.firstChild);
+        var discBtn = bar.querySelector("[data-discard-draft]");
+        if (discBtn && discBtn.addEventListener) {
+          discBtn.addEventListener("click", function () {
+            clearFormDraft(key);
+            clearWsFormDirty({ flushCloud: true, render: true });
+          });
+        }
+      }
+    });
+  }
+
+  function updateDraftAndSyncBadges() {
+    var draftBadge = document.getElementById("wsDraftStatusBadge");
+    if (draftBadge) {
+      draftBadge.style.display = _wsFormDirty ? "inline-flex" : "none";
+    }
+    var deferBar = document.getElementById("wsSyncDeferredBanner");
+    if (!deferBar) return;
+    var ub = global.UnifiedBridge;
+    var meta = (ub && typeof ub.getPendingCloudPullMeta === "function") ? ub.getPendingCloudPullMeta() : null;
+    if (!meta || !meta.remoteRev) {
+      deferBar.style.display = "none";
+      deferBar.innerHTML = "";
+      return;
+    }
+    deferBar.style.display = "flex";
+    deferBar.innerHTML =
+      '<div><strong>Ada Update Admin (Rev #' + S.esc(String(meta.remoteRev)) + ')</strong> &bull; Diterapkan otomatis setelah Anda selesai menyimpan data agar ketikan tidak hilang.</div>' +
+      '<button type="button" class="btn-primary btn-sm" id="btnApplyDeferredSync">Terapkan Sekarang</button>';
+    var applyBtn = deferBar.querySelector("#btnApplyDeferredSync");
+    if (applyBtn && applyBtn.addEventListener) {
+      applyBtn.addEventListener("click", function () {
+        if (isUserEditingWorkspace() && typeof global.confirm === "function") {
+          var okApply = global.confirm("Terapkan Update Admin (Rev #" + meta.remoteRev + ") sekarang? Draft yang belum disimpan pada formulir aktif dapat ter-reset.");
+          if (!okApply) return;
+        }
+        clearFormDraft();
+        _wsFormDirty = false;
+        updateDraftAndSyncBadges();
+        if (ub && typeof ub.flushPendingCloudPull === "function") {
+          ub.flushPendingCloudPull().catch(function () {});
+        }
+      });
+    }
+  }
 
   function isUserEditingWorkspace() {
     if (_wsFormDirty) return true;
@@ -2300,20 +2546,28 @@
   }
 
   function clearWsFormDirty(opts) {
+    opts = opts || {};
     _wsFormDirty = false;
+    if (opts.clearDraftId) clearFormDraft(opts.clearDraftId);
+    if (_draftSaveTimer) { clearTimeout(_draftSaveTimer); _draftSaveTimer = null; }
     var hadDefer = _deferredWsSyncRender;
     _deferredWsSyncRender = false;
-    if ((!opts || opts.flushCloud !== false) && global.UnifiedBridge && typeof global.UnifiedBridge.flushPendingCloudPull === "function") {
-      if (typeof global.UnifiedBridge.hasPendingCloudPull === "function" && global.UnifiedBridge.hasPendingCloudPull()) {
-        setTimeout(function () {
-          if (!isUserEditingWorkspace()) {
-            global.UnifiedBridge.flushPendingCloudPull().catch(function () {});
-          }
-        }, 450);
-        return;
-      }
+    updateDraftAndSyncBadges();
+    var ub = global.UnifiedBridge;
+    var hasPending = Boolean(ub && typeof ub.hasPendingCloudPull === "function" && ub.hasPendingCloudPull());
+    if (opts.flushCloud !== false && ub && (hasPending || opts.afterSave)) {
+      var doFlush = function () {
+        if (isUserEditingWorkspace()) return;
+        if (opts.afterSave && typeof ub.flushAfterUserSave === "function") {
+          ub.flushAfterUserSave({ silent: true }).then(function () { updateDraftAndSyncBadges(); }).catch(function () {});
+        } else if (typeof ub.flushPendingCloudPull === "function") {
+          ub.flushPendingCloudPull().then(function () { updateDraftAndSyncBadges(); }).catch(function () {});
+        }
+      };
+      setTimeout(doFlush, opts.afterSave ? 180 : 450);
+      if (hasPending) return;
     }
-    if (hadDefer && (!opts || opts.render !== false)) renderWorkspace();
+    if (hadDefer && opts.render !== false) renderWorkspace();
   }
 
   (function bindDirtyFormGuard() {
@@ -2325,10 +2579,16 @@
       if (FILTER_ID_RE.test(t.id || "")) return;
       if (t.closest && t.closest("#jrnPrintOptsPanel")) return;
       var tag = String(t.tagName || "").toUpperCase();
-      if ((tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") && t.closest && t.closest("form")) {
+      var form = (t.closest && t.closest("form")) || null;
+      if ((tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") && form) {
         _wsFormDirty = true;
+        updateDraftAndSyncBadges();
+        scheduleFormDraftSave(form);
       } else if (t.getAttribute && (t.getAttribute("data-jatt-code") || t.hasAttribute("data-jatt-note"))) {
         _wsFormDirty = true;
+        updateDraftAndSyncBadges();
+        var jf = document.getElementById("jurnalForm");
+        if (jf) scheduleFormDraftSave(jf);
       }
     };
     wsEl.addEventListener("input", markIfEntry);
@@ -2338,23 +2598,37 @@
       if (!t || !t.closest) return;
       if (t.closest("[data-jatt-code]") || t.closest("#btnJrnAllHadir") || t.closest("[data-jrn-tp-idx]")) {
         _wsFormDirty = true;
+        updateDraftAndSyncBadges();
+        var jf = document.getElementById("jurnalForm");
+        if (jf) scheduleFormDraftSave(jf);
       }
       if (t.closest("#btnCancelEditJrn") || t.closest("#btnCancelEditStu") || t.closest("#btnCancelEditGtk") || t.closest("#btnCancelEditFin") || t.closest("#btnCancelEditSr")) {
-        clearWsFormDirty({ render: false });
+        clearFormDraft();
+        clearWsFormDirty({ flushCloud: true, render: false });
       }
     });
-    wsEl.addEventListener("submit", function () {
-      setTimeout(function () { clearWsFormDirty({ render: false }); }, 80);
+    wsEl.addEventListener("submit", function (e) {
+      var submittedForm = (e && e.target && e.target.tagName === "FORM") ? e.target : null;
+      var submitStartMs = Date.now();
+      setTimeout(function () {
+        if (_lastLocalMutateMs >= submitStartMs) {
+          if (submittedForm) clearFormDraft(submittedForm);
+          clearWsFormDirty({ afterSave: true, flushCloud: true, render: false });
+        }
+      }, 90);
     });
   })();
 
   global.SimIsUserEditingForm = isUserEditingWorkspace;
   global.SimClearWsFormDirty = clearWsFormDirty;
+  global.SimClearFormDraft = clearFormDraft;
+  global.SimUpdateSyncBadges = updateDraftAndSyncBadges;
 
   // =========================================================================
   // REACTIVE SUBSCRIPTION, HEADER / OVERFLOW / HASH SYNC & BOOT
   // =========================================================================
   S.subscribe(function () {
+    if (!global._simApplyingCloudPull) _lastLocalMutateMs = Date.now();
     refreshSchoolIdentity();
     updateWsSyncStatusPill();
     if (isUserEditingWorkspace() && !global.SimForceWorkspaceRender) {
@@ -2397,6 +2671,15 @@
     });
   }
 
+  global.SimAppOnCloudSyncDeferred = function (meta) {
+    updateDraftAndSyncBadges();
+    var rev = Number((meta && meta.remoteRev) || 0);
+    if (rev > 0 && rev > _lastDeferredToastRev) {
+      _lastDeferredToastRev = rev;
+      showToast("SINKRON DITUNDA", "Update Admin Tersedia (Rev #" + rev + ")", "Data Anda aman. Update otomatis diterapkan setelah Anda menekan Simpan.");
+    }
+  };
+
   global.SimAppOnCloudSyncApplied = function (info) {
     portalState = S.safeParse(S.PORTAL_KEY, { activeRole: portalState.activeRole || "GURU", pins: {} }) || { activeRole: "GURU", pins: {} };
     if (!portalState.pins) portalState.pins = {};
@@ -2414,9 +2697,11 @@
         try { sessionStorage.setItem("sim_last_sync_toast_rev", String(_lastSyncToastRev)); } catch (e) {}
         showToast("SINKRON DITUNDA", "Update Admin Tersedia (Rev #" + info.rev + ")", "Menunggu Anda selesai menyimpan entri data agar ketikan tidak hilang.");
       }
+      updateDraftAndSyncBadges();
       return;
     }
     renderWorkspace();
+    updateDraftAndSyncBadges();
     if (info && !info.pushed && info.rev && Number(info.rev) > _lastSyncToastRev) {
       _lastSyncToastRev = Number(info.rev);
       try { sessionStorage.setItem("sim_last_sync_toast_rev", String(_lastSyncToastRev)); } catch (e) {}

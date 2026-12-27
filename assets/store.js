@@ -92,7 +92,7 @@
 
   function defaultState() {
     return {
-      version: "3.16.0",
+      version: "3.17.0",
       build: 53,
       accentTheme: "teal",
       kktpThreshold: 75,
@@ -502,8 +502,8 @@
         }
       });
     }
-    base.version = "3.16.0";
-    base.build = 53;
+    base.version = "3.17.0";
+    base.build = 54;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements"].forEach(function (colKey) {
       if (!Array.isArray(base[colKey])) base[colKey] = [];

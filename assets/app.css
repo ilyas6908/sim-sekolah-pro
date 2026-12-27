@@ -1691,7 +1691,59 @@ footer { margin-top: 24px; border-top: 1px solid var(--border); padding: 24px 0 
 .kiosk-empty { font-size: 0.8rem; color: #94a3b8; padding: 4px 0; }
 .kiosk-ticker { background: #0f172a; border: 1px solid #263554; border-radius: 12px; padding: 10px 14px; font-size: 0.84rem; color: #e2e8f0; }
 
+/* Indikator Draft Form, Tunda Sinkron & Pemulihan Draft Lokal */
+.ws-draft-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.73rem;
+  font-weight: 700;
+  background: var(--warn-soft);
+  color: #b45309;
+  border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent);
+  white-space: nowrap;
+}
+.ws-draft-badge::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--warn);
+}
+.ws-sync-defer-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 14px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--border));
+  font-size: 0.82rem;
+  color: var(--text);
+}
+.ws-sync-defer-banner strong { color: var(--accent); }
+.ws-draft-restore-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  background: var(--warn-soft);
+  border: 1px dashed color-mix(in srgb, var(--warn) 60%, transparent);
+  font-size: 0.79rem;
+  color: var(--text);
+}
+.ws-draft-restore-bar strong { color: #b45309; }
+
 @media print {
-  .topbar, .wa-widget, .update-toast, .install-modal-backdrop, .ws-nav-strip, .hero-cta-row, .ph-dock-fixed, .ph-drawer-back, .ws-period-group, .ws-archive-banner, .teacher-dist-host, .kiosk-backdrop { display: none !important; }
+  .topbar, .wa-widget, .update-toast, .install-modal-backdrop, .ws-nav-strip, .hero-cta-row, .ph-dock-fixed, .ph-drawer-back, .ws-period-group, .ws-archive-banner, .teacher-dist-host, .kiosk-backdrop, .ws-draft-badge, .ws-sync-defer-banner, .ws-draft-restore-bar { display: none !important; }
   body { background: #fff !important; color: #0f172a !important; }
 }

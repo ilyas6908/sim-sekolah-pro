@@ -16,8 +16,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/app.css?v=3.16.0" />
-  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.16.0" />
+  <link rel="stylesheet" href="assets/app.css?v=3.17.0" />
+  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.17.0" />
 </head>
 <body>
   <header class="topbar">
@@ -160,11 +160,14 @@
             </div>
             <button id="wsKioskBtn" type="button" class="btn-outline btn-sm" title="Buka Mode Kiosk Piket Ruang Guru Real-Time">Kiosk Piket</button>
             <button id="wsGuideBtn" type="button" class="btn-outline btn-sm" data-jump-ws="guide">Petunjuk Peran</button>
+            <span id="wsDraftStatusBadge" class="ws-draft-badge" style="display:none;" title="Ada perubahan di formulir yang belum disimpan">Draft belum disimpan</span>
+            <button id="wsSyncNowBtn" type="button" class="btn-outline btn-sm" title="Sinkronkan data sekarang (kirim perubahan lalu tarik pembaruan Admin)">Sinkron Sekarang</button>
             <button id="wsSyncStatusBtn" type="button" class="btn-outline btn-sm" title="Status Sinkronisasi Multi-Device (Klik untuk buka Cloud GAS)">Cloud: Lokal</button>
             <a href="#portal-akses" class="btn-outline btn-sm">Pilih Peran Portal</a>
           </div>
         </div>
         <div id="wsNavStrip" class="ws-nav-strip" role="tablist" aria-label="Pilih modul kerja"></div>
+        <div id="wsSyncDeferredBanner" class="ws-sync-defer-banner" style="display:none;" role="status" aria-live="polite"></div>
         <div id="wsPeriodArchiveBanner" class="ws-archive-banner" style="display:none;"></div>
         <div id="teacherDistHost" class="teacher-dist-host" style="display:none;"></div>
         <div id="wsBody" class="ws-body"></div>
@@ -184,7 +187,7 @@
     <!-- COMPLETE 50-MENU CATALOG (100% WIRED) -->
     <section id="semua-menu">
       <div class="section-head">
-        <div class="section-kicker">Katalog Lengkap • v3.16.0 Build 53</div>
+        <div class="section-kicker">Katalog Lengkap • v3.17.0 Build 54</div>
         <h2 class="section-title">Semua Menu &amp; Modul SIM Sekolah Pro</h2>
         <p class="section-sub">Klik tombol pada setiap kartu menu untuk langsung membuka workspace fungsionalnya.</p>
       </div>
@@ -616,7 +619,7 @@
       <p><strong id="footerAttribution">SIM Sekolah Pro by Ilyas Auliya Alqarany @2026</strong></p>
       <p id="footerSchoolLine">Platform Multi-Sekolah • Permendikdasmen No. 10 &amp; 13/2025 • BSKAP No. 046/H/KR/2025</p>
       <p id="footerTeacherLine"></p>
-      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.16.0 • Build 53</span> • Cek Update</button></p>
+      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.17.0 • Build 54</span> • Cek Update</button></p>
     </div>
   </footer>
   </div>
@@ -626,7 +629,7 @@
 
   <div id="updateToast" class="update-toast" role="status" aria-live="polite">
     <div class="update-toast-head">
-      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.16.0</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
+      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.17.0</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
       <button id="updateToastCloseBtn" class="wa-close-btn" type="button">&times;</button>
     </div>
     <div id="updateToastMsg" style="font-size:0.82rem;color:var(--text-muted);"></div>

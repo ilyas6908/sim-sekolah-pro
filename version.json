@@ -1,15 +1,21 @@
 {
-  "version": "3.16.0",
-  "build": 53,
-  "codename": "SIM Sekolah Pro × 26. SmartEdu One — Pelindung Form Entri Aktif (Anti-Reset Auto-Sync)",
+  "version": "3.17.0",
+  "build": 54,
+  "codename": "SIM Sekolah Pro × 26. SmartEdu One — Auto-Draft Lokal, Post-Save Sync & Mode Hemat Data",
   "releasedAt": "2026-12-27",
   "releaseDate": "2026-12-27",
   "highlights": [
-    "Memperbaiki bug kritis auto-sync yang mereset form entri guru kembali ke nol saat sedang mengetik: sinkron otomatis kini DITUNDA saat guru sedang mengisi form/presensi (SimIsUserEditingForm) dan otomatis diterapkan (flushPendingCloudPull) begitu selesai menyimpan.",
-    "Menghilangkan pull ulang & spam toast untuk revisi (Rev) yang sama serta menghapus listener ganda wsKioskBtn pada S.subscribe & SimAppOnCloudSyncApplied.",
-    "Merapikan tampilan tombol tutup × pada kartu toast notifikasi (.toast-head, .toast-close, .toast-msg) di app.css."
+    "Auto-Save Draft lokal (`localStorage`) per formulir (debounce 800ms) dengan pemulihan otomatis & tombol `Buang Draft` — ketikan guru/user tetap aman meski tab tertutup atau ter-refresh.",
+    "Sinkronisasi diterapkan ketat SETELAH guru/user selesai menyimpan/memperbarui data (`flushAfterUserSave`: kirim perubahan lokal dulu, baru terapkan update Admin yang tertunda).",
+    "Menambah indikator `Draft belum disimpan`, tombol `Sinkron Sekarang`, banner chip non-intrusif `Ada Update Admin (Rev #X)` dengan tombol `Terapkan Sekarang`, notifikasi toast `SINKRON DITUNDA` langsung dari `unified-bridge.js`, serta polling adaptif Hemat Data (`90s` saat `saveData`/2G/3G, `25s` normal)."
   ],
   "history": [
+    {
+      "version": "3.17.0",
+      "build": 54,
+      "date": "2026-12-27",
+      "notes": "Auto-Save Draft lokal per form (`sim_form_draft_v1:`), chip/banner `Ada Update Admin (Rev #X)`, badge `Draft belum disimpan`, tombol `Sinkron Sekarang`, `flushAfterUserSave()` (push-then-pull setelah simpan), callback `SimAppOnCloudSyncDeferred`, dan polling adaptif `getAdaptivePullIntervalMs()` (25s normal / 90s saveData atau 2G/3G)."
+    },
     {
       "version": "3.16.0",
       "build": 53,
