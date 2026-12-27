@@ -1,5 +1,12 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.27.0 • Build 65
+- **Bar Navigasi Bawah 5 Slot Modern di `SIM-PIP v1.11.0` (`pip/src/widgets.js`, `pip/src/styles.css`, `pip/src/app.js`):**
+  - Menambahkan `.pip-dock-fixed` (gaya kapsul aktif teal bercahaya seperti SIM Sekolah Pro) & Bottom Sheet Drawer **`Lainnya`** yang otomatis menyesuaikan mode **Operator** (`Beranda | Data & Foto | Cetak | Nominasi | Lainnya`) dan **Siswa/Ortu** (`Beranda | Lapor PIP | Kalender | Petunjuk | Lainnya`), mengangkat gelembung WA agar tidak tertutup, tersembunyi saat cetak, dan disinkronkan identik ke **`28. LAPORAN PIP/`** & **`FOLDER-KHUSUS-GITHUB/`**.
+- **Penyelarasan Model Kalender & +Agenda di `SIM Sekolah Pro` (`index.html`, `assets/app.css`, `assets/app.js`):**
+  - Mengubah `#agenda` ke bingkai **warna mengalir** (`.cal-flowing-frame`), grid 2 kolom kompak, tombol **`Hari Ini`**, **legenda titik warna** (`Agenda`, `Pengumuman`, `PIP`), **filter kategori cepat**, **hitung mundur otomatis** (`HARI INI`/`BESOK`/`H-x`), tombol **Bagikan WA**, dan menampilkan **agenda PIP publik** langsung di dalam kalender utama (plus tautan *Buka PIP*).
+- **Termasuk perbaikan `v1.10.2`–`v1.10.3`:** suppression flag palsu *Menunggu Push*, tombol `Aktifkan PIN Sync`, dan perlindungan anti-timpa snapshot kosong (`blockedEmptyLocal` / `blockedEmptyRemote`).
+
 ## v3.26.1 • Build 64
 - **Pembaruan Menyeluruh Menu Petunjuk (`assets/modules_ops.js`, `pip/src/app.js`):**
   - **Petunjuk SIM-PIP (`v1.10.1`, ikut disinkronkan ke `28. LAPORAN PIP/` & `FOLDER-KHUSUS-GITHUB/`):** memperbarui tab **Siswa & Orang Tua** (verifikasi Cloud `verifyStudent`, `+628...`, kalender 2 kolom & legenda warna, gelembung WA titik merah + angka & mute, tombol `← SIM Utama`), tab **Operator / Tim PIP** (sinkron 2 arah `MasterPIP`, `Cloud Rev #X`, `Salin Link Setup #setup=...`, jembatan notif WA ke SIM Utama), dan tab **Cloud GAS** (panduan deploy ulang *New version* & aturan privasi repo publik).

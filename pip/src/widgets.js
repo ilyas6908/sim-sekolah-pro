@@ -1220,3 +1220,201 @@ export function initFloatingWhatsappWidget(rootEl, getProfilFn, options = {}) {
 
   render();
 }
+
+// =========================================================================
+// BOTTOM DOCK BAR 5 SLOT + BOTTOM SHEET DRAWER ("Lainnya") GAYA SIM SEKOLAH PRO
+// =========================================================================
+let pipDockCtrl = null;
+
+const DOCK_ICONS = {
+  gauge: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 12l4-4"/><path d="M12 7v1"/></svg>',
+  users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+  printer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>',
+  doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
+  grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+  calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+  help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+  wallet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>',
+  sync: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>'
+};
+
+export function syncPipBottomDockActive(activeTab, isUnlocked) {
+  if (pipDockCtrl && typeof pipDockCtrl.update === 'function') {
+    pipDockCtrl.update(activeTab, isUnlocked);
+  }
+}
+
+export function initPipBottomDock({ onSelectTab, onOpenCalendar, onLogin, onLock, isUnlockedFn, getActiveTabFn } = {}) {
+  let dockEl = document.getElementById('pip-dock-bar');
+  if (!dockEl) {
+    dockEl = document.createElement('nav');
+    dockEl.id = 'pip-dock-bar';
+    dockEl.className = 'pip-dock-fixed no-print';
+    dockEl.setAttribute('aria-label', 'Navigasi Bawah SIM-PIP');
+    document.body.appendChild(dockEl);
+  }
+  let drawerBack = document.getElementById('pip-drawer-back');
+  if (!drawerBack) {
+    drawerBack = document.createElement('div');
+    drawerBack.id = 'pip-drawer-back';
+    drawerBack.className = 'pip-drawer-back hidden no-print';
+    drawerBack.setAttribute('role', 'dialog');
+    drawerBack.setAttribute('aria-modal', 'true');
+    drawerBack.setAttribute('aria-label', 'Semua Menu SIM-PIP');
+    document.body.appendChild(drawerBack);
+  }
+
+  let drawerOpen = false;
+  const hasParentSimLink = Boolean(document.querySelector('a[href="../index.html"]'));
+
+  const closeDrawer = () => {
+    drawerOpen = false;
+    drawerBack.classList.add('hidden');
+    syncDockHighlight();
+  };
+
+  const syncDockHighlight = (tabOverride, unlockedOverride) => {
+    const activeTab = tabOverride || (typeof getActiveTabFn === 'function' ? getActiveTabFn() : 'dashboard');
+    const unlocked = unlockedOverride !== undefined ? Boolean(unlockedOverride) : Boolean(typeof isUnlockedFn === 'function' && isUnlockedFn());
+    const primaryTabs = unlocked
+      ? ['dashboard', 'siswa', 'cetak', 'nominasi']
+      : ['dashboard', 'lapor', 'calendar', 'petunjuk'];
+    dockEl.querySelectorAll('[data-pip-dock]').forEach((btn) => {
+      const key = btn.dataset.pipDock;
+      if (key === 'more') {
+        btn.classList.toggle('is-active', drawerOpen || !primaryTabs.includes(activeTab));
+      } else {
+        btn.classList.toggle('is-active', key === activeTab && !drawerOpen);
+      }
+    });
+  };
+
+  const renderDrawerContent = (activeTab, unlocked) => {
+    const items = unlocked
+      ? [
+          { tab: 'lapor', ico: 'check', title: 'Portal Lapor Siswa', desc: 'Tampilan lapor mandiri NISN + Tgl Lahir' },
+          { tab: 'nota', ico: 'wallet', title: 'Rekap Nota & Saldo', desc: 'Pantau pemanfaatan & sisa dana 55 siswa' },
+          { tab: 'wali', ico: 'users', title: 'Alih Wali & Pernyataan', desc: 'Surat pindah wali & pernyataan nota' },
+          { tab: 'dokumen_tim', ico: 'doc', title: 'SK Tim, Cover & Monev', desc: 'Dokumen pelengkap resmi siap cetak' },
+          { tab: 'sync', ico: 'sync', title: 'Impor & Sync 2 Arah', desc: 'MasterPIP Cloud, Backup JSON/ZIP & Excel' },
+          { tab: 'pengaturan', ico: 'gear', title: 'Pengaturan & Cloud GAS', desc: 'Kop, WA Tim PIP, PIN & Link Setup' },
+          { tab: 'petunjuk', ico: 'help', title: 'Petunjuk Aplikasi', desc: 'Panduan Siswa, Operator & Server GAS' },
+          { action: 'lock', ico: 'lock', title: 'Kunci Menu Admin', desc: 'Kembali ke Mode Aman Siswa', danger: true }
+        ]
+      : [
+          { action: 'calendar', ico: 'calendar', title: 'Kalender Agenda PIP', desc: 'Jadwal pencairan, aktivasi & hitung mundur' },
+          { tab: 'petunjuk', ico: 'help', title: 'Petunjuk Pengisian', desc: 'Cara foto & isi laporan PIP dengan benar' },
+          { action: 'login', ico: 'lock', title: 'Login Tim PIP (PIN)', desc: 'Buka menu admin, cetak & sinkron 2 arah' }
+        ];
+
+    const backSimHtml = hasParentSimLink
+      ? '<a class="pip-drawer-item" href="../index.html">' + DOCK_ICONS.home + '<div><strong>&larr; Kembali ke SIM Utama</strong><span>Halaman utama SIM Sekolah Pro</span></div></a>'
+      : '';
+
+    drawerBack.innerHTML = [
+      '<div class="pip-drawer-sheet">',
+      '  <div class="pip-drawer-handle" aria-hidden="true"></div>',
+      '  <div class="pip-drawer-head">',
+      '    <strong>Semua Menu SIM-PIP (' + (unlocked ? 'Tim Pengelola' : 'Siswa &amp; Ortu') + ')</strong>',
+      '    <button type="button" class="pip-drawer-close" id="pip-drawer-close">Tutup</button>',
+      '  </div>',
+      '  <div class="pip-drawer-grid">',
+      items.map((it) =>
+        '<button type="button" class="pip-drawer-item' + (it.tab === activeTab ? ' is-active' : '') + (it.danger ? ' is-danger' : '') + '"' +
+        (it.tab ? ' data-pip-drawer-tab="' + esc(it.tab) + '"' : '') +
+        (it.action ? ' data-pip-drawer-act="' + esc(it.action) + '"' : '') + '>' +
+        (DOCK_ICONS[it.ico] || DOCK_ICONS.grid) +
+        '<div><strong>' + it.title + '</strong><span>' + it.desc + '</span></div></button>'
+      ).join(''),
+      backSimHtml,
+      '  </div>',
+      '</div>'
+    ].join('');
+
+    const closeBtn = drawerBack.querySelector('#pip-drawer-close');
+    if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
+    drawerBack.querySelectorAll('[data-pip-drawer-tab]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const t = b.dataset.pipDrawerTab;
+        closeDrawer();
+        if (onSelectTab) onSelectTab(t);
+      });
+    });
+    drawerBack.querySelectorAll('[data-pip-drawer-act]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const act = b.dataset.pipDrawerAct;
+        closeDrawer();
+        if (act === 'calendar' && onOpenCalendar) onOpenCalendar();
+        else if (act === 'login' && onLogin) onLogin();
+        else if (act === 'lock' && onLock) onLock();
+      });
+    });
+  };
+
+  const renderDock = (tabOverride, unlockedOverride) => {
+    const activeTab = tabOverride || (typeof getActiveTabFn === 'function' ? getActiveTabFn() : 'dashboard');
+    const unlocked = unlockedOverride !== undefined ? Boolean(unlockedOverride) : Boolean(typeof isUnlockedFn === 'function' && isUnlockedFn());
+    const slots = unlocked
+      ? [
+          { key: 'dashboard', label: 'Beranda', ico: 'gauge' },
+          { key: 'siswa', label: 'Data & Foto', ico: 'users' },
+          { key: 'cetak', label: 'Cetak', ico: 'printer' },
+          { key: 'nominasi', label: 'Nominasi', ico: 'doc' },
+          { key: 'more', label: 'Lainnya', ico: 'grid' }
+        ]
+      : [
+          { key: 'dashboard', label: 'Beranda', ico: 'gauge' },
+          { key: 'lapor', label: 'Lapor PIP', ico: 'check' },
+          { key: 'calendar', label: 'Kalender', ico: 'calendar' },
+          { key: 'petunjuk', label: 'Petunjuk', ico: 'help' },
+          { key: 'more', label: 'Lainnya', ico: 'grid' }
+        ];
+
+    dockEl.innerHTML =
+      '<div class="pip-dock-inner">' +
+      slots.map((s) =>
+        '<button type="button" class="pip-dock-btn" data-pip-dock="' + s.key + '" aria-label="' + esc(s.label) + '">' +
+        DOCK_ICONS[s.ico] +
+        '<span>' + esc(s.label) + '</span></button>'
+      ).join('') +
+      '</div>';
+
+    dockEl.querySelectorAll('[data-pip-dock]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.pipDock;
+        if (key === 'more') {
+          if (drawerOpen) closeDrawer();
+          else {
+            drawerOpen = true;
+            renderDrawerContent(
+              typeof getActiveTabFn === 'function' ? getActiveTabFn() : 'dashboard',
+              Boolean(typeof isUnlockedFn === 'function' && isUnlockedFn())
+            );
+            drawerBack.classList.remove('hidden');
+            syncDockHighlight();
+          }
+          return;
+        }
+        closeDrawer();
+        if (key === 'calendar') {
+          if (onOpenCalendar) onOpenCalendar();
+        } else if (onSelectTab) {
+          onSelectTab(key);
+        }
+      });
+    });
+
+    syncDockHighlight(activeTab, unlocked);
+  };
+
+  drawerBack.onclick = (e) => {
+    if (e.target === drawerBack) closeDrawer();
+  };
+
+  pipDockCtrl = { update: renderDock };
+  renderDock();
+}

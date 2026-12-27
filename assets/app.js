@@ -6,7 +6,7 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.26.1";
+  var APP_VERSION = "3.27.0";
   var APP_BUILD = 61;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
@@ -1979,22 +1979,74 @@
     }
     if (global.UnifiedBridge && typeof global.UnifiedBridge.notifyExternalChange === "function") global.UnifiedBridge.notifyExternalChange("agendas");
   }
+  var calMainFilter = "all";
+  function getMergedCalendarItems() {
+    var out = agendas.map(function (a) {
+      return Object.assign({}, a, { source: "sim", kind: a.type === "pengumuman" ? "pengumuman" : "agenda" });
+    });
+    try {
+      var bridgeRaw = localStorage.getItem("sim_pip_public_notifs_v1");
+      var bridge = bridgeRaw ? JSON.parse(bridgeRaw) : null;
+      if (bridge && Array.isArray(bridge.items)) {
+        bridge.items.forEach(function (pi) {
+          if (!pi || !pi.title || !pi.date) return;
+          out.push({
+            id: "pip:" + (pi.id || pi.title),
+            date: String(pi.date).slice(0, 10),
+            type: "pip",
+            kind: "pip",
+            source: "pip",
+            title: String(pi.title),
+            note: String(pi.body || "")
+          });
+        });
+      }
+    } catch (e) {}
+    return out;
+  }
+  function getSimCountdownBadge(isoStr) {
+    var tMs = Date.parse(String(isoStr || "").slice(0, 10) + "T00:00:00Z");
+    var nMs = Date.parse(S.todayIso() + "T00:00:00Z");
+    if (isNaN(tMs) || isNaN(nMs)) return null;
+    var diff = Math.round((tMs - nMs) / 86400000);
+    if (diff === 0) return { label: "HARI INI", cls: "cd-today" };
+    if (diff === 1) return { label: "BESOK", cls: "cd-soon" };
+    if (diff > 1 && diff <= 14) return { label: "H-" + diff, cls: diff <= 3 ? "cd-soon" : "cd-upcoming" };
+    return null;
+  }
   function renderCalendar() {
     var titleEl = document.getElementById("calMonthTitle"), grid = document.getElementById("calDaysGrid");
     if (!titleEl || !grid) return;
     titleEl.textContent = monthNames[viewM] + " " + viewY;
     grid.innerHTML = "";
+    var allItems = getMergedCalendarItems().filter(function (it) { return calMainFilter === "all" || it.kind === calMainFilter; });
+    var byDate = {};
+    allItems.forEach(function (it) {
+      if (!byDate[it.date]) byDate[it.date] = [];
+      if (byDate[it.date].indexOf(it.kind) < 0) byDate[it.date].push(it.kind);
+    });
     var firstDay = new Date(viewY, viewM, 1).getDay(), daysInM = new Date(viewY, viewM + 1, 0).getDate();
-    var todayIso = S.todayIso(), eventSet = new Set(agendas.map(function (a) { return a.date; }));
+    var todayIso = S.todayIso();
     for (var i = 0; i < firstDay; i++) { var emp = document.createElement("div"); emp.className = "cal-day-btn is-empty"; grid.appendChild(emp); }
     for (var d = 1; d <= daysInM; d++) {
       (function (dayNum) {
         var iso = viewY + "-" + String(viewM + 1).padStart(2, "0") + "-" + String(dayNum).padStart(2, "0");
+        var isSun = new Date(viewY, viewM, dayNum).getDay() === 0;
         var btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "cal-day-btn" + (iso === todayIso ? " is-today" : "") + (iso === selectedIso ? " is-selected" : "");
+        btn.className = "cal-day-btn" + (isSun ? " is-sunday" : "") + (iso === todayIso ? " is-today" : "") + (iso === selectedIso ? " is-selected" : "");
         btn.textContent = String(dayNum);
-        if (eventSet.has(iso)) { var dot = document.createElement("span"); dot.className = "cal-event-dot"; btn.appendChild(dot); }
+        var kinds = byDate[iso];
+        if (kinds && kinds.length) {
+          var rowDots = document.createElement("span");
+          rowDots.className = "cal-dots-row";
+          kinds.slice(0, 3).forEach(function (k) {
+            var dot = document.createElement("i");
+            dot.className = "cal-event-dot" + (k === "pengumuman" ? " is-pengumuman" : (k === "pip" ? " is-pip" : ""));
+            rowDots.appendChild(dot);
+          });
+          btn.appendChild(rowDots);
+        }
         btn.addEventListener("click", function () { selectedIso = iso; renderCalendar(); renderAgendas(); });
         grid.appendChild(btn);
       })(d);
@@ -2006,7 +2058,8 @@
     var agForm = document.getElementById("agendaForm");
     if (agForm) agForm.style.display = canAnn ? "flex" : "none";
     if (lbl) lbl.textContent = selectedIso;
-    if (cnt) cnt.textContent = String(agendas.length);
+    var merged = getMergedCalendarItems();
+    if (cnt) cnt.textContent = String(merged.length);
     if (!list) return;
     list.innerHTML = "";
     if (!canAnn) {
@@ -2015,16 +2068,24 @@
       notice.textContent = "Mode baca agenda (" + (S.roleDisplayLabel ? S.roleDisplayLabel() : "Peran Terbatas") + "). Penambahan/edit agenda dikelola Admin, Kepala Sekolah, atau TAS.";
       list.appendChild(notice);
     }
-    if (!agendas.length) {
-      list.innerHTML += '<p style="font-size:0.84rem;color:var(--text-muted);">Belum ada agenda tercatat. Pilih tanggal dan tambahkan catatan.</p>';
+    var visible = merged.filter(function (it) { return calMainFilter === "all" || it.kind === calMainFilter; });
+    if (!visible.length) {
+      list.innerHTML += '<p style="font-size:0.84rem;color:var(--text-muted);">Belum ada agenda kategori ini. Pilih tanggal dan tambahkan catatan.</p>';
       return;
     }
-    agendas.slice().sort(function (a, b) { return a.date === selectedIso ? -1 : b.date === selectedIso ? 1 : a.date.localeCompare(b.date); }).forEach(function (item) {
-      var row = document.createElement("div"); row.className = "agenda-item";
-      row.innerHTML = '<div><span class="agenda-badge ' + (item.type === "pengumuman" ? "pengumuman" : "agenda") + '">' + S.esc(item.type) + '</span>' +
+    visible.slice().sort(function (a, b) { return a.date === selectedIso ? -1 : b.date === selectedIso ? 1 : a.date.localeCompare(b.date); }).forEach(function (item) {
+      var row = document.createElement("div");
+      var isPip = item.source === "pip";
+      row.className = "agenda-item" + (item.kind === "pengumuman" ? " is-pengumuman" : (isPip ? " is-pip" : ""));
+      var cd = getSimCountdownBadge(item.date);
+      var cdHtml = cd ? '<span class="agenda-badge ' + cd.cls + '">' + S.esc(cd.label) + '</span>' : '';
+      var shareMsg = "*" + (isPip ? "INFO PIP" : item.kind.toUpperCase()) + "*\n" + item.title + "\nTanggal: " + item.date + (item.note ? "\n" + item.note : "");
+      row.innerHTML = '<div>' + cdHtml + '<span class="agenda-badge ' + S.esc(item.kind) + '">' + S.esc(isPip ? "PIP" : item.type) + '</span>' +
         '<div style="font-weight:700;font-size:0.88rem;">' + S.esc(item.title) + '</div>' +
         '<div style="font-size:0.76rem;color:var(--text-muted);">' + S.esc(item.date + (item.note ? " • " + item.note : "")) + '</div></div>' +
-        (canAnn ? '<div class="action-row"><button type="button" class="btn-outline btn-sm" data-ag-edit="1">Edit</button><button type="button" class="btn-danger btn-sm" data-ag-del="1">Hapus</button></div>' : '');
+        (isPip
+          ? '<div class="action-row"><a class="btn-outline btn-sm" href="pip/index.html#dashboard">Buka PIP</a><a class="btn-outline btn-sm" href="https://wa.me/?text=' + encodeURIComponent(shareMsg) + '" target="_blank" rel="noopener">WA</a></div>'
+          : (canAnn ? '<div class="action-row"><a class="btn-outline btn-sm" href="https://wa.me/?text=' + encodeURIComponent(shareMsg) + '" target="_blank" rel="noopener">WA</a><button type="button" class="btn-outline btn-sm" data-ag-edit="1">Edit</button><button type="button" class="btn-danger btn-sm" data-ag-del="1">Hapus</button></div>' : ''));
       var editBtn = row.querySelector("[data-ag-edit]");
       if (editBtn) editBtn.addEventListener("click", function () {
         if (!S.canRole("manageAnnouncements")) return;
@@ -2059,6 +2120,16 @@
       list.appendChild(row);
     });
   }
+  document.getElementById("calTodayBtn")?.addEventListener("click", function () {
+    var now = new Date(); viewY = now.getFullYear(); viewM = now.getMonth(); selectedIso = S.todayIso(); renderCalendar(); renderAgendas();
+  });
+  document.querySelectorAll("[data-cal-main-filter]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      calMainFilter = btn.getAttribute("data-cal-main-filter") || "all";
+      document.querySelectorAll("[data-cal-main-filter]").forEach(function (x) { x.classList.toggle("is-active", x === btn); });
+      renderCalendar(); renderAgendas();
+    });
+  });
   document.getElementById("prevMonthBtn")?.addEventListener("click", function () { viewM--; if (viewM < 0) { viewM = 11; viewY--; } renderCalendar(); });
   document.getElementById("nextMonthBtn")?.addEventListener("click", function () { viewM++; if (viewM > 11) { viewM = 0; viewY++; } renderCalendar(); });
   document.getElementById("agendaForm")?.addEventListener("submit", function (e) {

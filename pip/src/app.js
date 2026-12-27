@@ -93,15 +93,17 @@ import {
   getPipNotificationsFromCache,
   getTodayIsoDate,
   initFloatingWhatsappWidget,
+  initPipBottomDock,
   mountCalendarGridWidget,
   playPipNotifChime,
   refreshWhatsappNotifications,
   renderPartnerLogoSlider,
   renderUpcomingAgendaBannerHtml,
+  syncPipBottomDockActive,
   syncPublicPipNotifsBridge
 } from './widgets.js';
 
-const APP_VERSION = '1.10.3';
+const APP_VERSION = '1.11.0';
 
 let masterSyncTimer = null;
 let masterSyncInFlight = false;
@@ -390,6 +392,7 @@ function setOperatorUnlockedState(unlocked) {
   } catch {}
   document.body.classList.toggle('portal-student-mode', !unlocked);
   refreshWhatsappNotifications();
+  syncPipBottomDockActive(state.activeTab, unlocked);
 }
 
 function openOperatorLoginModal(targetTabAfterLogin = 'dashboard') {
@@ -489,6 +492,7 @@ function setActiveTab(tab) {
   document.querySelectorAll('.nav-btn').forEach((b) => {
     b.classList.toggle('active', b.dataset.tab === tab);
   });
+  syncPipBottomDockActive(tab, isOperatorUnlocked());
   window.location.hash = tab;
   renderCurrentView();
 }
@@ -3846,7 +3850,7 @@ function renderPetunjukView() {
           '    <div class="guide-step-item"><div class="guide-num">1</div><div><strong>Buka Portal Siswa &amp; Verifikasi Identitas</strong><br>Buka tab <strong>Portal Siswa</strong> (atau tautan langsung <code>?mode=lapor</code> dari wali kelas/grup WA sekolah), lalu masukkan <strong>NISN (10 digit)</strong> dan <strong>Tanggal Lahir</strong> ananda. Jika data belum ada di HP, sistem otomatis memeriksa ke server Cloud sekolah (<em>verifyStudent</em>) sehingga hanya data ananda sendiri yang tampil.</div></div>',
           '    <div class="guide-step-item"><div class="guide-num">2</div><div><strong>Isi Rincian Penggunaan Dana PIP</strong><br>Catat tanggal pencairan bank, uang saku (maksimal Rp 200.000), nama &amp; nomor WA wali (format otomatis <strong>+628...</strong>), lalu tambahkan rincian belanja kebutuhan sekolah (seragam, sepatu hitam, tas, buku/LKS, ATK). Pastikan sisa saldo tidak negatif.</div></div>',
           '    <div class="guide-step-item"><div class="guide-num">3</div><div><strong>Foto Langsung 4 Bukti Laporan + Berkas KTP/KK/Akta &amp; TTD Wali</strong><br>Gunakan kamera HP atau tombol Galeri untuk mengambil: (1) Foto ananda memegang uang + buku tabungan/ATM, (2) Foto struk penarikan bank, (3) Foto nota belanja, (4) Foto barang yang dibeli; serta foto <strong>KTP Bapak &amp; Ibu (atas-bawah)</strong>, <strong>Kartu Keluarga</strong>, <strong>Akta Lahir</strong>, dan bubuhkan <strong>Tanda Tangan Wali Murid</strong>. <span style="color:#991b1b; font-weight:700;">Syarat mutlak: Semua foto wajib FOKUS (tidak blur), PRESISI (tidak terpotong), jelas terbaca, dan TIDAK MIRING!</span></div></div>',
-          '    <div class="guide-step-item"><div class="guide-num">4</div><div><strong>Pantau Kalender Modern &amp; Notifikasi Gelembung WA</strong><br>Gunakan kalender 2 kolom di Dashboard untuk melihat <strong>hitung mundur otomatis</strong> (<em>HARI INI / BESOK / H-x</em>), <strong>legenda titik warna</strong> (Agenda, Pencairan, Aktivasi, SK/Laporan), serta filter cepat. Ketuk <strong>Gelembung WA</strong> di pojok kanan bawah (bertanda <strong>titik merah + angka</strong>) untuk membaca pengumuman, membisukan suara (&#128276;/&#128263;), atau menghubungi Tim PIP.</div></div>',
+          '    <div class="guide-step-item"><div class="guide-num">4</div><div><strong>Pantau Kalender Modern, Bar Bawah &amp; Notifikasi Gelembung WA</strong><br>Gunakan <strong>bar navigasi bawah 5 tombol</strong> (<em>Beranda, Lapor PIP, Kalender, Petunjuk, Lainnya</em>) untuk pindah menu cepat dari HP/desktop. Kalender 2 kolom menampilkan <strong>hitung mundur otomatis</strong> (<em>HARI INI / BESOK / H-x</em>), <strong>legenda titik warna</strong>, serta filter cepat. Ketuk <strong>Gelembung WA</strong> (<strong>titik merah + angka</strong>) untuk membaca pengumuman atau menghubungi Tim PIP.</div></div>',
           '    <div class="guide-step-item"><div class="guide-num">5</div><div><strong>Kirim ke Petugas PIP, Unduh PDF &amp; Kembali ke SIM Utama</strong><br>Pilih <strong>Kirim Langsung Online</strong> (jika GAS aktif) atau kirim file <code>Paket-Lapor-PIP-*.json</code> via WhatsApp ke Tim PIP. Unduh file <strong>PDF</strong> untuk arsip orang tua, serahkan berkas fisik rangkap 2 ke sekolah, dan gunakan tombol <strong>&larr; SIM Utama</strong> di pojok kanan atas untuk kembali ke Portal Sekolah.</div></div>',
           '  </div>',
           '  <div class="btn-row" style="margin-top:1rem;"><button type="button" class="btn btn-emerald" id="guide-go-portal">Buka Portal Siswa Sekarang &rarr;</button></div>',
@@ -3863,7 +3867,7 @@ function renderPetunjukView() {
           '    <div class="guide-step-item"><div class="guide-num">4</div><div><strong>Import Pembaruan Data Excel / XLSB / SIPINTAR &amp; Kelola CRUD</strong><br>Klik <strong>Import Excel / CSV</strong> pada tab <strong>Data &amp; Foto</strong> maupun <strong>SK Nominasi</strong> untuk menambah/memperbarui data penerima, atau gunakan tombol <strong>Edit Data</strong> / <strong>Hapus</strong> di setiap baris tabel.</div></div>',
           '    <div class="guide-step-item"><div class="guide-num">5</div><div><strong>Cetak Presisi F4 / A4, Ekspor PDF, DOCX, ZIP &amp; Backup</strong><br>Masuk ke <strong>Pusat Cetak</strong> untuk mencetak satuan atau massal pada kertas <strong>F4 (215 &times; 330 mm)</strong> / A4 Portrait maupun Landscape, lalu unduh backup lengkap JSON/ZIP secara berkala.</div></div>',
           '    <div class="guide-step-item"><div class="guide-num">6</div><div><strong>Sinkron 2 Arah Master PIP (28. LAPORAN PIP &harr; SIM Sekolah Pro)</strong><br>Setelah Login PIN, setiap perubahan Penerima, Nominasi, Alih Wali, Penggunaan Dana, &amp; Agenda otomatis terkirim ke sheet <code>MasterPIP</code> (status <strong>Cloud Rev #X</strong> di Dashboard). Klik <strong>Sinkron 2 Arah</strong> untuk menyamakan data antar perangkat, atau klik <strong>Salin Link Setup</strong> (berakhiran <code>#setup=...</code>) untuk menghubungkan aplikasi satunya dalam 1 klik tanpa mengetik URL GAS.</div></div>',
-          '    <div class="guide-step-item"><div class="guide-num">7</div><div><strong>Kalender Agenda, Gelembung WA &amp; Jembatan Notif SIM Utama</strong><br>Tambah/ubah agenda lewat kalender 2 kolom (bingkai warna mengalir) dengan opsi <em>Semua (Siswa, Ortu &amp; Tim)</em> atau <em>Khusus Tim PIP</em>. Agenda publik otomatis muncul sebagai <strong>titik merah + angka</strong> di gelembung WA PIP maupun di gelembung WA halaman utama <strong>SIM Sekolah Pro</strong>.</div></div>',
+          '    <div class="guide-step-item"><div class="guide-num">7</div><div><strong>Kalender Agenda, Bar Bawah &amp; Jembatan Notif SIM Utama</strong><br>Akses seluruh menu admin dari <strong>bar bawah 5 slot</strong> (<em>Beranda, Data &amp; Foto, Cetak, Nominasi, Lainnya</em>). Agenda publik yang ditambah lewat kalender 2 kolom (bingkai warna mengalir) otomatis tampil di <strong>Kalender &amp; Gelembung WA</strong> halaman utama <strong>SIM Sekolah Pro</strong>.</div></div>',
           '  </div>',
           '  <div class="btn-row" style="margin-top:1rem;">',
           '    <button type="button" class="btn btn-primary" id="guide-copy-portal-url">Salin Link Portal Siswa Global</button>',
@@ -4267,6 +4271,18 @@ function renderPengaturanView() {
     await saveProfil(data);
     applyBrandLogosToShell();
     mountPipWhatsappWidget();
+    initPipBottomDock({
+      onSelectTab: (tab) => setActiveTab(tab),
+      onOpenCalendar: () => jumpToPipCalendarDate(state.calendarState.selectedIso || getTodayIsoDate()),
+      onLogin: () => openOperatorLoginModal('dashboard'),
+      onLock: () => {
+        setOperatorUnlockedState(false);
+        showToast('Menu admin dikunci kembali ke Mode Aman Siswa.');
+        setActiveTab('dashboard');
+      },
+      isUnlockedFn: () => isOperatorUnlocked(),
+      getActiveTabFn: () => state.activeTab
+    });
 
     const profNow = getCache().profil || {};
     if (String(profNow.gasWebhookUrl || '').trim()) {
@@ -4731,6 +4747,18 @@ async function bootstrap() {
     }
     applyBrandLogosToShell();
     mountPipWhatsappWidget();
+    initPipBottomDock({
+      onSelectTab: (tab) => setActiveTab(tab),
+      onOpenCalendar: () => jumpToPipCalendarDate(state.calendarState.selectedIso || getTodayIsoDate()),
+      onLogin: () => openOperatorLoginModal('dashboard'),
+      onLock: () => {
+        setOperatorUnlockedState(false);
+        showToast('Menu admin dikunci kembali ke Mode Aman Siswa.');
+        setActiveTab('dashboard');
+      },
+      isUnlockedFn: () => isOperatorUnlocked(),
+      getActiveTabFn: () => state.activeTab
+    });
     const params = new URLSearchParams(window.location.search);
     const modeParam = params.get('mode');
     const nisnParam = params.get('nisn');

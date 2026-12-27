@@ -16,8 +16,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/app.css?v=3.26.1" />
-  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.26.1" />
+  <link rel="stylesheet" href="assets/app.css?v=3.27.0" />
+  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.27.0" />
 </head>
 <body>
   <header class="topbar">
@@ -197,7 +197,7 @@
     <!-- COMPLETE 50-MENU CATALOG (100% WIRED) -->
     <section id="semua-menu">
       <div class="section-head">
-        <div class="section-kicker">Katalog Lengkap • v3.26.1 Build 64</div>
+        <div class="section-kicker">Katalog Lengkap • v3.27.0 Build 65</div>
         <h2 class="section-title">Semua Menu &amp; Modul SIM Sekolah Pro</h2>
         <p class="section-sub">Klik tombol pada setiap kartu menu untuk langsung membuka workspace fungsionalnya.</p>
       </div>
@@ -258,21 +258,37 @@
         <div class="section-kicker">Kalender Akademik &amp; Agenda</div>
         <h2 class="section-title">Agenda &amp; Pengumuman</h2>
       </div>
-      <div class="calendar-agenda-grid">
-        <div class="panel-card">
+      <div class="calendar-agenda-grid cal-flowing-frame">
+        <div class="panel-card cal-compact-card">
           <div class="cal-header">
-            <button id="prevMonthBtn" class="cal-nav-btn" type="button" aria-label="Bulan sebelumnya">&larr;</button>
-            <div id="calMonthTitle" class="cal-month-title">Desember 2026</div>
-            <button id="nextMonthBtn" class="cal-nav-btn" type="button" aria-label="Bulan berikutnya">&rarr;</button>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div id="calMonthTitle" class="cal-month-title">Desember 2026</div>
+              <button id="calTodayBtn" class="cal-today-pill" type="button">Hari Ini</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button id="prevMonthBtn" class="cal-nav-btn" type="button" aria-label="Bulan sebelumnya">&larr;</button>
+              <button id="nextMonthBtn" class="cal-nav-btn" type="button" aria-label="Bulan berikutnya">&rarr;</button>
+            </div>
           </div>
           <div class="cal-weekdays" aria-hidden="true">
-            <div class="cal-weekday">Min</div><div class="cal-weekday">Sen</div><div class="cal-weekday">Sel</div><div class="cal-weekday">Rab</div><div class="cal-weekday">Kam</div><div class="cal-weekday">Jum</div><div class="cal-weekday">Sab</div>
+            <div class="cal-weekday is-sunday">Min</div><div class="cal-weekday">Sen</div><div class="cal-weekday">Sel</div><div class="cal-weekday">Rab</div><div class="cal-weekday">Kam</div><div class="cal-weekday">Jum</div><div class="cal-weekday">Sab</div>
           </div>
           <div id="calDaysGrid" class="cal-days"></div>
+          <div class="cal-legend-bar" aria-label="Legenda warna kalender">
+            <span><i class="cal-dot-mini is-agenda"></i>Agenda</span>
+            <span><i class="cal-dot-mini is-pengumuman"></i>Pengumuman</span>
+            <span><i class="cal-dot-mini is-pip"></i>PIP</span>
+          </div>
         </div>
-        <div class="panel-card">
+        <div class="panel-card cal-compact-card">
           <h3 style="margin-bottom:4px;">Tambah Agenda / Pengumuman</h3>
-          <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:10px;">Tanggal dipilih: <strong id="selectedDateLabel" style="color:var(--accent);"></strong></p>
+          <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:8px;">Tanggal dipilih: <strong id="selectedDateLabel" style="color:var(--accent);"></strong></p>
+          <div id="calFilterBar" class="cal-filter-bar" role="tablist" aria-label="Filter kategori agenda">
+            <button type="button" class="cal-filter-chip is-active" data-cal-main-filter="all">Semua</button>
+            <button type="button" class="cal-filter-chip" data-cal-main-filter="agenda">Agenda</button>
+            <button type="button" class="cal-filter-chip" data-cal-main-filter="pengumuman">Pengumuman</button>
+            <button type="button" class="cal-filter-chip" data-cal-main-filter="pip">PIP</button>
+          </div>
           <form id="agendaForm" class="agenda-form">
             <div class="agenda-form-row">
               <input id="agendaTitleInput" class="input" type="text" placeholder="Judul agenda atau pengumuman..." required maxlength="90" />
@@ -610,7 +626,7 @@
       <p><strong id="footerAttribution">SIM Sekolah Pro by Ilyas Auliya Alqarany @2026</strong></p>
       <p id="footerSchoolLine">Platform Multi-Sekolah • Permendikdasmen No. 10 &amp; 13/2025 • BSKAP No. 046/H/KR/2025</p>
       <p id="footerTeacherLine"></p>
-      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.26.1 • Build 64</span> • Cek Update</button></p>
+      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.27.0 • Build 65</span> • Cek Update</button></p>
     </div>
   </footer>
   </div>
@@ -620,7 +636,7 @@
 
   <div id="updateToast" class="update-toast" role="status" aria-live="polite">
     <div class="update-toast-head">
-      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.26.1</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
+      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.27.0</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
       <button id="updateToastCloseBtn" class="wa-close-btn" type="button">&times;</button>
     </div>
     <div id="updateToastMsg" style="font-size:0.82rem;color:var(--text-muted);"></div>

@@ -1,5 +1,5 @@
 {
-  "version": "1.10.3",
+  "version": "1.11.0",
   "releasedAt": "2026-12-27",
-  "notes": "Perlindungan anti-timpa snapshot kosong (empty-snapshot guard): browser dengan 0 siswa tidak akan pernah menimpa Cloud Master, dan 28. LAPORAN PIP yang berisi 55 siswa otomatis mendorong data ke Cloud jika snapshot remote kosong."
+  "notes": "Bar navigasi bawah 5 slot modern (gaya SIM Sekolah Pro) lengkap dengan Bottom Sheet Drawer 'Lainnya', adaptif Operator vs Siswa/Ortu, tombol WA terangkat rapi di atas bar, serta penyelarasan model kalender modern + agenda dengan SIM Sekolah Pro."
 }

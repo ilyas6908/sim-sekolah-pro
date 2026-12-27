@@ -1,15 +1,21 @@
 {
-  "version": "3.26.1",
-  "build": 64,
+  "version": "3.27.0",
+  "build": 65,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-27",
   "releaseDate": "2026-12-27",
   "highlights": [
-    "Menambahkan **Sinkronisasi 2 Arah Cloud Master PIP (`v1.10.0`)** melalui sheet `MasterPIP` (berbasis *chunk* `30.000` karakter) di `pip/gas-receiver/Code.gs` agar **`28. LAPORAN PIP`** dan **`sim-sekolah-pro/pip/`** selalu saling sinkron otomatis (`penerima`, `nominasi`, `wali`, `penggunaan`, `agenda`, `profil`) **tanpa** membuka data pribadi siswa di repo GitHub publik.",
-    "Menambahkan **auto-push debounced**, **auto-pull saat login / buka app / kembali aktif tab**, **indikator `Cloud Rev #X`** + tombol **`Sinkron 2 Arah`** di Dashboard, **Link Setup Tim PIP 1-klik (`#setup=`)**, serta endpoint **`verifyStudent`** sisi server untuk Portal Siswa.",
-    "Menghapus duplikasi fungsi `setupPublicSheetIfNeeded()` di `gas-receiver/Code.gs` dan menyinkronkan seluruh file secara identik ke `28. LAPORAN PIP/` & `FOLDER-KHUSUS-GITHUB/` (tetap menjaga `seed-data.js` terpisah)."
+    "Menambahkan **Bar Navigasi Bawah 5 Slot Modern** (`.pip-dock-fixed`, kapsul aktif glowing teal gaya SIM Sekolah Pro) + **Bottom Sheet Drawer `Lainnya`** pada **`SIM-PIP v1.11.0`** (adaptif mode **Operator** vs **Siswa/Ortu**, aman *safe-area* & tersembunyi saat cetak), disinkronkan identik ke **`28. LAPORAN PIP/`** & **`FOLDER-KHUSUS-GITHUB/`**.",
+    "Menyelaraskan **Kalender Akademik & +Agenda** di halaman utama **`SIM Sekolah Pro`** agar tampil seragam dengan **SIM-PIP**: **bingkai warna mengalir** (`.cal-flowing-frame`), grid 2 kolom ringkas, tombol **`Hari Ini`**, **legenda titik warna** (`Agenda`/`Pengumuman`/`PIP`), **filter cepat**, **hitung mundur otomatis** (`HARI INI`/`BESOK`/`H-x`), tombol **Bagikan WA**, dan **integrasi agenda PIP publik** (`sim_pip_public_notifs_v1`).",
+    "Menjaga seluruh perbaikan sebelumnya (anti-timpa snapshot kosong `v1.10.3`, sinkron 2 arah `MasterPIP` `Rev #2` dengan **55 penerima, 21 nominasi, 12 alih wali, 3 agenda**, serta pembaruan **Petunjuk**)."
   ],
   "history": [
+    {
+      "version": "3.27.0",
+      "build": 65,
+      "date": "2026-12-27",
+      "notes": "Bar navigasi bawah 5 slot modern + Bottom Sheet Drawer di SIM-PIP v1.11.0 (sinkron ke 28. LAPORAN PIP) dan penyelarasan penuh model kalender compact 2 kolom warna mengalir + legenda + filter + hitung mundur + agenda PIP di SIM Sekolah Pro."
+    },
     {
       "version": "3.26.1",
       "build": 64,

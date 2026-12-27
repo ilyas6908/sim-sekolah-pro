@@ -1,4 +1,4 @@
-# SIM Sekolah Pro (`v3.26.1 • Build 64`)
+# SIM Sekolah Pro (`v3.27.0 • Build 65`)
 
 **SIM [Nama Sekolah] Pro by Ilyas Auliya Alqarany @2026**
 
