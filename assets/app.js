@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.23.0";
-  var APP_BUILD = 60;
+  var APP_VERSION = "3.24.0";
+  var APP_BUILD = 61;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -2949,13 +2949,14 @@
     var hiddenAttrs = isClone ? ' aria-hidden="true" tabindex="-1"' : '';
     var tip = S.esc((p.desc || p.label) + (p.isExternal ? " (Buka di tab baru)" : ""));
     if (p.isExternal && p.resolvedUrl) {
-      return '<a class="partner-pill" href="' + S.esc(p.resolvedUrl) + '" target="_blank" rel="noopener noreferrer" title="' + tip + '"' + hiddenAttrs + '>' + dot + '<span>' + S.esc(p.label) + '</span>' + arrow + '</a>';
+      return '<a class="partner-pill" data-ext-partner-id="' + S.esc(p.id) + '" href="' + S.esc(p.resolvedUrl) + '" target="_blank" rel="noopener noreferrer" title="' + tip + '"' + hiddenAttrs + '>' + dot + '<span>' + S.esc(p.label) + '</span>' + arrow + '</a>';
     }
     return '<button type="button" class="partner-pill" data-partner-id="' + S.esc(p.id) + '" title="' + tip + '"' + hiddenAttrs + '>' + dot + '<span>' + S.esc(p.label) + '</span>' + arrow + '</button>';
   }
 
   function handlePartnerClick(p) {
     if (!p) return;
+    if (typeof S.recordPartnerClick === "function") S.recordPartnerClick(p.id);
     if (p.id === "sekolah" || p.mode === "school") {
       if (p.resolvedUrl) {
         window.open(p.resolvedUrl, "_blank", "noopener,noreferrer");
@@ -2989,6 +2990,11 @@
         var pid = btn.getAttribute("data-partner-id");
         var chosen = items.find(function (x) { return x.id === pid; });
         handlePartnerClick(chosen);
+      });
+    });
+    track.querySelectorAll("a[data-ext-partner-id]").forEach(function (lnk) {
+      lnk.addEventListener("click", function () {
+        if (typeof S.recordPartnerClick === "function") S.recordPartnerClick(lnk.getAttribute("data-ext-partner-id"));
       });
     });
   }

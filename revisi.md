@@ -1,5 +1,14 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.24.0 • Build 61
+- **Integrasi Penuh Proyek `28. LAPORAN PIP` ke `sim-sekolah-pro/pip/` (`pip/`, `modules_ops.js`, `unified-bridge.js`):**
+  - Menyalin sub-aplikasi PWA `SIM-PIP` lengkap (pembukuan dana Anti-Monev, 4 foto pencairan/nota/barang, KTP Ayah & Ibu atas-bawah, KK, Akta Lahir, SK Aktivasi SimPel, ekspor PDF/ZIP, Word `.docx`, Excel `.xlsx`, dan `gas-receiver/Code.gs`) ke folder `pip/` dengan tombol kembali `← SIM Utama`.
+  - Menggunakan `pip/src/seed-data.js` bersih (tanpa data pribadi 55 siswa) karena repo GitHub `ilyas6908/sim-sekolah-pro` bersifat publik — operator mengimpor Excel/CSV/JSON secara lokal atau lewat Google Drive sekolah sendiri.
+  - Menambahkan sub-tab **`tu_ops → Laporan PIP & Berkas`** (dengan opsi iframe preview), item Katalog/`Ctrl+K`, serta link undangan ke-9 **`Link Siswa: Lapor Dana & Unggah Foto PIP`**.
+- **Layanan Pendidikan Siswa/Ortu & Analitik Mitra (`store.js`, `app.js`, `modules_ops.js`):**
+  - Menambahkan mitra **Laporan PIP & Berkas**, **iPusnas (Perpusnas)**, dan **Akun belajar.id** (total 19 mitra resmi; siswa/ortu otomatis masuk ke `pip/index.html?mode=lapor`).
+  - Menambahkan tombol **Salin NISN Saya**, kartu **Layanan PIP**, & **Panduan Aktivasi Rekening SimPel** di `governance/ortu`, serta penghitung klik populer mitra (`recordPartnerClick` / `getPartnerClickCount`).
+
 ## v3.23.0 • Build 60
 - **Mitra Interaktif Sekali Klik + SIPINTAR PIP (`store.js`, `unified-bridge.js`, `index.html`, `app.js`, `app.css`, `modules_ops.js`):**
   - Seluruh pill pada marquee `#mitra` (di bawah Hero dengan sinar melingkar bergerak) kini dapat diklik langsung ke situs resmi Kemendikdasmen/BKN atau modul internal aplikasi, ditambah tombol **Lihat Semua Mitra & Tautan Pendidikan** (modal grid kartu ramah HP).

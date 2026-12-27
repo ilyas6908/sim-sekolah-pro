@@ -92,7 +92,7 @@
 
   function defaultState() {
     return {
-      version: "3.23.0",
+      version: "3.24.0",
       build: 53,
       accentTheme: "teal",
       kktpThreshold: 75,
@@ -504,8 +504,8 @@
         }
       });
     }
-    base.version = "3.23.0";
-    base.build = 60;
+    base.version = "3.24.0";
+    base.build = 61;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements", "agendas"].forEach(function (colKey) {
       if (!Array.isArray(base[colKey])) base[colKey] = [];
@@ -551,10 +551,13 @@
     } else {
       var pIds = {};
       base.partnerLinks.forEach(function (p) { if (p && p.id) pIds[p.id] = 1; });
-      if (!pIds.sipintar_pip) {
-        var pipDef = getDefaultPartnerLinks().find(function (d) { return d.id === "sipintar_pip"; });
-        if (pipDef) base.partnerLinks.splice(1, 0, pipDef);
-      }
+      var defs = getDefaultPartnerLinks();
+      ["sipintar_pip", "laporan_pip", "ipusnas", "belajar_id"].forEach(function (did) {
+        if (!pIds[did]) {
+          var foundDef = defs.find(function (d) { return d.id === did; });
+          if (foundDef) base.partnerLinks.splice(did === "laporan_pip" ? 2 : 1, 0, foundDef);
+        }
+      });
     }
     bindScheduleTeacherRefs(base);
     syncCurrentStateIntoVault(base, { skipDl: true });
@@ -782,7 +785,26 @@
     if (/^(javascript|data|vbscript):/i.test(s)) return "";
     if (/^https?:\/\//i.test(s)) return s;
     if (/^(cek|ujian|cloud)\.html(?:[?#].*)?$/i.test(s)) return s;
+    if (/^pip\/index\.html(?:[?#].*)?$/i.test(s)) return s;
     return "";
+  }
+
+  var PARTNER_STATS_KEY = "sim_partner_clicks_v1";
+  function getPartnerStats() {
+    var obj = safeParse(PARTNER_STATS_KEY, {});
+    return (obj && typeof obj === "object") ? obj : {};
+  }
+  function recordPartnerClick(partnerId) {
+    var k = String(partnerId || "").trim();
+    if (!k) return 0;
+    var stats = getPartnerStats();
+    stats[k] = (Number(stats[k] || 0) || 0) + 1;
+    try { localStorage.setItem(PARTNER_STATS_KEY, JSON.stringify(stats)); } catch (e) {}
+    return stats[k];
+  }
+  function getPartnerClickCount(partnerId) {
+    var stats = getPartnerStats();
+    return Number(stats[String(partnerId || "").trim()] || 0) || 0;
   }
 
   function getDefaultPartnerLinks() {
@@ -792,9 +814,12 @@
     return [
       { id: "kemendikdasmen", label: "Kemendikdasmen", category: "Resmi", desc: "Portal resmi Kementerian Pendidikan Dasar dan Menengah RI.", mode: "external", url: "https://kemendikdasmen.go.id/", ws: "", sub: "", color: "#0ea5e9", roles: ["ALL"], enabled: true },
       { id: "sipintar_pip", label: "SIPINTAR PIP", category: "Bantuan Siswa", desc: "Cek status penerima Program Indonesia Pintar (PIP) menggunakan NISN & NIK.", mode: "external", url: "https://pip.kemendikdasmen.go.id/", ws: "", sub: "", color: "#f97316", roles: ["ALL"], enabled: true },
+      { id: "laporan_pip", label: "Laporan PIP & Berkas", category: "Bantuan Siswa", desc: "Modul terpadu SIM-PIP (ex-28. LAPORAN PIP): Pembukuan dana, foto pencairan, nota, KTP/KK/Akta & SK Aktivasi SimPel.", mode: "external", url: "pip/index.html", ws: "", sub: "", color: "#ea580c", roles: ["ALL"], enabled: true },
       { id: "rumah_pendidikan", label: "Rumah Pendidikan", category: "Ekosistem", desc: "Ruang Murid, Ruang GTK, Ruang Sekolah & Orang Tua terpadu Kemendikdasmen.", mode: "external", url: "https://rumah.pendidikan.go.id/", ws: "", sub: "", color: "#10b981", roles: ["ALL"], enabled: true },
       { id: "cek_nisn", label: "Cek NISN Resmi", category: "Layanan Siswa", desc: "Pencarian & verifikasi Nomor Induk Siswa Nasional (NISN) resmi Kemendikdasmen.", mode: "external", url: "https://nisn.data.kemendikdasmen.go.id/", ws: "", sub: "", color: "#06b6d4", roles: ["ALL"], enabled: true },
       { id: "sibi_buku", label: "Buku Digital SIBI", category: "Belajar", desc: "Perpustakaan buku teks pelajaran resmi gratis untuk siswa, guru & orang tua.", mode: "external", url: "https://buku.kemendikdasmen.go.id/", ws: "", sub: "", color: "#eab308", roles: ["ALL"], enabled: true },
+      { id: "ipusnas", label: "iPusnas (Perpusnas)", category: "Literasi", desc: "Perpustakaan digital gratis Perpustakaan Nasional RI untuk menunjang literasi siswa.", mode: "external", url: "https://ipusnas.id/", ws: "", sub: "", color: "#16a34a", roles: ["ALL"], enabled: true },
+      { id: "belajar_id", label: "Akun belajar.id", category: "Belajar", desc: "Portal akun pembelajaran resmi Kemendikdasmen untuk akses materi & kolaborasi.", mode: "external", url: "https://belajar.id/", ws: "", sub: "", color: "#2563eb", roles: ["ALL"], enabled: true },
       { id: "kurikulum", label: "Kurikulum Merdeka", category: "Kurikulum", desc: "Panduan resmi CP, ATP, Pembelajaran Mendalam & Kurikulum Nasional.", mode: "external", url: "https://kurikulum.kemendikdasmen.go.id/", ws: "", sub: "", color: "#14b8a6", roles: ["ALL"], enabled: true },
       { id: "ult_kemendikdasmen", label: "ULT Pengaduan", category: "Layanan Publik", desc: "Unit Layanan Terpadu & pengaduan resmi Kemendikdasmen (Hotline 177).", mode: "external", url: "https://ult.kemendikdasmen.go.id/", ws: "", sub: "", color: "#ec4899", roles: ["ALL"], enabled: true },
       { id: "sekolah", label: "Multi-Sekolah", category: "Sekolah", desc: "Situs resmi sekolah aktif (atur tautan di menu Atur Sekolah).", mode: "school", url: "", ws: "", sub: "", color: "#f59e0b", roles: ["ALL"], enabled: true },
@@ -814,6 +839,7 @@
     var src = (Array.isArray(state.partnerLinks) && state.partnerLinks.length) ? state.partnerLinks : getDefaultPartnerLinks();
     var scName = (state.school && state.school.schoolName) || "Multi-Sekolah";
     var scWeb = sanitizePartnerUrl((state.school && state.school.websiteUrl) || "");
+    var stats = getPartnerStats();
     return src.filter(function (p) {
       if (!p || !p.label) return false;
       if (!includeDisabled && p.enabled === false) return false;
@@ -823,9 +849,13 @@
     }).map(function (p) {
       var isSchool = p.id === "sekolah" || p.mode === "school";
       var cleanUrl = isSchool ? scWeb : sanitizePartnerUrl(p.url);
+      if (p.id === "laporan_pip" && role === "SISWA_ORTU" && cleanUrl === "pip/index.html") {
+        cleanUrl = "pip/index.html?mode=lapor";
+      }
       return Object.assign({}, p, {
         label: isSchool ? scName : p.label,
         resolvedUrl: cleanUrl,
+        clicks: Number(stats[p.id] || 0) || 0,
         isExternal: p.mode === "external" || (isSchool && Boolean(cleanUrl)),
         isInternal: p.mode === "internal"
       });
@@ -4139,6 +4169,8 @@
     getDefaultPartnerLinks: getDefaultPartnerLinks,
     getVisiblePartnerLinks: getVisiblePartnerLinks,
     resetPartnerLinks: resetPartnerLinks,
+    recordPartnerClick: recordPartnerClick,
+    getPartnerClickCount: getPartnerClickCount,
     verifyStudentCredentials: verifyStudentCredentials,
     isStudentAccessComplete: isStudentAccessComplete,
     completeStudentPortalAccess: completeStudentPortalAccess,

@@ -823,7 +823,7 @@
     }
     return {
       format: 'SIM_SEKOLAH_PRO_CLOUD_V2',
-      version: '3.23.0',
+      version: '3.24.0',
       savedAt: new Date().toISOString(),
       rev: syncCfg.remoteRev || 0,
       data: exportData,
@@ -1282,6 +1282,18 @@
         requiresSyncKey: false,
         requiresGas: false,
         urlOpts: { page: 'cek.html', omitGas: true, allowNoGas: true, includeSync: false }
+      },
+      {
+        id: 'siswa_pip_lapor',
+        group: 'siswa_ortu',
+        badge: 'LAPORAN PIP',
+        title: 'Link Siswa: Lapor Dana & Unggah Foto PIP',
+        audience: 'Siswa & Orang Tua Penerima PIP',
+        desc: 'Portal mandiri penerima PIP (SIM-PIP terintegrasi): isi penggunaan dana, unggah 4 foto pencairan/nota/barang, KTP Ayah & Ibu (atas-bawah), KK & Akta Lahir.',
+        howTo: 'Buka tautan ini, masukkan NISN & Tanggal Lahir penerima PIP, lengkapi nota & foto berkas, lalu kirim ke petugas PIP sekolah.',
+        requiresSyncKey: false,
+        requiresGas: false,
+        urlOpts: { page: 'pip/index.html', mode: 'lapor', omitGas: true, allowNoGas: true, includeSync: false }
       }
     ];
 
@@ -1476,7 +1488,7 @@
     }).catch(function (err) {
       var msg = (err && err.message) || String(err);
       if (/tidak dikenal.*simSyncStatus/i.test(msg)) {
-        var upgradeHint = 'Backend Google Apps Script belum diperbarui ke v3.23.0 (aksi simSyncStatus / simUpdateContactProfile belum ada). Tempel ulang gas/code.gs & Deploy New version.';
+        var upgradeHint = 'Backend Google Apps Script belum diperbarui ke v3.24.0 (aksi simSyncStatus / simUpdateContactProfile belum ada). Tempel ulang gas/code.gs & Deploy New version.';
         updateSyncConfig({ lastPullError: upgradeHint });
         if (tok) {
           return finishPullWithSnapshot(1, '', '').catch(function (e2) {

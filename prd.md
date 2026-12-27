@@ -1,4 +1,4 @@
-# PRD — SIM Sekolah Pro (`v3.23.0 • Build 60`)
+# PRD — SIM Sekolah Pro (`v3.24.0 • Build 61`)
 
 ## 1. Visi & Tujuan Produk
 Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep Learning** dalam satu platform **Single Source of Truth**, lengkap dengan importer perangkat ajar multi-format seluruh mata pelajaran standar Kemendikdasmen, navigasi sinkron lintas menu, pustaka modul lintas mata pelajaran, serta sinkronisasi snapshot otomatis ke Google Apps Script / Google Sheets.
@@ -97,3 +97,6 @@ Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep
 20. **Mitra Interaktif Sekali Klik, SIPINTAR PIP & Pembatasan Peran (`v3.23.0`)**:
     - `state.partnerLinks` (16 mitra resmi Kemendikdasmen/BKN incl. **SIPINTAR PIP**, **Rumah Pendidikan**, **Cek NISN Resmi**, **Buku Digital SIBI**, **ULT Pengaduan**, **Dapodik**, **Info GTK**, **Rapor Pendidikan**, **ASN Digital**) tersinkron via `MASTER_FIELDS` Cloud GAS.
     - `getVisiblePartnerLinks()` otomatis menyaring tautan internal staf/GTK dari peran `SISWA_ORTU`; sanitasi URL (`sanitizePartnerUrl`) menolak skema berbahaya; modal **Semua Mitra** & sub-tab `governance/mitra` dengan CRUD khusus Admin serta input `websiteUrl` di *Atur Sekolah*.
+21. **Penyatuan Modul `28. LAPORAN PIP` (`pip/`), Layanan Ortu PIP/SimPel & Mitra Literasi (`v3.24.0`)**:
+    - Sub-aplikasi terpadu `sim-sekolah-pro/pip/` (ex-`28. LAPORAN PIP` v1.8.4) dengan `seed-data.js` bersih aman untuk repo GitHub publik (data 55 siswa dimasukkan via Import Excel/CSV atau Backup JSON lokal / Google Drive sekolah sendiri melalui `pip/gas-receiver/Code.gs`).
+    - Sub-tab `tu_ops/pip`, link undangan ke-9 (`siswa_pip_lapor`), kartu PIP + tombol *Salin NISN Saya* + panduan aktivasi SimPel di `governance/ortu`, mitra `Laporan PIP & Berkas`, `iPusnas`, `Akun belajar.id`, serta analitik klik lokal (`recordPartnerClick`).

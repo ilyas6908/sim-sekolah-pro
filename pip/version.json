@@ -1,0 +1,5 @@
+{
+  "version": "1.8.4",
+  "releasedAt": "2026-12-21",
+  "notes": "Memisahkan tombol Ambil dari Galeri (tanpa capture) dan Kamera pada unggah 4 foto laporan & berkas pendukung agar pengguna HP dapat memilih foto dari galeri dengan lancar, serta mempercepat pembacaan gambar."
+}

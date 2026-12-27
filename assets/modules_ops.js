@@ -1781,14 +1781,44 @@
       '<button type="button" class="ws-subtab ' + (sub === "gtk" ? "is-active" : "") + '" data-sub="gtk">Direktori GTK &amp; Tendik</button>' +
       '<button type="button" class="ws-subtab ' + (sub === "surat" ? "is-active" : "") + '" data-sub="surat">E-Disposisi &amp; Surat Resmi</button>' +
       '<button type="button" class="ws-subtab ' + (sub === "bos" ? "is-active" : "") + '" data-sub="bos">Keuangan Kas BOS &amp; Kuitansi</button>' +
+      '<button type="button" class="ws-subtab ' + (sub === "pip" ? "is-active" : "") + '" data-sub="pip">Laporan PIP &amp; Berkas</button>' +
       '<button type="button" class="ws-subtab ' + (sub === "sarpras" ? "is-active" : "") + '" data-sub="sarpras">Sarpras &amp; Inventaris</button>' +
       '</div>' +
       (sub === "gtk" && !canManageGtk ? authorityBannerHtml(S.roleDisplayLabel(), "Penambahan, impor, edit &amp; hapus <strong>Direktori GTK</strong> hanya dapat dilakukan oleh <strong>Admin Lembaga</strong>. Guru masih dapat menekan <em>Jadikan Aktif</em> pada nama sendiri untuk tanda tangan perangkat.") : "") +
-      (sub !== "gtk" && !canManageTuOps ? authorityBannerHtml(S.roleDisplayLabel(), "Pengelolaan surat, transaksi BKU BOS &amp; inventaris Sarpras dilakukan oleh <strong>Admin Lembaga</strong> atau <strong>TAS / Tata Usaha</strong>. Anda tetap dapat mencetak PDF &amp; ekspor CSV.") : "") +
+      (sub !== "gtk" && sub !== "pip" && !canManageTuOps ? authorityBannerHtml(S.roleDisplayLabel(), "Pengelolaan surat, transaksi BKU BOS &amp; inventaris Sarpras dilakukan oleh <strong>Admin Lembaga</strong> atau <strong>TAS / Tata Usaha</strong>. Anda tetap dapat mencetak PDF &amp; ekspor CSV.") : "") +
       (sub === "bos" && bosAppr && bosAppr.approved ? '<div class="sub-card" style="margin-bottom:10px;border-color:var(--ok);"><strong>BKU BOS Disahkan Kepala Sekolah:</strong> ' + S.esc(bosAppr.by || "Kepala Sekolah") + ' (' + S.esc(bosAppr.date || "-") + ') &bull; Kode <code>' + S.esc(bosAppr.code || "-") + '</code></div>' : "");
 
     if (sub === "surat") {
       html += '<div id="suratResmiHost"><div class="sub-card">Menyiapkan modul Persuratan Resmi Nasional &amp; E-Disposisi...</div></div>';
+    } else if (sub === "pip") {
+      var pipUrlLapor = (typeof global.location !== "undefined" && /^https?:/i.test(global.location.protocol || ""))
+        ? (global.location.origin + String(global.location.pathname || "/").replace(/[^/]+$/, "") + "pip/index.html?mode=lapor")
+        : "https://sim-sekolah-pro.vercel.app/pip/index.html?mode=lapor";
+      html += '<div class="panel-card" style="margin-bottom:12px;">' +
+        '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">' +
+          '<div><span class="badge badge-ok" style="margin-bottom:4px;">TERINTEGRASI EX-28. LAPORAN PIP</span>' +
+          '<h4 style="margin:0;">Pusat Laporan &amp; Administrasi PIP (SIM-PIP Terpadu)</h4>' +
+          '<p class="muted-note" style="margin:4px 0 0;">Menyatukan seluruh fitur <strong>28. LAPORAN PIP</strong>: pembukuan penggunaan dana Anti-Temuan Monev, 4 foto pencairan/nota/barang, KTP Ayah &amp; Ibu (atas-bawah), KK, Akta Lahir, SK Aktivasi SimPel, serta ekspor PDF/ZIP, Word (.docx) &amp; Excel (.xlsx).</p></div>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+            '<a class="btn-primary btn-sm" href="pip/index.html" target="_blank" rel="noopener noreferrer">Buka Dashboard Operator PIP (PIN) &#8599;</a>' +
+            '<a class="btn-outline btn-sm" href="pip/index.html?mode=lapor" target="_blank" rel="noopener noreferrer">Buka Portal Lapor Siswa &#8599;</a>' +
+            '<a class="btn-outline btn-sm" href="https://pip.kemendikdasmen.go.id/" target="_blank" rel="noopener noreferrer">SIPINTAR PIP &#8599;</a>' +
+          '</div>' +
+        '</div>' +
+        '<div class="grid-3" style="margin-top:12px;">' +
+          '<div class="sub-card"><strong>1. SK &amp; Aktivasi Rekening</strong><br><small>SK Penerima PIP, Surat Keterangan Aktivasi SimPel (BRI/BNI/BSI), Tanda Terima Bank &amp; SK Tim.</small></div>' +
+          '<div class="sub-card"><strong>2. Pembukuan &amp; 4 Foto Laporan</strong><br><small>Rincian belanja (otomatis hitung saldo), foto pegang uang + ATM/tabungan, struk, nota &amp; barang.</small></div>' +
+          '<div class="sub-card"><strong>3. Berkas Pendukung Melekat</strong><br><small>KTP Ayah &amp; Ibu (tersusun atas–bawah otomatis), Kartu Keluarga (KK), Akta Lahir &amp; TTD Wali.</small></div>' +
+        '</div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center;">' +
+          '<button type="button" class="btn-outline btn-sm" id="btnCopyPipPortalLink">Salin Link Portal Lapor PIP Siswa</button>' +
+          '<button type="button" class="btn-outline btn-sm" id="btnPipOpenSuratSimpel">Buat Surat Keterangan SimPel / Pencairan</button>' +
+          '<button type="button" class="btn-outline btn-sm" id="btnTogglePipFrame">' + (ctx.showPipFrame ? "Sembunyikan Frame" : "Tampilkan Modul PIP di Sini") + '</button>' +
+        '</div>' +
+        '<div class="sub-card" style="margin-top:10px;font-size:0.78rem;border-color:var(--warn);"><strong>Catatan Privasi &amp; Data 55 Penerima:</strong> Demi keamanan data pribadi siswa (repo GitHub bersifat publik), daftar awal 55 siswa dikosongkan. Gunakan tombol <em>Impor Excel/CSV</em> atau <em>Restore Backup JSON</em> di dalam aplikasi SIM-PIP untuk memasukkan data penerima secara lokal / ke Google Drive sekolah sendiri (<code>pip/gas-receiver/Code.gs</code>).</div>' +
+        '<div id="pipLinkValueBox" style="display:none;margin-top:6px;font-size:0.76rem;color:var(--text-muted);">Link Siswa: <code>' + S.esc(pipUrlLapor) + '</code></div>' +
+      '</div>' +
+      (ctx.showPipFrame ? '<div class="panel-card" style="padding:8px;"><iframe src="pip/index.html" title="SIM-PIP Terpadu" style="width:100%;height:760px;border:1px solid var(--border);border-radius:12px;background:#fff;"></iframe></div>' : '');
     } else if (sub === "bos") {
       var editFin = ctx.editFinId ? st.financeEntries.find(function (x) { return x.id === ctx.editFinId; }) : null;
       if (ctx.editFinId && !editFin) ctx.editFinId = null;
@@ -1923,6 +1953,23 @@
     }
 
     root.innerHTML = html;
+
+    var btnCopyPip = root.querySelector("#btnCopyPipPortalLink");
+    if (btnCopyPip) btnCopyPip.addEventListener("click", function () {
+      var pipUrl = (typeof global.location !== "undefined" && /^https?:/i.test(global.location.protocol || ""))
+        ? (global.location.origin + String(global.location.pathname || "/").replace(/[^/]+$/, "") + "pip/index.html?mode=lapor")
+        : "https://sim-sekolah-pro.vercel.app/pip/index.html?mode=lapor";
+      if (global.navigator && global.navigator.clipboard && typeof global.navigator.clipboard.writeText === "function") {
+        global.navigator.clipboard.writeText(pipUrl).catch(function () {});
+      }
+      var vb = root.querySelector("#pipLinkValueBox");
+      if (vb) vb.style.display = "block";
+      ui().toast("Link PIP Disalin", "Link Portal Lapor PIP Siswa siap dibagikan ke grup WA orang tua penerima PIP.", "PIP");
+    });
+    var btnPipSurat = root.querySelector("#btnPipOpenSuratSimpel");
+    if (btnPipSurat) btnPipSurat.addEventListener("click", function () { ctx.setSubTab("surat"); });
+    var btnTogPip = root.querySelector("#btnTogglePipFrame");
+    if (btnTogPip) btnTogPip.addEventListener("click", function () { ctx.showPipFrame = !ctx.showPipFrame; ctx.render(); });
 
     if (sub === "surat" && global.SimSuratResmi) {
       var srHost = root.querySelector("#suratResmiHost");
@@ -2920,9 +2967,27 @@
           '<div class="kpi-box"><div class="kpi-label">Nilai Akhir Terbobot</div><div class="kpi-val">' + scoreStu + '</div></div>' +
           '<div class="kpi-box"><div class="kpi-label">Status KKTP (' + st.kktpThreshold + ')</div><div class="kpi-val" style="font-size:1rem;">' + (scoreStu >= st.kktpThreshold ? "Tuntas" : "Pendampingan") + '</div></div>' +
           '<div class="kpi-box"><div class="kpi-label">Kehadiran Tercatat</div><div class="kpi-val" style="font-size:1rem;">' + hCnt + ' Hadir • ' + siCnt + ' S/I</div></div>' +
-          '</div><div style="margin-top:8px;"><a class="btn-outline btn-sm" href="cek.html?data=' + encodeURIComponent(qrStu) + '">Verifikasi Keaslian Laporan QR (cek.html)</a></div></div>';
+          '</div><div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;"><a class="btn-outline btn-sm" href="cek.html?data=' + encodeURIComponent(qrStu) + '">Verifikasi Keaslian Laporan QR (cek.html)</a>' +
+          (stuForCard.nisn ? '<button type="button" class="btn-outline btn-sm" id="btnOrtuCopyNisn" data-nisn="' + S.esc(stuForCard.nisn) + '">Salin NISN Saya (' + S.esc(stuForCard.nisn) + ')</button>' : '') +
+          '</div></div>';
       }
-      html += cardHtml + '<div class="grid-2">' +
+      var pipStuHref = stuForCard && stuForCard.nisn ? ("pip/index.html?mode=lapor&nisn=" + encodeURIComponent(stuForCard.nisn)) : "pip/index.html?mode=lapor";
+      var pipHelpCard = '<div class="panel-card" style="margin-bottom:12px;">' +
+        '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">' +
+          '<div><h4 style="margin:0;">Layanan Bantuan PIP, Aktivasi SimPel &amp; Laporan Dana</h4>' +
+          '<small style="color:var(--text-muted);">Cek status penerima PIP dengan NISN + NIK, lalu lengkapi laporan dana &amp; foto berkas secara mandiri.</small></div>' +
+          '<span class="badge badge-ok">Siswa &amp; Orang Tua</span>' +
+        '</div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:8px;">' +
+          '<a class="btn-primary btn-sm" href="' + pipStuHref + '" target="_blank" rel="noopener noreferrer">Lapor Dana &amp; Unggah Foto PIP &#8599;</a>' +
+          '<a class="btn-outline btn-sm" href="https://pip.kemendikdasmen.go.id/" target="_blank" rel="noopener noreferrer">Cek Penerima SIPINTAR PIP &#8599;</a>' +
+          '<a class="btn-outline btn-sm" href="https://nisn.data.kemendikdasmen.go.id/" target="_blank" rel="noopener noreferrer">Cek NISN Resmi &#8599;</a>' +
+          '<a class="btn-outline btn-sm" href="https://ipusnas.id/" target="_blank" rel="noopener noreferrer">iPusnas Gratis &#8599;</a>' +
+        '</div>' +
+        '<div class="sub-card" style="font-size:0.78rem;"><strong>Panduan Aktivasi Rekening SimPel (BRI/BNI/BSI) &amp; Berkas Laporan Dinas:</strong><br>' +
+        '1. Surat Keterangan Pencairan / Aktivasi Rekening dari sekolah &bull; 2. Fotokopi KK &bull; 3. Fotokopi KTP Ayah &amp; Ibu (atas–bawah) &bull; 4. Fotokopi Akta Lahir &bull; 5. Foto anak pegang uang saat pencairan, foto barang &amp; nota pembelian.</div>' +
+      '</div>';
+      html += cardHtml + pipHelpCard + '<div class="grid-2">' +
         (roleNow === "SISWA_ORTU" && stuForCard
           ? '<div class="panel-card"><h4>Akun Siswa &amp; Orang Tua Aktif</h4><p class="muted-note" style="margin:6px 0 10px;">Data laporan ditampilkan khusus untuk peserta didik yang sedang login agar privasi antarsiswa tetap terjaga.</p><a class="btn-primary btn-sm" href="ujian.html">Masuk Ruang Ujian Online (CBT)</a></div>'
           : ('<form id="webParentForm" class="panel-card"><h4>Masuk Portal Siswa / Orang Tua (NIS + Tanggal Lahir)</h4>' +
@@ -3003,7 +3068,7 @@
             '<div><strong><span class="partner-dot" style="background:' + S.esc(p.color || "#0ea5e9") + ';color:' + S.esc(p.color || "#0ea5e9") + ';"></span>' + S.esc(p.label) + (isOff ? ' <span class="badge">Nonaktif</span>' : '') + '</strong>' +
             '<p style="margin-top:5px;">' + S.esc(p.desc || "") + '</p></div>' +
             '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-top:6px;">' +
-              '<div style="display:flex;gap:4px;flex-wrap:wrap;"><span class="badge">' + S.esc(p.category || "Mitra") + '</span>' + (canManagePartners ? '<span class="badge" style="font-size:0.62rem;">' + S.esc(roleHint) + '</span>' : '') + '</div>' +
+              '<div style="display:flex;gap:4px;flex-wrap:wrap;"><span class="badge">' + S.esc(p.category || "Mitra") + '</span>' + (p.clicks > 0 ? '<span class="badge badge-ok" style="font-size:0.62rem;">' + p.clicks + '&times; dibuka</span>' : '') + (canManagePartners ? '<span class="badge" style="font-size:0.62rem;">' + S.esc(roleHint) + '</span>' : '') + '</div>' +
               actionBtn +
             '</div>' +
             (canManagePartners && p.id !== "sekolah"
@@ -3562,6 +3627,15 @@
         ctx.render();
       });
     }
+
+    var btnOrtuCopyNisn = root.querySelector("#btnOrtuCopyNisn");
+    if (btnOrtuCopyNisn) btnOrtuCopyNisn.addEventListener("click", function () {
+      var val = btnOrtuCopyNisn.getAttribute("data-nisn") || "";
+      if (val && global.navigator && global.navigator.clipboard && typeof global.navigator.clipboard.writeText === "function") {
+        global.navigator.clipboard.writeText(val).catch(function () {});
+      }
+      ui().toast("NISN Disalin", "NISN " + val + " siap ditempel di SIPINTAR PIP.", "DISALIN");
+    });
 
     var btnOrtuSaveWa = root.querySelector("#btnOrtuSaveWa");
     if (btnOrtuSaveWa && typeof S.completeStudentPortalAccess === "function") {
@@ -4208,7 +4282,8 @@
     { ico: "printer", name: "Cetak Label (18/Hal) & Tanda Terima Rapor", cat: "Kesiswaan & Wali", badge: "BARU", isNew: true, desc: "Cetak label sampul rapor F4/A4 & daftar tanda terima rapor zig-zag L/P langsung dari Buku Induk.", ws: "habits_wali", sub: "labelrapor" },
     { ico: "cloud", name: "Cloud Google Apps Script & Sinkron Otomatis", cat: "Portal & Tata Kelola", badge: "BARU", isNew: true, desc: "Sinkron otomatis SimStore <-> Cloud GAS (SimProSnapshots), sync LJK OMR, rekap kepsek & AI Gemini.", ws: "governance", sub: "cloud" },
     { ico: "sparkles", name: "Navigasi Dock Bar & Drawer Menu Cepat", cat: "Kesiswaan & Wali", badge: "UI Kit", isNew: true, desc: "Bilah navigasi 5 tombol (Beranda, Jurnal, Nilai, Scan LJK, Lainnya) persisten di semua perangkat dengan drawer menu lengkap.", ws: "toolkit", sub: "phosphor" },
-    { ico: "folder", name: "Impor Perangkat Ajar Semua Mapel (PDF/DOCX/Excel)", cat: "Pembelajaran & AI", badge: "BARU", isNew: true, desc: "Impor & satukan ATP, CP, KKTP, Prota, Promes, Modul Ajar & LKPD semua mapel standar Kemendikdasmen (PDF, Word .docx, Excel .xlsx/.csv).", ws: "rpp", sub: "impor" }
+    { ico: "folder", name: "Impor Perangkat Ajar Semua Mapel (PDF/DOCX/Excel)", cat: "Pembelajaran & AI", badge: "BARU", isNew: true, desc: "Impor & satukan ATP, CP, KKTP, Prota, Promes, Modul Ajar & LKPD semua mapel standar Kemendikdasmen (PDF, Word .docx, Excel .xlsx/.csv).", ws: "rpp", sub: "impor" },
+    { ico: "wallet", name: "Laporan PIP, Berkas Dinas & SK Aktivasi SimPel", cat: "Operasional & TU", badge: "BARU", isNew: true, desc: "Integrasi 28. LAPORAN PIP: pembukuan dana Anti-Monev, 4 foto pencairan/nota/barang, KTP Ayah & Ibu (atas-bawah), KK, Akta Lahir & ekspor PDF/DOCX/XLSX.", ws: "tu_ops", sub: "pip" }
   ];
 
   OpsModules.ALL_MENUS = ALL_MENUS;

@@ -1,15 +1,21 @@
 {
-  "version": "3.23.0",
-  "build": 60,
-  "codename": "SIM Sekolah Pro × 26. SmartEdu One — Mitra Interaktif, SIPINTAR PIP & Akses Sesuai Peran",
+  "version": "3.24.0",
+  "build": 61,
+  "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-27",
   "releaseDate": "2026-12-27",
   "highlights": [
-    "Seluruh pill **Mitra Bergerak** (`#partnerMarqueeTrack`) kini aktif sekali klik ke web resmi Kemendikdasmen atau modul internal, lengkap dengan tombol **Lihat Semua Mitra** (grid kartu mobile-friendly) & tab **`Tata Kelola → Mitra & Tautan Pendidikan`**.",
-    "Menambahkan **SIPINTAR PIP (`https://pip.kemendikdasmen.go.id/`)**, **Rumah Pendidikan**, **Cek NISN Resmi**, **Buku Digital SIBI**, **ULT Pengaduan (177)**, **Dapodik Terpadu**, **Info GTK**, **Rapor Pendidikan**, dan **ASN Digital (BKN)**.",
-    "Pembatasan cerdas berbasis peran (`getVisiblePartnerLinks`): **Siswa/Orang Tua** hanya melihat layanan belajar, cek NISN, SIPINTAR PIP, buku SIBI, ULT & verifikasi QR (tanpa tautan internal Dapodik/Info GTK/ASN Digital/Surat Dinas), plus panel **Kelola Mitra (Admin Only)** dengan sinkron Cloud GAS (`partnerLinks`) & input **Website Resmi Sekolah**."
+    "Menyatukan proyek **28. LAPORAN PIP (`SIM-PIP`)** sebagai sub-aplikasi terpadu di **`pip/index.html`** (lengkap pembukuan dana Anti-Monev, 4 foto pencairan/nota/barang, KTP Ayah & Ibu atas-bawah, KK, Akta Lahir, SK Aktivasi SimPel, ekspor PDF/ZIP, Word `.docx`, Excel `.xlsx`, serta `gas-receiver/Code.gs`) dengan `seed-data.js` bersih aman untuk repository publik.",
+    "Menambahkan sub-tab **`tu_ops → Laporan PIP & Berkas`**, menu Katalog/`Ctrl+K`, Link Undangan ke-9 (**`Link Siswa: Lapor Dana & Foto PIP`**), tombol **Salin NISN Saya** & **Panduan Aktivasi Rekening SimPel** di Portal Siswa/Orang Tua.",
+    "Menambahkan mitra **Laporan PIP & Berkas**, **iPusnas (Perpusnas)**, dan **Akun belajar.id** (total 19 mitra resmi), plus **Analitik Hitung Klik Populer** (`recordPartnerClick` / `getPartnerClickCount`)."
   ],
   "history": [
+    {
+      "version": "3.24.0",
+      "build": 61,
+      "date": "2026-12-27",
+      "notes": "Integrasi 28. LAPORAN PIP ke sim-sekolah-pro/pip/ (privacy-safe seed-data.js), sub-tab tu_ops/pip, link undangan ke-9 siswa_pip_lapor, kartu PIP & Salin NISN + panduan SimPel di Portal Ortu, mitra iPusnas/belajar.id/Laporan PIP, dan analitik klik mitra lokal."
+    },
     {
       "version": "3.23.0",
       "build": 60,
