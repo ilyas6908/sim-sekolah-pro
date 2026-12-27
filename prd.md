@@ -1,4 +1,4 @@
-# PRD — SIM Sekolah Pro (`v3.21.0 • Build 58`)
+# PRD — SIM Sekolah Pro (`v3.22.0 • Build 59`)
 
 ## 1. Visi & Tujuan Produk
 Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep Learning** dalam satu platform **Single Source of Truth**, lengkap dengan importer perangkat ajar multi-format seluruh mata pelajaran standar Kemendikdasmen, navigasi sinkron lintas menu, pustaka modul lintas mata pelajaran, serta sinkronisasi snapshot otomatis ke Google Apps Script / Google Sheets.
@@ -91,3 +91,6 @@ Menyatukan **SIM Sekolah AjarMerdeka** dengan **SmartEdu One × PustakaAjar Deep
 18. **Notifikasi Agenda/Pengumuman di Gelembung WA & Standar Nomor HP/WA `+628XXXXXX` (`v3.21.0`)**:
     - `getActiveNotifications`, `markNotificationRead`, dan `markAllNotificationsRead` menampilkan lencana angka merah berdenyut (`#waNotifBadge`) dan daftar ringkas (`#waNotifSection`) langsung di gelembung WA mengambang, dengan tombol *Tandai Dibaca*, *Lihat Semua*, dan *Bagikan ke WA*.
     - `normalizeWaNumber` (`store.js`) dan `normSimPhoneWa_` (`gas/code.gs`) disatukan ke format internasional **`+628XXXXXX`** (auto-migrasi data lama saat memuat state, sementara link `wa.me/` tetap menggunakan digit `628XXXXXX` tanpa `+`).
+19. **Marquee Mitra di Bawah Hero, Sinar Melingkar Bergerak & Notifikasi Cerdas (`v3.22.0`)**:
+    - Strip `#mitra` diposisikan tepat di bawah Hero dengan efek *rotating conic-gradient beam* (`@property --sim-beam-angle`) pada `.partner-pill`, `.hero-kicker`, dan `.section-kicker`.
+    - `state.agendas` masuk `MASTER_FIELDS` Cloud GAS; notifikasi dilengkapi prioritas (`Darurat`/`Penting`/`Info`), filter audiens per peran, masa berlaku (`expiresAt`), hitung mundur `HARI INI`/`BESOK`/`H-X`, chime Web Audio + toggle mute, dan `buildWaBroadcastList` (`+628...`).

@@ -2944,10 +2944,27 @@
              '<h4>' + (editAnn ? "Edit Pengumuman Sekolah" : "Terbitkan Pengumuman Sekolah") + '</h4>' +
              '<input id="anTitle" class="input" required value="' + S.esc(editAnn ? editAnn.title : "") + '" placeholder="Judul Pengumuman" style="margin-bottom:8px;" />' +
              '<textarea id="anBody" class="textarea" rows="2" required placeholder="Isi pengumuman...">' + S.esc(editAnn ? editAnn.body : "") + '</textarea>' +
-             '<button type="submit" class="btn-primary btn-sm" style="margin-top:8px;">' + (editAnn ? "Simpan Perubahan" : "Terbitkan Pengumuman") + '</button>')
+             '<div class="grid-3" style="margin-top:8px;">' +
+             '<select id="anPrio" class="select" title="Prioritas pengumuman">' +
+             ["Info", "Penting", "Darurat"].map(function (p) { return '<option value="' + p + '"' + ((editAnn ? editAnn.priority : "Info") === p ? ' selected' : '') + '>Prioritas: ' + p + '</option>'; }).join("") +
+             '</select>' +
+             '<select id="anAud" class="select" title="Target audiens">' +
+             [["Semua", "Semua Peran"], ["GURU", "Khusus Guru"], ["SISWA_ORTU", "Khusus Siswa/Ortu"], ["TAS", "Khusus TAS/TU"]].map(function (o) { return '<option value="' + o[0] + '"' + ((editAnn ? editAnn.audience : "Semua") === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join("") +
+             '</select>' +
+             '<input id="anExp" class="input" type="date" value="' + S.esc(editAnn ? (editAnn.expiresAt || "") : "") + '" title="Masa berlaku pengumuman (kosongkan bila permanen)" />' +
+             '</div>' +
+             '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">' +
+             '<button type="submit" class="btn-primary btn-sm">' + (editAnn ? "Simpan Perubahan" : "Terbitkan Pengumuman") + '</button>' +
+             '<button type="button" class="btn-outline btn-sm" id="btnCopyWaBroadcastAnn">Salin WA Massal (+628...)</button>' +
+             '</div>')
           : '<div id="annForm" class="panel-card"><h4>Papan Pengumuman Sekolah (' + S.esc(S.roleDisplayLabel()) + ')</h4><p class="muted-note" style="margin:4px 0 8px;">Mode baca pengumuman resmi sekolah.</p>') +
         '<div style="margin-top:12px;">' + (st.announcements.length ? st.announcements.map(function (a) {
-          return '<div class="sub-card" style="margin-bottom:6px;display:flex;justify-content:space-between;align-items:start;gap:8px;flex-wrap:wrap;"><div><strong>' + S.esc(a.title) + '</strong><br><small>' + S.esc(a.body) + '</small></div>' +
+          var pBadge = a.priority === "Darurat"
+            ? '<span class="badge" style="background:#dc2626;color:#fff;">DARURAT</span> '
+            : (a.priority === "Penting" ? '<span class="badge badge-warn">PENTING</span> ' : '<span class="badge">INFO</span> ');
+          var audBadge = a.audience && a.audience !== "Semua" ? (' <span class="badge">' + S.esc(a.audience) + '</span>') : '';
+          var expTxt = a.expiresAt ? (' • s.d. ' + S.esc(a.expiresAt)) : '';
+          return '<div class="sub-card" style="margin-bottom:6px;display:flex;justify-content:space-between;align-items:start;gap:8px;flex-wrap:wrap;"><div>' + pBadge + '<strong>' + S.esc(a.title) + '</strong>' + audBadge + '<br><small>' + S.esc(a.body) + '</small><br><small style="color:var(--text-muted);">' + S.esc(a.date || "") + expTxt + '</small></div>' +
             (canAnnounce ? ('<div class="action-row"><button type="button" class="btn-outline btn-sm" data-edit-ann="' + S.esc(a.id) + '">' + ico("edit", 13) + ' Edit</button>' +
             '<button type="button" class="btn-danger btn-sm" data-del-ann="' + S.esc(a.id) + '">' + ico("trash", 13) + ' Hapus</button></div>') : '') + '</div>';
         }).join("") : '<div class="sub-card">Belum ada pengumuman sekolah.</div>') + '</div>' + (canAnnounce ? '</form>' : '</div>') +
@@ -3586,14 +3603,22 @@
     var btnCancelAnn = root.querySelector("#btnCancelEditAnn");
     if (btnCancelAnn) btnCancelAnn.addEventListener("click", function () { ctx.editAnnId = null; ctx.render(); });
 
+    var btnBcastAnn = root.querySelector("#btnCopyWaBroadcastAnn");
+    if (btnBcastAnn) btnBcastAnn.addEventListener("click", function () {
+      if (typeof global.SimOpenWaBroadcastPicker === "function") global.SimOpenWaBroadcastPicker();
+    });
+
     var annForm = root.querySelector("#annForm");
     if (annForm && canAnnounce && annForm.tagName === "FORM") annForm.addEventListener("submit", function (e) {
       e.preventDefault();
       if (!canAnnounce) return;
       var aId = ctx.editAnnId;
       ctx.editAnnId = null;
+      var prioVal = (root.querySelector("#anPrio") && root.querySelector("#anPrio").value) || "Info";
+      var audVal = (root.querySelector("#anAud") && root.querySelector("#anAud").value) || "Semua";
+      var expVal = (root.querySelector("#anExp") && root.querySelector("#anExp").value) || "";
       S.mutate(function (s) {
-        var rec = { id: aId || S.uid("ann"), date: S.todayIso(), title: root.querySelector("#anTitle").value.trim(), body: root.querySelector("#anBody").value.trim(), audience: "Semua", pinned: true };
+        var rec = { id: aId || S.uid("ann"), date: S.todayIso(), title: root.querySelector("#anTitle").value.trim(), body: root.querySelector("#anBody").value.trim(), priority: prioVal, audience: audVal, expiresAt: expVal, pinned: prioVal !== "Info" };
         if (aId) s.announcements = s.announcements.map(function (x) { return x.id === aId ? rec : x; });
         else s.announcements.unshift(rec);
       }, aId ? "Edit Pengumuman" : "Terbitkan Pengumuman");
@@ -3611,12 +3636,15 @@
             title: "Edit Pengumuman Sekolah",
             fields: [
               { id: "title", label: "Judul Pengumuman", value: a.title, required: true, full: true },
-              { id: "body", label: "Isi Pengumuman", type: "textarea", value: a.body, required: true, full: true }
+              { id: "body", label: "Isi Pengumuman", type: "textarea", value: a.body, required: true, full: true },
+              { id: "priority", label: "Prioritas", type: "select", value: a.priority || "Info", options: ["Info", "Penting", "Darurat"] },
+              { id: "audience", label: "Target Audiens", type: "select", value: a.audience || "Semua", options: [["Semua", "Semua Peran"], ["GURU", "Khusus Guru"], ["SISWA_ORTU", "Khusus Siswa/Ortu"], ["TAS", "Khusus TAS/TU"]] },
+              { id: "expiresAt", label: "Berlaku s.d. Tanggal", type: "date", value: a.expiresAt || "", full: true }
             ],
             onSave: function (vals, setErr) {
               if (!vals.title || !vals.body) { setErr("Judul dan isi pengumuman wajib diisi."); return false; }
               S.mutate(function (s) {
-                s.announcements = s.announcements.map(function (x) { return x.id === id ? Object.assign({}, x, { title: vals.title, body: vals.body }) : x; });
+                s.announcements = s.announcements.map(function (x) { return x.id === id ? Object.assign({}, x, { title: vals.title, body: vals.body, priority: vals.priority || "Info", audience: vals.audience || "Semua", expiresAt: vals.expiresAt || "", pinned: (vals.priority || "Info") !== "Info" }) : x; });
               }, "Edit Pengumuman", vals.title);
               u.toast("Pengumuman Diperbarui", vals.title, "TERSIMPAN");
             }

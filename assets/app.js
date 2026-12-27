@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.21.0";
-  var APP_BUILD = 58;
+  var APP_VERSION = "3.22.0";
+  var APP_BUILD = 59;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -1961,11 +1961,14 @@
   // =========================================================================
   var monthNames = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
   var today = new Date(), viewY = today.getFullYear(), viewM = today.getMonth(), selectedIso = S.todayIso();
-  var agendas = S.safeParse(S.AGENDA_KEY, []);
+  var agendas = (Array.isArray(S.getState().agendas) && S.getState().agendas.length) ? S.getState().agendas.slice() : S.safeParse(S.AGENDA_KEY, []);
   var editAgendaId = null;
 
   function saveAgendas() {
     try { localStorage.setItem(S.AGENDA_KEY, JSON.stringify(agendas)); } catch (e) {}
+    if (typeof S.mutate === "function") {
+      S.mutate(function (s) { s.agendas = agendas.slice(); }, "Sinkron Agenda Kalender", agendas.length + " agenda");
+    }
     if (global.UnifiedBridge && typeof global.UnifiedBridge.notifyExternalChange === "function") global.UnifiedBridge.notifyExternalChange("agendas");
   }
   function renderCalendar() {
@@ -2074,12 +2077,66 @@
   // DRAGGABLE FLOATING WHATSAPP ADMIN (+628315882350) + NOTIFIKASI AGENDA/PENGUMUMAN
   // =========================================================================
   var _waToastSeenMap = {};
+
+  function playNotifChime() {
+    if (S && typeof S.isNotifMuted === "function" && S.isNotifMuted()) return;
+    try {
+      var AudioCtx = global.AudioContext || global.webkitAudioContext;
+      if (!AudioCtx) return;
+      var ac = new AudioCtx();
+      var osc = ac.createOscillator();
+      var gain = ac.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(660, ac.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(880, ac.currentTime + 0.14);
+      gain.gain.setValueAtTime(0.001, ac.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.08, ac.currentTime + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.28);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start();
+      osc.stop(ac.currentTime + 0.3);
+      setTimeout(function () { try { ac.close(); } catch (e) {} }, 400);
+    } catch (e) {}
+  }
+
+  function openWaBroadcastPicker() {
+    if (!S || typeof S.buildWaBroadcastList !== "function") return;
+    var classes = (typeof S.STANDARD_CLASSES_SMP !== "undefined" && Array.isArray(S.STANDARD_CLASSES_SMP))
+      ? S.STANDARD_CLASSES_SMP
+      : ["VII-A", "VII-B", "VIII-A", "VIII-B", "IX-A", "IX-B"];
+    var opts = [["ALL_GTK", "Semua GTK (Guru & TAS)"], ["ALL_STU", "Semua Orang Tua Siswa"]].concat(
+      classes.map(function (c) { return [c, "Ortu Kelas " + c]; })
+    );
+    if (typeof SimUI !== "undefined" && typeof SimUI.openEditModal === "function") {
+      SimUI.openEditModal({
+        title: "Salin Daftar Nomor WA Massal (+628...)",
+        fields: [
+          { id: "target", label: "Pilih Grup Tujuan Broadcast WA / Fonnte", type: "select", value: "ALL_GTK", options: opts, full: true }
+        ],
+        onSave: function (vals) {
+          var res = S.buildWaBroadcastList(vals.target || "ALL_GTK");
+          if (!res.count) {
+            showToast("WA KOSONG", "Belum Ada Nomor WA Valid", "Lengkapi No. WA +628... pada grup " + vals.target + " terlebih dahulu.");
+            return;
+          }
+          if (global.navigator && global.navigator.clipboard && typeof global.navigator.clipboard.writeText === "function") {
+            global.navigator.clipboard.writeText(res.text).catch(function () {});
+          }
+          showToast("DISALIN", res.count + " Nomor WA (+628...) Disalin", "Siap ditempel ke WhatsApp Broadcast atau Fonnte (" + vals.target + ").");
+        }
+      });
+    }
+  }
+  global.SimOpenWaBroadcastPicker = openWaBroadcastPicker;
+
   function refreshWaNotifications(opts) {
     opts = opts || {};
     var badgeEl = document.getElementById("waNotifBadge");
     var secEl = document.getElementById("waNotifSection");
     if (!S || typeof S.getActiveNotifications !== "function") return null;
     var info = S.getActiveNotifications({ daysAhead: 7 });
+    var muted = typeof S.isNotifMuted === "function" ? S.isNotifMuted() : false;
     if (badgeEl) {
       if (info.unreadCount > 0) {
         badgeEl.style.display = "inline-flex";
@@ -2102,28 +2159,38 @@
         secEl.innerHTML =
           '<div class="wa-notif-head">' +
             '<strong>Agenda &amp; Pengumuman (' + info.items.length + ')</strong>' +
-            (info.unreadCount > 0 ? '<button type="button" id="waNotifMarkAllBtn">Tandai Dibaca</button>' : '<span style="color:var(--ok);font-size:0.68rem;font-weight:700;">Terbaca</span>') +
+            '<div style="display:flex;align-items:center;gap:4px;">' +
+              '<button type="button" id="waNotifMuteBtn" class="wa-mute-btn" title="' + (muted ? "Nyalakan suara notifikasi" : "Bisukan suara notifikasi") + '">' + (muted ? "🔇" : "🔔") + '</button>' +
+              (info.unreadCount > 0 ? '<button type="button" id="waNotifMarkAllBtn">Tandai Dibaca</button>' : '<span style="color:var(--ok);font-size:0.68rem;font-weight:700;">Terbaca</span>') +
+            '</div>' +
           '</div>' +
           topItems.map(function (it) {
-            var tagCls = it.urgency === "today" ? " is-today" : (it.kind === "PENGUMUMAN" ? " is-ann" : "");
-            return '<button type="button" class="wa-notif-item' + (!it.isRead ? " is-unread" : "") + '" data-wa-notif-id="' + S.esc(it.id) + '" data-wa-notif-target="' + S.esc(it.target) + '">' +
-              '<div><span class="wa-notif-tag' + tagCls + '">' + S.esc(it.kind) + '</span><small style="color:var(--text-muted);font-size:0.66rem;">' + S.esc(it.date) + '</small></div>' +
+            var tagCls = it.urgency === "urgent" ? " is-urgent" : (it.urgency === "today" ? " is-today" : (it.urgency === "important" || it.urgency === "soon" ? " is-soon" : (it.target === "ann" ? " is-ann" : "")));
+            var rowCls = (!it.isRead ? " is-unread" : "") + (it.urgency === "urgent" ? " is-urgent-row" : "");
+            return '<button type="button" class="wa-notif-item' + rowCls + '" data-wa-notif-id="' + S.esc(it.id) + '" data-wa-notif-target="' + S.esc(it.target) + '">' +
+              '<div><span class="wa-notif-tag' + tagCls + '">' + S.esc(it.kind) + '</span><small style="color:var(--text-muted);font-size:0.66rem;">' + S.esc(it.date) + (it.expiresAt ? ' • s.d. ' + S.esc(it.expiresAt) : '') + '</small></div>' +
               '<div style="font-size:0.78rem;font-weight:700;margin-top:2px;">' + S.esc(it.title) + '</div>' +
               (it.body ? '<div style="font-size:0.7rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + S.esc(it.body) + '</div>' : '') +
             '</button>';
           }).join("") +
           '<div class="wa-notif-actions">' +
             '<button type="button" id="waNotifOpenAllBtn">Lihat Semua</button>' +
-            '<a href="https://wa.me/?text=' + encodeURIComponent(shareText) + '" target="_blank" rel="noopener noreferrer">Bagikan ke WA</a>' +
+            '<button type="button" id="waNotifCopyBcastBtn">Salin WA +62</button>' +
+            '<a href="https://wa.me/?text=' + encodeURIComponent(shareText) + '" target="_blank" rel="noopener noreferrer">Bagikan WA</a>' +
           '</div>';
+        secEl.querySelector("#waNotifMuteBtn")?.addEventListener("click", function () {
+          if (typeof S.setNotifMuted === "function") S.setNotifMuted(!muted);
+          refreshWaNotifications({ announceNew: false });
+        });
+        secEl.querySelector("#waNotifCopyBcastBtn")?.addEventListener("click", openWaBroadcastPicker);
         secEl.querySelector("#waNotifMarkAllBtn")?.addEventListener("click", function () {
           S.markAllNotificationsRead();
           refreshWaNotifications({ announceNew: false });
         });
         secEl.querySelector("#waNotifOpenAllBtn")?.addEventListener("click", function () {
           waWidget?.classList.remove("is-open");
-          var hasAnn = info.items.some(function (x) { return x.kind === "PENGUMUMAN"; });
-          if (hasAnn) openWorkspace("governance", "ortu", true);
+          var hasAnn = info.items.some(function (x) { return x.target === "ann"; });
+          if (hasAnn) openWorkspace("governance", "pengumuman", true);
           else {
             var kalEl = document.getElementById("kalender");
             if (kalEl && kalEl.scrollIntoView) kalEl.scrollIntoView({ behavior: "smooth" });
@@ -2136,7 +2203,7 @@
             S.markNotificationRead(nid);
             waWidget?.classList.remove("is-open");
             refreshWaNotifications({ announceNew: false });
-            if (tgt === "ann") openWorkspace("governance", "ortu", true);
+            if (tgt === "ann") openWorkspace("governance", "pengumuman", true);
             else {
               var kalEl = document.getElementById("kalender");
               if (kalEl && kalEl.scrollIntoView) kalEl.scrollIntoView({ behavior: "smooth" });
@@ -2150,9 +2217,17 @@
       if (fresh.length) {
         fresh.forEach(function (x) { _waToastSeenMap[x.id] = 1; });
         var first = fresh[0];
-        var lbl = first.urgency === "today" ? "AGENDA HARI INI" : (first.kind === "PENGUMUMAN" ? "PENGUMUMAN BARU" : "AGENDA BARU");
+        var lbl = first.urgency === "urgent" ? "DARURAT" : (first.urgency === "today" ? "AGENDA HARI INI" : (first.urgency === "soon" ? "AGENDA BESOK" : first.kind));
         var extra = fresh.length > 1 ? (" (+ " + (fresh.length - 1) + " info lain di gelembung WA)") : " (Cek gelembung WA)";
         showToast(lbl, first.title, (first.body ? first.body.slice(0, 70) + " " : "") + first.date + extra);
+        if (first.urgency === "urgent" || first.urgency === "important" || first.urgency === "today") {
+          playNotifChime();
+          try {
+            if (typeof global.Notification === "function" && global.Notification.permission === "granted" && !muted) {
+              new global.Notification(lbl + ": " + first.title, { body: first.body || first.date });
+            }
+          } catch (e) {}
+        }
       }
     }
     return info;
@@ -2917,7 +2992,8 @@
   global.SimAppOnCloudSyncApplied = function (info) {
     portalState = S.safeParse(S.PORTAL_KEY, { activeRole: portalState.activeRole || "GURU", pins: {} }) || { activeRole: "GURU", pins: {} };
     if (!portalState.pins) portalState.pins = {};
-    agendas = S.safeParse(S.AGENDA_KEY, []);
+    agendas = (Array.isArray(S.getState().agendas) && S.getState().agendas.length) ? S.getState().agendas.slice() : S.safeParse(S.AGENDA_KEY, []);
+    try { localStorage.setItem(S.AGENDA_KEY, JSON.stringify(agendas)); } catch (e) {}
     refreshSchoolIdentity();
     updateWsSyncStatusPill();
     renderPortals();

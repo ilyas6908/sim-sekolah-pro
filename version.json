@@ -1,15 +1,21 @@
 {
-  "version": "3.21.0",
-  "build": 58,
-  "codename": "SIM Sekolah Pro × 26. SmartEdu One — Notifikasi Agenda/Pengumuman di Gelembung WA & Standar +628XXXXXX",
+  "version": "3.22.0",
+  "build": 59,
+  "codename": "SIM Sekolah Pro × 26. SmartEdu One — Sinar Melingkar Mitra di Bawah Hero & Notifikasi Cerdas",
   "releasedAt": "2026-12-27",
   "releaseDate": "2026-12-27",
   "highlights": [
-    "Notifikasi Agenda & Pengumuman terpadu (`getActiveNotifications`, `markNotificationRead`, `markAllNotificationsRead`) ditempelkan langsung pada gelembung WA mengambang: lencana angka merah berdenyut (`#waNotifBadge`) + daftar ringkas `#waNotifSection` + toast otomatis + tombol *Tandai Dibaca* & *Bagikan ke WA*.",
-    "Standarisasi menyeluruh format nomor HP/WA menjadi **`+628XXXXXX`** di `store.js`, `gas/code.gs` (`normSimPhoneWa_`), auto-migrasi data lama (`school`, `staff`, `students`, `alumni`), template CSV, placeholder input, dan tampilan WA Admin (`+628315882350`).",
-    "Memperbaiki path SVG minor pada ikon gelembung WA di `index.html`."
+    "Strip marquee **Mitra** bergerak dipindahkan tepat di **bawah Hero** dan dipercantik dengan **sinar melingkar bergerak** (`conic-gradient` rotating border beam) pada setiap kartu Mitra, badge Hero, dan judul setiap bagian (`.section-kicker`).",
+    "Agenda Kalender kini tersinkron lintas-perangkat via `SimStore.state.agendas` & `MASTER_FIELDS` Cloud GAS; notifikasi mendukung hitung mundur **`HARI INI` / `BESOK` / `H-2..H-7`**, prioritas (**`Darurat` / `Penting` / `Info`**), filter peran audiens, dan tanggal kedaluwarsa (`expiresAt`).",
+    "Menambahkan bunyi *chime* lembut Web Audio + izin `Notification API` opsional + tombol **🔇/🔔 Mute** di gelembung WA, serta tombol **Salin WA Massal (`+628...`)** per grup GTK / Siswa / Kelas."
   ],
   "history": [
+    {
+      "version": "3.22.0",
+      "build": 59,
+      "date": "2026-12-27",
+      "notes": "Pindah marquee #mitra ke bawah Hero, tambah sinar melingkar bergerak (@property --sim-beam-angle), sinkron state.agendas Cloud GAS, prioritas/audiens/expiresAt pengumuman, hitung mundur H-X, audio chime + mute toggle, dan Salin WA Massal +628."
+    },
     {
       "version": "3.21.0",
       "build": 58,

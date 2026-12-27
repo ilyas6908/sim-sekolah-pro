@@ -1,5 +1,13 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.22.0 • Build 59
+- **Posisi Mitra di Bawah Hero & Sinar Melingkar Bergerak (`index.html`, `app.css`):**
+  - Memindahkan `<section id="mitra">` (strip marquee berjalan) tepat di bawah blok Hero (`#beranda`).
+  - Menambahkan animasi sinar melingkar bergerak (`@property --sim-beam-angle` + `conic-gradient` mask) pada setiap `.partner-pill`, badge `.hero-kicker`, dan `.section-kicker` (ramah mode gelap/terang & menghormati `prefers-reduced-motion`).
+- **Sinkron Agenda Lintas Perangkat & Notifikasi Cerdas (`store.js`, `unified-bridge.js`, `app.js`, `modules_ops.js`):**
+  - Menyimpan `agendas` di `SimStore` & `MASTER_FIELDS` Cloud GAS (migrasi otomatis dari `AGENDA_KEY`).
+  - Menambahkan prioritas (`Info`, `Penting`, `Darurat`), target audiens (`Semua`, `GURU`, `SISWA_ORTU`, `TAS`), masa berlaku (`expiresAt`), hitung mundur (`HARI INI`, `BESOK`, `H-2..H-7`), bunyi *chime* Web Audio + tombol mute (🔇/🔔) di gelembung WA, serta tombol **Salin WA Massal (`+628...`)**.
+
 ## v3.21.0 • Build 58
 - **Notifikasi Agenda & Pengumuman di Gelembung WA (`store.js`, `index.html`, `app.js`, `app.css`, `modules_ops.js`):**
   - Menambahkan lencana angka merah berdenyut (`#waNotifBadge`) di sudut tombol WA mengambang dan panel `#waNotifSection` di dalam gelembung WA berisi agenda hari ini/mendatang (7 hari) & pengumuman terbaru lengkap dengan tombol **Tandai Dibaca**, **Lihat Semua**, dan **Bagikan ke WA**.

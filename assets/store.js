@@ -92,7 +92,7 @@
 
   function defaultState() {
     return {
-      version: "3.21.0",
+      version: "3.22.0",
       build: 53,
       accentTheme: "teal",
       kktpThreshold: 75,
@@ -156,6 +156,7 @@
       substitutes: [],
       wakaConfig: { minJtm: 24, maxJtm: 40, skNumber: "" },
       announcements: [],
+      agendas: [],
       archives: [],
       auditLogs: [],
       effectiveWeeks: { totalWeeks: 20, holidayWeeks: 3, jpPerWeek: 4 },
@@ -502,10 +503,10 @@
         }
       });
     }
-    base.version = "3.21.0";
-    base.build = 58;
+    base.version = "3.22.0";
+    base.build = 59;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
-    ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements"].forEach(function (colKey) {
+    ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements", "agendas"].forEach(function (colKey) {
       if (!Array.isArray(base[colKey])) base[colKey] = [];
       var seenIds = {};
       base[colKey].forEach(function (item, idx) {
@@ -539,6 +540,11 @@
     (base.alumni || []).forEach(function (al) {
       if (al && al.parentPhone && isValidWaNumber(al.parentPhone)) al.parentPhone = normalizeWaNumber(al.parentPhone);
     });
+    // Migrasi otomatis agenda lama dari localStorage ke SimStore agar tersinkron lintas perangkat
+    var legacyAgendas = safeParse(AGENDA_KEY, []);
+    if ((!base.agendas || !base.agendas.length) && Array.isArray(legacyAgendas) && legacyAgendas.length) {
+      base.agendas = legacyAgendas.slice();
+    }
     bindScheduleTeacherRefs(base);
     syncCurrentStateIntoVault(base, { skipDl: true });
     return base;
@@ -793,6 +799,38 @@
   }
 
   var NOTIF_SEEN_KEY = "sim_notif_seen_ids_v1";
+  var NOTIF_MUTE_KEY = "sim_notif_muted_v1";
+
+  function isNotifMuted() {
+    try { return localStorage.getItem(NOTIF_MUTE_KEY) === "1"; } catch (e) { return false; }
+  }
+
+  function setNotifMuted(muted) {
+    try { localStorage.setItem(NOTIF_MUTE_KEY, muted ? "1" : "0"); } catch (e) {}
+    return Boolean(muted);
+  }
+
+  function buildWaBroadcastList(target) {
+    var tgt = String(target || "ALL_GTK").trim();
+    var seen = {};
+    var numbers = [];
+    var addNum = function (raw) {
+      var n = normalizeWaNumber(raw || "");
+      if (isValidWaNumber(n) && !seen[n]) { seen[n] = 1; numbers.push(n); }
+    };
+    if (tgt === "ALL_GTK") {
+      (state.staff || []).forEach(function (g) { addNum(g && g.phone); });
+    } else if (tgt === "ALL_STU") {
+      (state.students || []).forEach(function (s) { addNum(s && s.parentPhone); });
+    } else {
+      var normT = typeof normalizeClassKey === "function" ? normalizeClassKey(tgt) : tgt;
+      (state.students || []).forEach(function (s) {
+        var c = typeof normalizeClassKey === "function" ? normalizeClassKey(s && s.className) : String((s && s.className) || "");
+        if (c.toLowerCase() === normT.toLowerCase()) addNum(s && s.parentPhone);
+      });
+    }
+    return { target: tgt, count: numbers.length, numbers: numbers, text: numbers.join("\n") };
+  }
 
   function getSeenNotificationIds() {
     var arr = safeParse(NOTIF_SEEN_KEY, []);
@@ -816,6 +854,8 @@
     var today = todayIso();
     var todayMs = Date.parse(today + "T00:00:00Z");
     var horizonMs = todayMs + (Number(opts.daysAhead || 7) * 86400000);
+    var activeRole = String(opts.role || getActiveRole() || "GURU").toUpperCase();
+    var isSuper = activeRole === "ADMIN" || activeRole === "KEPALA_SEKOLAH";
     var seenArr = getSeenNotificationIds();
     var seenMap = {};
     seenArr.forEach(function (id) { seenMap[id] = true; });
@@ -823,42 +863,55 @@
 
     (state.announcements || []).forEach(function (a) {
       if (!a || !a.title) return;
+      var exp = String(a.expiresAt || "").trim().slice(0, 10);
+      if (exp && /^\d{4}-\d{2}-\d{2}$/.test(exp) && exp < today) return;
+      var aud = String(a.audience || "Semua").trim().toUpperCase();
+      if (!isSuper && aud !== "SEMUA" && aud !== "ALL" && aud !== activeRole) return;
+      var prio = String(a.priority || "Info").trim().toUpperCase();
+      var urgency = prio === "DARURAT" ? "urgent" : (prio === "PENTING" ? "important" : (a.pinned ? "high" : "info"));
+      var kindLbl = prio === "DARURAT" ? "DARURAT" : (prio === "PENTING" ? "PENTING" : "PENGUMUMAN");
       var id = "ann:" + (a.id || a.title);
       items.push({
         id: id,
-        kind: "PENGUMUMAN",
+        kind: kindLbl,
+        priority: prio,
+        audience: a.audience || "Semua",
+        expiresAt: exp,
         date: String(a.date || today).slice(0, 10),
         title: String(a.title || "").trim(),
         body: String(a.body || "").trim(),
-        urgency: a.pinned ? "high" : "info",
+        urgency: urgency,
         isRead: Boolean(seenMap[id]),
         target: "ann"
       });
     });
 
-    var agendas = safeParse(AGENDA_KEY, []);
+    var agendas = (Array.isArray(state.agendas) && state.agendas.length) ? state.agendas : safeParse(AGENDA_KEY, []);
     (Array.isArray(agendas) ? agendas : []).forEach(function (ag) {
       if (!ag || !ag.title || !ag.date) return;
       var dStr = String(ag.date).slice(0, 10);
       var dMs = Date.parse(dStr + "T00:00:00Z");
       if (isNaN(dMs)) return;
       if (dMs < todayMs || dMs > horizonMs) return;
-      var isToday = dStr === today;
+      var daysUntil = Math.max(0, Math.round((dMs - todayMs) / 86400000));
+      var kindTxt = daysUntil === 0 ? "HARI INI" : (daysUntil === 1 ? "BESOK" : ("H-" + daysUntil));
+      var urgTxt = daysUntil === 0 ? "today" : (daysUntil === 1 ? "soon" : "upcoming");
       var id = "evt:" + (ag.id || (dStr + ":" + ag.title));
       items.push({
         id: id,
-        kind: isToday ? "HARI INI" : "AGENDA",
+        kind: kindTxt,
+        daysUntil: daysUntil,
         date: dStr,
         title: String(ag.title || "").trim(),
         body: String(ag.note || ag.type || "").trim(),
-        urgency: isToday ? "today" : "upcoming",
+        urgency: urgTxt,
         isRead: Boolean(seenMap[id]),
         target: "agenda"
       });
     });
 
     items.sort(function (a, b) {
-      var rank = { today: 0, high: 1, upcoming: 2, info: 3 };
+      var rank = { urgent: 0, today: 1, important: 2, soon: 3, high: 4, upcoming: 5, info: 6 };
       var ra = rank[a.urgency] != null ? rank[a.urgency] : 9;
       var rb = rank[b.urgency] != null ? rank[b.urgency] : 9;
       if (ra !== rb) return ra - rb;
@@ -870,8 +923,9 @@
       items: items,
       unread: unread,
       unreadCount: unread.length,
+      urgentCount: items.filter(function (x) { return x.urgency === "urgent"; }).length,
       todayCount: items.filter(function (x) { return x.urgency === "today"; }).length,
-      annCount: items.filter(function (x) { return x.kind === "PENGUMUMAN"; }).length
+      annCount: items.filter(function (x) { return x.target === "ann"; }).length
     };
   }
 
@@ -4004,6 +4058,9 @@
     getSeenNotificationIds: getSeenNotificationIds,
     markNotificationRead: markNotificationRead,
     markAllNotificationsRead: markAllNotificationsRead,
+    isNotifMuted: isNotifMuted,
+    setNotifMuted: setNotifMuted,
+    buildWaBroadcastList: buildWaBroadcastList,
     verifyStudentCredentials: verifyStudentCredentials,
     isStudentAccessComplete: isStudentAccessComplete,
     completeStudentPortalAccess: completeStudentPortalAccess,
