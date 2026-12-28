@@ -1,13 +1,19 @@
 {
-  "version": "3.33.2",
-  "build": 76,
+  "version": "3.33.3",
+  "build": 77,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-28",
   "releaseDate": "2026-12-28",
   "highlights": [
-    "**Optimalisasi Semua Perangkat (`v3.33.2`)**: lapisan letupan api & bintang meledak kini selalu tampil jelas membingkai tepi atas/bawah lencana mitra (`z-index: 3`, `pointer-events: none`), ukuran & kecepatan adaptif untuk **Desktop (`64s`), Tablet (`56s`), dan HP (`52s`)** bebas overflow, serta diselaraskan ke **`SIM-PIP (/pip/)`**."
+    "**Fix Efek Letupan Api & Bintang di Edge & Chrome Laptop (`v3.33.3`)**: memperbaiki bug `opacity: 0` saat Windows *Animation Effects* nonaktif (`prefers-reduced-motion: reduce`), menambah ruang atas/bawah bingkai desktop agar letupan tidak terpotong, dan auto-inject `.mitra-fx-layer` di `app.js` agar kebal cache HTML lama."
   ],
   "history": [
+    {
+      "version": "3.33.3",
+      "build": 77,
+      "date": "2026-12-28",
+      "notes": "Fix letupan api & bintang tak tampil di Edge/Chrome laptop (Windows Animation Effects off / prefers-reduced-motion: reduce sebelumnya membekukan opacity: 0), perbesar padding bingkai desktop, auto-inject .mitra-fx-layer di assets/app.js, dan selaraskan fallback pip/src/styles.css."
+    },
     {
       "version": "3.33.2",
       "build": 76,

@@ -1,5 +1,12 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.33.3 • Build 77
+- **Fix Letupan Api & Bintang Tak Muncul di Edge & Chrome Laptop (`assets/app.css`, `assets/app.js`, `pip/src/styles.css`):**
+  - Memperbaiki akar masalah **`@media (prefers-reduced-motion: reduce)`** (aktif otomatis pada laptop Windows yang mematikan *Animation Effects*): sebelumnya `animation: none` membekukan `.fw-burst`, `.fw-star`, dan `.fw-ember` pada `opacity: 0` (hilang total!). Kini tetap tampil jelas dengan kilau statis lembut (`opacity: 0.82 / 0.96 / 0.88`) dan marquee santai `90s`.
+  - Menambah ruang atas/bawah desktop (`padding: 36px 0 28px`) dan menggeser posisi `.fw-b1..b5` ke `24%–76%` agar letupan tidak terpotong di layar lebar.
+  - Menambahkan **`ensureMitraFxLayer()`** di `assets/app.js` agar `.mitra-fx-layer` selalu tersedia meski browser sempat memuat cache HTML lama.
+  - Menyelaraskan fallback `opacity` `.burst-node` / `.burst-spark` di `pip/src/styles.css`.
+
 ## v3.33.2 • Build 76
 - **Optimalisasi Efek Letupan Api & Bintang Meledak untuk Semua Perangkat (`assets/app.css`, `pip/src/styles.css`):**
   - Menaikkan `.mitra-fx-layer` ke **`z-index: 3` (`pointer-events: none`)** dan menggeser posisi **5 `.fw-burst`** ke bingkai atas & bawah sehingga warna letupan api & bintang meledak **selalu terlihat jelas** tanpa tertutup lencana mitra putih maupun menghalangi klik/tap.

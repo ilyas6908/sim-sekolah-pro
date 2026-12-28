@@ -2055,9 +2055,14 @@ body.theme-dark .cal-day-btn { background: #0b1322; color: #e2e8f0; border-color
   .partner-logo-item::before,
   .partner-logo-item::after,
   .partner-slider-dash::before,
-  .burst-node,
+  .burst-node {
+    animation: none;
+    opacity: 0.72;
+    transform: translate(-50%, -50%) scale(0.95);
+  }
   .burst-spark {
     animation: none;
+    opacity: 0.92;
   }
 }
 

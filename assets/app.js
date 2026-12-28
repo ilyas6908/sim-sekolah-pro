@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.33.2";
-  var APP_BUILD = 76;
+  var APP_VERSION = "3.33.3";
+  var APP_BUILD = 77;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -3216,7 +3216,21 @@
     }
   }
 
+  function ensureMitraFxLayer() {
+    var sec = document.getElementById("mitra");
+    if (!sec || sec.querySelector(".mitra-fx-layer")) return;
+    var fx = document.createElement("div");
+    fx.className = "mitra-fx-layer";
+    fx.setAttribute("aria-hidden", "true");
+    fx.innerHTML =
+      ["b1", "b2", "b3", "b4", "b5"].map(function (k) { return '<span class="fw-burst fw-' + k + '"></span>'; }).join("") +
+      ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8"].map(function (k) { return '<span class="fw-star fw-' + k + '"></span>'; }).join("") +
+      ["e1", "e2", "e3", "e4", "e5", "e6"].map(function (k) { return '<span class="fw-ember fw-' + k + '"></span>'; }).join("");
+    sec.insertBefore(fx, sec.firstChild);
+  }
+
   function renderPartnerMarquee() {
+    ensureMitraFxLayer();
     var track = document.getElementById("partnerMarqueeTrack");
     if (!track || typeof S.getVisiblePartnerLinks !== "function") return;
     var items = S.getVisiblePartnerLinks();

@@ -586,8 +586,8 @@ section { padding: 24px 0; }
   position: relative;
   overflow: hidden;
   overflow-x: clip;
-  padding: 28px 0 22px;
-  margin-top: -4px;
+  padding: 36px 0 28px;
+  margin-top: -2px;
   isolation: isolate;
 }
 .hero-mitra-strip .mitra-more-row {
@@ -635,11 +635,11 @@ section { padding: 24px 0; }
   background: radial-gradient(circle, #fff 0%, var(--fw-c2, #fbbf24) 38%, var(--fw-c3, #22d3ee) 68%, transparent 100%);
   filter: blur(1px);
 }
-.fw-b1 { left: 10%; top: 20%; --fw-c1: #ff4d94; --fw-c2: #facc15; --fw-c3: #fb7185; animation-delay: 0s; animation-duration: 4.8s; }
-.fw-b2 { left: 30%; top: 82%; --fw-c1: #f97316; --fw-c2: #fde047; --fw-c3: #f43f5e; animation-delay: 1.4s; animation-duration: 5.2s; }
-.fw-b3 { left: 52%; top: 18%; --fw-c1: #06b6d4; --fw-c2: #a855f7; --fw-c3: #38bdf8; animation-delay: 2.6s; animation-duration: 4.5s; }
-.fw-b4 { left: 74%; top: 82%; --fw-c1: #ec4899; --fw-c2: #fb923c; --fw-c3: #facc15; animation-delay: 0.8s; animation-duration: 5.0s; }
-.fw-b5 { left: 90%; top: 22%; --fw-c1: #10b981; --fw-c2: #facc15; --fw-c3: #2dd4bf; animation-delay: 3.1s; animation-duration: 4.9s; }
+.fw-b1 { left: 10%; top: 28%; --fw-c1: #ff4d94; --fw-c2: #facc15; --fw-c3: #fb7185; animation-delay: 0s; animation-duration: 4.8s; }
+.fw-b2 { left: 30%; top: 76%; --fw-c1: #f97316; --fw-c2: #fde047; --fw-c3: #f43f5e; animation-delay: 1.4s; animation-duration: 5.2s; }
+.fw-b3 { left: 52%; top: 24%; --fw-c1: #06b6d4; --fw-c2: #a855f7; --fw-c3: #38bdf8; animation-delay: 2.6s; animation-duration: 4.5s; }
+.fw-b4 { left: 74%; top: 76%; --fw-c1: #ec4899; --fw-c2: #fb923c; --fw-c3: #facc15; animation-delay: 0.8s; animation-duration: 5.0s; }
+.fw-b5 { left: 90%; top: 28%; --fw-c1: #10b981; --fw-c2: #facc15; --fw-c3: #2dd4bf; animation-delay: 3.1s; animation-duration: 4.9s; }
 
 @keyframes fwBurstAnim {
   0% { opacity: 0; transform: translate(-50%, -50%) scale(0.08) rotate(0deg); }
@@ -722,8 +722,23 @@ section { padding: 24px 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .marquee-track, .fw-burst, .fw-star, .fw-ember {
+  .marquee-track {
+    animation-duration: 90s;
+  }
+  .fw-burst {
     animation: none;
+    opacity: 0.82;
+    transform: translate(-50%, -50%) scale(0.95);
+  }
+  .fw-star {
+    animation: none;
+    opacity: 0.96;
+    transform: scale(1.05);
+  }
+  .fw-ember {
+    animation: none;
+    opacity: 0.88;
+    transform: scale(1);
   }
 }
 .section-title { font-size: clamp(1.3rem, 2.6vw, 1.78rem); font-weight: 800; letter-spacing: -0.02em; }
