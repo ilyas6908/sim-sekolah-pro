@@ -1,5 +1,12 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.28.2 • Build 68
+- **Upgrade `Infinite Logo Slider` Mitra PIP (`SIM-PIP v1.12.4`: `pip/index.html`, `pip/src/app.js`, `pip/src/widgets.js`, `pip/src/styles.css`, sinkron ke `28. LAPORAN PIP/` & `FOLDER-KHUSUS-GITHUB/`):**
+  - Memindahkan slider logo mitra tepat di **bawah 4 kartu statistik Dashboard** (menghapus posisi lama di footer).
+  - Animasi **CSS marquee horizontal tanpa putus** dengan **efek pudar lembut (*gradient mask*)** di tepi kiri/kanan dan **berhenti otomatis saat kursor diarahkan** (*hover* / *focus-within*).
+  - Setiap lencana mitra kini memiliki **link resmi langsung** dengan ikon panah `↗`: Profil Sekolah Kemendikdasmen (NPSN), Dispendik Kab. Mojokerto, Tabungan BRI SimPel, Puslapdik Kemendikdasmen, SIPINTAR PIP, dan Panduan Verifikasi Tim PIP (`#petunjuk`).
+  - Menambahkan efek **sinar meledak-ledak cantik** (*starburst rays* 12-sinar + 6 kilau bintang 4-sudut GPU-accelerated), tepian cahaya memutar, dan ekor warna meruncing (mendukung *light/dark mode*, *hover pause*, `prefers-reduced-motion`, dan tersembunyi saat cetak).
+
 ## v3.28.1 • Build 67
 - **Perbaikan Kritis Distribusi `Prota ↔ Promes` (`src/modules/prota-promes-engine.js`, `src/modules/bin-deeplearning.js`, `26.SmartEdu/index.html`):**
   - Memperbaiki *typo* **`getMergedDocuments` → `getMergedDocs`** yang sebelumnya memicu `ReferenceError` saat mengklik **`Distribusi ke Promes →`**, **`← Tarik & Distribusi dari Prota`**, maupun generator **`+ Prota/Promes Otomatis`**.

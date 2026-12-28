@@ -103,7 +103,7 @@ import {
   syncPublicPipNotifsBridge
 } from './widgets.js';
 
-const APP_VERSION = '1.11.0';
+const APP_VERSION = '1.12.4';
 
 let masterSyncTimer = null;
 let masterSyncInFlight = false;
@@ -329,7 +329,7 @@ function applyBrandLogosToShell() {
     brandImg.src = profil.logoSekolahDataUrl || './assets/img/logo-smpn1.png';
   }
   const sliderRoot = document.getElementById('partner-slider-root');
-  if (sliderRoot) renderPartnerLogoSlider(sliderRoot, profil);
+  if (sliderRoot) renderPartnerLogoSlider(sliderRoot, profil, { onOpenTab: (tab) => setActiveTab(tab) });
 }
 
 const ADMIN_ONLY_TABS = new Set([
@@ -833,6 +833,8 @@ function renderDashboardView() {
     '  </div>',
     '</div>',
 
+    '<section id="partner-slider-root" class="partner-slider-section partner-slider-dash no-print" aria-label="Mitra Layanan PIP"></section>',
+
     '<div class="agenda-red-frame">',
     '  <div class="agenda-red-head">',
     '    <h2 class="agenda-red-title">&#128197; Agenda &amp; Jadwal Penting Kegiatan PIP Sekolah</h2>',
@@ -844,6 +846,10 @@ function renderDashboardView() {
 
     bottomSectionsHtml
   ].join('');
+
+  renderPartnerLogoSlider(document.getElementById('partner-slider-root'), profil, {
+    onOpenTab: (tab) => setActiveTab(tab)
+  });
 
   mountCalendarGridWidget({
     containerEl: document.getElementById('dash-calendar-root'),

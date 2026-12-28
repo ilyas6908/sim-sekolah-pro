@@ -1,5 +1,5 @@
 {
-  "version": "1.11.0",
-  "releasedAt": "2026-12-27",
-  "notes": "Bar navigasi bawah 5 slot modern (gaya SIM Sekolah Pro) lengkap dengan Bottom Sheet Drawer 'Lainnya', adaptif Operator vs Siswa/Ortu, tombol WA terangkat rapi di atas bar, serta penyelarasan model kalender modern + agenda dengan SIM Sekolah Pro."
+  "version": "1.12.4",
+  "releasedAt": "2026-12-28",
+  "notes": "Infinite Logo Slider Mitra PIP dipindahkan tepat di bawah 4 kartu statistik Dashboard, dilengkapi animasi CSS marquee halus, gradient mask tepi kiri/kanan, pause saat hover, link resmi langsung ke web masing-masing mitra, garis cahaya memutar & ekor warna, serta efek sinar meledak-ledak cantik (starburst & kilau bintang)."
 }

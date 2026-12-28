@@ -1,15 +1,21 @@
 {
-  "version": "3.28.1",
-  "build": 67,
+  "version": "3.28.2",
+  "build": 68,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-28",
   "releaseDate": "2026-12-28",
   "highlights": [
-    "Perbaikan kritis distribusi **Prota → Promes**: memperbaiki typo `getMergedDocuments` → `getMergedDocs` yang menyebabkan tombol **`Distribusi ke Promes →`**, **`← Tarik & Distribusi dari Prota`**, dan generator **`Prota/Promes Otomatis`** gagal berjalan.",
-    "Memperbaiki **`isProtaGroupRow()`** agar baris pemisah `SEMESTER I (GANJIL)` & `SEMESTER II (GENAP)` tidak ikut terhitung JP — kini **BIN Kelas VII (62/62), VIII (37/37), dan IX (46/46)** cocok **100%** dengan total tepat **216/216 JP**.",
-    "Menambahkan pembaruan *real-time* `Target/Selisih` saat mengubah input JP/Minggu/Mgg/Cadangan, pembaruan otomatis kolom **Alokasi Waktu**, rincian **Ganjil/Genap** pada notifikasi & status bar, dan sinkron penuh ke **`26.SmartEdu-Claude-Antigravity-Pak-Ilyas`** (`smartedu26-v48`)."
+    "Memindahkan **Infinite Logo Slider Mitra PIP (`v1.12.4`)** tepat di **bawah 4 kartu statistik Dashboard**, lengkap dengan animasi CSS marquee halus, *gradient mask* tepi kiri/kanan, dan berhenti otomatis saat kursor diarahkan (*hover pause*).",
+    "Menambahkan **link resmi langsung** pada setiap lencana mitra (Profil Kemendikdasmen NPSN, Dispendik Mojokerto, Tabungan BRI SimPel, Puslapdik Kemendikdasmen, SIPINTAR PIP, dan Panduan Verifikasi Tim PIP) dengan ikon panah `↗`.",
+    "Menambahkan efek **sinar meledak-ledak cantik** (*starburst rays* & kilau bintang 4-sudut GPU-accelerated), tepian cahaya berputar, dan ekor warna di **`sim-sekolah-pro/pip/`**, **`28. LAPORAN PIP/`**, & **`FOLDER-KHUSUS-GITHUB/`**."
   ],
   "history": [
+    {
+      "version": "3.28.2",
+      "build": 68,
+      "date": "2026-12-28",
+      "notes": "SIM-PIP v1.12.4: Pindah Infinite Logo Slider ke bawah 4 kartu KPI, tambah efek sinar meledak-ledak (starburst & sparkle stars), gradient mask, hover pause, serta link resmi tiap lencana mitra (disinkronkan ke 28. LAPORAN PIP & FOLDER-KHUSUS-GITHUB)."
+    },
     {
       "version": "3.28.1",
       "build": 67,
