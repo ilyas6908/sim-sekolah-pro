@@ -1,5 +1,12 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.28.1 • Build 67
+- **Perbaikan Kritis Distribusi `Prota ↔ Promes` (`src/modules/prota-promes-engine.js`, `src/modules/bin-deeplearning.js`, `26.SmartEdu/index.html`):**
+  - Memperbaiki *typo* **`getMergedDocuments` → `getMergedDocs`** yang sebelumnya memicu `ReferenceError` saat mengklik **`Distribusi ke Promes →`**, **`← Tarik & Distribusi dari Prota`**, maupun generator **`+ Prota/Promes Otomatis`**.
+  - Menambahkan **`isProtaGroupRow()`** agar baris pemisah **`SEMESTER I (GANJIL)`** dan **`SEMESTER II (GENAP)`** tidak ikut terhitung sebagai baris TP — kini **BIN Kelas VII (`62/62`), VIII (`37/37`), dan IX (`46/46`)** cocok **100%** dengan total tepat **`216/216 JP`** tanpa selisih.
+  - Menambahkan pembaruan *real-time* `Target/Selisih` saat mengubah input `JP/Minggu`, `Mgg Ganjil/Genap`, `Cadangan JP`, pengisian otomatis field **Alokasi Waktu**, guard jika JP Prota masih `0`, serta rincian hasil distribusi **`Ganjil X JP, Genap Y JP`** langsung pada notifikasi & status bar.
+  - Menyinkronkan identik **`prota-promes-engine.js v1.0.1`** ke **`26.SmartEdu-Claude-Antigravity-Pak-Ilyas/lib/`** dan menaikkan `sw.js` ke **`smartedu26-v48`**.
+
 ## v3.28.0 • Build 66
 - **Pengaturan JP Otomatis Program Tahunan (`Prota`) ↔ Program Semester (`Promes`) Lintas Semua Mapel Kelas VII, VIII & IX (`src/modules/prota-promes-engine.js`, `src/modules/bin-deeplearning.js`):**
   - Menambahkan modul *zero-dependency* **`SimProtaPromesEngine`** dengan preset JP/minggu standar Kemendikdasmen (BIN 6, MTK/IPA 5, IPS/ING 4, PPN/PAIBP/PJOK 3, Informatika/KKA/Seni/Prakarya/B. Daerah 2, BK 1).

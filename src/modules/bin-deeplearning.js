@@ -1284,7 +1284,7 @@
           }
 
           function findMatchingDoc(jenisTarget, mapelTarget, kelasTarget) {
-            var list = getMergedDocuments(scope);
+            var list = getMergedDocs(scope);
             var mLow = String(mapelTarget || 'Bahasa Indonesia').toLowerCase();
             var kStr = String(kelasTarget || 'VII').toUpperCase();
             return list.find(function (d) {
@@ -1395,6 +1395,10 @@
                 syncTotalInputsInDom();
                 ctx.toast('TOTAL JP Prota dihitung ulang otomatis.', 'ok');
               };
+              ['#pp_jpw', '#pp_mg', '#pp_mn', '#pp_cad'].forEach(function (sel) {
+                var inpEl = jpPanel.querySelector(sel);
+                if (inpEl) inpEl.addEventListener('input', syncTotalInputsInDom);
+              });
               var btnPush = jpPanel.querySelector('#pp_btn_push_promes');
               if (btnPush) btnPush.onclick = function () {
                 var curMapel = (root.querySelector('#bf_mapel') || {}).value || 'Bahasa Indonesia';
@@ -1403,28 +1407,43 @@
                 var protaTbl = tablesState.find(function (t) { return PPE.isProtaTable(t); });
                 if (!protaTbl) return ctx.toast('Tabel Prota tidak ditemukan pada dokumen ini.', 'err');
                 var pInfo = PPE.recalcProtaTable(protaTbl);
+                if (pInfo.totalJp <= 0) {
+                  return ctx.toast('JP Prota masih 0. Klik "Bagi Rata JP" atau isi JP terlebih dahulu.', 'err');
+                }
+                var bfJpEl = root.querySelector('#bf_jp');
+                if (bfJpEl) bfJpEl.value = pInfo.totalJp + ' JP (' + jpw + ' JP/minggu)';
                 syncTotalInputsInDom();
                 var existingPromes = findMatchingDoc('Promes', curMapel, curKelas);
                 if (existingPromes && Array.isArray(existingPromes.blocks)) {
                   var cloned = cloneJson(existingPromes);
                   var usedMap = {};
                   var matchedTotal = 0;
+                  var distParts = [];
+                  var hasOverflow = false;
+                  var tblIdx = 0;
                   cloned.blocks.forEach(function (blk) {
                     if (blk && blk.type === 'table' && PPE.isPromesTable(blk)) {
                       var resD = PPE.distributeProtaToPromesTable(blk, pInfo.entries, { jpPerWeek: jpw, usedMap: usedMap });
                       matchedTotal += resD.matched || 0;
+                      if (resD.overflow) hasOverflow = true;
+                      distParts.push((tblIdx === 0 ? 'Ganjil' : 'Genap') + ' ' + resD.distributedJp + ' JP');
+                      tblIdx++;
                     }
                   });
                   cloned.alokasiWaktu = pInfo.totalJp + ' JP (' + jpw + ' JP/minggu)';
-                  saveDoc(scope, cloned);
-                  ctx.toast('Sukses! ' + matchedTotal + ' TP (' + pInfo.totalJp + ' JP) langsung terdistribusi ke Promes ' + curMapel + ' Kelas ' + curKelas + '.', 'ok');
+                  var sr = saveDoc(scope, cloned);
+                  if (!sr || !sr.ok) return ctx.toast((sr && sr.error) || 'Gagal menyimpan Promes.', 'err');
+                  var statEl2 = root.querySelector('#bf_prota_stat');
+                  if (statEl2) statEl2.innerHTML += ' · <strong style="color:#0284c7">&#10003; Terdistribusi ke Promes (' + escHtml(distParts.join(', ')) + ')</strong>';
+                  ctx.toast('Sukses! ' + matchedTotal + ' TP (' + pInfo.totalJp + ' JP: ' + distParts.join(', ') + ') terdistribusi ke Promes ' + curMapel + ' Kelas ' + curKelas + (hasOverflow ? ' [cek overflow minggu]' : '') + '. Klik Simpan Dokumen untuk menyimpan Prota.', 'ok');
                 } else {
                   var tempProta = Object.assign({}, draft, { mapel: curMapel, kelas: curKelas, blocks: [protaTbl] });
                   var newPromes = PPE.buildPromesDocFromProta(tempProta, { mapel: curMapel, kelas: curKelas, jpPerWeek: jpw });
                   newPromes.penyusunNama = boot.name || '';
                   newPromes.penyusunNip = boot.nip || '';
                   var savedPr = saveDoc(scope, newPromes);
-                  ctx.toast('Promes baru dibuat & ' + pInfo.totalJp + ' JP otomatis terdistribusi (' + savedPr.kodeDokumen + ').', 'ok');
+                  if (!savedPr || !savedPr.ok) return ctx.toast((savedPr && savedPr.error) || 'Gagal membuat Promes baru.', 'err');
+                  ctx.toast('Promes baru dibuat & ' + pInfo.totalJp + ' JP otomatis terdistribusi (' + savedPr.kodeDokumen + '). Klik Simpan Dokumen untuk menyimpan Prota.', 'ok');
                 }
                 redraw();
               };
@@ -1775,7 +1794,7 @@
           var mn = PPE.parseJpNum((el.querySelector('#gpp_mn') || {}).value) || 18;
           var mode = (el.querySelector('#gpp_mode') || {}).value || 'even';
 
-          var allDocs = getMergedDocuments(scope);
+          var allDocs = getMergedDocs(scope);
           var atpDoc = allDocs.find(function (d) {
             return d.jenisDokumen === 'ATP' && String(d.mapel || '').toLowerCase() === mVal.toLowerCase() && String(d.kelas || '').toUpperCase() === kVal;
           });
