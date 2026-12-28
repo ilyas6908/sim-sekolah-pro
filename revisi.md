@@ -1,5 +1,13 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.31.0 • Build 71
+- **Dropdown Daftar Nama Guru + Auto-Fill NIP & Mapel di Modal `Identitas Sekolah & Logo Kop Surat (Offline)` (`src/modules/bin-deeplearning.js`):**
+  - Menambahkan dropdown **`#oid_guru_pick`** yang otomatis menarik seluruh guru dari **Data Guru Sekolah** (`SimStore` / `localStorage simsekolah_unified_v2` / Cloud GAS) dan langsung mengisi **Nama Guru (`#oid_guru`)**, **NIP (`#oid_gnip`)**, serta **Mata Pelajaran (`#oid_mapel`)**.
+  - Menambahkan pilihan lengkap **25+ Mapel Kemendikdasmen 2025** (dikelompokkan dengan `<optgroup>`) + opsi **`➕ Mapel Lainnya (Ketik Sendiri)`** (`#oid_mapel_custom`), disimpan sebagai `teacher_mapel` dan tampil di kartu spesifikasi & pengesahan cetak.
+- **Bank Perangkat Ajar Lengkap SELURUH 14 Mapel SMP Kelas VII, VIII & IX (`src/modules/kurikulum-semua-mapel-dl.js`):**
+  - Melengkapi **CP (BSKAP 046/2025), ATP, Prota, Promes (30 mgg Ganjil/Genap), KKTP (4 interval) & Modul Ajar Deep Learning** untuk **14 mapel** (BIN, Matematika, IPA, IPS, Bahasa Inggris, Pendidikan Pancasila, KKA, PAIBP, PJOK, Informatika, Seni Budaya, Prakarya, Bahasa Daerah & BK) across **Kelas VII, VIII & IX** tanpa menduplikasi dokumen yang sudah ada.
+  - Seluruh Prota & Promes siap langsung diatur JP otomatis dan diekspor ke **Excel (`.xlsx`) ber-rumus `=SUM(...)`**.
+
 ## v3.30.0 • Build 70
 - **#1 Auto-Notify Banner "Versi Baru Tersedia" (`assets/app.js`, `index.html`, `26.SmartEdu/index.html`):** cek otomatis `version.json` saat buka/kembali ke tab/tiap 10 menit, menampilkan tombol **Muat Ulang ke Versi Baru** yang membersihkan cache Service Worker (plus fix sinkron `APP_BUILD = 70`).
 - **#2 Paritas Dark Mode `SIM-PIP Terpadu (/pip/)` & Badge Versi Footer `26. SmartEdu One`:** menambahkan tombol `#btn-theme-toggle` + CSS `body.theme-dark` di `sim-sekolah-pro/pip/`, serta badge `#se26FooterVer` live di footer `26. SmartEdu One`.

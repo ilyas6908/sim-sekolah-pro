@@ -1,15 +1,20 @@
 {
-  "version": "3.30.0",
-  "build": 70,
+  "version": "3.31.0",
+  "build": 71,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-28",
   "releaseDate": "2026-12-28",
   "highlights": [
-    "**Auto-Notify Banner 'Versi Baru Tersedia'** di semua HP Guru/TU/Siswa (`assets/app.js` + `26.SmartEdu` checker `version.json` + tombol 1-klik **Muat Ulang ke Versi Baru** pembersih cache SW).",
-    "**Paritas Dark Mode di `SIM-PIP Terpadu (/pip/)`** (toggle `#btn-theme-toggle` sinkron dengan `28. LAPORAN PIP`) + **Badge Versi Live** di footer **`26. SmartEdu One`**.",
-    "**Ekspor Prota & Promes ke Excel (`.xlsx`) ber-rumus `=SUM(...)` aktif** (`SimProtaPromesEngine v1.1.0`), perapian workflow `actions/checkout@v5` (hapus duplikat template), dan skrip **`gas/weekly-digest.gs`** (Pengingat Mingguan Telegram/Email + `AuditLog`)."
+    "**Dropdown Daftar Nama Guru + NIP & Mapel Otomatis** di modal *Identitas Sekolah & Logo Kop Surat (Offline)* (`bin-deeplearning.js`): otomatis menarik roster guru dari **Data Guru Sekolah** (`SimStore` / `localStorage` / Cloud GAS), mengisi **NIP & Mapel** sesuai guru yang dipilih, plus pilihan lengkap **25+ Mapel Kemendikdasmen + Mapel Lainnya (ketik sendiri)**.",
+    "**Bank Perangkat Ajar Lengkap SELURUH 14 Mapel SMP Kelas VII, VIII & IX (`kurikulum-semua-mapel-dl.js`):** melengkapi **CP, ATP, Prota, Promes (30 mgg Ganjil/Genap), KKTP, dan Modul Ajar** untuk **BIN, Matematika, IPA, IPS, B. Inggris, Pendidikan Pancasila, KKA, PAIBP, PJOK, Informatika, Seni Budaya, Prakarya, Bahasa Daerah & BK** (total **267 perangkat ajar** siap pakai, cetak, dan ekspor Excel `=SUM(...)`!)."
   ],
   "history": [
+    {
+      "version": "3.31.0",
+      "build": 71,
+      "date": "2026-12-28",
+      "notes": "Tambah dropdown Daftar Nama Guru (tarik otomatis Data Guru + auto-fill NIP & Mapel) & pilihan 25+ Mapel Kemendikdasmen + Mapel Lainnya di modal Identitas Sekolah, serta bank perangkat ajar lengkap 14 mapel x Kelas VII/VIII/IX (CP, ATP, Prota, Promes, KKTP, Modul Ajar = 267 dokumen)."
+    },
     {
       "version": "3.30.0",
       "build": 70,

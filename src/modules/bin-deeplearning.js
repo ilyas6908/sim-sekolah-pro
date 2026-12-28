@@ -76,6 +76,7 @@
     headmaster_nip: '196812071997031003',
     teacher_name: 'ILYAS, S.Pd.',
     teacher_nip: '196908052007011026',
+    teacher_mapel: 'Bahasa Indonesia',
     logo_kab_url: '',
     logo_url: ''
   };
@@ -99,6 +100,7 @@
         headmaster_nip: legacy.nipKepalaSekolah || DEFAULT_OFFLINE_SCHOOL.headmaster_nip,
         teacher_name: legacy.namaGuru || DEFAULT_OFFLINE_SCHOOL.teacher_name,
         teacher_nip: legacy.nipGuru || DEFAULT_OFFLINE_SCHOOL.teacher_nip,
+        teacher_mapel: legacy.mataPelajaran || DEFAULT_OFFLINE_SCHOOL.teacher_mapel,
         logo_kab_url: legacy.logoKabupaten || '',
         logo_url: legacy.logoSekolah || ''
       });
@@ -161,6 +163,11 @@
     if (Array.isArray(global.CROSS_MAPEL_DL_SEED)) {
       for (var j = 0; j < global.CROSS_MAPEL_DL_SEED.length; j++) {
         if (global.CROSS_MAPEL_DL_SEED[j]) list.push(normalizeDocMapel(global.CROSS_MAPEL_DL_SEED[j]));
+      }
+    }
+    if (Array.isArray(global.ALL_MAPEL_DL_SEED)) {
+      for (var k = 0; k < global.ALL_MAPEL_DL_SEED.length; k++) {
+        if (global.ALL_MAPEL_DL_SEED[k]) list.push(normalizeDocMapel(global.ALL_MAPEL_DL_SEED[k]));
       }
     }
     return list;
@@ -569,7 +576,7 @@
   function resolveTeacherSignature(doc, ctx) {
     var boot = (ctx && ctx.S && ctx.S.boot) || {};
     var sch = boot.school || {};
-    var mapelNm = (doc && doc.mapel) || 'Bahasa Indonesia';
+    var mapelNm = (doc && doc.mapel) || sch.teacher_mapel || 'Bahasa Indonesia';
     var guruName = doc.penyusunNama || boot.name || sch.teacher_name || ('Guru ' + mapelNm);
     var guruNip = doc.penyusunNip || boot.nip || sch.teacher_nip || '-';
     return {
@@ -879,10 +886,186 @@
     reader.readAsDataURL(file);
   }
 
+  var FALLBACK_MAPEL_GROUPS = [
+    {
+      label: 'Mata Pelajaran Wajib (Permendikdasmen 10 & 13/2025)',
+      items: [
+        'Pendidikan Agama Islam dan Budi Pekerti (PAIBP)',
+        'Pendidikan Agama Kristen dan Budi Pekerti',
+        'Pendidikan Agama Katolik dan Budi Pekerti',
+        'Pendidikan Agama Hindu dan Budi Pekerti',
+        'Pendidikan Agama Buddha dan Budi Pekerti',
+        'Pendidikan Agama Khonghucu dan Budi Pekerti',
+        'Pendidikan Pancasila',
+        'Bahasa Indonesia',
+        'Matematika',
+        'Ilmu Pengetahuan Alam (IPA)',
+        'Ilmu Pengetahuan Sosial (IPS)',
+        'Bahasa Inggris',
+        'Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)',
+        'Informatika',
+        'Seni Musik',
+        'Seni Rupa',
+        'Seni Teater',
+        'Seni Tari',
+        'Prakarya'
+      ]
+    },
+    {
+      label: 'Pilihan & Muatan Lokal (KKA 127/P/2025)',
+      items: [
+        'Koding dan Kecerdasan Artifisial (KKA)',
+        'Muatan Lokal — Bahasa Jawa / Daerah',
+        'Muatan Lokal — Lainnya'
+      ]
+    },
+    {
+      label: 'Layanan, Kokurikuler & Pembiasaan',
+      items: [
+        'Bimbingan dan Konseling (BK)',
+        'Kokurikuler / Penguatan Karakter (7 Kebiasaan)',
+        'Upacara / Literasi & Numerasi'
+      ]
+    }
+  ];
+
+  function getOfficialMapelGroups() {
+    if (global.SimStore && Array.isArray(global.SimStore.KEMENDIKDASMEN_SUBJECT_GROUPS) && global.SimStore.KEMENDIKDASMEN_SUBJECT_GROUPS.length) {
+      return global.SimStore.KEMENDIKDASMEN_SUBJECT_GROUPS;
+    }
+    return FALLBACK_MAPEL_GROUPS;
+  }
+
+  function getFlatOfficialMapels() {
+    var out = [];
+    getOfficialMapelGroups().forEach(function (g) {
+      (g.items || []).forEach(function (it) {
+        if (out.indexOf(it) === -1) out.push(it);
+      });
+    });
+    return out;
+  }
+
+  function resolveMapelOptionValue(rawMapel) {
+    var val = String(rawMapel || '').trim();
+    if (!val) return { selectVal: 'Bahasa Indonesia', customVal: '' };
+    var all = getFlatOfficialMapels();
+    if (all.indexOf(val) >= 0) return { selectVal: val, customVal: '' };
+    if (global.SimStore && typeof global.SimStore.matchSubjectToOfficial === 'function') {
+      var matched = global.SimStore.matchSubjectToOfficial(val);
+      if (matched && all.indexOf(matched) >= 0) return { selectVal: matched, customVal: '' };
+    }
+    var low = val.toLowerCase();
+    for (var i = 0; i < all.length; i++) {
+      var cand = all[i].toLowerCase();
+      if (cand === low || cand.indexOf('(' + low + ')') >= 0) {
+        return { selectVal: all[i], customVal: '' };
+      }
+    }
+    return { selectVal: '__OTHER__', customVal: val };
+  }
+
+  function buildMapelSelectOptionsHtml(selectedVal) {
+    var groups = getOfficialMapelGroups();
+    var html = '';
+    groups.forEach(function (g) {
+      html += '<optgroup label="' + escHtml(g.label) + '">';
+      (g.items || []).forEach(function (it) {
+        html += '<option value="' + escHtml(it) + '"' + (it === selectedVal ? ' selected' : '') + '>' + escHtml(it) + '</option>';
+      });
+      html += '</optgroup>';
+    });
+    html += '<optgroup label="Tambahan / Kustom">';
+    html += '<option value="__OTHER__"' + (selectedVal === '__OTHER__' ? ' selected' : '') + '>➕ Mapel Lainnya (Ketik Sendiri)...</option>';
+    html += '</optgroup>';
+    return html;
+  }
+
+  function getTeacherDirectoryList(ctx) {
+    var rawStaff = [];
+    try {
+      if (global.SimStore && typeof global.SimStore.getState === 'function') {
+        var st = global.SimStore.getState();
+        if (st && Array.isArray(st.staff)) rawStaff = rawStaff.concat(st.staff);
+      }
+    } catch (e) {}
+    if (!rawStaff.length) {
+      try {
+        var stored = lsRead('simsekolah_unified_v2', null);
+        if (stored && Array.isArray(stored.staff)) rawStaff = rawStaff.concat(stored.staff);
+      } catch (e2) {}
+    }
+    var boot = (ctx && ctx.S && ctx.S.boot) || {};
+    if (Array.isArray(boot.staff)) rawStaff = rawStaff.concat(boot.staff);
+    if (Array.isArray(boot.teachers)) rawStaff = rawStaff.concat(boot.teachers);
+    if (ctx && ctx.S && Array.isArray(ctx.S.teachers)) rawStaff = rawStaff.concat(ctx.S.teachers);
+
+    var seen = {};
+    var teachers = [];
+    rawStaff.forEach(function (g) {
+      if (!g || !g.name) return;
+      var roleStr = String(g.role || g.jabatan || '').trim();
+      if (/^(tas|tata\s*usaha|tenaga\s*administrasi|tendik|penjaga|satpam|kebersihan|pramu|sopir|staf\s*tu)/i.test(roleStr)) return;
+      var nm = String(g.name || '').trim();
+      var nip = String(g.nip || g.nuptk || '').trim();
+      if (nip === '-') nip = '';
+      var subj = String(g.subject || g.mapel || '').trim();
+      if (!subj && global.SimStore && typeof global.SimStore.resolveStaffSubjects === 'function') {
+        try {
+          var arrS = global.SimStore.resolveStaffSubjects(g);
+          if (Array.isArray(arrS) && arrS.length) subj = arrS[0];
+        } catch (e3) {}
+      }
+      var key = nm.toLowerCase() + '|' + nip.replace(/\s+/g, '');
+      if (seen[key]) return;
+      seen[key] = true;
+      teachers.push({ name: nm, nip: nip, subject: subj, role: roleStr || 'Guru' });
+    });
+
+    teachers.sort(function (a, b) {
+      return a.name.localeCompare(b.name, 'id');
+    });
+    return teachers;
+  }
+
   function openOfflineIdentityModal(ctx, onUpdated) {
     var cur = getOfflineIdentity();
+    var teachers = getTeacherDirectoryList(ctx);
+    var curGuruNorm = String(cur.teacher_name || '').trim().toLowerCase();
+    var curNipNorm = String(cur.teacher_nip || '').replace(/\s+/g, '');
+    var matchedTeacherIdx = -1;
+    for (var ti = 0; ti < teachers.length; ti++) {
+      var t = teachers[ti];
+      if (t.name.toLowerCase() === curGuruNorm && (!curNipNorm || t.nip.replace(/\s+/g, '') === curNipNorm)) {
+        matchedTeacherIdx = ti;
+        break;
+      }
+    }
+    if (matchedTeacherIdx === -1) {
+      for (var tj = 0; tj < teachers.length; tj++) {
+        if (teachers[tj].name.toLowerCase() === curGuruNorm) {
+          matchedTeacherIdx = tj;
+          break;
+        }
+      }
+    }
+
+    var teacherOptionsHtml = '<option value=""' + (matchedTeacherIdx === -1 ? ' selected' : '') + '>-- Ketik Manual / Guru Lain --</option>';
+    teachers.forEach(function (t, idx) {
+      var metaParts = [];
+      if (t.subject) metaParts.push(t.subject);
+      if (t.nip) metaParts.push('NIP ' + t.nip);
+      var lbl = t.name + (metaParts.length ? (' — ' + metaParts.join(' · ')) : '');
+      teacherOptionsHtml += '<option value="' + idx + '"' + (idx === matchedTeacherIdx ? ' selected' : '') + '>' + escHtml(lbl) + '</option>';
+    });
+
+    var mapelResolved = resolveMapelOptionValue(cur.teacher_mapel || 'Bahasa Indonesia');
+    var mapelHint = teachers.length
+      ? (teachers.length + ' guru ditarik otomatis dari Data Guru sekolah — pilih nama untuk mengisi NIP & Mapel otomatis.')
+      : 'Belum ada Data Guru di perangkat ini — Anda tetap dapat mengetik Nama, NIP & memilih Mapel.';
+
     var bodyHtml =
-      '<p class="hint" style="margin-top:0">Ubah identitas sekolah, pejabat pengesahan, dan unggah Logo Kabupaten / Sekolah khusus mode offline (disimpan di browser perangkat ini).</p>' +
+      '<p class="hint" style="margin-top:0">Ubah identitas sekolah, pejabat pengesahan, guru penyusun, mata pelajaran, dan unggah Logo Kabupaten / Sekolah khusus mode offline (disimpan di browser perangkat ini).</p>' +
       '<div class="bindl-id-grid">' +
       '<div style="grid-column:1/-1"><label>Nama Sekolah *</label><input type="text" class="inp" id="oid_sch" value="' + escHtml(cur.school_name) + '"></div>' +
       '<div style="grid-column:1/-1"><label>Alamat Sekolah</label><input type="text" class="inp" id="oid_addr" value="' + escHtml(cur.address) + '"></div>' +
@@ -890,8 +1073,18 @@
       '<div><label>Kota Penetapan</label><input type="text" class="inp" id="oid_city" value="' + escHtml(cur.city) + '"></div>' +
       '<div><label>Tahun Pelajaran</label><input type="text" class="inp" id="oid_ay" value="' + escHtml(cur.academic_year) + '"></div>' +
       '<div><label>Semester</label><input type="text" class="inp" id="oid_sem" value="' + escHtml(cur.semester) + '"></div>' +
-      '<div><label>Nama Guru Penyusun</label><input type="text" class="inp" id="oid_guru" value="' + escHtml(cur.teacher_name) + '"></div>' +
-      '<div><label>NIP Guru</label><input type="text" class="inp" id="oid_gnip" value="' + escHtml(cur.teacher_nip) + '"></div>' +
+      '<div style="grid-column:1/-1">' +
+      '<label>Pilih Guru Penyusun (dari Data Guru Sekolah)</label>' +
+      '<select class="inp" id="oid_guru_pick">' + teacherOptionsHtml + '</select>' +
+      '<div class="hint" style="margin-top:3px;font-size:11px">' + escHtml(mapelHint) + '</div>' +
+      '</div>' +
+      '<div><label>Nama Guru Penyusun</label><input type="text" class="inp" id="oid_guru" value="' + escHtml(cur.teacher_name) + '" placeholder="Ketik manual atau pilih dari dropdown di atas"></div>' +
+      '<div><label>NIP Guru</label><input type="text" class="inp" id="oid_gnip" value="' + escHtml(cur.teacher_nip) + '" placeholder="Terisi otomatis sesuai guru dipilih"></div>' +
+      '<div style="grid-column:1/-1">' +
+      '<label>Mata Pelajaran yang Diampu / Mapel Lainnya</label>' +
+      '<select class="inp" id="oid_mapel">' + buildMapelSelectOptionsHtml(mapelResolved.selectVal) + '</select>' +
+      '<input type="text" class="inp" id="oid_mapel_custom" value="' + escHtml(mapelResolved.customVal) + '" placeholder="Ketik nama mata pelajaran lainnya..." style="margin-top:6px;' + (mapelResolved.selectVal === '__OTHER__' ? '' : 'display:none;') + '">' +
+      '</div>' +
       '<div><label>Nama Kepala Sekolah</label><input type="text" class="inp" id="oid_ks" value="' + escHtml(cur.headmaster_name) + '"></div>' +
       '<div><label>NIP Kepala Sekolah</label><input type="text" class="inp" id="oid_ksnip" value="' + escHtml(cur.headmaster_nip) + '"></div>' +
       '<div><label>Unggah Logo Kabupaten (Kiri Kop)</label><input type="file" class="inp sm" id="oid_lkab" accept="image/*">' +
@@ -909,12 +1102,41 @@
       body: bodyHtml,
       onOpen: function (handle) {
         var root = (handle && (handle.el || handle)) || document;
+        var gPick = root.querySelector('#oid_guru_pick');
+        var gInp = root.querySelector('#oid_guru');
+        var nInp = root.querySelector('#oid_gnip');
+        var mSel = root.querySelector('#oid_mapel');
+        var mCust = root.querySelector('#oid_mapel_custom');
         var fKab = root.querySelector('#oid_lkab');
         var fSch = root.querySelector('#oid_lsch');
         var pKab = root.querySelector('#oid_pkab');
         var pSch = root.querySelector('#oid_psch');
         var rKab = root.querySelector('#oid_rkab');
         var rSch = root.querySelector('#oid_rsch');
+        if (mSel && mCust) {
+          mSel.onchange = function () {
+            mCust.style.display = mSel.value === '__OTHER__' ? '' : 'none';
+            if (mSel.value === '__OTHER__') mCust.focus();
+          };
+        }
+        if (gPick) {
+          gPick.onchange = function () {
+            var idxVal = gPick.value;
+            if (idxVal === '') return;
+            var picked = teachers[parseInt(idxVal, 10)];
+            if (!picked) return;
+            if (gInp) gInp.value = picked.name || '';
+            if (nInp) nInp.value = picked.nip || '';
+            if (picked.subject && mSel) {
+              var mRes = resolveMapelOptionValue(picked.subject);
+              mSel.value = mRes.selectVal;
+              if (mCust) {
+                mCust.value = mRes.customVal || '';
+                mCust.style.display = mRes.selectVal === '__OTHER__' ? '' : 'none';
+              }
+            }
+          };
+        }
         if (fKab) fKab.onchange = function () {
           if (fKab.files && fKab.files[0]) resizeLogoFileToDataUrl(fKab.files[0], function (u) { nextKab = u; if (pKab) pKab.src = u; });
         };
@@ -931,6 +1153,9 @@
           ctx.toast('Nama sekolah wajib diisi.', 'err');
           return false;
         }
+        var mSelVal = ((root.querySelector('#oid_mapel') || {}).value || '').trim();
+        var mCustVal = ((root.querySelector('#oid_mapel_custom') || {}).value || '').trim();
+        var finalMapel = mSelVal === '__OTHER__' ? (mCustVal || 'Mapel Lainnya') : (mSelVal || 'Bahasa Indonesia');
         var saved = saveOfflineIdentity({
           school_name: sName,
           address: ((root.querySelector('#oid_addr') || {}).value || '').trim(),
@@ -940,12 +1165,13 @@
           semester: ((root.querySelector('#oid_sem') || {}).value || '').trim(),
           teacher_name: ((root.querySelector('#oid_guru') || {}).value || '').trim(),
           teacher_nip: ((root.querySelector('#oid_gnip') || {}).value || '').trim(),
+          teacher_mapel: finalMapel,
           headmaster_name: ((root.querySelector('#oid_ks') || {}).value || '').trim(),
           headmaster_nip: ((root.querySelector('#oid_ksnip') || {}).value || '').trim(),
           logo_kab_url: nextKab,
           logo_url: nextSch
         });
-        ctx.toast('Identitas & Logo Kop Surat tersimpan.', 'ok');
+        ctx.toast('Identitas, Guru Penyusun, NIP, Mapel & Logo Kop Surat tersimpan.', 'ok');
         if (typeof onUpdated === 'function') onUpdated(saved);
       }
     });
@@ -980,8 +1206,8 @@
       '<div class="bindl-wrap" id="bindl_root">' +
       '<div class="bindl-banner">' +
       '<div class="bindl-banner-copy">' +
-      '<h3><i class="fa-solid fa-book-open"></i> Bank Modul Ajar &amp; ATP Deep Learning Lintas Mapel (Fase D: VII–IX)</h3>' +
-      '<p>Pustaka lengkap <strong>Bahasa Indonesia (33 perangkat)</strong> plus <strong>Matematika, IPA, IPS, Pendidikan Pancasila, Bahasa Inggris &amp; Koding/AI (KKA 127/P/2025)</strong> — meliputi <strong>CP (BSKAP 046/2025)</strong>, <strong>ATP</strong>, <strong>Prota</strong>, <strong>Promes</strong>, <strong>KKTP</strong>, dan <strong>Modul Ajar</strong>. Kop 2 Logo &amp; pengesahan otomatis memakai Profil Sekolah (<strong id="bindl_sch_lbl">' + escHtml(sch.school_name || 'SMP NEGERI 1 GONDANG') + '</strong>).</p>' +
+      '<h3><i class="fa-solid fa-book-open"></i> Bank Perangkat Ajar Lengkap Semua Mapel (14 Mapel • Kelas VII, VIII &amp; IX)</h3>' +
+      '<p>Pustaka terpadu <strong>SELURUH 14 mapel SMP</strong> (<strong>Bahasa Indonesia, Matematika, IPA, IPS, B. Inggris, Pendidikan Pancasila, KKA, PAIBP, PJOK, Informatika, Seni Budaya, Prakarya, Bahasa Daerah &amp; BK</strong>) — lengkap <strong>CP (BSKAP 046/2025)</strong>, <strong>ATP</strong>, <strong>Prota</strong>, <strong>Promes</strong>, <strong>KKTP</strong>, dan <strong>Modul Ajar</strong> untuk Kelas <strong>VII, VIII &amp; IX</strong>. Kop 2 Logo &amp; pengesahan otomatis memakai Profil Sekolah (<strong id="bindl_sch_lbl">' + escHtml(sch.school_name || 'SMP NEGERI 1 GONDANG') + '</strong>).</p>' +
       '</div>' +
       (ro ? '<span class="badge b-blue">Mode Kepala Sekolah / Arsip (Hanya Baca &amp; Cetak)</span>' : (isOfflineMode ? '<span class="badge b-teal">Mode Portal Mandiri Tanpa Login GAS</span>' : '')) +
       '</div>' +
@@ -1002,6 +1228,7 @@
       '<div>NPSN / TP: ' + escHtml((sch.npsn || '-') + ' · ' + (sch.academic_year || '2026/2027')) + '</div>' +
       '<div>KEPALA SK: ' + escHtml(sch.headmaster_name || "SUBA'I, S.Pd.") + '</div>' +
       '<div>PENYUSUN : <span id="bindl_mono_guru">' + escHtml(guruAktif) + '</span></div>' +
+      (sch.teacher_mapel ? '<div>MAPEL    : ' + escHtml(sch.teacher_mapel) + '</div>' : '') +
       '</div>' +
       '</div>' +
       '<div class="kpi-grid" id="bindl_kpi"></div>' +
@@ -1909,6 +2136,8 @@
     formatRichTextHtml: formatRichTextHtml,
     getOfflineIdentity: getOfflineIdentity,
     saveOfflineIdentity: saveOfflineIdentity,
+    getTeacherDirectoryList: getTeacherDirectoryList,
+    getOfficialMapelGroups: getOfficialMapelGroups,
     computeInitials: computeInitials
   };
 })(window);

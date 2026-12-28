@@ -1,4 +1,4 @@
-const APP_VERSION = "3.30.0";
+const APP_VERSION = "3.31.0";
 const CACHE_NAME = "simsekolah-pro-pwa-v" + APP_VERSION;
 const APP_SHELL = [
   "./",
@@ -29,6 +29,7 @@ const APP_SHELL = [
   "./src/modules/kurikulum-lintas-mapel-dl.js",
   "./src/modules/perangkat-importer.js",
   "./src/modules/prota-promes-engine.js",
+  "./src/modules/kurikulum-semua-mapel-dl.js",
   "./src/modules/bin-deeplearning.js",
   "./src/modules/ljk-omr.js",
   "./src/modules/ljk-ui.js",
