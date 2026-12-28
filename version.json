@@ -1,15 +1,21 @@
 {
-  "version": "3.28.2",
-  "build": 68,
+  "version": "3.29.0",
+  "build": 69,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-28",
   "releaseDate": "2026-12-28",
   "highlights": [
-    "Memindahkan **Infinite Logo Slider Mitra PIP (`v1.12.4`)** tepat di **bawah 4 kartu statistik Dashboard**, lengkap dengan animasi CSS marquee halus, *gradient mask* tepi kiri/kanan, dan berhenti otomatis saat kursor diarahkan (*hover pause*).",
-    "Menambahkan **link resmi langsung** pada setiap lencana mitra (Profil Kemendikdasmen NPSN, Dispendik Mojokerto, Tabungan BRI SimPel, Puslapdik Kemendikdasmen, SIPINTAR PIP, dan Panduan Verifikasi Tim PIP) dengan ikon panah `↗`.",
-    "Menambahkan efek **sinar meledak-ledak cantik** (*starburst rays* & kilau bintang 4-sudut GPU-accelerated), tepian cahaya berputar, dan ekor warna di **`sim-sekolah-pro/pip/`**, **`28. LAPORAN PIP/`**, & **`FOLDER-KHUSUS-GITHUB/`**."
+    "Menambahkan **Panel Status Versi Ekosistem** di menu Admin **Cloud & Sinkron** (`ecosystem.json` + pembacaan live `version.json` lintas-origin dengan header CORS untuk **SIM Sekolah Pro**, **SIM-PIP `/pip/`**, **26. SmartEdu One**, dan **SIM-PIP Mandiri**).",
+    "Menambahkan skrip 1-klik lokal **`scripts/sync-ecosystem.ps1`** (mode `-DryRun`, `-SkipPush`, `-SkipDeploy`, `-IncludePipUi`, cek timestamp & *Privacy Guard* blokir `seed-data.js`).",
+    "Menambahkan workflow otomatis **GitHub Actions** (`.github/workflows/sync-ecosystem.yml`) berbasis secret **`ECOSYSTEM_SYNC_TOKEN`** (aman tanpa token di browser) beserta `version.json` & `vercel.json` di **`26.SmartEdu`**."
   ],
   "history": [
+    {
+      "version": "3.29.0",
+      "build": 69,
+      "date": "2026-12-28",
+      "notes": "Opsi C Ekosistem: Panel Status Versi Ekosistem (live check 4 endpoint version.json + CORS), skrip 1-klik sync-ecosystem.ps1 (privacy guard + dry-run), GitHub Actions sync-ecosystem.yml (ECOSYSTEM_SYNC_TOKEN), dan version.json + vercel.json di 26.SmartEdu."
+    },
     {
       "version": "3.28.2",
       "build": 68,

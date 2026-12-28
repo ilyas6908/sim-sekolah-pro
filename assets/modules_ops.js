@@ -2929,7 +2929,8 @@
                 '<div id="inviteQrPreviewBox" class="sub-card" style="display:none;margin-top:12px;text-align:center;"></div>' +
                 '</div>';
             })()
-          : '');
+          : '') +
+        '<div id="ecosystemVersionPanel" class="panel-card" style="margin-top:14px;"></div>';
     } else if (sub === "ortu") {
       var verifiedStu = typeof S.getVerifiedStudentSession === "function" ? S.getVerifiedStudentSession() : null;
       var stuForCard = verifiedStu ? st.students.find(function (x) { return x.id === verifiedStu.studentId; }) : null;
@@ -3175,6 +3176,10 @@
     }
     if (sub === "backup" && !canBackup) {
       lockControls(root, ["#inpRestoreJson, #inpRestoreAes, #btnCloseYear"]);
+    }
+    if (sub === "cloud") {
+      var ecoHost = root.querySelector("#ecosystemVersionPanel");
+      if (ecoHost) mountEcosystemVersionPanel(ecoHost);
     }
 
     root.querySelectorAll("[data-sub]").forEach(function (b) {
@@ -4170,7 +4175,7 @@
           '</tbody></table></div></div>';
       })() +
       '<div class="sub-card" style="font-size:0.8rem;line-height:1.5;">' +
-      '<strong>Tips Supaya Lancar:</strong> (1) Gunakan <em>Bilah Navigasi Bawah</em> untuk pindah cepat &amp; ketuk <b>Lainnya</b> untuk semua menu; (2) <strong>Guru, Kepsek, TAS &amp; Siswa/Ortu</strong> cukup klik 1x Link Resmi dari Admin di atas agar data sekolah langsung tersinkron tanpa isi ulang; (3) Instal aplikasi ke Layar Utama HP (PWA) agar tetap cepat &amp; aman.' +
+      '<strong>Tips Supaya Lancar:</strong> (1) Gunakan <em>Bilah Navigasi Bawah</em> untuk pindah cepat &amp; ketuk <b>Lainnya</b> untuk semua menu; (2) <strong>Guru, Kepsek, TAS &amp; Siswa/Ortu</strong> cukup klik 1x Link Resmi dari Admin di atas agar data sekolah langsung tersinkron tanpa isi ulang; (3) Instal aplikasi ke Layar Utama HP (PWA) agar tetap cepat &amp; aman; (4) Admin dapat memantau sinkronisasi kode &amp; versi <strong>SIM Sekolah Pro</strong>, <strong>26. SmartEdu One</strong>, dan <strong>SIM-PIP</strong> melalui panel <b>Status Versi Ekosistem</b> di menu <em>Cloud &amp; Sinkron</em> (didukung skrip <code>scripts/sync-ecosystem.ps1</code> &amp; GitHub Actions secret <code>ECOSYSTEM_SYNC_TOKEN</code>).' +
       '</div>';
 
     root.querySelectorAll("[data-guide-role]").forEach(function (b) {
@@ -4290,6 +4295,108 @@
     { ico: "folder", name: "Impor Perangkat Ajar Semua Mapel (PDF/DOCX/Excel)", cat: "Pembelajaran & AI", badge: "BARU", isNew: true, desc: "Impor & satukan ATP, CP, KKTP, Prota, Promes, Modul Ajar & LKPD semua mapel standar Kemendikdasmen (PDF, Word .docx, Excel .xlsx/.csv).", ws: "rpp", sub: "impor" },
     { ico: "wallet", name: "Laporan PIP, Berkas Dinas & SK Aktivasi SimPel", cat: "Operasional & TU", badge: "BARU", isNew: true, desc: "Integrasi 28. LAPORAN PIP: pembukuan dana Anti-Monev, 4 foto pencairan/nota/barang, KTP Ayah & Ibu (atas-bawah), KK, Akta Lahir & ekspor PDF/DOCX/XLSX.", ws: "tu_ops", sub: "pip" }
   ];
+
+  function mountEcosystemVersionPanel(hostEl) {
+    if (!hostEl) return;
+    var S = global.SimStore;
+    var escEco = (S && typeof S.esc === "function") ? S.esc : function (v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); };
+    var defaultManifest = {
+      master: { expectedEngineVersion: "1.0.1", expectedPipVersion: "1.12.4" },
+      apps: [
+        { id: "sim-sekolah-pro", name: "SIM Sekolah Pro (Induk)", role: "Master & Portal Utama", repoUrl: "https://github.com/ilyas6908/sim-sekolah-pro", url: "https://sim-sekolah-pro.vercel.app/", versionUrl: "https://sim-sekolah-pro.vercel.app/version.json", expectedField: "version" },
+        { id: "sim-pip-embedded", name: "SIM-PIP Terpadu (/pip/)", role: "Modul PIP di SIM Utama", repoUrl: "https://github.com/ilyas6908/sim-sekolah-pro/tree/main/pip", url: "https://sim-sekolah-pro.vercel.app/pip/", versionUrl: "https://sim-sekolah-pro.vercel.app/pip/version.json", expectedField: "pipVersion" },
+        { id: "smartedu-one", name: "26. SmartEdu One", role: "Platform Evaluasi & Perangkat Ajar", repoUrl: "https://github.com/ilyas6908/26.SmartEdu-Claude-Antigravity-Pak-Ilyas", url: "https://smartedu-one-three.vercel.app/", versionUrl: "https://smartedu-one-three.vercel.app/version.json", expectedField: "engineVersion" },
+        { id: "sim-pip-standalone", name: "SIM-PIP SMPN 1 Gondang", role: "Aplikasi Laporan PIP Mandiri", repoUrl: "https://github.com/ilyas6908/28.-LAPORAN-PIP-SMPN-1-GONDANG", url: "https://sim-pip-smpn1-gondang.vercel.app/", versionUrl: "https://sim-pip-smpn1-gondang.vercel.app/version.json", expectedField: "pipVersion" }
+      ]
+    };
+
+    function renderSkeleton(statusText) {
+      hostEl.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">' +
+        '<div><h4 style="margin-bottom:2px;">Status Versi Ekosistem (3 Aplikasi Terpadu)</h4>' +
+        '<p class="muted-note" style="margin:0;">Memantau versi live <strong>SIM Sekolah Pro</strong>, <strong>26. SmartEdu One</strong>, dan <strong>SIM-PIP SMPN 1 Gondang</strong>. ' + S.esc(statusText || "") + '</p></div>' +
+        '<button type="button" class="btn-primary btn-sm" id="btnEcoRefresh">Cek Ulang Sekarang</button>' +
+        '</div>' +
+        '<div id="ecoCardsGrid" class="grid-2" style="margin-bottom:10px;">' +
+        '<div class="sub-card" style="font-size:0.8rem;color:var(--text-muted);">Memeriksa versi live aplikasi...</div>' +
+        '</div>' +
+        '<div class="sub-card" style="font-size:0.78rem;line-height:1.5;">' +
+        '<strong>Cara Update Kode Otomatis (Aman Tanpa Token di Browser):</strong><br/>' +
+        '1) <strong>1-Klik Lokal:</strong> jalankan <code>scripts\\sync-ecosystem.ps1</code> (tersedia mode <code>-DryRun</code>) untuk menyalin modul bersama, menjalankan <code>verify_pro.js</code>, push GitHub &amp; deploy Vercel.<br/>' +
+        '2) <strong>Otomatis Cloud (GitHub Actions):</strong> simpan PAT fine-grained di <em>GitHub Secrets</em> repo ini dengan nama <code>ECOSYSTEM_SYNC_TOKEN</code>. File privat <code>seed-data.js</code> selalu diblokir otomatis dari sinkronisasi.' +
+        '</div>';
+      var rBtn = hostEl.querySelector("#btnEcoRefresh");
+      if (rBtn) rBtn.addEventListener("click", function () { checkLive(); });
+    }
+
+    function checkLive() {
+      var grid = hostEl.querySelector("#ecoCardsGrid");
+      if (grid) grid.innerHTML = '<div class="sub-card" style="font-size:0.8rem;color:var(--text-muted);">Menghubungi endpoint version.json...</div>';
+      var fetchManifest = (typeof fetch === "function")
+        ? fetch("ecosystem.json?t=" + Date.now(), { cache: "no-store" })
+            .then(function (r) { return r.ok ? r.json() : defaultManifest; })
+            .catch(function () { return defaultManifest; })
+        : Promise.resolve(defaultManifest);
+
+      fetchManifest.then(function (manifest) {
+        var apps = (manifest && Array.isArray(manifest.apps) && manifest.apps.length) ? manifest.apps : defaultManifest.apps;
+        var master = (manifest && manifest.master) || defaultManifest.master;
+        return Promise.all(apps.map(function (app) {
+          if (typeof fetch !== "function") return Promise.resolve({ app: app, ok: false, err: "Offline" });
+          return fetch(app.versionUrl + "?t=" + Date.now(), { cache: "no-store" })
+            .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+            .then(function (data) { return { app: app, ok: true, data: data }; })
+            .catch(function (e) { return { app: app, ok: false, err: (e && e.message) || "Tidak terjangkau" }; });
+        })).then(function (results) {
+          var hostGrid = hostEl.querySelector("#ecoCardsGrid");
+          if (!hostGrid) return;
+          hostGrid.innerHTML = results.map(function (res) {
+            var a = res.app;
+            var badgeCls = "badge-warn";
+            var badgeTxt = "Offline / Cek Koneksi";
+            var verLine = "-";
+            if (res.ok && res.data) {
+              var d = res.data;
+              if (a.expectedField === "engineVersion") {
+                var engOk = String(d.engineVersion || "") === String(master.expectedEngineVersion || "");
+                badgeCls = engOk ? "badge-ok" : "badge-warn";
+                badgeTxt = engOk ? "Tersinkron ✓" : "Perlu Update";
+                verLine = "SW v" + S.esc(d.version || d.swVersion || "-") + " • Engine v" + S.esc(d.engineVersion || "-");
+              } else if (a.expectedField === "pipVersion") {
+                var pipOk = String(d.version || "") === String(master.expectedPipVersion || "");
+                badgeCls = pipOk ? "badge-ok" : "badge-warn";
+                badgeTxt = pipOk ? "Tersinkron ✓" : "Perlu Update";
+                verLine = "v" + S.esc(d.version || "-") + (d.releasedAt ? " (" + S.esc(d.releasedAt) + ")" : "");
+              } else {
+                badgeCls = "badge-ok";
+                badgeTxt = "Aktif ✓";
+                verLine = "v" + S.esc(d.version || "-") + (d.build ? " • Build " + S.esc(d.build) : "");
+              }
+            }
+            return '<div class="sub-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:8px;">' +
+              '<div>' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">' +
+              '<strong style="font-size:0.88rem;">' + S.esc(a.name) + '</strong>' +
+              '<span class="badge ' + badgeCls + '">' + S.esc(badgeTxt) + '</span>' +
+              '</div>' +
+              '<div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:3px;">' + S.esc(a.role) + '</div>' +
+              '<div style="font-size:0.78rem;"><strong>Versi Live:</strong> <code>' + verLine + '</code>' + (!res.ok ? (' <span style="color:var(--warn);">(' + S.esc(res.err) + ')</span>') : '') + '</div>' +
+              '</div>' +
+              '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+              '<a class="btn-outline btn-sm" href="' + S.esc(a.url) + '" target="_blank" rel="noopener">Buka Web ↗</a>' +
+              '<a class="btn-outline btn-sm" href="' + S.esc(a.repoUrl) + '" target="_blank" rel="noopener">GitHub ↗</a>' +
+              '</div></div>';
+          }).join("");
+        });
+      });
+    }
+
+    renderSkeleton("Terakhir dicek: " + new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }));
+    checkLive();
+  }
+
+  OpsModules.mountEcosystemVersionPanel = mountEcosystemVersionPanel;
+  global.SimMountEcosystemPanel = mountEcosystemVersionPanel;
 
   OpsModules.ALL_MENUS = ALL_MENUS;
   global.SimOpsModules = OpsModules;

@@ -822,7 +822,7 @@
   ensureBellDaemon();
 
   global.SimProAddons = {
-    version: "3.28.2",
+    version: "3.29.0",
     playChimePattern: playChimePattern,
     ringBellEvent: ringBellEvent,
     tickBellEngine: tickBellEngine,

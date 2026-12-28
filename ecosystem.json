@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "updatedAt": "2026-12-28",
+  "master": {
+    "id": "sim-sekolah-pro",
+    "name": "SIM Sekolah Pro",
+    "repo": "ilyas6908/sim-sekolah-pro",
+    "branch": "main",
+    "url": "https://sim-sekolah-pro.vercel.app/",
+    "versionUrl": "https://sim-sekolah-pro.vercel.app/version.json",
+    "expectedEngineVersion": "1.0.1",
+    "expectedPipVersion": "1.12.4"
+  },
+  "apps": [
+    {
+      "id": "sim-sekolah-pro",
+      "name": "SIM Sekolah Pro (Induk)",
+      "role": "Master & Portal Utama",
+      "repo": "ilyas6908/sim-sekolah-pro",
+      "repoUrl": "https://github.com/ilyas6908/sim-sekolah-pro",
+      "url": "https://sim-sekolah-pro.vercel.app/",
+      "versionUrl": "https://sim-sekolah-pro.vercel.app/version.json",
+      "expectedField": "version"
+    },
+    {
+      "id": "sim-pip-embedded",
+      "name": "SIM-PIP Terpadu (/pip/)",
+      "role": "Modul PIP di SIM Utama",
+      "repo": "ilyas6908/sim-sekolah-pro",
+      "repoUrl": "https://github.com/ilyas6908/sim-sekolah-pro/tree/main/pip",
+      "url": "https://sim-sekolah-pro.vercel.app/pip/",
+      "versionUrl": "https://sim-sekolah-pro.vercel.app/pip/version.json",
+      "expectedField": "pipVersion"
+    },
+    {
+      "id": "smartedu-one",
+      "name": "26. SmartEdu One",
+      "role": "Platform Evaluasi & Perangkat Ajar",
+      "repo": "ilyas6908/26.SmartEdu-Claude-Antigravity-Pak-Ilyas",
+      "repoUrl": "https://github.com/ilyas6908/26.SmartEdu-Claude-Antigravity-Pak-Ilyas",
+      "url": "https://smartedu-one-three.vercel.app/",
+      "versionUrl": "https://smartedu-one-three.vercel.app/version.json",
+      "expectedField": "engineVersion"
+    },
+    {
+      "id": "sim-pip-standalone",
+      "name": "SIM-PIP SMPN 1 Gondang",
+      "role": "Aplikasi Laporan PIP Mandiri",
+      "repo": "ilyas6908/28.-LAPORAN-PIP-SMPN-1-GONDANG",
+      "repoUrl": "https://github.com/ilyas6908/28.-LAPORAN-PIP-SMPN-1-GONDANG",
+      "url": "https://sim-pip-smpn1-gondang.vercel.app/",
+      "versionUrl": "https://sim-pip-smpn1-gondang.vercel.app/version.json",
+      "expectedField": "pipVersion"
+    }
+  ],
+  "syncAllowList": {
+    "smartedu-one": [
+      {
+        "src": "src/modules/prota-promes-engine.js",
+        "dst": "lib/prota-promes-engine.js"
+      }
+    ],
+    "sim-pip-standalone": [
+      { "src": "pip/gas-receiver/Code.gs", "dst": "gas-receiver/Code.gs" }
+    ]
+  },
+  "optionalUiSync": {
+    "sim-pip-standalone": [
+      { "src": "pip/src/widgets.js", "dst": "src/widgets.js" },
+      { "src": "pip/src/styles.css", "dst": "src/styles.css" }
+    ]
+  },
+  "neverSyncFiles": [
+    "seed-data.js",
+    "pip/src/seed-data.js",
+    "src/seed-data.js",
+    "FOLDER-KHUSUS-GITHUB/src/seed-data.js",
+    ".env",
+    ".vercel"
+  ]
+}

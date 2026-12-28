@@ -1,5 +1,13 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.29.0 • Build 69
+- **Opsi C — Pusat Update & Sinkronisasi Ekosistem (3 Aplikasi Terpadu):**
+  - Menambahkan manifest **`ecosystem.json`** + header CORS `Access-Control-Allow-Origin: *` pada `version.json` di **`sim-sekolah-pro`**, **`26.SmartEdu`**, dan **`28. LAPORAN PIP`**.
+  - Menambahkan **Panel `Status Versi Ekosistem`** di menu Admin **`Cloud & Sinkron`** (`assets/modules_ops.js`) untuk memantau versi live **SIM Sekolah Pro**, **SIM-PIP `/pip/`**, **26. SmartEdu One**, dan **SIM-PIP Mandiri** (`Tersinkron ✓` / `Perlu Update` / `Offline`).
+  - Menambahkan skrip 1-klik lokal **`scripts/sync-ecosystem.ps1`** (mendukung `-DryRun`, `-SkipPush`, `-SkipDeploy`, `-IncludePipUi`, validasi sintaks JS, guard timestamp, & *Privacy Guard* pemblokir `seed-data.js`).
+  - Menambahkan workflow otomatis **GitHub Actions** (`.github/workflows/sync-ecosystem.yml`) berbasis secret **`ECOSYSTEM_SYNC_TOKEN`** (aman tanpa token di browser; default hanya menyinkronkan file identik `prota-promes-engine.js` & `gas-receiver/Code.gs`, opsi `sync_pip_ui` manual) beserta panduan **`scripts/README-SYNC-EKOSISTEM.md`**.
+  - Menambahkan `version.json` & `vercel.json` pada **`26.SmartEdu-Claude-Antigravity-Pak-Ilyas`**.
+
 ## v3.28.2 • Build 68
 - **Upgrade `Infinite Logo Slider` Mitra PIP (`SIM-PIP v1.12.4`: `pip/index.html`, `pip/src/app.js`, `pip/src/widgets.js`, `pip/src/styles.css`, sinkron ke `28. LAPORAN PIP/` & `FOLDER-KHUSUS-GITHUB/`):**
   - Memindahkan slider logo mitra tepat di **bawah 4 kartu statistik Dashboard** (menghapus posisi lama di footer).
