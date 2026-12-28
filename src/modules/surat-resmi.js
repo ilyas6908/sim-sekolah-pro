@@ -701,8 +701,281 @@
     }
   ];
 
-  function getTemplateById(id) {
-    return LETTER_TEMPLATES.find(function (t) { return t.id === id; }) || LETTER_TEMPLATES[0];
+  var CUSTOM_TPL_KEY = 'simsekolah_custom_letter_templates_v1';
+
+  var PLACEHOLDER_TOKENS = [
+    '{NOMOR}', '{TANGGAL}', '{SEKOLAH}', '{NPSN}', '{TP}', '{SEMESTER}',
+    '{KEPALA_SEKOLAH}', '{NIP_KEPALA}', '{PERIHAL}', '{PENERIMA}', '{TEMPAT}',
+    '{NAMA_SISWA}', '{NIS}', '{KELAS}', '{NAMA_PEGAWAI}', '{NIP_PEGAWAI}'
+  ];
+
+  function loadCustomTemplates() {
+    try {
+      var raw = global.localStorage && global.localStorage.getItem(CUSTOM_TPL_KEY);
+      if (!raw) return [];
+      var arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr.filter(function (x) { return x && x.id && x.name; }) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveCustomTemplates(list) {
+    try {
+      global.localStorage.setItem(CUSTOM_TPL_KEY, JSON.stringify(Array.isArray(list) ? list : []));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function applyPlaceholders(text, d, ctx) {
+    var sc = (ctx && ctx.school) || {};
+    var map = {
+      '{NOMOR}': d.mailNumber || '-',
+      '{TANGGAL}': formatLongDateId(d.dateIso),
+      '{SEKOLAH}': sc.schoolName || 'Satuan Pendidikan',
+      '{NPSN}': sc.npsn || '-',
+      '{TP}': sc.academicYear || '2026/2027',
+      '{SEMESTER}': sc.semester || 'Ganjil',
+      '{KEPALA_SEKOLAH}': sc.principalName || '-',
+      '{NIP_KEPALA}': sc.principalNip || '-',
+      '{PERIHAL}': d.subject || '-',
+      '{PENERIMA}': d.recipient || '-',
+      '{TEMPAT}': d.recipientPlace || 'Tempat',
+      '{NAMA_SISWA}': d.targetName || '-',
+      '{NIS}': d.targetNis || '-',
+      '{KELAS}': d.targetClass || '-',
+      '{NAMA_PEGAWAI}': d.assigneeName || '-',
+      '{NIP_PEGAWAI}': d.assigneeNip || '-'
+    };
+    return String(text || '').replace(/\{[A-Z_]+\}/g, function (tok) {
+      return Object.prototype.hasOwnProperty.call(map, tok) ? map[tok] : tok;
+    });
+  }
+
+  function parseTableTextBlock(rawTableText) {
+    var lines = String(rawTableText || '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+    if (!lines.length) return '';
+    var rows = lines.map(function (ln) {
+      return ln.split('|').map(function (c) { return c.trim(); });
+    });
+    var html = '<table class="rpt"><thead><tr>' +
+      rows[0].map(function (h) { return '<th>' + esc(h || '-') + '</th>'; }).join('') +
+      '</tr></thead>';
+    if (rows.length > 1) {
+      html += '<tbody>' + rows.slice(1).map(function (r) {
+        return '<tr>' + rows[0].map(function (_, ci) {
+          return '<td>' + esc(r[ci] != null ? r[ci] : '') + '</td>';
+        }).join('') + '</tr>';
+      }).join('') + '</tbody>';
+    }
+    return html + '</table>';
+  }
+
+  function buildCustomTemplateObject(def) {
+    def = def || {};
+    return {
+      id: def.id,
+      isCustom: true,
+      name: def.name || 'Template Kustom Sekolah',
+      cat: def.cat || 'Kustom Sekolah',
+      paper: String(def.paper || 'A4').toUpperCase() === 'F4' ? 'F4' : 'A4',
+      defaultClass: def.defaultClass || '400.3.5',
+      defaultSifat: def.defaultSifat || 'Biasa',
+      defaultPerihal: def.defaultPerihal || def.name || 'Surat Resmi Sekolah',
+      signerMode: def.signerMode || 'single_kepsek',
+      headerMode: def.headerMode || 'meta',
+      sourceName: def.sourceName || '',
+      bodyText: def.bodyText || '',
+      tableText: def.tableText || '',
+      ccText: def.ccText || '',
+      usesStudent: /\{NAMA_SISWA\}|\{NIS\}|\{KELAS\}/.test(String(def.bodyText || '') + ' ' + String(def.tableText || '')),
+      usesStaff: /\{NAMA_PEGAWAI\}|\{NIP_PEGAWAI\}/.test(String(def.bodyText || '') + ' ' + String(def.tableText || '')),
+      defaults: function () {
+        return {
+          titleText: def.defaultPerihal || def.name || 'SURAT RESMI SEKOLAH',
+          headerMode: def.headerMode || 'meta',
+          customBody: def.bodyText || '',
+          customTableText: def.tableText || '',
+          lampiran: '-',
+          targetName: '',
+          targetNis: '',
+          targetClass: '-',
+          assigneeName: '',
+          assigneeNip: '-',
+          assigneeRole: 'Guru / Tendik',
+          ccText: def.ccText || ''
+        };
+      },
+      fields: [
+        { k: 'titleText', l: 'Judul Tengah / Tajuk Surat (dipakai pada mode Judul Tengah)', full: 1 },
+        { k: 'customBody', l: 'Isi Template Surat (Editable — mendukung placeholder {NOMOR}, {TANGGAL}, {SEKOLAH}, {NAMA_SISWA}, dll.)', t: 'textarea', full: 1 },
+        { k: 'customTableText', l: 'Tabel Lampiran / Data (Opsional — pisahkan kolom dengan |, baris 1 = Header)', t: 'textarea', full: 1 }
+      ],
+      buildHtml: function (d, ctx) {
+        var hMode = d.headerMode || def.headerMode || 'meta';
+        var html = '';
+        if (hMode === 'titled') {
+          html += buildTitledHeaderBlock(d.titleText || d.subject || def.name, d.mailNumber);
+        } else if (hMode === 'meta') {
+          html += buildMetaHeaderBlock(d);
+        }
+        var rawBody = applyPlaceholders(d.customBody != null ? d.customBody : def.bodyText, d, ctx);
+        var paras = String(rawBody || '').split(/\n{2,}/);
+        paras.forEach(function (p) {
+          var tr = p.trim();
+          if (!tr) return;
+          if (/^#\s+/.test(tr)) {
+            html += '<h4 style="margin:10px 0 4px;font-size:11pt;text-transform:uppercase">' + esc(tr.replace(/^#\s+/, '')) + '</h4>';
+          } else {
+            html += '<p style="text-align:justify;margin:0 0 8px">' + brText(tr) + '</p>';
+          }
+        });
+        var rawTbl = applyPlaceholders(d.customTableText != null ? d.customTableText : def.tableText, d, ctx);
+        if (String(rawTbl || '').trim()) {
+          html += parseTableTextBlock(rawTbl);
+        }
+        return html;
+      }
+    };
+  }
+
+  function extractTemplateFromFile(file) {
+    if (!file) return Promise.reject(new Error('Pilih berkas .docx, .doc, atau .pdf terlebih dahulu.'));
+    var fname = String(file.name || 'Template_Surat.docx');
+    var ext = (fname.split('.').pop() || '').toLowerCase();
+    var cleanTitle = fname.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || 'Template Kustom Sekolah';
+
+    function blocksToDraft(blocks, detectedTitle) {
+      var bodyLines = [];
+      var tableLines = [];
+      (Array.isArray(blocks) ? blocks : []).forEach(function (b) {
+        if (!b) return;
+        if (b.type === 'table' && Array.isArray(b.rows)) {
+          b.rows.forEach(function (row) {
+            if (!Array.isArray(row)) return;
+            var cells = row.map(function (c) {
+              return String(c && typeof c === 'object' ? (c.t != null ? c.t : '') : (c != null ? c : '')).replace(/\r?\n/g, ' ').trim();
+            });
+            if (cells.some(Boolean)) tableLines.push(cells.join(' | '));
+          });
+          tableLines.push('');
+        } else if (b.type === 'heading' && b.text) {
+          bodyLines.push('# ' + String(b.text).trim());
+        } else if (b.type === 'listItem' && b.text) {
+          bodyLines.push('- ' + String(b.text).trim());
+        } else if (b.text) {
+          bodyLines.push(String(b.text).trim());
+        }
+      });
+      var bodyText = bodyLines.join('\n\n').replace(/\n{3,}/g, '\n\n').trim();
+      var tableText = tableLines.join('\n').trim();
+      var isTitled = /surat keterangan|surat tugas|surat keputusan|berita acara|surat perintah|surat pernyataan/i.test(detectedTitle + ' ' + bodyText.slice(0, 240));
+      return {
+        name: cleanTitle,
+        defaultPerihal: detectedTitle || cleanTitle,
+        headerMode: isTitled ? 'titled' : 'meta',
+        paper: 'A4',
+        defaultClass: /tugas|spt/i.test(cleanTitle) ? '800' : (/undangan/i.test(cleanTitle) ? '005' : (/sppd|bos|keuangan/i.test(cleanTitle) ? '900' : '400.3.5')),
+        defaultSifat: /segera|tugas|undangan/i.test(cleanTitle) ? 'Segera' : 'Biasa',
+        signerMode: /berita acara/i.test(cleanTitle) ? 'berita_acara' : 'single_kepsek',
+        bodyText: bodyText || 'Dengan hormat,\n\n(Silakan lengkapi isi template surat sesuai kebutuhan sekolah.)\n\nDemikian surat ini dibuat untuk dipergunakan sebagaimana mestinya.',
+        tableText: tableText,
+        sourceName: fname
+      };
+    }
+
+    if (ext === 'txt') {
+      return new Promise(function (resolve, reject) {
+        var fr = new FileReader();
+        fr.onload = function () {
+          resolve(blocksToDraft(String(fr.result || '').split(/\r?\n/).filter(Boolean).map(function (ln) { return { type: 'paragraph', text: ln }; }), cleanTitle));
+        };
+        fr.onerror = function () { reject(new Error('Gagal membaca file teks.')); };
+        fr.readAsText(file, 'utf-8');
+      });
+    }
+
+    return file.arrayBuffer().then(function (ab) {
+      if (global.SimPerangkatImporter && typeof global.SimPerangkatImporter.parseArrayBuffer === 'function') {
+        return global.SimPerangkatImporter.parseArrayBuffer(ab, fname).then(function (res) {
+          if (res && res.ok && res.doc) {
+            return blocksToDraft(res.doc.blocks || [], res.doc.judul || cleanTitle);
+          }
+          throw new Error((res && res.error) || 'Gagal mengekstrak isi berkas.');
+        });
+      }
+      // Lightweight offline fallback for DOCX / PDF
+      var loadNeed = ext === 'pdf' ? ['pdfjs'] : ['jszip'];
+      var pLoad = (typeof global.SELoadLibs === 'function') ? global.SELoadLibs(loadNeed) : Promise.resolve();
+      return pLoad.then(function () {
+        if (ext === 'docx' && global.JSZip) {
+          return global.JSZip.loadAsync(ab).then(function (zip) {
+            var xmlFile = zip.file('word/document.xml');
+            if (!xmlFile) throw new Error('File .docx tidak memiliki word/document.xml.');
+            return xmlFile.async('string').then(function (xmlStr) {
+              var parser = new DOMParser();
+              var doc = parser.parseFromString(xmlStr, 'application/xml');
+              var blocks = [];
+              var body = doc.getElementsByTagName('w:body')[0] || doc.documentElement;
+              Array.prototype.forEach.call(body.childNodes || [], function (node) {
+                if (node.nodeName === 'w:p') {
+                  var txt = Array.prototype.map.call(node.getElementsByTagName('w:t'), function (t) { return t.textContent || ''; }).join('').trim();
+                  if (txt) blocks.push({ type: 'paragraph', text: txt });
+                } else if (node.nodeName === 'w:tbl') {
+                  var rows = [];
+                  Array.prototype.forEach.call(node.getElementsByTagName('w:tr'), function (tr) {
+                    var cells = [];
+                    Array.prototype.forEach.call(tr.children || [], function (tc) {
+                      if (tc.nodeName !== 'w:tc') return;
+                      var cTxt = Array.prototype.map.call(tc.getElementsByTagName('w:t'), function (t) { return t.textContent || ''; }).join('').trim();
+                      cells.push(cTxt);
+                    });
+                    if (cells.length) rows.push(cells);
+                  });
+                  if (rows.length) blocks.push({ type: 'table', rows: rows });
+                }
+              });
+              return blocksToDraft(blocks, cleanTitle);
+            });
+          });
+        }
+        if (ext === 'pdf' && global.pdfjsLib) {
+          return global.pdfjsLib.getDocument({ data: new Uint8Array(ab) }).promise.then(function (pdf) {
+            var pages = [];
+            for (var p = 1; p <= Math.min(pdf.numPages, 12); p++) {
+              pages.push(pdf.getPage(p).then(function (pg) {
+                return pg.getTextContent().then(function (tc) {
+                  return tc.items.map(function (it) { return it.str; }).join(' ');
+                });
+              }));
+            }
+            return Promise.all(pages).then(function (txts) {
+              return blocksToDraft(txts.filter(Boolean).map(function (t) { return { type: 'paragraph', text: t }; }), cleanTitle);
+            });
+          });
+        }
+        throw new Error('Format belum didukung atau library pembaca (.docx/.pdf) belum termuat.');
+      });
+    });
+  }
+
+  function getAllTemplates(customList, snapshot) {
+    var list = LETTER_TEMPLATES.slice();
+    var customs = Array.isArray(customList) ? customList : loadCustomTemplates();
+    customs.forEach(function (c) {
+      if (c && c.id) list.push(buildCustomTemplateObject(c));
+    });
+    if (snapshot && snapshot.id && !list.some(function (x) { return x.id === snapshot.id; })) {
+      list.push(buildCustomTemplateObject(snapshot));
+    }
+    return list;
+  }
+
+  function getTemplateById(id, customList, snapshot) {
+    var all = getAllTemplates(customList, snapshot);
+    return all.find(function (t) { return t.id === id; }) || LETTER_TEMPLATES[0];
   }
 
   function buildFullKopHtml(school, settings) {
@@ -1144,6 +1417,10 @@
       subTab: (prefill && prefill.subTab) || options.subTab || hc._srSubTab || 'buat',
       letters: [],
       dispositions: [],
+      customTemplates: loadCustomTemplates(),
+      importOpen: false,
+      importDraft: null,
+      importBusy: false,
       students: adapter.getStudents() || [],
       staff: adapter.getStaff() || [],
       settings: adapter.getSettings(),
@@ -1155,8 +1432,12 @@
       draft: null
     };
 
+    function resolveTpl(id, snap) {
+      return getTemplateById(id, state.customTemplates, snap);
+    }
+
     function createEmptyDraft(tplId, presetData) {
-      var tpl = getTemplateById(tplId || 'undangan');
+      var tpl = resolveTpl(tplId || 'undangan', presetData && presetData.customTplSnapshot);
       var sc = adapter.getSchool();
       var cfg = state.settings;
       var clsCode = (presetData && presetData.classCode) || cfg.defaultClassCode || tpl.defaultClass || '400.3.5';
@@ -1209,7 +1490,7 @@
       syncHostCtx();
       var pv = hostEl.querySelector('#srLivePreview');
       if (!pv) return;
-      var tpl = getTemplateById(state.draft.tplId);
+      var tpl = resolveTpl(state.draft.tplId, state.draft.customTplSnapshot);
       pv.innerHTML = composeLetterDocumentHtml(tpl, state.draft, buildCtx());
     }
 
@@ -1217,15 +1498,17 @@
       syncHostCtx();
       var canW = adapter.canWrite();
       var canD = adapter.canDispose();
-      var tpl = getTemplateById(state.draft.tplId);
+      var tpl = resolveTpl(state.draft.tplId, state.draft.customTplSnapshot);
       var sc = adapter.getSchool();
       var cfg = state.settings;
       var d = state.draft;
       var presetHit = CLASSIFICATION_PRESETS.some(function (p) { return p.code === d.classCode && p.code !== 'CUSTOM'; });
+      var customCount = state.customTemplates.length;
+      var tab1Label = customCount > 0 ? ('1. Buat Surat Resmi (10 + ' + customCount + ' Template)') : '1. Buat Surat Resmi (10 Template)';
 
       var html = '<div id="srSuiteRoot">' +
         '<div class="ws-subtabs" style="margin-bottom:12px;">' +
-        '<button type="button" class="ws-subtab ' + (state.subTab === 'buat' ? 'is-active' : '') + '" data-sr-tab="buat">1. Buat Surat Resmi (10 Template)</button>' +
+        '<button type="button" class="ws-subtab ' + (state.subTab === 'buat' ? 'is-active' : '') + '" data-sr-tab="buat">' + esc(tab1Label) + '</button>' +
         '<button type="button" class="ws-subtab ' + (state.subTab === 'agenda_keluar' ? 'is-active' : '') + '" data-sr-tab="agenda_keluar">2. Buku Agenda Surat Keluar (' + state.letters.length + ')</button>' +
         '<button type="button" class="ws-subtab ' + (state.subTab === 'disposisi' ? 'is-active' : '') + '" data-sr-tab="disposisi">3. Surat Masuk &amp; E-Disposisi (' + state.dispositions.length + ')</button>' +
         '<button type="button" class="ws-subtab ' + (state.subTab === 'pengaturan' ? 'is-active' : '') + '" data-sr-tab="pengaturan">4. Pengaturan Kop &amp; Pola Nomor</button>' +
@@ -1261,7 +1544,7 @@
           '</div></div>' +
           '<div class="table-wrap"><table class="data-table"><thead><tr><th>No. Surat &amp; Klasifikasi</th><th>Tanggal &amp; Jenis</th><th>Perihal &amp; Tujuan</th><th>Aksi</th></tr></thead><tbody>' +
           (filteredL.length ? filteredL.map(function (it) {
-            var tplInfo = getTemplateById(it.tplId);
+            var tplInfo = resolveTpl(it.tplId || it.templateId, it.customTplSnapshot);
             return '<tr><td><strong>' + esc(it.mailNumber) + '</strong><br><small>Klas: ' + esc(it.classCode || '-') + ' • Sifat: ' + esc(it.sifat || 'Biasa') + '</small></td>' +
               '<td>' + esc(formatLongDateId(it.dateIso)) + '<br><small>' + esc(tplInfo.name) + '</small></td>' +
               '<td><strong>' + esc(it.subject) + '</strong><br><small>Kepada: ' + esc(it.recipient || '-') + '</small></td>' +
@@ -1327,12 +1610,65 @@
           '<form id="srBuilderForm" class="panel-card">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
           '<h4 style="margin:0;">' + (state.editLetterId ? 'Edit Naskah Surat Resmi' : 'Studio Persuratan Resmi Nasional') + '</h4>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+          (canW ? '<button type="button" class="btn-primary btn-sm" id="btnSrImportTpl">+ Insert Template (.docx / .pdf)</button>' : '') +
           '<button type="button" class="btn-outline btn-sm" id="btnSrResetDraft">Reset / Surat Baru</button>' +
-          '</div>' +
-          '<div class="field-group"><label class="field-label">1. Pilih Template Naskah Dinas (10 Standar Sekolah)</label>' +
-          '<select id="srTplSelect" class="select">' +
+          '</div></div>';
+
+        if (state.importOpen && canW) {
+          var im = state.importDraft;
+          html += '<div id="srImportTplPanel" class="sub-card" style="margin-bottom:12px;border:1.5px solid var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--surface));">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">' +
+            '<strong style="font-size:0.9rem;">Impor Template Surat Kustom Sekolah (.docx / .pdf / .doc / .txt)</strong>' +
+            '<button type="button" class="btn-outline btn-sm" id="btnSrCloseImportTpl">Tutup</button></div>' +
+            '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">' +
+            '<input type="file" id="srImportFileInp" class="input" accept=".docx,.doc,.pdf,.txt" style="flex:1;min-width:210px;" />' +
+            (state.importBusy ? '<span class="badge">Mengekstrak isi dokumen...</span>' : '') +
+            '</div>' +
+            '<p style="font-size:0.74rem;color:var(--text-muted);margin:0 0 8px;">Pilih file Word (<code>.docx/.doc</code>) atau <code>.pdf</code> — isi otomatis diekstrak menjadi teks &amp; tabel yang <strong>100% bisa diedit</strong>, lalu tersimpan di daftar template sekolah.</p>' +
+            (im ? (
+              '<div class="grid-2">' +
+              '<div class="field-group"><label class="field-label">Nama Template Baru *</label><input id="srImpName" class="input" value="' + esc(im.name || '') + '" /></div>' +
+              '<div class="field-group"><label class="field-label">Perihal Default</label><input id="srImpPerihal" class="input" value="' + esc(im.defaultPerihal || '') + '" /></div>' +
+              '<div class="field-group"><label class="field-label">Mode Header Surat</label><select id="srImpHeader" class="select">' +
+              '<option value="meta"' + (im.headerMode === 'meta' ? ' selected' : '') + '>Header Surat Biasa (Nomor / Sifat / Hal / Kepada)</option>' +
+              '<option value="titled"' + (im.headerMode === 'titled' ? ' selected' : '') + '>Judul Tengah (SURAT KETERANGAN / TUGAS / BA)</option>' +
+              '<option value="none"' + (im.headerMode === 'none' ? ' selected' : '') + '>Langsung Isi (Tanpa Header)</option></select></div>' +
+              '<div class="field-group"><label class="field-label">Ukuran Kertas &amp; TTD</label><div style="display:flex;gap:6px;">' +
+              '<select id="srImpPaper" class="select" style="width:92px;"><option value="A4"' + (im.paper === 'A4' ? ' selected' : '') + '>A4</option><option value="F4"' + (im.paper === 'F4' ? ' selected' : '') + '>F4</option></select>' +
+              '<select id="srImpSig" class="select">' +
+              '<option value="single_kepsek"' + (im.signerMode === 'single_kepsek' ? ' selected' : '') + '>Tunggal Kepala Sekolah</option>' +
+              '<option value="dual_stempel"' + (im.signerMode === 'dual_stempel' ? ' selected' : '') + '>2 Kolom + Ruang Stempel</option>' +
+              '<option value="berita_acara"' + (im.signerMode === 'berita_acara' ? ' selected' : '') + '>Berita Acara (2 Pihak)</option></select></div></div>' +
+              '<div class="field-group full"><label class="field-label">Isi Template (Editable — klik token di bawah untuk sisipkan otomatis)</label>' +
+              '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:5px;">' +
+              PLACEHOLDER_TOKENS.map(function (tok) { return '<button type="button" class="btn-outline btn-sm" style="padding:2px 6px;font-size:0.68rem;" data-sr-tok="' + esc(tok) + '">' + esc(tok) + '</button>'; }).join('') +
+              '</div><textarea id="srImpBody" class="textarea" rows="6">' + esc(im.bodyText || '') + '</textarea></div>' +
+              '<div class="field-group full"><label class="field-label">Tabel Ekstraksi (Opsional — kolom dipisah tanda |)</label>' +
+              '<textarea id="srImpTable" class="textarea" rows="3" placeholder="No | Uraian | Keterangan">' + esc(im.tableText || '') + '</textarea></div>' +
+              '</div>' +
+              '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">' +
+              '<button type="button" class="btn-primary btn-sm" id="btnSrSaveImportedTpl">Simpan ke Daftar Template &amp; Pakai</button>' +
+              '<button type="button" class="btn-outline btn-sm" id="btnSrCancelImportTpl">Batal</button>' +
+              '</div>'
+            ) : '') +
+            '</div>';
+        }
+
+        html += '<div class="field-group"><label class="field-label">1. Pilih Template Naskah Dinas (10 Standar Sekolah' + (customCount ? (' + ' + customCount + ' Kustom') : '') + ')</label>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+          '<select id="srTplSelect" class="select" style="flex:1;min-width:220px;">' +
+          '<optgroup label="10 Template Standar Nasional">' +
           LETTER_TEMPLATES.map(function (t) { return '<option value="' + t.id + '" ' + (t.id === d.tplId ? 'selected' : '') + '>' + esc(t.cat + ' — ' + t.name) + '</option>'; }).join('') +
-          '</select></div>' +
+          '</optgroup>' +
+          (customCount ? (
+            '<optgroup label="Template Kustom Sekolah (' + customCount + ')">' +
+            state.customTemplates.map(function (ct) { return '<option value="' + esc(ct.id) + '" ' + (ct.id === d.tplId ? 'selected' : '') + '>' + esc((ct.cat || 'Kustom Sekolah') + ' — ' + ct.name) + '</option>'; }).join('') +
+            '</optgroup>'
+          ) : '') +
+          '</select>' +
+          (tpl.isCustom && canW ? '<button type="button" class="btn-outline btn-sm" id="btnSrUpdateCustomTpl" title="Simpan perubahan isi ke template kustom ini">Simpan Template</button><button type="button" class="btn-danger btn-sm" id="btnSrDelCustomTpl" title="Hapus template kustom ini">Hapus Template</button>' : '') +
+          '</div></div>' +
           '<div class="grid-2" style="margin-top:8px;">' +
           '<div class="field-group"><label class="field-label">Kode Klasifikasi Preset</label><select id="srClassPreset" class="select">' +
           CLASSIFICATION_PRESETS.map(function (p) { return '<option value="' + p.code + '" ' + ((presetHit ? d.classCode : 'CUSTOM') === p.code ? 'selected' : '') + '>' + esc(p.label) + '</option>'; }).join('') +
@@ -1371,7 +1707,12 @@
           var val = d[f.k] != null ? d[f.k] : '';
           html += '<div class="' + cls + '"><label class="field-label">' + esc(f.l) + '</label>';
           if (f.t === 'textarea') {
-            html += '<textarea class="textarea" rows="3" data-sr-field="' + esc(f.k) + '">' + esc(val) + '</textarea>';
+            if (tpl.isCustom && f.k === 'customBody') {
+              html += '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:5px;">' +
+                PLACEHOLDER_TOKENS.map(function (tok) { return '<button type="button" class="btn-outline btn-sm" style="padding:2px 6px;font-size:0.68rem;" data-sr-draft-tok="' + esc(tok) + '">' + esc(tok) + '</button>'; }).join('') +
+                '</div>';
+            }
+            html += '<textarea class="textarea" rows="' + (tpl.isCustom && f.k === 'customBody' ? '6' : '3') + '" data-sr-field="' + esc(f.k) + '">' + esc(val) + '</textarea>';
           } else {
             html += '<input class="input" type="' + esc(f.t || 'text') + '" data-sr-field="' + esc(f.k) + '" value="' + esc(val) + '" placeholder="' + esc(f.ph || '') + '" />';
           }
@@ -1411,11 +1752,31 @@
     }
 
     function persistCurrentLetter() {
+      var tplNow = resolveTpl(state.draft.tplId, state.draft.customTplSnapshot);
       var rec = Object.assign({}, state.draft, {
         templateId: state.draft.tplId,
         updatedAt: new Date().toISOString(),
         createdAt: state.draft.createdAt || new Date().toISOString()
       });
+      if (tplNow && tplNow.isCustom) {
+        rec.customTplSnapshot = {
+          id: tplNow.id,
+          name: tplNow.name,
+          cat: tplNow.cat || 'Kustom Sekolah',
+          paper: tplNow.paper || 'A4',
+          headerMode: state.draft.headerMode || tplNow.headerMode || 'meta',
+          signerMode: tplNow.signerMode || 'single_kepsek',
+          defaultClass: state.draft.classCode || tplNow.defaultClass || '400.3.5',
+          defaultSifat: state.draft.sifat || tplNow.defaultSifat || 'Biasa',
+          defaultPerihal: state.draft.subject || tplNow.defaultPerihal || tplNow.name,
+          bodyText: state.draft.customBody != null ? state.draft.customBody : (tplNow.bodyText || ''),
+          tableText: state.draft.customTableText != null ? state.draft.customTableText : (tplNow.tableText || ''),
+          ccText: state.draft.ccText || '',
+          sourceName: tplNow.sourceName || ''
+        };
+      } else {
+        delete rec.customTplSnapshot;
+      }
       if (!adapter.canWrite()) return Promise.resolve(rec);
       return adapter.saveLetter(rec).then(function (saved) {
         var r = saved || rec;
@@ -1458,6 +1819,166 @@
             regenerateMailNumberIfAuto();
           }
           adapter.toast('Tersimpan', 'Pengaturan Kop & pola penomoran surat diperbarui.');
+        });
+      });
+
+      var btnImportOpen = hostEl.querySelector('#btnSrImportTpl');
+      if (btnImportOpen) btnImportOpen.addEventListener('click', function () {
+        state.importOpen = !state.importOpen;
+        if (!state.importOpen) { state.importDraft = null; state.importBusy = false; }
+        render();
+      });
+
+      function closeImportPanel() {
+        state.importOpen = false;
+        state.importDraft = null;
+        state.importBusy = false;
+        render();
+      }
+      var btnCloseImp = hostEl.querySelector('#btnSrCloseImportTpl');
+      if (btnCloseImp) btnCloseImp.addEventListener('click', closeImportPanel);
+      var btnCancelImp = hostEl.querySelector('#btnSrCancelImportTpl');
+      if (btnCancelImp) btnCancelImp.addEventListener('click', closeImportPanel);
+
+      var impFileInp = hostEl.querySelector('#srImportFileInp');
+      if (impFileInp) impFileInp.addEventListener('change', function () {
+        var f = impFileInp.files && impFileInp.files[0];
+        if (!f) return;
+        state.importBusy = true;
+        render();
+        extractTemplateFromFile(f).then(function (draftObj) {
+          state.importDraft = draftObj;
+          state.importBusy = false;
+          render();
+          adapter.toast('Berkas Diekstrak', f.name + ' siap diedit & disimpan ke daftar template.');
+        }).catch(function (err) {
+          state.importBusy = false;
+          render();
+          adapter.toast('Gagal Membaca Berkas', (err && err.message) || 'Pastikan berkas .docx, .doc, .pdf, atau .txt valid.');
+        });
+      });
+
+      var impBindings = [
+        ['#srImpName', 'name'],
+        ['#srImpPerihal', 'defaultPerihal'],
+        ['#srImpHeader', 'headerMode'],
+        ['#srImpPaper', 'paper'],
+        ['#srImpSig', 'signerMode'],
+        ['#srImpBody', 'bodyText'],
+        ['#srImpTable', 'tableText']
+      ];
+      impBindings.forEach(function (pair) {
+        var el = hostEl.querySelector(pair[0]);
+        if (!el) return;
+        var evName = el.tagName === 'SELECT' ? 'change' : 'input';
+        el.addEventListener(evName, function () {
+          if (state.importDraft) state.importDraft[pair[1]] = el.value;
+        });
+      });
+
+      hostEl.querySelectorAll('[data-sr-tok]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var tok = b.getAttribute('data-sr-tok') || '';
+          var ta = hostEl.querySelector('#srImpBody');
+          if (!ta || !state.importDraft) return;
+          var sPos = typeof ta.selectionStart === 'number' ? ta.selectionStart : ta.value.length;
+          var ePos = typeof ta.selectionEnd === 'number' ? ta.selectionEnd : ta.value.length;
+          ta.value = ta.value.slice(0, sPos) + tok + ta.value.slice(ePos);
+          state.importDraft.bodyText = ta.value;
+          ta.focus();
+          ta.setSelectionRange(sPos + tok.length, sPos + tok.length);
+        });
+      });
+
+      hostEl.querySelectorAll('[data-sr-draft-tok]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var tok = b.getAttribute('data-sr-draft-tok') || '';
+          var ta = hostEl.querySelector('[data-sr-field="customBody"]');
+          if (!ta) return;
+          var sPos = typeof ta.selectionStart === 'number' ? ta.selectionStart : ta.value.length;
+          var ePos = typeof ta.selectionEnd === 'number' ? ta.selectionEnd : ta.value.length;
+          ta.value = ta.value.slice(0, sPos) + tok + ta.value.slice(ePos);
+          state.draft.customBody = ta.value;
+          updatePreviewOnly();
+          ta.focus();
+          ta.setSelectionRange(sPos + tok.length, sPos + tok.length);
+        });
+      });
+
+      var btnSaveImp = hostEl.querySelector('#btnSrSaveImportedTpl');
+      if (btnSaveImp) btnSaveImp.addEventListener('click', function () {
+        var im = state.importDraft;
+        if (!im) return;
+        var nm = String(im.name || '').trim();
+        if (!nm) {
+          adapter.toast('Nama Wajib Diisi', 'Isi nama template baru terlebih dahulu.');
+          var ni = hostEl.querySelector('#srImpName');
+          if (ni) ni.focus();
+          return;
+        }
+        var newTpl = {
+          id: 'custom_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
+          name: nm,
+          cat: 'Kustom Sekolah',
+          defaultPerihal: String(im.defaultPerihal || nm).trim(),
+          headerMode: im.headerMode || 'meta',
+          paper: String(im.paper || 'A4').toUpperCase() === 'F4' ? 'F4' : 'A4',
+          signerMode: im.signerMode || 'single_kepsek',
+          defaultClass: im.defaultClass || state.settings.defaultClassCode || '400.3.5',
+          defaultSifat: im.defaultSifat || 'Biasa',
+          bodyText: String(im.bodyText || ''),
+          tableText: String(im.tableText || ''),
+          ccText: String(im.ccText || ''),
+          sourceName: im.sourceName || '',
+          createdAt: new Date().toISOString()
+        };
+        state.customTemplates = state.customTemplates.concat([newTpl]);
+        saveCustomTemplates(state.customTemplates);
+        var keepSeq = state.draft.seq;
+        var keepDate = state.draft.dateIso;
+        state.editLetterId = null;
+        state.importOpen = false;
+        state.importDraft = null;
+        state.importBusy = false;
+        state.customNumberEdited = false;
+        state.draft = createEmptyDraft(newTpl.id, { seq: keepSeq, dateIso: keepDate });
+        render();
+        adapter.toast('Template Kustom Tersimpan', '"' + nm + '" ditambahkan ke daftar template & siap dipakai.');
+      });
+
+      var btnUpdCustom = hostEl.querySelector('#btnSrUpdateCustomTpl');
+      if (btnUpdCustom) btnUpdCustom.addEventListener('click', function () {
+        var idx = state.customTemplates.findIndex(function (x) { return x.id === state.draft.tplId; });
+        if (idx < 0) return;
+        var cur = state.customTemplates[idx];
+        var updated = Object.assign({}, cur, {
+          defaultPerihal: state.draft.subject || cur.defaultPerihal,
+          defaultClass: state.draft.classCode || cur.defaultClass,
+          defaultSifat: state.draft.sifat || cur.defaultSifat,
+          headerMode: state.draft.headerMode || cur.headerMode || 'meta',
+          bodyText: state.draft.customBody != null ? state.draft.customBody : cur.bodyText,
+          tableText: state.draft.customTableText != null ? state.draft.customTableText : cur.tableText,
+          ccText: state.draft.ccText != null ? state.draft.ccText : cur.ccText,
+          updatedAt: new Date().toISOString()
+        });
+        state.customTemplates = state.customTemplates.map(function (x, i) { return i === idx ? updated : x; });
+        saveCustomTemplates(state.customTemplates);
+        render();
+        adapter.toast('Template Diperbarui', 'Perubahan isi disimpan ke template "' + updated.name + '".');
+      });
+
+      var btnDelCustom = hostEl.querySelector('#btnSrDelCustomTpl');
+      if (btnDelCustom) btnDelCustom.addEventListener('click', function () {
+        var cur = state.customTemplates.find(function (x) { return x.id === state.draft.tplId; });
+        if (!cur) return;
+        adapter.confirm('Hapus Template Kustom', 'Hapus template "' + cur.name + '" dari daftar template sekolah? (Arsip surat yang sudah dicetak tetap aman.)', function () {
+          state.customTemplates = state.customTemplates.filter(function (x) { return x.id !== cur.id; });
+          saveCustomTemplates(state.customTemplates);
+          state.editLetterId = null;
+          state.customNumberEdited = false;
+          state.draft = createEmptyDraft('undangan');
+          render();
+          adapter.toast('Template Dihapus', cur.name);
         });
       });
 
@@ -1586,7 +2107,7 @@
       var bForm = hostEl.querySelector('#srBuilderForm');
       if (bForm) bForm.addEventListener('submit', function (e) {
         e.preventDefault();
-        var tplNow = getTemplateById(state.draft.tplId);
+        var tplNow = resolveTpl(state.draft.tplId, state.draft.customTplSnapshot);
         var fullHtml = composeLetterDocumentHtml(tplNow, state.draft, buildCtx());
         persistCurrentLetter().then(function () {
           adapter.printDoc(state.draft.subject || tplNow.name, fullHtml, { paper: tplNow.paper || 'A4' });
@@ -1597,7 +2118,7 @@
 
       var btnWord = hostEl.querySelector('#btnSrExportWord');
       if (btnWord) btnWord.addEventListener('click', function () {
-        var tplNow = getTemplateById(state.draft.tplId);
+        var tplNow = resolveTpl(state.draft.tplId, state.draft.customTplSnapshot);
         var fullHtml = composeLetterDocumentHtml(tplNow, state.draft, buildCtx());
         var cleanFn = String(state.draft.subject || tplNow.name || 'Surat_Resmi').replace(/[^\w\s-]/g, '').replace(/\s+/g, '_');
         persistCurrentLetter().then(function () {
@@ -1628,7 +2149,7 @@
         b.addEventListener('click', function () {
           var rec = state.letters.find(function (x) { return x.id === b.getAttribute('data-sr-reprint'); });
           if (!rec) return;
-          var tObj = getTemplateById(rec.tplId || rec.templateId);
+          var tObj = resolveTpl(rec.tplId || rec.templateId, rec.customTplSnapshot);
           adapter.printDoc(rec.subject || tObj.name, composeLetterDocumentHtml(tObj, rec, buildCtx()), { paper: tObj.paper || 'A4' });
         });
       });
@@ -1637,7 +2158,7 @@
         b.addEventListener('click', function () {
           var rec = state.letters.find(function (x) { return x.id === b.getAttribute('data-sr-reword'); });
           if (!rec) return;
-          var tObj = getTemplateById(rec.tplId || rec.templateId);
+          var tObj = resolveTpl(rec.tplId || rec.templateId, rec.customTplSnapshot);
           exportWordHtmlFile(String(rec.subject || 'Surat').replace(/[^\w-]+/g, '_'), rec.subject, composeLetterDocumentHtml(tObj, rec, buildCtx()), tObj.paper || 'A4');
         });
       });
@@ -1648,7 +2169,7 @@
           if (!rec) return;
           state.editLetterId = rec.id;
           state.customNumberEdited = true;
-          state.draft = Object.assign(createEmptyDraft(rec.tplId || rec.templateId), rec, { tplId: rec.tplId || rec.templateId });
+          state.draft = Object.assign(createEmptyDraft(rec.tplId || rec.templateId, rec), rec, { tplId: rec.tplId || rec.templateId });
           state.subTab = 'buat';
           render();
         });
@@ -1674,7 +2195,7 @@
           '<h3 style="text-align:center;margin:4px 0 10px">BUKU AGENDA SURAT KELUAR</h3>' +
           '<table class="rpt"><thead><tr><th>No</th><th>Nomor Surat</th><th>Tanggal</th><th>Klasifikasi &amp; Jenis</th><th>Kepada / Tujuan</th><th>Perihal</th></tr></thead><tbody>' +
           state.letters.map(function (it, idx) {
-            return '<tr><td>' + (idx + 1) + '</td><td><strong>' + esc(it.mailNumber) + '</strong></td><td>' + esc(formatLongDateId(it.dateIso)) + '</td><td>' + esc(it.classCode || '-') + ' / ' + esc(getTemplateById(it.tplId || it.templateId).name) + '</td><td>' + esc(it.recipient || '-') + '</td><td>' + esc(it.subject) + '</td></tr>';
+            return '<tr><td>' + (idx + 1) + '</td><td><strong>' + esc(it.mailNumber) + '</strong></td><td>' + esc(formatLongDateId(it.dateIso)) + '</td><td>' + esc(it.classCode || '-') + ' / ' + esc(resolveTpl(it.tplId || it.templateId, it.customTplSnapshot).name) + '</td><td>' + esc(it.recipient || '-') + '</td><td>' + esc(it.subject) + '</td></tr>';
           }).join('') + '</tbody></table>';
         adapter.printDoc('Buku Agenda Surat Keluar', tbl, { paper: 'F4', landscape: true });
       });
@@ -1682,7 +2203,7 @@
       var btnCsvOut = hostEl.querySelector('#btnSrCsvOut');
       if (btnCsvOut) btnCsvOut.addEventListener('click', function () {
         adapter.exportCsv('buku_agenda_surat_keluar.csv', ['NomorSurat', 'Tanggal', 'Klasifikasi', 'Sifat', 'Template', 'Tujuan', 'Perihal'], state.letters.map(function (it) {
-          return [it.mailNumber, it.dateIso, it.classCode || '', it.sifat || 'Biasa', getTemplateById(it.tplId || it.templateId).name, it.recipient || '', it.subject || ''];
+          return [it.mailNumber, it.dateIso, it.classCode || '', it.sifat || 'Biasa', resolveTpl(it.tplId || it.templateId, it.customTplSnapshot).name, it.recipient || '', it.subject || ''];
         }));
       });
 
@@ -1817,6 +2338,8 @@
   global.SimSuratResmi = {
     CLASSIFICATION_PRESETS: CLASSIFICATION_PRESETS,
     LETTER_TEMPLATES: LETTER_TEMPLATES,
+    CUSTOM_TPL_KEY: CUSTOM_TPL_KEY,
+    PLACEHOLDER_TOKENS: PLACEHOLDER_TOKENS,
     SIFAT_LIST: SIFAT_LIST,
     DISP_INSTRUCTIONS: DISP_INSTRUCTIONS,
     DEFAULT_LETTER_SETTINGS: DEFAULT_LETTER_SETTINGS,
@@ -1825,6 +2348,12 @@
     composeLetterDocumentHtml: composeLetterDocumentHtml,
     buildDispositionPrintHtml: buildDispositionPrintHtml,
     exportWordHtmlFile: exportWordHtmlFile,
+    loadCustomTemplates: loadCustomTemplates,
+    saveCustomTemplates: saveCustomTemplates,
+    applyPlaceholders: applyPlaceholders,
+    buildCustomTemplateObject: buildCustomTemplateObject,
+    extractTemplateFromFile: extractTemplateFromFile,
+    getAllTemplates: getAllTemplates,
     getTemplateById: getTemplateById,
     mount: mount
   };

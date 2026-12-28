@@ -1,13 +1,19 @@
 {
-  "version": "3.31.1",
-  "build": 72,
+  "version": "3.32.0",
+  "build": 73,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-28",
   "releaseDate": "2026-12-28",
   "highlights": [
-    "**Kunci Otoritas `Reset Bawaan` & `Hapus` Perangkat Ajar** di **`SIM Sekolah Pro`** dan **`26. SmartEdu One`** (`smartedu26-v50`): tombol & handler aksi **`Reset Bawaan`** (`#bindl_reset`) dan **`Hapus`** (`[data-bact=\"del\"]`) kini **hanya aktif untuk `ADMIN`, `KEPALA_SEKOLAH`, dan `WAKA_AKADEMIK` / `Waka Kurikulum`** (`SimStore.canRole('resetOrDeletePerangkat')` + `BinDeepLearningModule.canManageResetOrDelete()`). Guru biasa, TAS, dan Siswa/Ortu terkunci aman."
+    "**Insert Template Surat Kustom (`.docx`, `.doc`, `.pdf`, `.txt`)** di **`Studio Persuratan Resmi Nasional`** (`1. Buat Surat Resmi`): TU/TAS/Admin dapat mengimpor template sekolah secara offline di browser, menyunting seluruh judul, isi, tabel (`|`), mode header & TTD, menyisipkan token otomatis (`{NOMOR}`, `{TANGGAL}`, `{SEKOLAH}`, `{NAMA_SISWA}`, `{NIP_PEGAWAI}`, dll.), menyimpan/memperbarui/menghapus di `localStorage`, mencetak PDF/Word `.doc`, serta menyimpan `customTplSnapshot` di arsip Buku Agenda Surat Keluar agar tetap bisa dicetak ulang walau template dihapus."
   ],
   "history": [
+    {
+      "version": "3.32.0",
+      "build": 73,
+      "date": "2026-12-28",
+      "notes": "Tambah fitur + Insert Template (.docx / .pdf / .doc / .txt) pada Studio Persuratan Resmi Nasional (surat-resmi.js): ekstraksi offline, editor editable penuh + token placeholder otomatis, simpan/update/hapus template kustom di localStorage, dan arsip customTplSnapshot di Buku Agenda Surat Keluar."
+    },
     {
       "version": "3.31.1",
       "build": 72,

@@ -1,5 +1,14 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.32.0 • Build 73
+- **Insert Template Surat Kustom (`.docx`, `.doc`, `.pdf`, `.txt`) pada `1. Buat Surat Resmi` (`src/modules/surat-resmi.js`):**
+  - Menambahkan tombol **`+ Insert Template (.docx / .pdf)`** (`#btnSrImportTpl`) dan panel editor interaktif `#srImportTplPanel` untuk TU/TAS/Admin menambahkan template surat sesuai kebijakan sekolah.
+  - Mengekstrak isi & tabel secara **offline di browser** (`SimPerangkatImporter.parseArrayBuffer()` dengan fallback `JSZip` / `pdfjsLib` / `FileReader` untuk `.txt`), otomatis mendeteksi mode header (`meta`/`titled`), klasifikasi & sifat surat.
+  - **100% Editable**: nama template, perihal default, mode header (`meta`/`titled`/`none`), ukuran kertas (`A4`/`F4`), mode TTD (`single_kepsek`/`dual_stempel`/`berita_acara`), isi surat, tabel kolom `|`, serta tombol sisip **16 token placeholder otomatis** (`{NOMOR}`, `{TANGGAL}`, `{SEKOLAH}`, `{NAMA_SISWA}`, `{NIS}`, `{KELAS}`, `{NAMA_PEGAWAI}`, `{NIP_PEGAWAI}`, dll.).
+  - Template kustom tersimpan persisten di `localStorage` (`simsekolah_custom_letter_templates_v1`), tampil di grup terpisah dropdown `#srTplSelect`, mendukung **`Simpan Template`** (update) & **`Hapus Template`**.
+  - Menambahkan **`customTplSnapshot`** pada setiap arsip surat keluar di `Buku Agenda Surat Keluar` agar cetak ulang PDF / ekspor Word `.doc` / edit tetap aman walau template kustom dihapus kemudian.
+  - Berfungsi otomatis di **`index.html`** dan **`cloud.html`** (`smartedu-views.js` memuat `SimSuratResmi.mount`).
+
 ## v3.31.1 • Build 72
 - **Kunci Ketat Otoritas `Reset Bawaan` & `Hapus` Perangkat Ajar (`assets/store.js`, `assets/unified-bridge.js`, `src/modules/bin-deeplearning.js`, `26.SmartEdu/index.html`):**
   - Menambahkan izin resmi **`resetOrDeletePerangkat`** di `SimStore.canRole()` (selalu aktif walau mode strict dimatikan) yang **hanya mengizinkan `ADMIN`, `KEPALA_SEKOLAH`/`KEPSEK`, dan `WAKA_AKADEMIK`/`Waka Kurikulum`** (baik dari peran aktif maupun jabatan guru di Data Guru).
