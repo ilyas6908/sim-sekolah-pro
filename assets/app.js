@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.32.0";
-  var APP_BUILD = 73;
+  var APP_VERSION = "3.33.0";
+  var APP_BUILD = 74;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -1602,6 +1602,65 @@
   }
   global.SimOpenPortalModal = openPortalModal;
 
+  // Auto-Lock Layar saat Idle (khusus peran berhak tinggi: ADMIN / KEPALA_SEKOLAH / TAS)
+  var _idleTimer = null;
+  function getIdleLimitMs() {
+    var m = typeof S.getSecurityMeta === "function" ? S.getSecurityMeta().autoLockMinutes : 15;
+    return m > 0 ? m * 60 * 1000 : 0;
+  }
+  function isPrivilegedIdleRole(role) {
+    return role === "ADMIN" || role === "KEPALA_SEKOLAH" || role === "TAS";
+  }
+  function hideIdleLockOverlay() {
+    var ov = document.getElementById("idleLockOverlay");
+    if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
+  }
+  function triggerIdleLock(force) {
+    var curRole = portalState.activeRole || "GURU";
+    if (!force && (!isPrivilegedIdleRole(curRole) || !portalState.pins[curRole])) return;
+    if (document.getElementById("idleLockOverlay")) return;
+    var ov = document.createElement("div");
+    ov.id = "idleLockOverlay";
+    ov.setAttribute("role", "dialog");
+    ov.setAttribute("aria-modal", "true");
+    ov.style.cssText = "position:fixed;inset:0;z-index:99990;background:rgba(15,23,42,0.88);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:20px;";
+    ov.innerHTML = '<div style="max-width:380px;width:100%;background:var(--surface,#fff);color:var(--text,#0f172a);border-radius:18px;padding:24px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.4);border:1px solid var(--border,#cbd5e1);">' +
+      '<div style="font-size:2rem;margin-bottom:6px;">🔒</div>' +
+      '<h3 style="margin:0 0 6px;">Layar Dikunci Otomatis</h3>' +
+      '<p style="font-size:0.84rem;color:var(--text-muted,#64748b);margin:0 0 16px;">Sesi <strong>' + S.esc(S.roleDisplayLabel ? S.roleDisplayLabel(curRole) : curRole) + '</strong> dikunci karena tidak ada aktivitas demi keamanan data sekolah.</p>' +
+      '<div style="display:flex;flex-direction:column;gap:8px;">' +
+      '<button type="button" id="idleUnlockBtn" class="btn-primary" style="width:100%;">Buka Kunci dengan PIN</button>' +
+      '<button type="button" id="idleSwitchGuruBtn" class="btn-outline" style="width:100%;">Turunkan ke Mode Guru</button>' +
+      '</div></div>';
+    document.body.appendChild(ov);
+    var uBtn = document.getElementById("idleUnlockBtn");
+    if (uBtn) uBtn.addEventListener("click", function () {
+      hideIdleLockOverlay();
+      var pObj = PORTALS.find(function (p) { return p.id === curRole; }) || PORTALS[0];
+      openPortalModal(pObj);
+    });
+    var gBtn = document.getElementById("idleSwitchGuruBtn");
+    if (gBtn) gBtn.addEventListener("click", function () {
+      hideIdleLockOverlay();
+      var gObj = PORTALS.find(function (p) { return p.id === "GURU"; });
+      if (gObj) activatePortalRole(gObj);
+    });
+  }
+  function resetIdleTimer() {
+    if (_idleTimer) clearTimeout(_idleTimer);
+    var limit = getIdleLimitMs();
+    if (!limit) return;
+    _idleTimer = setTimeout(function () { triggerIdleLock(false); }, limit);
+  }
+  ["click", "keydown", "touchstart", "mousemove"].forEach(function (ev) {
+    if (typeof document.addEventListener === "function") {
+      document.addEventListener(ev, resetIdleTimer, { passive: true });
+    }
+  });
+  resetIdleTimer();
+  global.SimTriggerIdleLock = triggerIdleLock;
+  global.SimResetIdleTimer = resetIdleTimer;
+
   if (portalPinPad) {
     ["1","2","3","4","5","6","7","8","9","C","0","←"].forEach(function (k) {
       var btn = document.createElement("button");
@@ -1613,9 +1672,18 @@
         if (pinBuf.length >= 6) return;
         pinBuf += k; updatePinDots();
         if (pinBuf.length === 6) {
-          var hashed = await sha256Hex("SIM:" + modalRole.id + ":" + pinBuf);
+          var lockSt = typeof S.getPinLockoutState === "function" ? S.getPinLockoutState(modalRole.id) : { locked: false, remainingSec: 0 };
+          if (!isPinSetup && lockSt.locked) {
+            if (portalPinErr) portalPinErr.textContent = "Terlalu banyak percobaan salah. Coba lagi dalam " + lockSt.remainingSec + " detik.";
+            pinBuf = ""; updatePinDots();
+            return;
+          }
           if (isPinSetup) {
-            portalState.pins[modalRole.id] = hashed;
+            var hashedNew = typeof S.hashPinPbkdf2 === "function"
+              ? await S.hashPinPbkdf2(modalRole.id, pinBuf)
+              : await sha256Hex("SIM:" + modalRole.id + ":" + pinBuf);
+            portalState.pins[modalRole.id] = hashedNew;
+            if (typeof S.clearPinFailure === "function") S.clearPinFailure(modalRole.id);
             var target = modalRole;
             if (target.id === "ADMIN" && typeof S.getAuthorityPolicy === "function") {
               S.mutate(function (s) {
@@ -1630,17 +1698,32 @@
             }
             closePortalModal();
             activatePortalRole(target);
-          } else if (portalState.pins[modalRole.id] === hashed) {
-            var target2 = modalRole;
-            if (target2.id === "GURU" && typeof S.isTeacherAccessComplete === "function" && !S.isTeacherAccessComplete()) {
-              openTeacherGate(target2);
-              return;
-            }
-            closePortalModal();
-            activatePortalRole(target2);
           } else {
-            if (portalPinErr) portalPinErr.textContent = "PIN salah. Coba lagi.";
-            pinBuf = ""; updatePinDots();
+            var chkPin = typeof S.verifyPinStored === "function"
+              ? await S.verifyPinStored(modalRole.id, pinBuf, portalState.pins[modalRole.id])
+              : { ok: portalState.pins[modalRole.id] === (await sha256Hex("SIM:" + modalRole.id + ":" + pinBuf)), needsUpgrade: false };
+            if (chkPin.ok) {
+              if (typeof S.clearPinFailure === "function") S.clearPinFailure(modalRole.id);
+              if (chkPin.needsUpgrade && typeof S.hashPinPbkdf2 === "function") {
+                portalState.pins[modalRole.id] = await S.hashPinPbkdf2(modalRole.id, pinBuf);
+                try { localStorage.setItem(S.PORTAL_KEY, JSON.stringify(portalState)); } catch (e) {}
+              }
+              var target2 = modalRole;
+              if (target2.id === "GURU" && typeof S.isTeacherAccessComplete === "function" && !S.isTeacherAccessComplete()) {
+                openTeacherGate(target2);
+                return;
+              }
+              closePortalModal();
+              activatePortalRole(target2);
+            } else {
+              var failSt = typeof S.recordPinFailure === "function" ? S.recordPinFailure(modalRole.id) : { locked: false, fails: 1, maxAttempts: 5, remainingSec: 0 };
+              if (portalPinErr) {
+                portalPinErr.textContent = failSt.locked
+                  ? ("PIN salah 5x! Portal dikunci " + failSt.remainingSec + " detik.")
+                  : ("PIN salah (" + failSt.fails + "/" + failSt.maxAttempts + "). Coba lagi.");
+              }
+              pinBuf = ""; updatePinDots();
+            }
           }
         }
       });

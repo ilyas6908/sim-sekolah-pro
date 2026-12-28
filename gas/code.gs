@@ -104,7 +104,7 @@ function api(token, action, payload) {
     }
     CUR_UID_ = ctx ? (ctx.uid || ctx.sid || '') : '';
     var pObj = payload || {};
-    var skipPer = { publicInfo: 1, login: 1, studentLogin: 1, ljkPinUsers: 1, ljkPinLogin: 1, simSyncStatus: 1, simSnapshotGet: 1, simSyncKeyInfo: 1, simSyncRotateKey: 1, simUpdateContactProfile: 1 };
+    var skipPer = { publicInfo: 1, login: 1, studentLogin: 1, ljkPinUsers: 1, ljkPinLogin: 1, simSyncStatus: 1, simSnapshotGet: 1, simSyncKeyInfo: 1, simSyncRotateKey: 1, simUpdateContactProfile: 1, simSignDocumentQr: 1, simVerifyDocumentQr: 1 };
     var per = skipPer[action] ? null : initReqPeriod_(action, pObj);
     if (per && per.is_archive && ARCHIVE_WRITE_ACTIONS_[action]) {
       throw new Error('Mode Arsip (Hanya Baca): Sedang membuka ' + per.semester + ' ' + per.academic_year + '. Kembali ke periode aktif (' + per.school_sem + ' ' + per.school_ay + ') untuk mengubah atau menyimpan data.');
@@ -161,6 +161,8 @@ function routes_() {
     simSyncMasterSheets: [A, simSyncMasterSheets_],
     simSnapshotGet: [null, simSnapshotGet_], simSnapshotSave: [AGT, simSnapshotSave_],
     simUpdateContactProfile: [null, simUpdateContactProfile_],
+    simSignDocumentQr: [AGT, simSignDocumentQr_],
+    simVerifyDocumentQr: [null, simVerifyDocumentQr_],
     mailList: [ALLS, mailList_], mailNextNumber: [AT, mailNextNumber_], mailSave: [AT, mailSave_], mailDelete: [AT, mailDelete_], mailConfigSave: [AT, mailConfigSave_],
     dispList: [ALLS, dispList_], dispSave: [ATS, dispSave_], dispDelete: [AT, dispDelete_],
     settingsGet: [AGS, settingsGet_], settingsSave: [A, settingsSave_], logsList: [A, logsList_]
@@ -4422,11 +4424,67 @@ function verifySimSyncAccess_(p, ctx, token) {
     }
   }
   var sentKey = String((p && (p.syncKey || p.sync_key)) || '').trim();
+  var scopeKey = String((p && p.scope) || 'simpro_default').trim() || 'simpro_default';
+  var failSync = (typeof throttle_ === 'function') ? throttle_('SYNC:' + scopeKey) : null;
   var expected = getExistingSimSyncKey_();
   if (sentKey && expected && sentKey === expected) {
     return { role: 'SYNC_KEY', uid: 'sync_key', name: 'Perangkat Sinkron' };
   }
+  if (failSync) { try { failSync(); } catch (e) {} }
   throw new Error('Autentikasi GAS atau Kunci Sinkron Sekolah tidak valid.');
+}
+
+function getQrHmacSecret_() {
+  var props = PropertiesService.getScriptProperties();
+  var sec = props.getProperty('QR_HMAC_SECRET');
+  if (!sec) {
+    sec = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+    props.setProperty('QR_HMAC_SECRET', sec);
+  }
+  return sec;
+}
+
+function computeQrHmacHex_(payloadStr) {
+  var raw = String(payloadStr || '').replace(/\|SIG:[0-9a-fA-F]+$/, '').trim();
+  var sigBytes = Utilities.computeHmacSha256Signature(raw, getQrHmacSecret_());
+  return sigBytes.map(function (b) {
+    var v = (b < 0 ? b + 256 : b).toString(16);
+    return v.length === 1 ? ('0' + v) : v;
+  }).join('').slice(0, 12).toUpperCase();
+}
+
+/** Menandatangani kode QR Surat / SK / Rapor dengan HMAC-SHA256 khusus sekolah (anti-pemalsuan). */
+function simSignDocumentQr_(p, ctx) {
+  var raw = String((p && p.payload) || '').replace(/\|SIG:[0-9a-fA-F]+$/, '').trim();
+  if (!raw || raw.indexOf('SIMSEKOLAH|') !== 0) {
+    throw new Error('Payload QR wajib diawali header SIMSEKOLAH|.');
+  }
+  var sig = computeQrHmacHex_(raw);
+  log_(ctx, 'SIGN_DOCUMENT_QR', raw.slice(0, 80));
+  return { payload: raw, sig: sig, signedQr: raw + '|SIG:' + sig };
+}
+
+/** Memverifikasi tanda tangan HMAC-SHA256 pada kode QR publik (untuk cek.html). */
+function simVerifyDocumentQr_(p) {
+  var raw = String((p && p.qr) || '').trim();
+  if (!raw || raw.indexOf('SIMSEKOLAH|') !== 0) {
+    return { valid: false, signed: false, reason: 'Format QR tidak diawali SIMSEKOLAH|.' };
+  }
+  var m = raw.match(/\|SIG:([0-9a-fA-F]{8,64})$/);
+  if (!m) {
+    return { valid: true, signed: false, reason: 'Format dokumen valid, namun belum memiliki tanda tangan kriptografi HMAC.' };
+  }
+  var provided = m[1].toUpperCase();
+  var base = raw.replace(/\|SIG:[0-9a-fA-F]+$/, '').trim();
+  var expected = computeQrHmacHex_(base);
+  var ok = (provided === expected);
+  return {
+    valid: ok,
+    signed: true,
+    authentic: ok,
+    sig: provided,
+    reason: ok ? 'Tanda tangan digital HMAC-SHA256 ASLI & cocok dengan server sekolah.' : 'Tanda tangan digital HMAC TIDAK COCOK — dokumen berpotensi telah diubah.'
+  };
 }
 
 function getSimSnapshotRev_(scope) {

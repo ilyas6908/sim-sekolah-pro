@@ -1,13 +1,19 @@
 {
-  "version": "3.32.0",
-  "build": 73,
+  "version": "3.33.0",
+  "build": 74,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-28",
   "releaseDate": "2026-12-28",
   "highlights": [
-    "**Insert Template Surat Kustom (`.docx`, `.doc`, `.pdf`, `.txt`)** di **`Studio Persuratan Resmi Nasional`** (`1. Buat Surat Resmi`): TU/TAS/Admin dapat mengimpor template sekolah secara offline di browser, menyunting seluruh judul, isi, tabel (`|`), mode header & TTD, menyisipkan token otomatis (`{NOMOR}`, `{TANGGAL}`, `{SEKOLAH}`, `{NAMA_SISWA}`, `{NIP_PEGAWAI}`, dll.), menyimpan/memperbarui/menghapus di `localStorage`, mencetak PDF/Word `.doc`, serta menyimpan `customTplSnapshot` di arsip Buku Agenda Surat Keluar agar tetap bisa dicetak ulang walau template dihapus."
+    "**Paket Pengamanan Berlapis & Modernisasi Profesional (`v3.33.0`)**: HTTP Security Headers di `vercel.json`, hash PIN **PBKDF2-SHA256 (100k iterasi)** + **Lockout 5x salah (5 menit)** + **Auto-Lock Layar Idle**, **Backup Terenkripsi `.simbak` (AES-256-GCM)**, **Skor Kesehatan Keamanan Sekolah (0–100)**, **Kebijakan Privasi UU PDP**, **Sync Diff**, **Rate-Limit `syncKey` & Tanda Tangan QR `HMAC-SHA256`** di `gas/code.gs` + `cek.html`, batas unggah 8 MB & allowlist file template surat, **Watermark Cetak** (`ASLI`/`SALINAN`/`ARSIP SEKOLAH`/`DRAFT`), serta **sinkronisasi Cloud untuk template surat kustom**."
   ],
   "history": [
+    {
+      "version": "3.33.0",
+      "build": 74,
+      "date": "2026-12-28",
+      "notes": "Security hardening & modernization suite (#1-#9): HTTP security headers (vercel.json + CSP-Report-Only), PBKDF2-SHA256 PIN + 5x lockout + auto-lock idle, encrypted .simbak AES-256-GCM backup, Security Readiness Score Card, UU PDP privacy modal, Cloud Sync Diff, upload size/ext guard + print watermark + custom letter template Cloud sync, GAS syncKey rate-limit + HMAC-SHA256 QR signing/verification (cek.html)."
+    },
     {
       "version": "3.32.0",
       "build": 73,

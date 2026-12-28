@@ -92,7 +92,7 @@
 
   function defaultState() {
     return {
-      version: "3.32.0",
+      version: "3.33.0",
       build: 53,
       accentTheme: "teal",
       kktpThreshold: 75,
@@ -504,7 +504,7 @@
         }
       });
     }
-    base.version = "3.32.0";
+    base.version = "3.33.0";
     base.build = 61;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements", "agendas"].forEach(function (colKey) {
@@ -4166,6 +4166,176 @@
     }
   }
 
+  // =========================================================================
+  // SECURITY HARDENING: PBKDF2 PIN, LOCKOUT, ENCRYPTED .simbak, HEALTH SCORE
+  // =========================================================================
+  var PIN_LOCKOUT_KEY = "simsekolah_pin_lockout_v1";
+  var SECURITY_META_KEY = "simsekolah_security_meta_v1";
+  var CUSTOM_LETTER_TPL_KEY = "simsekolah_custom_letter_templates_v1";
+  var PIN_MAX_ATTEMPTS = 5;
+  var PIN_LOCKOUT_MS = 5 * 60 * 1000;
+
+  function getSecurityMeta() {
+    var m = safeParse(SECURITY_META_KEY, {}) || {};
+    return {
+      autoLockMinutes: m.autoLockMinutes !== undefined ? Math.max(0, Number(m.autoLockMinutes) || 0) : 15,
+      syncKeyCreatedAt: String(m.syncKeyCreatedAt || ""),
+      lastBackupAt: String(m.lastBackupAt || ""),
+      lastSyncDiff: m.lastSyncDiff && typeof m.lastSyncDiff === "object" ? m.lastSyncDiff : null,
+      lastPrivacyAckAt: String(m.lastPrivacyAckAt || "")
+    };
+  }
+
+  function updateSecurityMeta(patch) {
+    var next = Object.assign({}, getSecurityMeta(), patch || {});
+    try { localStorage.setItem(SECURITY_META_KEY, JSON.stringify(next)); } catch (e) {}
+    return next;
+  }
+
+  function getPinLockoutMap() {
+    var m = safeParse(PIN_LOCKOUT_KEY, {});
+    return m && typeof m === "object" ? m : {};
+  }
+
+  function getPinLockoutState(role) {
+    var k = String(role || "ADMIN").toUpperCase();
+    var rec = getPinLockoutMap()[k] || { fails: 0, lockedUntil: 0 };
+    var now = Date.now();
+    var lockedUntil = Number(rec.lockedUntil || 0);
+    var remainingMs = lockedUntil > now ? (lockedUntil - now) : 0;
+    return {
+      role: k,
+      fails: Number(rec.fails || 0),
+      locked: remainingMs > 0,
+      remainingSec: Math.ceil(remainingMs / 1000),
+      maxAttempts: PIN_MAX_ATTEMPTS
+    };
+  }
+
+  function recordPinFailure(role) {
+    var k = String(role || "ADMIN").toUpperCase();
+    var map = getPinLockoutMap();
+    var cur = map[k] || { fails: 0, lockedUntil: 0 };
+    var fails = Number(cur.fails || 0) + 1;
+    var lockedUntil = cur.lockedUntil || 0;
+    if (fails >= PIN_MAX_ATTEMPTS) {
+      lockedUntil = Date.now() + PIN_LOCKOUT_MS;
+      fails = 0;
+      mutate(function () {}, "Keamanan: Lockout PIN " + k, "5x percobaan PIN salah berturut-turut; portal dikunci 5 menit.");
+    }
+    map[k] = { fails: fails, lockedUntil: lockedUntil };
+    try { localStorage.setItem(PIN_LOCKOUT_KEY, JSON.stringify(map)); } catch (e) {}
+    return getPinLockoutState(k);
+  }
+
+  function clearPinFailure(role) {
+    var k = String(role || "ADMIN").toUpperCase();
+    var map = getPinLockoutMap();
+    if (map[k]) {
+      delete map[k];
+      try { localStorage.setItem(PIN_LOCKOUT_KEY, JSON.stringify(map)); } catch (e) {}
+    }
+  }
+
+  function bytesToHex(bytes) {
+    return Array.from(bytes).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+  }
+
+  function hexToBytes(hex) {
+    var clean = String(hex || "").replace(/[^0-9a-f]/gi, "");
+    var out = new Uint8Array(Math.floor(clean.length / 2));
+    for (var i = 0; i < out.length; i++) out[i] = parseInt(clean.substr(i * 2, 2), 16);
+    return out;
+  }
+
+  async function legacySha256Hex(txt) {
+    if (global.crypto && global.crypto.subtle) {
+      var buf = await global.crypto.subtle.digest("SHA-256", new TextEncoder().encode(txt));
+      return bytesToHex(new Uint8Array(buf));
+    }
+    return txt;
+  }
+
+  async function hashPinPbkdf2(role, pin, saltHex) {
+    var roleKey = String(role || "ADMIN").toUpperCase();
+    var plain = "SIM:" + roleKey + ":" + String(pin || "");
+    if (!(global.crypto && global.crypto.subtle && typeof global.crypto.subtle.importKey === "function")) {
+      return await legacySha256Hex(plain);
+    }
+    var salt = saltHex ? hexToBytes(saltHex) : global.crypto.getRandomValues(new Uint8Array(16));
+    var usedSaltHex = bytesToHex(salt);
+    var enc = new TextEncoder();
+    var keyMat = await global.crypto.subtle.importKey("raw", enc.encode(plain), "PBKDF2", false, ["deriveBits"]);
+    var bits = await global.crypto.subtle.deriveBits({ name: "PBKDF2", salt: salt, iterations: 100000, hash: "SHA-256" }, keyMat, 256);
+    return "pbkdf2$100000$" + usedSaltHex + "$" + bytesToHex(new Uint8Array(bits));
+  }
+
+  async function verifyPinStored(role, pin, storedHash) {
+    if (!storedHash) return { ok: false, needsUpgrade: false };
+    var s = String(storedHash);
+    if (s.indexOf("pbkdf2$") === 0) {
+      var parts = s.split("$");
+      if (parts.length !== 4) return { ok: false, needsUpgrade: false };
+      var cand = await hashPinPbkdf2(role, pin, parts[2]);
+      return { ok: cand === s, needsUpgrade: false };
+    }
+    var leg = await legacySha256Hex("SIM:" + String(role || "ADMIN").toUpperCase() + ":" + String(pin || ""));
+    return { ok: leg === s, needsUpgrade: leg === s };
+  }
+
+  async function exportEncryptedBackup(passphrase) {
+    var pw = String(passphrase || "");
+    if (pw.length < 6) throw new Error("Passphrase backup minimal 6 karakter.");
+    var raw = exportAllJson();
+    var parsed = JSON.parse(raw);
+    parsed.customLetterTemplates = safeParse(CUSTOM_LETTER_TPL_KEY, []);
+    var env = await encryptTextAesGcm(JSON.stringify(parsed), pw);
+    updateSecurityMeta({ lastBackupAt: new Date().toISOString() });
+    return env;
+  }
+
+  async function importEncryptedBackup(payloadStr, passphrase) {
+    var pw = String(passphrase || "");
+    if (!pw) throw new Error("Masukkan passphrase dekripsi.");
+    var plain = await decryptTextAesGcm(payloadStr, pw);
+    var parsed = JSON.parse(plain);
+    importAllJson(plain);
+    if (Array.isArray(parsed && parsed.customLetterTemplates)) {
+      try { localStorage.setItem(CUSTOM_LETTER_TPL_KEY, JSON.stringify(parsed.customLetterTemplates)); } catch (e) {}
+    }
+    return { ok: true, students: (parsed.data && parsed.data.students ? parsed.data.students.length : 0) };
+  }
+
+  function computeSecurityScore(syncCfg) {
+    var portal = safeParse(PORTAL_KEY, { pins: {} }) || { pins: {} };
+    var pins = portal.pins || {};
+    var pol = getAuthorityPolicy();
+    var meta = getSecurityMeta();
+    var now = Date.now();
+    var items = [];
+    var push = function (id, label, pts, maxPts, ok, hint) {
+      items.push({ id: id, label: label, pts: ok ? pts : 0, maxPts: maxPts, ok: Boolean(ok), hint: hint || "" });
+    };
+    push("pin_admin", "PIN Admin Lembaga aktif", 20, 20, Boolean(pins.ADMIN), "Aktifkan di Portal Admin Lembaga");
+    push("pin_kepsek", "PIN Kepala Sekolah aktif", 10, 10, Boolean(pins.KEPALA_SEKOLAH), "Aktifkan di Portal Kepala Sekolah");
+    push("pin_tas", "PIN TAS / TU aktif", 10, 10, Boolean(pins.TAS), "Aktifkan di Portal TAS / Tata Usaha");
+    var pbkdfOk = !pins.ADMIN || String(pins.ADMIN).indexOf("pbkdf2$") === 0;
+    push("pbkdf2", "Hash PIN PBKDF2-SHA256 (100k iterasi)", 15, 15, Boolean(pins.ADMIN && pbkdfOk), pins.ADMIN ? "Login ulang Admin untuk upgrade otomatis" : "Pasang PIN Admin");
+    push("puk", "Kode Pemulihan Darurat (PUK) terpasang", 15, 15, Boolean(pol.recoveryPukHash), "Atur PUK di panel Tata Kelola Otoritas");
+    push("autolock", "Auto-Lock layar idle aktif", 10, 10, meta.autoLockMinutes > 0 && meta.autoLockMinutes <= 30, "Setel jeda kunci otomatis 5–30 menit");
+    var syncDays = meta.syncKeyCreatedAt ? Math.floor((now - Date.parse(meta.syncKeyCreatedAt)) / 86400000) : 0;
+    var syncOk = !(syncCfg && syncCfg.syncKey) || syncDays <= 90;
+    push("synckey_age", "Usia Link Undangan <= 90 hari", 10, 10, syncOk, "Putar ulang syncKey agar link lama kadaluarsa");
+    var bakDays = meta.lastBackupAt ? Math.floor((now - Date.parse(meta.lastBackupAt)) / 86400000) : 999;
+    push("backup", "Backup terenkripsi (.simbak) <= 14 hari", 10, 10, bakDays <= 14, bakDays === 999 ? "Belum pernah ekspor backup .simbak" : ("Terakhir " + bakDays + " hari lalu"));
+
+    var total = items.reduce(function (a, b) { return a + b.pts; }, 0);
+    var maxTotal = items.reduce(function (a, b) { return a + b.maxPts; }, 0);
+    var grade = total >= 85 ? "Kuat" : (total >= 60 ? "Cukup" : "Perlu Penguatan");
+    var tone = total >= 85 ? "good" : (total >= 60 ? "warn" : "bad");
+    return { score: total, maxScore: maxTotal, grade: grade, tone: tone, items: items };
+  }
+
   global.SimStore = {
     CP_BANK: CP_BANK,
     ACCENT_OPTIONS: ACCENT_OPTIONS,
@@ -4302,6 +4472,20 @@
     downloadBlob: downloadBlob,
     encryptTextAesGcm: encryptTextAesGcm,
     decryptTextAesGcm: decryptTextAesGcm,
+    PIN_LOCKOUT_KEY: PIN_LOCKOUT_KEY,
+    SECURITY_META_KEY: SECURITY_META_KEY,
+    CUSTOM_LETTER_TPL_KEY: CUSTOM_LETTER_TPL_KEY,
+    PIN_MAX_ATTEMPTS: PIN_MAX_ATTEMPTS,
+    getSecurityMeta: getSecurityMeta,
+    updateSecurityMeta: updateSecurityMeta,
+    getPinLockoutState: getPinLockoutState,
+    recordPinFailure: recordPinFailure,
+    clearPinFailure: clearPinFailure,
+    hashPinPbkdf2: hashPinPbkdf2,
+    verifyPinStored: verifyPinStored,
+    exportEncryptedBackup: exportEncryptedBackup,
+    importEncryptedBackup: importEncryptedBackup,
+    computeSecurityScore: computeSecurityScore,
     exportAllJson: exportAllJson,
     importAllJson: importAllJson,
     safeParse: safeParse

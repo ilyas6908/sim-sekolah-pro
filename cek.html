@@ -213,7 +213,7 @@
       <a class="brand" href="index.html">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
         <span>SIM Sekolah Pro</span>
-        <span class="pill">Cek QR Publik • v3.32.0</span>
+        <span class="pill">Cek QR Publik • v3.33.0</span>
       </a>
       <div class="actions">
         <a class="btn btn-secondary" href="index.html">Beranda</a>
@@ -336,6 +336,7 @@
           if (upper.startsWith("KELAS:")) { fields.push(["Kelas", part.slice(6)]); return; }
           if (upper.startsWith("RATA:")) { fields.push(["Rata-rata Nilai", part.slice(5)]); return; }
           if (upper.startsWith("HADIR:")) { fields.push(["Persentase Kehadiran", part.slice(6)]); return; }
+          if (upper.startsWith("SIG:")) { fields.push(["Tanda Tangan HMAC", part.slice(4).toUpperCase()]); return; }
           const colon = part.indexOf(":");
           if (colon > 0) {
             fields.push([part.slice(0, colon), part.slice(colon + 1)]);
@@ -343,13 +344,44 @@
             fields.push(["Info", part]);
           }
         });
+        const sigMatch = trimmed.match(/\|SIG:([0-9a-fA-F]{8,64})$/);
         return {
           valid: fields.length > 0,
+          hasSig: Boolean(sigMatch),
+          sigValue: sigMatch ? sigMatch[1].toUpperCase() : "",
           docType: docType,
           fields: fields,
           raw: trimmed,
           reason: fields.length > 0 ? "" : "Data QR tidak memuat atribut verifikasi."
         };
+      }
+
+      async function verifyHmacOnlineIfAvailable(res) {
+        if (!res || !res.hasSig) return;
+        const params = new URLSearchParams(location.search || "");
+        const gasUrl = (params.get("gas") || "").trim();
+        if (!gasUrl || !/^https:\/\/script\.google\.com\//i.test(gasUrl)) return;
+        try {
+          const resp = await fetch(gasUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "simVerifyDocumentQr", payload: { qr: res.raw } })
+          });
+          const json = await resp.json();
+          if (json && json.ok && json.data) {
+            if (json.data.authentic) {
+              resultBadge.className = "status-badge status-ok";
+              resultBadge.textContent = "✓ TANDA TANGAN DIGITAL HMAC ASLI (SERVER)";
+              resultSub.textContent = json.data.reason;
+            } else {
+              resultBadge.className = "status-badge status-err";
+              resultBadge.textContent = "✕ TANDA TANGAN HMAC TIDAK COCOK";
+              resultSub.textContent = json.data.reason;
+              resultBox.classList.remove("is-valid");
+              resultBox.classList.add("is-invalid");
+            }
+          }
+        } catch (e) {}
       }
 
       function renderResult(raw) {
@@ -359,12 +391,15 @@
         resultBox.classList.toggle("is-invalid", !res.valid);
         if (res.valid) {
           resultBadge.className = "status-badge status-ok";
-          resultBadge.textContent = "✓ FORMAT DOKUMEN RESMI VALID";
+          resultBadge.textContent = res.hasSig ? "✓ FORMAT & TANDA TANGAN HMAC TERDETEKSI" : "✓ FORMAT DOKUMEN RESMI VALID";
           resultTitle.textContent = res.docType;
-          resultSub.textContent = "Struktur QR sesuai standar SIM Sekolah. Cocokkan atribut di bawah dengan cetakan fisik / arsip resmi sekolah.";
+          resultSub.textContent = res.hasSig
+            ? "Dokumen membawa tanda tangan HMAC-SHA256 (" + res.sigValue + "). Tambahkan parameter ?gas=... untuk verifikasi kriptografi langsung ke server sekolah."
+            : "Struktur QR sesuai standar SIM Sekolah. Cocokkan atribut di bawah dengan cetakan fisik / arsip resmi sekolah.";
           resultFields.innerHTML = res.fields.map(function (kv) {
             return '<div class="kv"><div class="kv-label">' + escapeHtml(kv[0]) + '</div><div class="kv-val">' + escapeHtml(kv[1]) + '</div></div>';
           }).join("");
+          verifyHmacOnlineIfAvailable(res);
         } else {
           resultBadge.className = "status-badge status-err";
           resultBadge.textContent = "✕ TIDAK TERVERIFIKASI";

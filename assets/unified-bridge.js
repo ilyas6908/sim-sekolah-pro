@@ -825,13 +825,16 @@
     if (!isAdminPublisher && syncCfg.masterSchoolSnap && typeof syncCfg.masterSchoolSnap === 'object') {
       exportData.school = Object.assign({}, syncCfg.masterSchoolSnap);
     }
+    var customLetterTpls = safeJsonParse(safeLsGet(S.CUSTOM_LETTER_TPL_KEY || 'simsekolah_custom_letter_templates_v1'), []);
+    if (!Array.isArray(customLetterTpls)) customLetterTpls = [];
     return {
       format: 'SIM_SEKOLAH_PRO_CLOUD_V2',
-      version: '3.32.0',
+      version: '3.33.0',
       savedAt: new Date().toISOString(),
       rev: syncCfg.remoteRev || 0,
       data: exportData,
       agendas: baseBackup.agendas || [],
+      customLetterTemplates: customLetterTpls,
       logos: isAdminPublisher ? logos : {},
       dlBackup: dlBackup,
       portalPins: isAdminPublisher ? (portal.pins || {}) : {},
@@ -963,6 +966,13 @@
       }
     }
     var curState = S.getState();
+    var beforeCounts = {
+      students: Array.isArray(curState.students) ? curState.students.length : 0,
+      staff: Array.isArray(curState.staff) ? curState.staff.length : 0,
+      schedule: Array.isArray(curState.wakaSchedule) ? curState.wakaSchedule.length : 0,
+      agendas: (safeJsonParse(safeLsGet(S.AGENDA_KEY), []) || []).length,
+      templates: (safeJsonParse(safeLsGet(S.CUSTOM_LETTER_TPL_KEY || 'simsekolah_custom_letter_templates_v1'), []) || []).length
+    };
     var syncCfg = getSyncConfig();
     var useSmart = opts.mode === 'smart' && !isDeviceFreshEmpty(curState);
     var localRole = S.getActiveRole();
@@ -1064,6 +1074,24 @@
         setLocalPortalPins(snap.portalPins);
       }
 
+      if (Array.isArray(snap.customLetterTemplates)) {
+        var tplKey = S.CUSTOM_LETTER_TPL_KEY || 'simsekolah_custom_letter_templates_v1';
+        var curTpls = safeJsonParse(safeLsGet(tplKey), []);
+        var mergedTpls = isAdminDevice ? mergeByIdUnion(snap.customLetterTemplates, curTpls) : mergeByIdUnion(snap.customLetterTemplates, curTpls);
+        safeLsSet(tplKey, JSON.stringify(mergedTpls));
+      }
+
+      var afterSt = S.getState();
+      var syncDiff = {
+        at: new Date().toISOString(),
+        students: (Array.isArray(afterSt.students) ? afterSt.students.length : 0) - beforeCounts.students,
+        staff: (Array.isArray(afterSt.staff) ? afterSt.staff.length : 0) - beforeCounts.staff,
+        schedule: (Array.isArray(afterSt.wakaSchedule) ? afterSt.wakaSchedule.length : 0) - beforeCounts.schedule,
+        agendas: (safeJsonParse(safeLsGet(S.AGENDA_KEY), []) || []).length - beforeCounts.agendas,
+        templates: (safeJsonParse(safeLsGet(S.CUSTOM_LETTER_TPL_KEY || 'simsekolah_custom_letter_templates_v1'), []) || []).length - beforeCounts.templates
+      };
+      if (typeof S.updateSecurityMeta === 'function') S.updateSecurityMeta({ lastSyncDiff: syncDiff });
+
       if (srcData.accentTheme && global.document && global.document.documentElement) {
         global.document.documentElement.setAttribute('data-accent', srcData.accentTheme);
       }
@@ -1093,7 +1121,8 @@
           rev: nextRev,
           updatedAt: String(opts.updatedAt || snap.savedAt || ''),
           updatedBy: String(opts.updatedBy || policy.publisherName || ''),
-          schoolName: (srcData.school && srcData.school.schoolName) || (snap.summary && snap.summary.schoolName) || ''
+          schoolName: (srcData.school && srcData.school.schoolName) || (snap.summary && snap.summary.schoolName) || '',
+          diff: syncDiff
         });
       }
     } finally {
@@ -1127,6 +1156,9 @@
     return global.SEApi.call(sess.token, 'simSyncRotateKey', { scope: opts.scope || syncCfg.scope }).then(function (res) {
       if (res && res.syncKey) {
         updateSyncConfig({ syncKey: res.syncKey });
+        if (global.SimStore && typeof global.SimStore.updateSecurityMeta === 'function') {
+          global.SimStore.updateSecurityMeta({ syncKeyCreatedAt: new Date().toISOString() });
+        }
       }
       return res;
     });
@@ -1492,7 +1524,7 @@
     }).catch(function (err) {
       var msg = (err && err.message) || String(err);
       if (/tidak dikenal.*simSyncStatus/i.test(msg)) {
-        var upgradeHint = 'Backend Google Apps Script belum diperbarui ke v3.32.0 (aksi simSyncStatus / simUpdateContactProfile belum ada). Tempel ulang gas/code.gs & Deploy New version.';
+        var upgradeHint = 'Backend Google Apps Script belum diperbarui ke v3.33.0 (aksi simSyncStatus / simUpdateContactProfile belum ada). Tempel ulang gas/code.gs & Deploy New version.';
         updateSyncConfig({ lastPullError: upgradeHint });
         if (tok) {
           return finishPullWithSnapshot(1, '', '').catch(function (e2) {

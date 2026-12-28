@@ -1,5 +1,14 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.33.0 • Build 74
+- **#1 HTTP Security Headers (`vercel.json`):** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `Strict-Transport-Security`, dan `Content-Security-Policy-Report-Only` (aman untuk GAS/CDN/kamera lokal).
+- **#2 PBKDF2-SHA256 PIN, Anti Brute-Force Lockout & Auto-Lock Idle (`assets/store.js`, `assets/app.js`):** upgrade otomatis hash PIN ke **PBKDF2 100.000 iterasi + salt acak**, penguncian portal 5 menit setelah 5× salah + log audit, serta **Auto-Lock layar idle** (bawaan 15 menit untuk `ADMIN`/`KEPALA_SEKOLAH`/`TAS`, plus tombol `Kunci Layar`).
+- **#3 & #4 GAS Rate-Limiting & Tanda Tangan QR `HMAC-SHA256` (`gas/code.gs`, `cek.html`):** throttle percobaan `syncKey` salah via `CacheService`, endpoint **`simSignDocumentQr`** & **`simVerifyDocumentQr`** berbasis `QR_HMAC_SECRET`, dan dukungan verifikasi `|SIG:` online di `cek.html`.
+- **#5 Backup Terenkripsi `.simbak` (`AES-256-GCM`) (`assets/store.js`, `assets/modules_ops.js`):** ekspor/pulih seluruh data + template surat kustom menggunakan passphrase via Web Crypto `AES-256-GCM`.
+- **#6 Validasi Berkas & Sinkron Cloud Template Surat Kustom (`src/modules/surat-resmi.js`, `assets/unified-bridge.js`):** batas ukuran **8 MB**, blokir 0-byte & ekstensi di luar `.docx/.doc/.pdf/.txt`, serta sinkronisasi **`customLetterTemplates`** lewat snapshot Cloud GAS.
+- **#7, #8 & #9 Skor Kesehatan Keamanan, Privasi UU PDP, Sync Diff, Watermark & Shimmer:** kartu skor 0–100 di `governance/otoritas`, modal kepatuhan **UU No. 27/2022 (UU PDP)**, ringkasan **Sync Diff** otomatis, **Watermark Cetak** opsional (`ASLI`/`SALINAN`/`ARSIP SEKOLAH`/`DRAFT`), dan utilitas CSS `.sim-skeleton`.
+- *Catatan #10:* Pembaruan `actions/checkout@v4` → `@v5` pada `.github/workflows/sync-ecosystem.yml` dilakukan langsung melalui editor web GitHub karena batasan scope token OAuth `workflow`.
+
 ## v3.32.0 • Build 73
 - **Insert Template Surat Kustom (`.docx`, `.doc`, `.pdf`, `.txt`) pada `1. Buat Surat Resmi` (`src/modules/surat-resmi.js`):**
   - Menambahkan tombol **`+ Insert Template (.docx / .pdf)`** (`#btnSrImportTpl`) dan panel editor interaktif `#srImportTplPanel` untuk TU/TAS/Admin menambahkan template surat sesuai kebijakan sekolah.

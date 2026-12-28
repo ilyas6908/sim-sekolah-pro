@@ -841,10 +841,23 @@
     };
   }
 
+  var MAX_TEMPLATE_FILE_BYTES = 8 * 1024 * 1024; // 8 MB
+  var ALLOWED_TEMPLATE_EXTS = { docx: 1, doc: 1, pdf: 1, txt: 1 };
+  var WATERMARK_OPTIONS = ['', 'ASLI', 'SALINAN', 'ARSIP SEKOLAH', 'DRAFT'];
+
   function extractTemplateFromFile(file) {
     if (!file) return Promise.reject(new Error('Pilih berkas .docx, .doc, atau .pdf terlebih dahulu.'));
     var fname = String(file.name || 'Template_Surat.docx');
     var ext = (fname.split('.').pop() || '').toLowerCase();
+    if (!ALLOWED_TEMPLATE_EXTS[ext]) {
+      return Promise.reject(new Error('Format .' + (ext || '?') + ' ditolak demi keamanan. Hanya berkas .docx, .doc, .pdf, atau .txt yang diizinkan.'));
+    }
+    if (typeof file.size === 'number' && file.size > MAX_TEMPLATE_FILE_BYTES) {
+      return Promise.reject(new Error('Ukuran berkas melebihi batas aman 8 MB (' + (file.size / (1024 * 1024)).toFixed(1) + ' MB). Kompres berkas terlebih dahulu.'));
+    }
+    if (typeof file.size === 'number' && file.size === 0) {
+      return Promise.reject(new Error('Berkas kosong (0 byte). Pilih dokumen lain yang berisi teks surat.'));
+    }
     var cleanTitle = fname.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || 'Template Kustom Sekolah';
 
     function blocksToDraft(blocks, detectedTitle) {
@@ -1062,7 +1075,14 @@
     var qrStrip = '<div style="display:flex;align-items:center;gap:10px;margin-top:16px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;page-break-inside:avoid">' +
       buildQrSvg(qrData, 54) +
       '<div style="font-size:8.3pt;color:#334155"><strong>Verifikasi Tata Naskah Dinas (QR)</strong><br>Kode: <code>' + esc(qrData) + '</code><br>Validasi keaslian dokumen resmi melalui halaman <em>cek.html</em>.</div></div>';
-    return kopHtml + bodyHtml + sigHtml + (tpl.signerMode !== 'single_kepsek' ? ccBlock(d.ccText) : '') + qrStrip;
+    var combined = kopHtml + bodyHtml + sigHtml + (tpl.signerMode !== 'single_kepsek' ? ccBlock(d.ccText) : '') + qrStrip;
+    if (d.watermarkText) {
+      var wmSafe = esc(String(d.watermarkText).toUpperCase().slice(0, 24));
+      return '<div class="sr-wm-wrap" style="position:relative;overflow:hidden;">' +
+        '<div style="pointer-events:none;user-select:none;position:absolute;top:42%;left:50%;transform:translate(-50%,-50%) rotate(-28deg);font-size:48pt;font-weight:900;letter-spacing:0.14em;color:rgba(15,23,42,0.065);white-space:nowrap;z-index:0;">' + wmSafe + '</div>' +
+        '<div style="position:relative;z-index:1;">' + combined + '</div></div>';
+    }
+    return combined;
   }
 
   function openStandalonePrintWindow(title, bodyHtml, opts) {
@@ -1678,6 +1698,9 @@
           '<div class="field-group"><label class="field-label">Sifat &amp; Lampiran</label><div style="display:flex;gap:6px;"><select id="srSifatSel" class="select" style="width:120px;">' +
           SIFAT_LIST.map(function (sf) { return '<option ' + (d.sifat === sf ? 'selected' : '') + '>' + esc(sf) + '</option>'; }).join('') +
           '</select><input id="srLampInp" class="input" value="' + esc(d.lampiran) + '" placeholder="- / 1 berkas" /></div></div>' +
+          '<div class="field-group"><label class="field-label">Watermark Cetak (Opsional)</label><select id="srWmSel" class="select">' +
+          WATERMARK_OPTIONS.map(function (wm) { return '<option value="' + esc(wm) + '"' + ((d.watermarkText || '') === wm ? ' selected' : '') + '>' + (wm ? esc('Watermark: ' + wm) : 'Tanpa Watermark') + '</option>'; }).join('') +
+          '</select></div>' +
           '</div>' +
           '<div class="field-group" style="margin-top:8px;"><label class="field-label">Nomor Surat Resmi (Otomatis Terisi, Dapat Diubah Bebas Sesuai Kebijakan Sekolah)</label>' +
           '<div style="display:flex;gap:6px;flex-wrap:wrap;"><input id="srMailNumberInp" class="input" style="flex:1;min-width:190px;font-family:var(--font-mono);font-weight:700;" value="' + esc(d.mailNumber) + '" required />' +
@@ -2040,6 +2063,9 @@
       var lampInp = hostEl.querySelector('#srLampInp');
       if (lampInp) lampInp.addEventListener('input', function () { state.draft.lampiran = lampInp.value; updatePreviewOnly(); });
 
+      var wmSel = hostEl.querySelector('#srWmSel');
+      if (wmSel) wmSel.addEventListener('change', function () { state.draft.watermarkText = wmSel.value; updatePreviewOnly(); });
+
       var mailNoInp = hostEl.querySelector('#srMailNumberInp');
       if (mailNoInp) mailNoInp.addEventListener('input', function () {
         state.customNumberEdited = true;
@@ -2339,6 +2365,8 @@
     CLASSIFICATION_PRESETS: CLASSIFICATION_PRESETS,
     LETTER_TEMPLATES: LETTER_TEMPLATES,
     CUSTOM_TPL_KEY: CUSTOM_TPL_KEY,
+    MAX_TEMPLATE_FILE_BYTES: MAX_TEMPLATE_FILE_BYTES,
+    WATERMARK_OPTIONS: WATERMARK_OPTIONS,
     PLACEHOLDER_TOKENS: PLACEHOLDER_TOKENS,
     SIFAT_LIST: SIFAT_LIST,
     DISP_INSTRUCTIONS: DISP_INSTRUCTIONS,

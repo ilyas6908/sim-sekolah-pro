@@ -2696,14 +2696,51 @@
         { key: "snp8", title: "Laporan Kesiapan Akreditasi 8 SNP", owner: "Tim Mutu Sekolah", summary: "Skor kesehatan data " + health.score + "%" },
         { key: "bos", title: "Buku Kas Umum (BKU) & Keuangan BOS", owner: "TAS / Bendahara", summary: st.financeEntries.length + " transaksi tercatat" }
       ];
+      var secScore = typeof S.computeSecurityScore === "function"
+        ? S.computeSecurityScore(global.UnifiedBridge && global.UnifiedBridge.getSyncConfig ? global.UnifiedBridge.getSyncConfig() : {})
+        : { score: 0, maxScore: 100, grade: "-", tone: "warn", items: [] };
+      var secMeta = typeof S.getSecurityMeta === "function" ? S.getSecurityMeta() : { autoLockMinutes: 15, lastBackupAt: "", lastSyncDiff: null };
+      var diffTxt = "";
+      if (secMeta.lastSyncDiff) {
+        var df = secMeta.lastSyncDiff;
+        var dfParts = [];
+        if (df.students) dfParts.push((df.students > 0 ? "+" : "") + df.students + " siswa");
+        if (df.staff) dfParts.push((df.staff > 0 ? "+" : "") + df.staff + " GTK");
+        if (df.schedule) dfParts.push((df.schedule > 0 ? "+" : "") + df.schedule + " jadwal");
+        if (df.agendas) dfParts.push((df.agendas > 0 ? "+" : "") + df.agendas + " agenda");
+        if (df.templates) dfParts.push((df.templates > 0 ? "+" : "") + df.templates + " template surat");
+        diffTxt = dfParts.length ? dfParts.join(" • ") : "Tidak ada perubahan jumlah entri";
+      }
       html += '<div class="panel-card" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">' +
         '<div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">' +
         '<span class="badge badge-ok">Peran Aktif: ' + S.esc(S.roleDisplayLabel()) + '</span>' +
         '<span class="badge ' + (enforced ? "badge-ok" : "badge-warn") + '">' + (enforced ? "Penegakan Otoritas AKTIF" : "Mode Lokal Default") + '</span>' +
         '</div><p style="margin:0;font-size:0.8rem;color:var(--text-muted);">Aturan otoritas &amp; status pengesahan Kepala Sekolah otomatis tersinkron ke seluruh HP/laptop Guru &amp; TU saat terhubung Cloud GAS.</p></div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+        '<button type="button" class="btn-outline btn-sm" id="btnOpenPrivacyModal">Kebijakan Privasi &amp; UU PDP</button>' +
         (canAuthority ? '<button type="button" class="btn-primary btn-sm" id="btnAuthShareLinks">Bagikan Link Portal per Peran &rarr;</button>' : '') +
         '<button type="button" class="btn-outline btn-sm" id="btnAuthOpenPortal">' + ico("shield", 14) + ' Pindah / Atur PIN Portal</button></div></div>' +
+        '<div id="securityScoreCard" class="panel-card sec-score-card sec-' + S.esc(secScore.tone) + '" style="margin-bottom:14px;">' +
+        '<div class="sec-score-head">' +
+        '<div><div class="sec-kicker">Skor Kesehatan Keamanan Sekolah</div>' +
+        '<div class="sec-score-line"><strong class="sec-score-num">' + secScore.score + '</strong><span class="sec-score-max">/' + secScore.maxScore + '</span> <span class="sec-grade-pill sec-' + S.esc(secScore.tone) + '">' + S.esc(secScore.grade) + '</span></div>' +
+        (diffTxt ? '<div style="font-size:0.74rem;color:var(--text-muted);margin-top:4px;">Sinkron terakhir: <strong>' + S.esc(diffTxt) + '</strong></div>' : '') +
+        '</div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
+        '<select id="secAutoLockSel" class="select" style="width:auto;min-width:130px;padding:6px 8px;font-size:0.78rem;">' +
+        [0, 5, 10, 15, 30].map(function (m) { return '<option value="' + m + '"' + (secMeta.autoLockMinutes === m ? ' selected' : '') + '>' + (m === 0 ? 'Auto-Lock: Nonaktif' : ('Auto-Lock: ' + m + ' mnt')) + '</option>'; }).join('') +
+        '</select>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnSaveAutoLock">Simpan Jeda</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnSecLockNow">Kunci Layar</button>' +
+        '<button type="button" class="btn-primary btn-sm" id="btnExportSimbak">Ekspor Backup .simbak</button>' +
+        '<label class="btn-outline btn-sm" style="cursor:pointer;margin:0;">Pulihkan .simbak<input id="inpImportSimbak" type="file" accept=".simbak,.json" style="display:none;" /></label>' +
+        '</div></div>' +
+        '<div class="sec-meter"><div class="sec-meter-fill sec-' + S.esc(secScore.tone) + '" style="width:' + Math.min(100, secScore.score) + '%;"></div></div>' +
+        '<div class="sec-check-grid">' +
+        secScore.items.map(function (it) {
+          return '<div class="sec-check-item ' + (it.ok ? 'is-ok' : 'is-warn') + '"><span>' + (it.ok ? '&#10003;' : '&#9888;') + '</span><div><strong>' + S.esc(it.label) + '</strong>' + (!it.ok && it.hint ? '<small>' + S.esc(it.hint) + '</small>' : '') + '</div></div>';
+        }).join('') +
+        '</div></div>' +
         '<div class="grid-2" style="margin-bottom:14px;">' +
         '<form id="authorityPolicyForm" class="panel-card">' +
         '<h4>1. Kebijakan Kewenangan (Admin Lembaga)</h4>' +
@@ -3190,6 +3227,76 @@
     if (btnAuthOpenPortal) btnAuthOpenPortal.addEventListener("click", function () {
       var pBtn = document.getElementById("btnPortalModal");
       if (pBtn) pBtn.click();
+    });
+
+    var btnSaveAutoLock = root.querySelector("#btnSaveAutoLock");
+    if (btnSaveAutoLock) btnSaveAutoLock.addEventListener("click", function () {
+      var sel = root.querySelector("#secAutoLockSel");
+      var mins = sel ? Math.max(0, Number(sel.value) || 0) : 15;
+      if (typeof S.updateSecurityMeta === "function") S.updateSecurityMeta({ autoLockMinutes: mins });
+      if (typeof global.SimResetIdleTimer === "function") global.SimResetIdleTimer();
+      ui().toast("AUTO-LOCK DISIMPAN", "Penguncian layar otomatis", mins > 0 ? ("Aktif setelah " + mins + " menit idle.") : "Dinonaktifkan.");
+      ctx.render();
+    });
+
+    var btnSecLockNow = root.querySelector("#btnSecLockNow");
+    if (btnSecLockNow) btnSecLockNow.addEventListener("click", function () {
+      if (typeof global.SimTriggerIdleLock === "function") global.SimTriggerIdleLock(true);
+    });
+
+    var btnExportSimbak = root.querySelector("#btnExportSimbak");
+    if (btnExportSimbak) btnExportSimbak.addEventListener("click", async function () {
+      var pw = typeof global.prompt === "function" ? global.prompt("Buat passphrase enkripsi Backup .simbak (minimal 6 karakter):") : "";
+      if (!pw) return;
+      try {
+        var encPayload = await S.exportEncryptedBackup(pw);
+        var dtTag = (S.todayIso ? S.todayIso() : "backup").replace(/-/g, "");
+        S.downloadBlob("simsekolah-backup-" + dtTag + ".simbak", encPayload, "application/json");
+        ui().toast("BACKUP TERENKRIPSI", "AES-256-GCM selesai", "File .simbak aman disimpan di Drive/flashdisk.");
+        ctx.render();
+      } catch (err) {
+        ui().toast("GAGAL ENKRIPSI", "Backup .simbak dibatalkan", (err && err.message) || String(err));
+      }
+    });
+
+    var inpImportSimbak = root.querySelector("#inpImportSimbak");
+    if (inpImportSimbak) inpImportSimbak.addEventListener("change", function () {
+      var f = inpImportSimbak.files && inpImportSimbak.files[0];
+      if (!f) return;
+      var pw = typeof global.prompt === "function" ? global.prompt("Masukkan passphrase untuk membuka " + f.name + ":") : "";
+      if (!pw) { inpImportSimbak.value = ""; return; }
+      var fr = new FileReader();
+      fr.onload = async function () {
+        try {
+          var res = await S.importEncryptedBackup(String(fr.result || ""), pw);
+          ui().toast("BACKUP DIPULIHKAN", "Dekripsi .simbak berhasil", (res && res.students ? res.students : 0) + " siswa dipulihkan.");
+          ctx.render();
+        } catch (err) {
+          ui().toast("GAGAL DEKRIPSI", "Passphrase salah atau file rusak", (err && err.message) || String(err));
+        } finally {
+          inpImportSimbak.value = "";
+        }
+      };
+      fr.readAsText(f, "utf-8");
+    });
+
+    var btnOpenPrivacy = root.querySelector("#btnOpenPrivacyModal");
+    if (btnOpenPrivacy) btnOpenPrivacy.addEventListener("click", function () {
+      var body = '<div style="font-size:0.84rem;line-height:1.55;display:grid;gap:10px;">' +
+        '<p style="margin:0;"><strong>Kepatuhan Perlindungan Data Pribadi (UU No. 27 Tahun 2022 / UU PDP)</strong> untuk lingkungan satuan pendidikan.</p>' +
+        '<ul style="margin:0;padding-left:18px;display:grid;gap:4px;">' +
+        '<li><strong>Data yang diproses:</strong> Identitas sekolah, data GTK/NIP, data siswa/NISN/kelas, presensi, nilai, surat resmi, dan nomor WA aktif untuk pemberitahuan agenda.</li>' +
+        '<li><strong>Biometrik &amp; lokalitas:</strong> Fitur verifikasi wajah hanya menyimpan hash/status lokal di perangkat dan tidak dibagikan ke pihak ketiga.</li>' +
+        '<li><strong>Kontrol akses:</strong> Otoritas inti dikunci untuk Admin Lembaga &amp; Kepala Sekolah, sementara Guru/TAS/Siswa hanya mengakses data sesuai perannya.</li>' +
+        '<li><strong>Backup &amp; retensi:</strong> Gunakan ekspor terenkripsi <code>.simbak</code> (AES-256-GCM) dan rotasi <code>syncKey</code> setiap maksimal 90 hari.</li>' +
+        '<li><strong>Hak pemilik data:</strong> Siswa, orang tua, dan GTK berhak meminta pembaruan atau penghapusan nomor WA / data pribadi melalui Admin sekolah.</li>' +
+        '</ul></div>';
+      if (ui().openModal) {
+        ui().openModal("Kebijakan Privasi &amp; Retensi Data Sekolah", body);
+      } else {
+        ui().toast("PRIVASI UU PDP", "Data sekolah terlindungi", "Kontrol akses peran & enkripsi .simbak aktif.");
+      }
+      if (typeof S.updateSecurityMeta === "function") S.updateSecurityMeta({ lastPrivacyAckAt: new Date().toISOString() });
     });
     var btnAuthShareLinks = root.querySelector("#btnAuthShareLinks");
     if (btnAuthShareLinks) btnAuthShareLinks.addEventListener("click", function () {
