@@ -1,13 +1,19 @@
 {
-  "version": "3.34.0",
-  "build": 78,
+  "version": "3.34.1",
+  "build": 79,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-28",
   "releaseDate": "2026-12-28",
   "highlights": [
-    "**Lintas Waktu Semester & Tahun Pelajaran Total (`v3.34.0`)**: kini **`agendas`** (kalender & notifikasi gelembung WA) juga diisolasi penuh per semester/tahun pelajaran (`PERIOD_SCOPED_KEYS`), pergantian Tahun Pelajaran / Semester dari modal **Identitas Sekolah Perangkat Ajar** otomatis terhubung ke **Brankas Periode**, dan statistik tiap arsip menampilkan jumlah **Agenda** & **Surat Keluar**."
+    "**Perangkat Ajar Selalu Terbuka Lintas Semester & TP (`v3.34.1`)**: `documents` (RPP+, LKPD, Modul Ajar) serta **Bank Perangkat Deep Learning (267+ dokumen & hasil impor)** kini dilepas dari isolasi semester sehingga **selalu terbuka & siap dipakai** lintas Ganjil/Genap dan lintas Tahun Pelajaran."
   ],
   "history": [
+    {
+      "version": "3.34.1",
+      "build": 79,
+      "date": "2026-12-28",
+      "notes": "Biarkan Perangkat Ajar (s.documents & Bank Perangkat Deep Learning) selalu terbuka lintas semester & tahun pelajaran (hapus 'documents' dari PERIOD_SCOPED_KEYS, nonaktifkan pengosongan applyDlBackup saat ganti periode, dan perbarui label #pmCopyDocs)."
+    },
     {
       "version": "3.34.0",
       "build": 78,

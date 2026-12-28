@@ -92,7 +92,7 @@
 
   function defaultState() {
     return {
-      version: "3.34.0",
+      version: "3.34.1",
       build: 53,
       accentTheme: "teal",
       kktpThreshold: 75,
@@ -188,7 +188,7 @@
   var listeners = [];
   var YEAR_SCOPED_KEYS = ["students", "sarpras"];
   var PERIOD_SCOPED_KEYS = [
-    "kktpThreshold", "weights", "documents", "attendance", "leaveRequests", "habits",
+    "kktpThreshold", "weights", "attendance", "leaveRequests", "habits",
     "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes",
     "journals", "dispositions", "outgoingLetters", "outgoingMailSeq", "financeEntries",
     "wakaBell", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes",
@@ -504,7 +504,7 @@
         }
       });
     }
-    base.version = "3.34.0";
+    base.version = "3.34.1";
     base.build = 61;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements", "agendas"].forEach(function (colKey) {
@@ -1507,7 +1507,7 @@
           grades: Array.isArray(d.grades) ? d.grades.length : 0,
           journals: Array.isArray(d.journals) ? d.journals.length : 0,
           schedule: Array.isArray(d.wakaSchedule) ? d.wakaSchedule.length : 0,
-          documents: Array.isArray(d.documents) ? d.documents.length : 0,
+          documents: Array.isArray(state.documents) ? state.documents.length : (Array.isArray(d.documents) ? d.documents.length : 0),
           agendas: Array.isArray(d.agendas) ? d.agendas.length : 0,
           letters: Array.isArray(d.outgoingLetters) ? d.outgoingLetters.length : 0
         }
@@ -1601,7 +1601,11 @@
         if (yVault[nAy] && Array.isArray(yVault[nAy].classesList) && yVault[nAy].classesList.length) {
           s.wakaBell = Object.assign(defaultWakaBell(), s.wakaBell || {}, { classesList: cloneDeep(yVault[nAy].classesList) });
         }
-        applyDlBackup(pVault[targetKey].dlBackup || null);
+        // Perangkat Ajar (s.documents & Bank Perangkat Deep Learning) sengaja dibiarkan terbuka lintas semester & TP
+        if (opts.isolateDocuments === true) {
+          if (savedPer.documents !== undefined) s.documents = cloneDeep(savedPer.documents);
+          applyDlBackup(pVault[targetKey].dlBackup || null);
+        }
       } else {
         resultMeta.createdNew = true;
         var prevVaultData = (pVault[curKey] && pVault[curKey].data) || {};
@@ -1646,10 +1650,8 @@
         s.questions = opts.copyQuestions !== false
           ? (prevVaultData.questions || []).map(function (q) { return Object.assign({}, cloneDeep(q), { id: uid("q") }); })
           : [];
-        if (opts.copyDocuments) {
-          s.documents = (prevVaultData.documents || []).map(function (d) { return Object.assign({}, cloneDeep(d), { id: uid("doc") }); });
-          applyDlBackup(pVault[curKey] ? pVault[curKey].dlBackup : null);
-        } else {
+        // Perangkat Ajar (s.documents & Bank Perangkat Deep Learning) selalu terbuka lintas semester & tahun pelajaran
+        if (opts.isolateDocuments === true) {
           s.documents = [];
           applyDlBackup(null);
         }

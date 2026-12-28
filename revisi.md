@@ -1,5 +1,10 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.34.1 • Build 79
+- **Perangkat Ajar Tetap Terbuka Lintas Semester & Tahun Pelajaran (`assets/store.js`, `index.html`):**
+  - Menghapus `"documents"` dari **`PERIOD_SCOPED_KEYS`** dan menonaktifkan pengosongan **`applyDlBackup(null)`** saat `switchPeriodView()` berjalan, sehingga **RPP+, LKPD, Modul Ajar, serta seluruh 267+ dokumen Bank Perangkat Deep Learning & hasil impor guru** tetap terbuka, utuh, dan siap dipakai di semua semester (`Ganjil`/`Genap`) maupun tahun pelajaran.
+  - Opsi `#pmCopyDocs` pada modal **Brankas Periode** diperbarui menjadi centang permanen **`Perangkat Ajar selalu terbuka lintas semester & TP`**.
+
 ## v3.34.0 • Build 78
 - **Isolasi Penuh Lintas Semester & Tahun Pelajaran (`assets/store.js`, `assets/app.js`, `src/modules/bin-deeplearning.js`):**
   - Menambahkan **`agendas`** ke dalam **`PERIOD_SCOPED_KEYS`** sehingga agenda kalender & notifikasi gelembung WA ikut **disembunyikan** saat pindah ke Semester Genap / Tahun Pelajaran baru, lalu **muncul kembali utuh** saat semester/TP sebelumnya dipanggil.
