@@ -1,14 +1,19 @@
 {
-  "version": "3.31.0",
-  "build": 71,
+  "version": "3.31.1",
+  "build": 72,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-28",
   "releaseDate": "2026-12-28",
   "highlights": [
-    "**Dropdown Daftar Nama Guru + NIP & Mapel Otomatis** di modal *Identitas Sekolah & Logo Kop Surat (Offline)* (`bin-deeplearning.js`): otomatis menarik roster guru dari **Data Guru Sekolah** (`SimStore` / `localStorage` / Cloud GAS), mengisi **NIP & Mapel** sesuai guru yang dipilih, plus pilihan lengkap **25+ Mapel Kemendikdasmen + Mapel Lainnya (ketik sendiri)**.",
-    "**Bank Perangkat Ajar Lengkap SELURUH 14 Mapel SMP Kelas VII, VIII & IX (`kurikulum-semua-mapel-dl.js`):** melengkapi **CP, ATP, Prota, Promes (30 mgg Ganjil/Genap), KKTP, dan Modul Ajar** untuk **BIN, Matematika, IPA, IPS, B. Inggris, Pendidikan Pancasila, KKA, PAIBP, PJOK, Informatika, Seni Budaya, Prakarya, Bahasa Daerah & BK** (total **267 perangkat ajar** siap pakai, cetak, dan ekspor Excel `=SUM(...)`!)."
+    "**Kunci Otoritas `Reset Bawaan` & `Hapus` Perangkat Ajar** di **`SIM Sekolah Pro`** dan **`26. SmartEdu One`** (`smartedu26-v50`): tombol & handler aksi **`Reset Bawaan`** (`#bindl_reset`) dan **`Hapus`** (`[data-bact=\"del\"]`) kini **hanya aktif untuk `ADMIN`, `KEPALA_SEKOLAH`, dan `WAKA_AKADEMIK` / `Waka Kurikulum`** (`SimStore.canRole('resetOrDeletePerangkat')` + `BinDeepLearningModule.canManageResetOrDelete()`). Guru biasa, TAS, dan Siswa/Ortu terkunci aman."
   ],
   "history": [
+    {
+      "version": "3.31.1",
+      "build": 72,
+      "date": "2026-12-28",
+      "notes": "Kunci ketat menu Reset Bawaan & Hapus perangkat ajar khusus ADMIN, KEPALA_SEKOLAH & WAKA_AKADEMIK/KURIKULUM di SIM Sekolah Pro & 26.SmartEdu (v50) — UI + handler defense-in-depth."
+    },
     {
       "version": "3.31.0",
       "build": 71,

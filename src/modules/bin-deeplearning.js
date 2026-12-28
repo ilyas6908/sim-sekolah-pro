@@ -1177,9 +1177,30 @@
     });
   }
 
+  function canManageResetOrDelete(ctx) {
+    if (ctx && typeof ctx.canResetDelete === 'function') {
+      return Boolean(ctx.canResetDelete());
+    }
+    var S = global.SimStore;
+    if (S && typeof S.canRole === 'function') {
+      return Boolean(S.canRole('resetOrDeletePerangkat'));
+    }
+    var boot = (ctx && ctx.S && ctx.S.boot) || {};
+    var role = String(boot.role || '').trim().toUpperCase();
+    if (role === 'ADMIN' || role === 'KEPSEK' || role === 'KEPALA_SEKOLAH' || role === 'WAKA' || role === 'WAKA_AKADEMIK' || role === 'WAKA_KURIKULUM' || role === 'KURIKULUM') {
+      return true;
+    }
+    var titleBlob = [boot.jabatan, boot.title, boot.position, boot.roleLabel].join(' ');
+    if (/waka\s*(akademik|kurikulum)|wakil\s*kepala|kepala\s*sekolah|kepsek|admin/i.test(titleBlob)) {
+      return true;
+    }
+    return false;
+  }
+
   function render(container, ctx) {
     if (!container) return;
     var ro = ctx && typeof ctx.isRO === 'function' ? ctx.isRO() : false;
+    var canResetDel = canManageResetOrDelete(ctx);
     var isOfflineMode = Boolean(ctx && ctx.offlineMode);
     var scope = ctx && typeof ctx.seScope === 'function' ? ctx.seScope() : 'default';
     var boot = (ctx && ctx.S && ctx.S.boot) || {};
@@ -1259,7 +1280,9 @@
       (ro ? '' : '<button type="button" class="btn btn-p sm" id="bindl_add"><i class="fa-solid fa-plus"></i> Tambah Modul</button>') +
       '<button type="button" class="btn sm" id="bindl_export"><i class="fa-solid fa-download"></i> Ekspor JSON</button>' +
       (ro ? '' : '<button type="button" class="btn sm" id="bindl_import"><i class="fa-solid fa-upload"></i> Impor JSON</button>') +
-      (ro ? '' : '<button type="button" class="btn sm btn-d" id="bindl_reset"><i class="fa-solid fa-rotate"></i> Reset Bawaan</button>') +
+      (canResetDel
+        ? '<button type="button" class="btn sm btn-d" id="bindl_reset" title="Khusus Admin, Kepala Sekolah &amp; Waka Akademik"><i class="fa-solid fa-rotate"></i> Reset Bawaan</button>'
+        : '<span class="badge b-gray" title="Menu Reset Bawaan &amp; Hapus hanya dapat diakses oleh Admin, Kepala Sekolah, dan Waka Akademik">Reset/Hapus: Admin · Kepsek · Waka</span>') +
       '<input type="file" id="bindl_import_file" accept=".json,application/json" style="display:none">' +
       '</div>' +
       '</div>' +
@@ -1353,7 +1376,7 @@
             '<button type="button" class="btn btn-p sm" data-bact="preview" data-kode="' + escHtml(d.kodeDokumen) + '"><i class="fa-solid fa-eye"></i> Pratinjau &amp; Cetak</button>' +
             '<button type="button" class="btn sm" data-bact="word" data-kode="' + escHtml(d.kodeDokumen) + '"><i class="fa-solid fa-download"></i> Word (.doc)</button>' +
             (ro ? '' : '<button type="button" class="btn sm" data-bact="edit" data-kode="' + escHtml(d.kodeDokumen) + '"><i class="fa-solid fa-pen"></i> Edit</button>') +
-            (ro ? '' : '<button type="button" class="btn sm btn-d" data-bact="del" data-kode="' + escHtml(d.kodeDokumen) + '"><i class="fa-solid fa-trash"></i> Hapus</button>') +
+            (canResetDel ? '<button type="button" class="btn sm btn-d" data-bact="del" data-kode="' + escHtml(d.kodeDokumen) + '" title="Khusus Admin, Kepala Sekolah &amp; Waka Akademik"><i class="fa-solid fa-trash"></i> Hapus</button>' : '') +
             '</div>' +
             '</div>';
         }
@@ -1934,7 +1957,10 @@
         });
       } else if (act === 'edit' && !ro) {
         openEditModal(doc);
-      } else if (act === 'del' && !ro) {
+      } else if (act === 'del') {
+        if (!canResetDel) {
+          return ctx.toast('Akses dibatasi: Hapus perangkat hanya untuk Admin, Kepala Sekolah, dan Waka Akademik.', 'err');
+        }
         ctx.confirmBox('Hapus perangkat <strong>' + escHtml(doc.judul) + '</strong> (' + escHtml(doc.kodeDokumen) + ') dari daftar?', function () {
           deleteDoc(scope, doc.kodeDokumen);
           ctx.toast('Perangkat dihapus dari daftar aktif.', 'ok');
@@ -2106,6 +2132,9 @@
     var rstBtn = container.querySelector('#bindl_reset');
     if (rstBtn) {
       rstBtn.onclick = function () {
+        if (!canResetDel) {
+          return ctx.toast('Akses dibatasi: Reset Bawaan hanya untuk Admin, Kepala Sekolah, dan Waka Akademik.', 'err');
+        }
         ctx.confirmBox('Kembalikan seluruh Bank Modul Deep Learning pada akun &amp; periode ini ke perangkat bawaan asli?', function () {
           resetScopeOverrides(scope);
           state.page = 1;
@@ -2138,6 +2167,7 @@
     saveOfflineIdentity: saveOfflineIdentity,
     getTeacherDirectoryList: getTeacherDirectoryList,
     getOfficialMapelGroups: getOfficialMapelGroups,
+    canManageResetOrDelete: canManageResetOrDelete,
     computeInitials: computeInitials
   };
 })(window);

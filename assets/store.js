@@ -92,7 +92,7 @@
 
   function defaultState() {
     return {
-      version: "3.31.0",
+      version: "3.31.1",
       build: 53,
       accentTheme: "teal",
       kktpThreshold: 75,
@@ -504,7 +504,7 @@
         }
       });
     }
-    base.version = "3.31.0";
+    base.version = "3.31.1";
     base.build = 61;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements", "agendas"].forEach(function (colKey) {
@@ -700,9 +700,34 @@
     return role === "KEPALA_SEKOLAH" || role === "TAS" || role === "SISWA_ORTU";
   }
 
+  function isWakaAkademikActive() {
+    var role = String(getActiveRole() || "").toUpperCase();
+    if (role === "WAKA_AKADEMIK" || role === "WAKA" || role === "WAKA_KURIKULUM") return true;
+    try {
+      var st = getState();
+      var activeName = String((st && st.school && st.school.teacherName) || "").trim().toLowerCase();
+      var activeNip = String((st && st.school && st.school.teacherNip) || "").replace(/\s+/g, "");
+      if (st && Array.isArray(st.staff) && (activeName || activeNip)) {
+        return st.staff.some(function (m) {
+          if (!m) return false;
+          var mName = String(m.name || "").trim().toLowerCase();
+          var mNip = String(m.nip || "").replace(/\s+/g, "");
+          var matched = (activeNip && mNip && mNip === activeNip) || (activeName && mName === activeName);
+          return matched && /waka\s*(akademik|kurikulum)|wakil\s*kepala/i.test(String(m.role || "") + " " + String(m.jabatan || ""));
+        });
+      }
+    } catch (e) {}
+    return false;
+  }
+
   function canRole(permKey, roleOverride) {
     var role = roleOverride || getActiveRole();
     var pol = getAuthorityPolicy();
+    if (permKey === "resetOrDeletePerangkat") {
+      var rUp = String(role || "").toUpperCase();
+      if (rUp === "ADMIN" || rUp === "KEPALA_SEKOLAH" || rUp === "KEPSEK" || rUp === "WAKA_AKADEMIK" || rUp === "WAKA" || rUp === "WAKA_KURIKULUM") return true;
+      return !roleOverride && isWakaAkademikActive();
+    }
     if (!isAuthorityEnforced() && role === "GURU") {
       return permKey !== "approveDocuments";
     }

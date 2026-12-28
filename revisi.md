@@ -1,5 +1,11 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.31.1 • Build 72
+- **Kunci Ketat Otoritas `Reset Bawaan` & `Hapus` Perangkat Ajar (`assets/store.js`, `assets/unified-bridge.js`, `src/modules/bin-deeplearning.js`, `26.SmartEdu/index.html`):**
+  - Menambahkan izin resmi **`resetOrDeletePerangkat`** di `SimStore.canRole()` (selalu aktif walau mode strict dimatikan) yang **hanya mengizinkan `ADMIN`, `KEPALA_SEKOLAH`/`KEPSEK`, dan `WAKA_AKADEMIK`/`Waka Kurikulum`** (baik dari peran aktif maupun jabatan guru di Data Guru).
+  - Menyembunyikan tombol **`Reset Bawaan`** (`#bindl_reset`) dan **`Hapus`** (`[data-bact="del"]`) bagi Guru biasa, TAS/TU, dan Siswa/Ortu (menampilkan lencana info `Reset/Hapus: Admin · Kepsek · Waka`), serta memblokir langsung pada handler klik (*defense in depth*).
+  - Disinkronkan ke **`26.SmartEdu-Claude-Antigravity-Pak-Ilyas`** (`smartedu26-v50`).
+
 ## v3.31.0 • Build 71
 - **Dropdown Daftar Nama Guru + Auto-Fill NIP & Mapel di Modal `Identitas Sekolah & Logo Kop Surat (Offline)` (`src/modules/bin-deeplearning.js`):**
   - Menambahkan dropdown **`#oid_guru_pick`** yang otomatis menarik seluruh guru dari **Data Guru Sekolah** (`SimStore` / `localStorage simsekolah_unified_v2` / Cloud GAS) dan langsung mengisi **Nama Guru (`#oid_guru`)**, **NIP (`#oid_gnip`)**, serta **Mata Pelajaran (`#oid_mapel`)**.

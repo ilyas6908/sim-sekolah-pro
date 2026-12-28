@@ -323,6 +323,10 @@
       },
       seScope: function () { return 'simpro_default'; },
       isRO: function () { return false; },
+      canResetDelete: function () {
+        var S = global.SimStore;
+        return S && typeof S.canRole === 'function' ? Boolean(S.canRole('resetOrDeletePerangkat')) : false;
+      },
       offlineMode: true,
       S: { boot: global.SmartEduModule.state.boot },
       onIdentityUpdated: function (saved) {
@@ -823,7 +827,7 @@
     }
     return {
       format: 'SIM_SEKOLAH_PRO_CLOUD_V2',
-      version: '3.31.0',
+      version: '3.31.1',
       savedAt: new Date().toISOString(),
       rev: syncCfg.remoteRev || 0,
       data: exportData,
@@ -1488,7 +1492,7 @@
     }).catch(function (err) {
       var msg = (err && err.message) || String(err);
       if (/tidak dikenal.*simSyncStatus/i.test(msg)) {
-        var upgradeHint = 'Backend Google Apps Script belum diperbarui ke v3.31.0 (aksi simSyncStatus / simUpdateContactProfile belum ada). Tempel ulang gas/code.gs & Deploy New version.';
+        var upgradeHint = 'Backend Google Apps Script belum diperbarui ke v3.31.1 (aksi simSyncStatus / simUpdateContactProfile belum ada). Tempel ulang gas/code.gs & Deploy New version.';
         updateSyncConfig({ lastPullError: upgradeHint });
         if (tok) {
           return finishPullWithSnapshot(1, '', '').catch(function (e2) {
