@@ -6,7 +6,27 @@ export const WHATSAPP_CTA_DISPLAY = '+628315882350';
 export const WHATSAPP_CTA_INTL = '628315882350';
 export const PIP_READ_NOTIF_KEY = 'simpip_read_notif_v1';
 export const PIP_NOTIF_MUTED_KEY = 'simpip_notif_muted_v1';
+export const PIP_THEME_KEY = 'simpip_theme_mode_v1';
 export const SIM_PIP_BRIDGE_KEY = 'sim_pip_public_notifs_v1';
+
+export function getThemeMode() {
+  try { return localStorage.getItem(PIP_THEME_KEY) === 'dark' ? 'dark' : 'light'; } catch { return 'light'; }
+}
+export function applyThemeMode(mode = 'light') {
+  const isDark = mode === 'dark';
+  try { localStorage.setItem(PIP_THEME_KEY, isDark ? 'dark' : 'light'); } catch {}
+  document.body.classList.toggle('theme-dark', isDark);
+  document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute('content', isDark ? '#070d18' : '#0f172a');
+  return mode;
+}
+export function toggleThemeMode() {
+  return applyThemeMode(getThemeMode() === 'dark' ? 'light' : 'dark');
+}
+export function initThemeManager() {
+  return applyThemeMode(getThemeMode());
+}
 
 let waWidgetCtrl = null;
 

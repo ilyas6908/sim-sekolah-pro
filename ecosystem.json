@@ -8,7 +8,7 @@
     "branch": "main",
     "url": "https://sim-sekolah-pro.vercel.app/",
     "versionUrl": "https://sim-sekolah-pro.vercel.app/version.json",
-    "expectedEngineVersion": "1.0.1",
+    "expectedEngineVersion": "1.1.0",
     "expectedPipVersion": "1.12.4"
   },
   "apps": [

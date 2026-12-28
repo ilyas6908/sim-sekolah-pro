@@ -4301,7 +4301,7 @@
     var S = global.SimStore;
     var escEco = (S && typeof S.esc === "function") ? S.esc : function (v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); };
     var defaultManifest = {
-      master: { expectedEngineVersion: "1.0.1", expectedPipVersion: "1.12.4" },
+      master: { expectedEngineVersion: "1.1.0", expectedPipVersion: "1.12.4" },
       apps: [
         { id: "sim-sekolah-pro", name: "SIM Sekolah Pro (Induk)", role: "Master & Portal Utama", repoUrl: "https://github.com/ilyas6908/sim-sekolah-pro", url: "https://sim-sekolah-pro.vercel.app/", versionUrl: "https://sim-sekolah-pro.vercel.app/version.json", expectedField: "version" },
         { id: "sim-pip-embedded", name: "SIM-PIP Terpadu (/pip/)", role: "Modul PIP di SIM Utama", repoUrl: "https://github.com/ilyas6908/sim-sekolah-pro/tree/main/pip", url: "https://sim-sekolah-pro.vercel.app/pip/", versionUrl: "https://sim-sekolah-pro.vercel.app/pip/version.json", expectedField: "pipVersion" },

@@ -1,5 +1,12 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.30.0 • Build 70
+- **#1 Auto-Notify Banner "Versi Baru Tersedia" (`assets/app.js`, `index.html`, `26.SmartEdu/index.html`):** cek otomatis `version.json` saat buka/kembali ke tab/tiap 10 menit, menampilkan tombol **Muat Ulang ke Versi Baru** yang membersihkan cache Service Worker (plus fix sinkron `APP_BUILD = 70`).
+- **#2 Paritas Dark Mode `SIM-PIP Terpadu (/pip/)` & Badge Versi Footer `26. SmartEdu One`:** menambahkan tombol `#btn-theme-toggle` + CSS `body.theme-dark` di `sim-sekolah-pro/pip/`, serta badge `#se26FooterVer` live di footer `26. SmartEdu One`.
+- **#3 Ekspor Prota & Promes ke Excel (`.xlsx`) Ber-Rumus `=SUM(...)` Aktif (`prota-promes-engine.js v1.1.0`, `bin-deeplearning.js`):** tombol **`Unduh Excel (.xlsx)`** di pratinjau Prota/Promes menghasilkan sheet `Prota` / `Promes Ganjil` / `Promes Genap` ber-rumus `=SUM(...)` aktif & lebar kolom rapi (tersinkron ke `26.SmartEdu/lib/`).
+- **#4 Rapikan Workflow GitHub Actions:** menghapus duplikat `scripts/github-workflow-sync-ecosystem.yml` dan menaikkan `actions/checkout@v4` → **`actions/checkout@v5`**.
+- **#5 Pengingat Mingguan Otomatis Admin (`gas/weekly-digest.gs` & `gas/PANDUAN-PENGINGAT-OTOMATIS.md`):** *Time-driven Trigger* Senin 07:00 WIB untuk rekap siswa PIP belum lapor, guru belum isi jurnal 7 hari, agenda `H-3` s.d. Hari Ini, log ke `AuditLog`, serta kirim via Telegram Bot dan/atau Email (`ScriptProperties`).
+
 ## v3.29.0 • Build 69
 - **Opsi C — Pusat Update & Sinkronisasi Ekosistem (3 Aplikasi Terpadu):**
   - Menambahkan manifest **`ecosystem.json`** + header CORS `Access-Control-Allow-Origin: *` pada `version.json` di **`sim-sekolah-pro`**, **`26.SmartEdu`**, dan **`28. LAPORAN PIP`**.

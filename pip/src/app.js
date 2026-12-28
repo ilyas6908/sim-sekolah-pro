@@ -94,13 +94,15 @@ import {
   getTodayIsoDate,
   initFloatingWhatsappWidget,
   initPipBottomDock,
+  initThemeManager,
   mountCalendarGridWidget,
   playPipNotifChime,
   refreshWhatsappNotifications,
   renderPartnerLogoSlider,
   renderUpcomingAgendaBannerHtml,
   syncPipBottomDockActive,
-  syncPublicPipNotifsBridge
+  syncPublicPipNotifsBridge,
+  toggleThemeMode
 } from './widgets.js';
 
 const APP_VERSION = '1.12.4';
@@ -2941,6 +2943,12 @@ async function handleRestoreBackupArchive(file, mode = 'merge', onSuccess) {
   }
   const res = await importBackupJson(payload, mode);
   applyBrandLogosToShell();
+  initThemeManager();
+  const themeBtn = document.getElementById('btn-theme-toggle');
+  if (themeBtn && !themeBtn.dataset.bound) {
+    themeBtn.dataset.bound = '1';
+    themeBtn.addEventListener('click', () => toggleThemeMode());
+  }
   mountPipWhatsappWidget();
   showToast(`Restore (${res.mode}) berhasil: ${res.count} entri diproses.`);
   if (onSuccess) onSuccess(res);
@@ -3173,6 +3181,12 @@ function renderSyncView() {
     if (confirm('Yakin reset database ke 55 siswa bawaan awal? Pastikan sudah Backup JSON atau ZIP jika ada foto penting.')) {
       await resetAllToDefaultSeed();
       applyBrandLogosToShell();
+  initThemeManager();
+  const themeBtn = document.getElementById('btn-theme-toggle');
+  if (themeBtn && !themeBtn.dataset.bound) {
+    themeBtn.dataset.bound = '1';
+    themeBtn.addEventListener('click', () => toggleThemeMode());
+  }
       mountPipWhatsappWidget();
       showToast('Database dikembalikan ke data awal XLSB.');
       setActiveTab('dashboard');
@@ -4190,6 +4204,12 @@ function renderPengaturanView() {
         const dataUrl = await compressBrandAssetFile(file, key === 'stempelTtdDataUrl' ? 720 : 480);
         await saveProfil({ [key]: dataUrl });
         applyBrandLogosToShell();
+  initThemeManager();
+  const themeBtn = document.getElementById('btn-theme-toggle');
+  if (themeBtn && !themeBtn.dataset.bound) {
+    themeBtn.dataset.bound = '1';
+    themeBtn.addEventListener('click', () => toggleThemeMode());
+  }
         const profNow = getCache().profil || {};
         if (String(profNow.gasWebhookUrl || '').trim()) {
           try {
@@ -4213,6 +4233,12 @@ function renderPengaturanView() {
       const key = b.dataset.assetReset;
       await saveProfil({ [key]: '' });
       applyBrandLogosToShell();
+  initThemeManager();
+  const themeBtn = document.getElementById('btn-theme-toggle');
+  if (themeBtn && !themeBtn.dataset.bound) {
+    themeBtn.dataset.bound = '1';
+    themeBtn.addEventListener('click', () => toggleThemeMode());
+  }
       const profNow = getCache().profil || {};
       if (String(profNow.gasWebhookUrl || '').trim()) {
         try {
@@ -4276,6 +4302,12 @@ function renderPengaturanView() {
 
     await saveProfil(data);
     applyBrandLogosToShell();
+  initThemeManager();
+  const themeBtn = document.getElementById('btn-theme-toggle');
+  if (themeBtn && !themeBtn.dataset.bound) {
+    themeBtn.dataset.bound = '1';
+    themeBtn.addEventListener('click', () => toggleThemeMode());
+  }
     mountPipWhatsappWidget();
     initPipBottomDock({
       onSelectTab: (tab) => setActiveTab(tab),
@@ -4354,6 +4386,12 @@ function renderPengaturanView() {
         const res = await pullPublicProfilFromGasCloud(gasUrl, gasToken);
         if (!res.ok) throw new Error('Belum ada data pengaturan tersimpan di Cloud / Code.gs belum diperbarui.');
         applyBrandLogosToShell();
+  initThemeManager();
+  const themeBtn = document.getElementById('btn-theme-toggle');
+  if (themeBtn && !themeBtn.dataset.bound) {
+    themeBtn.dataset.bound = '1';
+    themeBtn.addEventListener('click', () => toggleThemeMode());
+  }
         mountPipWhatsappWidget();
         showToast('Pengaturan publik (Logo, Stempel, WA Tim & SK Tim) berhasil ditarik dari Cloud!');
         renderPengaturanView();
@@ -4491,6 +4529,12 @@ function bindGlobalNavigation() {
         pullPublicProfilFromGasCloud(prof.gasWebhookUrl, prof.gasToken)
       ]);
       applyBrandLogosToShell();
+  initThemeManager();
+  const themeBtn = document.getElementById('btn-theme-toggle');
+  if (themeBtn && !themeBtn.dataset.bound) {
+    themeBtn.dataset.bound = '1';
+    themeBtn.addEventListener('click', () => toggleThemeMode());
+  }
       mountPipWhatsappWidget();
     }
     renderCurrentView();
@@ -4752,6 +4796,12 @@ async function bootstrap() {
       showToast('Koneksi Cloud GAS Tim PIP berhasil dipasang otomatis dari Link Setup!');
     }
     applyBrandLogosToShell();
+  initThemeManager();
+  const themeBtn = document.getElementById('btn-theme-toggle');
+  if (themeBtn && !themeBtn.dataset.bound) {
+    themeBtn.dataset.bound = '1';
+    themeBtn.addEventListener('click', () => toggleThemeMode());
+  }
     mountPipWhatsappWidget();
     initPipBottomDock({
       onSelectTab: (tab) => setActiveTab(tab),
@@ -4810,6 +4860,12 @@ async function bootstrap() {
           const masterRes = results[2] && results[2].status === 'fulfilled' ? results[2].value : null;
           if (pubOk) {
             applyBrandLogosToShell();
+  initThemeManager();
+  const themeBtn = document.getElementById('btn-theme-toggle');
+  if (themeBtn && !themeBtn.dataset.bound) {
+    themeBtn.dataset.bound = '1';
+    themeBtn.addEventListener('click', () => toggleThemeMode());
+  }
             mountPipWhatsappWidget();
           }
           if (agOk || pubOk || (masterRes && (masterRes.direction === 'pulled' || masterRes.direction === 'pushed'))) {

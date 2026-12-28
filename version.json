@@ -1,15 +1,21 @@
 {
-  "version": "3.29.0",
-  "build": 69,
+  "version": "3.30.0",
+  "build": 70,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-28",
   "releaseDate": "2026-12-28",
   "highlights": [
-    "Menambahkan **Panel Status Versi Ekosistem** di menu Admin **Cloud & Sinkron** (`ecosystem.json` + pembacaan live `version.json` lintas-origin dengan header CORS untuk **SIM Sekolah Pro**, **SIM-PIP `/pip/`**, **26. SmartEdu One**, dan **SIM-PIP Mandiri**).",
-    "Menambahkan skrip 1-klik lokal **`scripts/sync-ecosystem.ps1`** (mode `-DryRun`, `-SkipPush`, `-SkipDeploy`, `-IncludePipUi`, cek timestamp & *Privacy Guard* blokir `seed-data.js`).",
-    "Menambahkan workflow otomatis **GitHub Actions** (`.github/workflows/sync-ecosystem.yml`) berbasis secret **`ECOSYSTEM_SYNC_TOKEN`** (aman tanpa token di browser) beserta `version.json` & `vercel.json` di **`26.SmartEdu`**."
+    "**Auto-Notify Banner 'Versi Baru Tersedia'** di semua HP Guru/TU/Siswa (`assets/app.js` + `26.SmartEdu` checker `version.json` + tombol 1-klik **Muat Ulang ke Versi Baru** pembersih cache SW).",
+    "**Paritas Dark Mode di `SIM-PIP Terpadu (/pip/)`** (toggle `#btn-theme-toggle` sinkron dengan `28. LAPORAN PIP`) + **Badge Versi Live** di footer **`26. SmartEdu One`**.",
+    "**Ekspor Prota & Promes ke Excel (`.xlsx`) ber-rumus `=SUM(...)` aktif** (`SimProtaPromesEngine v1.1.0`), perapian workflow `actions/checkout@v5` (hapus duplikat template), dan skrip **`gas/weekly-digest.gs`** (Pengingat Mingguan Telegram/Email + `AuditLog`)."
   ],
   "history": [
+    {
+      "version": "3.30.0",
+      "build": 70,
+      "date": "2026-12-28",
+      "notes": "5 saran sekaligus: Auto-notify update banner (+1-click cache reload), dark mode parity sim-sekolah-pro/pip + footer version badge 26.SmartEdu, ekspor Prota/Promes ke Excel .xlsx ber-rumus =SUM aktif (engine v1.1.0), cleanup workflow template & checkout@v5, serta gas/weekly-digest.gs (Telegram/Email/AuditLog)."
+    },
     {
       "version": "3.29.0",
       "build": 69,

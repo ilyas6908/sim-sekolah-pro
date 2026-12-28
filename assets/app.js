@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.29.0";
-  var APP_BUILD = 61;
+  var APP_VERSION = "3.30.0";
+  var APP_BUILD = 70;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -2697,12 +2697,90 @@
 
   document.getElementById("updateToastCloseBtn")?.addEventListener("click", function () { updateToast?.classList.remove("is-visible"); });
   document.getElementById("footerVersionLabel").textContent = APP_SERIES;
-  document.getElementById("checkUpdateFooterBtn")?.addEventListener("click", function () {
+
+  var _lastNotifiedRemoteVer = "";
+  function forceReloadToLatestApp() {
+    var finish = function () {
+      try {
+        var u = new URL(location.href);
+        u.searchParams.set("_v", String(Date.now()));
+        location.replace(u.toString());
+      } catch (e) { location.reload(); }
+    };
+    if ("caches" in window && caches.keys) {
+      caches.keys().then(function (keys) {
+        return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+      }).catch(function () {}).then(function () {
+        if ("serviceWorker" in navigator && navigator.serviceWorker.getRegistrations) {
+          return navigator.serviceWorker.getRegistrations().then(function (regs) {
+            return Promise.all(regs.map(function (r) { return r.update().catch(function () {}); }));
+          }).catch(function () {});
+        }
+      }).then(finish);
+    } else { finish(); }
+  }
+  function isNewerRemoteVersion(d) {
+    if (!d || typeof d !== "object") return false;
+    var rBuild = Number(d.build || 0);
+    if (rBuild > APP_BUILD) return true;
+    var rv = String(d.version || "").trim();
+    if (!rv || rv === APP_VERSION) return false;
+    var a = rv.split(".").map(function (n) { return parseInt(n, 10) || 0; });
+    var b = APP_VERSION.split(".").map(function (n) { return parseInt(n, 10) || 0; });
+    for (var i = 0; i < Math.max(a.length, b.length); i++) {
+      if ((a[i] || 0) > (b[i] || 0)) return true;
+      if ((a[i] || 0) < (b[i] || 0)) return false;
+    }
+    return false;
+  }
+  function showUpdateBannerPrompt(d) {
+    var verTag = "v" + (d.version || APP_VERSION) + (d.build ? " • Build " + d.build : "");
+    var bEl = document.getElementById("updateToastBadge");
+    var tEl = document.getElementById("updateToastTitle");
+    var mEl = document.getElementById("updateToastMsg");
+    var aEl = document.getElementById("updateToastActions");
+    if (bEl) bEl.textContent = verTag;
+    if (tEl) tEl.textContent = "Versi Baru Tersedia!";
+    if (mEl) mEl.textContent = "Aplikasi telah diperbarui ke " + verTag + ". Klik tombol di bawah agar seluruh fitur & data memakai versi terbaru.";
+    if (aEl) {
+      aEl.style.display = "flex";
+      aEl.style.gap = "8px";
+      aEl.innerHTML = '<button type="button" class="btn-primary btn-sm" id="btnReloadNewVer">Muat Ulang ke Versi Baru</button>';
+      var btn = document.getElementById("btnReloadNewVer");
+      if (btn) btn.addEventListener("click", forceReloadToLatestApp);
+    }
+    if (updateToast) {
+      clearTimeout(toastTimer);
+      updateToast.classList.add("is-visible");
+    }
+  }
+  function checkForAppUpdate(manual) {
+    if (!navigator.onLine && !manual) return;
     fetch("version.json?t=" + Date.now(), { cache: "no-store" })
-      .then(function (r) { return r.json(); })
-      .then(function (d) { showToast("v" + (d.version || APP_VERSION), "Status Versi Aplikasi", d.notes || "Anda menjalankan " + APP_SERIES); })
-      .catch(function () { showToast(APP_SERIES, "Versi Aktif", "Aplikasi berjalan offline/lokal di " + APP_SERIES); });
-  });
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (d) {
+        if (isNewerRemoteVersion(d)) {
+          var key = (d.version || "") + "#" + (d.build || "");
+          if (manual || _lastNotifiedRemoteVer !== key) {
+            _lastNotifiedRemoteVer = key;
+            showUpdateBannerPrompt(d);
+          }
+        } else if (manual) {
+          var aEl = document.getElementById("updateToastActions");
+          if (aEl) aEl.style.display = "none";
+          showToast("v" + (d.version || APP_VERSION), "Sudah Versi Terbaru ✓", d.notes || "Anda menjalankan " + APP_SERIES);
+        }
+      })
+      .catch(function () {
+        if (manual) showToast(APP_SERIES, "Versi Aktif", "Aplikasi berjalan offline/lokal di " + APP_SERIES);
+      });
+  }
+  document.getElementById("checkUpdateFooterBtn")?.addEventListener("click", function () { checkForAppUpdate(true); });
+  if (typeof location !== "undefined" && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+    setTimeout(function () { checkForAppUpdate(false); }, 3500);
+    setInterval(function () { checkForAppUpdate(false); }, 600000);
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") checkForAppUpdate(false); });
+  }
 
   // =========================================================================
   // DIRTY FORM GUARD, AUTO-SAVE DRAFT LOKAL & POST-SAVE SYNC

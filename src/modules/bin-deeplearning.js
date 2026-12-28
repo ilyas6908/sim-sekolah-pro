@@ -1152,6 +1152,7 @@
         '<div class="row-wrap">' +
         '<button type="button" class="btn btn-p sm" id="bm_pr_print"><i class="fa-solid fa-print"></i> Cetak / Unduh PDF</button>' +
         '<button type="button" class="btn sm" id="bm_pr_word"><i class="fa-solid fa-download"></i> Unduh Word (.doc)</button>' +
+        ((doc.jenisDokumen === 'Prota' || doc.jenisDokumen === 'Promes') ? '<button type="button" class="btn sm btn-sky" id="bm_pr_xlsx"><i class="fa-solid fa-file-excel"></i> Unduh Excel (.xlsx)</button>' : '') +
         '<button type="button" class="btn sm" id="bm_pr_fs"><i class="fa-solid fa-grid"></i> Layar Penuh</button>' +
         (ro ? '' : '<button type="button" class="btn sm" id="bm_pr_edit"><i class="fa-solid fa-pen"></i> Edit Dokumen</button>') +
         '</div>' +
@@ -1168,6 +1169,7 @@
           var el = (handle && (handle.el || handle)) || document;
           var btnPrint = el.querySelector('#bm_pr_print');
           var btnWord = el.querySelector('#bm_pr_word');
+          var btnXlsx = el.querySelector('#bm_pr_xlsx');
           var btnFs = el.querySelector('#bm_pr_fs');
           var btnEdit = el.querySelector('#bm_pr_edit');
           if (btnPrint) {
@@ -1187,6 +1189,21 @@
               }, function (err) {
                 btnWord.disabled = false;
                 ctx.toast((err && err.message) || 'Gagal mengekspor Word.', 'err');
+              });
+            };
+          }
+          if (btnXlsx) {
+            btnXlsx.onclick = function () {
+              if (!global.SimProtaPromesEngine || typeof global.SimProtaPromesEngine.exportProtaPromesToXlsx !== 'function') {
+                return ctx.toast('Fitur ekspor Excel belum tersedia.', 'err');
+              }
+              btnXlsx.disabled = true;
+              global.SimProtaPromesEngine.exportProtaPromesToXlsx(doc, { sch: sch }).then(function (r) {
+                btnXlsx.disabled = false;
+                ctx.toast('Excel rumus =SUM() berhasil diunduh: ' + (r && r.filename ? r.filename : '.xlsx'), 'ok');
+              }, function (err) {
+                btnXlsx.disabled = false;
+                ctx.toast((err && err.message) || 'Gagal mengekspor Excel.', 'err');
               });
             };
           }
