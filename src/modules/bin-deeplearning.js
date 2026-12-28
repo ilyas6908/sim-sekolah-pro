@@ -1028,6 +1028,7 @@
       '<div class="bindl-actions row-wrap">' +
       ((isOfflineMode && !ro) ? '<button type="button" class="btn btn-sky sm" id="bindl_id_btn"><i class="fa-solid fa-school"></i> Identitas &amp; Logo</button>' : '') +
       (ro ? '' : '<button type="button" class="btn btn-p sm" id="bindl_import_doc"><i class="fa-solid fa-file-arrow-up"></i> Impor PDF / DOCX / Excel</button>') +
+      (ro ? '' : '<button type="button" class="btn btn-sky sm" id="bindl_gen_pp"><i class="fa-solid fa-wand-magic-sparkles"></i> Prota/Promes Otomatis</button>') +
       (ro ? '' : '<button type="button" class="btn btn-p sm" id="bindl_add"><i class="fa-solid fa-plus"></i> Tambah Modul</button>') +
       '<button type="button" class="btn sm" id="bindl_export"><i class="fa-solid fa-download"></i> Ekspor JSON</button>' +
       (ro ? '' : '<button type="button" class="btn sm" id="bindl_import"><i class="fa-solid fa-upload"></i> Impor JSON</button>') +
@@ -1259,6 +1260,7 @@
         '<div style="grid-column:1/-1"><label>Konten Teks Non-Tabel (awalan <code># </code> untuk Judul Bagian, <code>- </code> untuk poin daftar)</label>' +
         '<textarea class="inp" id="bf_text" rows="7" placeholder="# A. IDENTITAS MODUL&#10;Mata Pelajaran: Bahasa Indonesia&#10;- Tujuan pembelajaran pertama">' + escHtml(initialText) + '</textarea></div>' +
         '</div>' +
+        '<div id="bf_jp_panel"></div>' +
         '<div style="margin-top:12px"><label>Editor Sel Tabel Terstruktur (klik sel untuk menyunting langsung)</label>' +
         '<div id="bf_tables">' + renderEditableTablesHtml(tablesState) + '</div></div>';
 
@@ -1270,7 +1272,244 @@
         onOpen: function (handle) {
           var root = (handle && (handle.el || handle)) || document;
           var tblHost = root.querySelector('#bf_tables');
+          var jpPanel = root.querySelector('#bf_jp_panel');
+          var PPE = global.SimProtaPromesEngine;
           if (!tblHost) return;
+
+          function parseWeekIdxList(raw) {
+            return String(raw || '')
+              .split(/[,\s;]+/)
+              .map(function (s) { return parseInt(s, 10) - 1; })
+              .filter(function (n) { return isFinite(n) && n >= 0 && n < 30; });
+          }
+
+          function findMatchingDoc(jenisTarget, mapelTarget, kelasTarget) {
+            var list = getMergedDocuments(scope);
+            var mLow = String(mapelTarget || 'Bahasa Indonesia').toLowerCase();
+            var kStr = String(kelasTarget || 'VII').toUpperCase();
+            return list.find(function (d) {
+              var dm = String(d.mapel || 'Bahasa Indonesia').toLowerCase();
+              return d.jenisDokumen === jenisTarget && String(d.kelas || '').toUpperCase() === kStr && dm === mLow;
+            }) || null;
+          }
+
+          function syncTotalInputsInDom() {
+            if (!PPE) return;
+            var jVal = (root.querySelector('#bf_jenis') || {}).value || draft.jenisDokumen;
+            if (jVal === 'Prota') {
+              tablesState.forEach(function (tbl, ti) {
+                if (!PPE.isProtaTable(tbl)) return;
+                var info = PPE.recalcProtaTable(tbl);
+                if (info.totalRowIdx >= 0) {
+                  var lastCi = tbl.rows[info.totalRowIdx].length - 1;
+                  var inp = tblHost.querySelector('.bindl-cell-inp[data-ti="' + ti + '"][data-ri="' + info.totalRowIdx + '"][data-ci="' + lastCi + '"]');
+                  if (inp) inp.value = info.totalJp > 0 ? PPE.formatJpNum(info.totalJp) : '0';
+                }
+                var statEl = root.querySelector('#bf_prota_stat');
+                if (statEl) {
+                  var jpw = PPE.parseJpNum((root.querySelector('#pp_jpw') || {}).value) || PPE.getDefaultJpPerWeek((root.querySelector('#bf_mapel') || {}).value);
+                  var mg = PPE.parseJpNum((root.querySelector('#pp_mg') || {}).value) || 18;
+                  var mn = PPE.parseJpNum((root.querySelector('#pp_mn') || {}).value) || 18;
+                  var cad = PPE.parseJpNum((root.querySelector('#pp_cad') || {}).value) || 0;
+                  var target = Math.max(0, Math.round(jpw * (mg + mn) - cad));
+                  var diff = Math.round((info.totalJp - target) * 100) / 100;
+                  var clr = diff === 0 ? '#10b981' : (diff < 0 ? '#f59e0b' : '#ef4444');
+                  statEl.innerHTML = 'Total JP: <strong>' + info.totalJp + ' JP</strong> · Target: <strong>' + target + ' JP</strong> · Selisih: <strong style="color:' + clr + '">' + (diff > 0 ? '+' : '') + diff + ' JP</strong>';
+                }
+              });
+            } else if (jVal === 'Promes') {
+              var parts = [];
+              tablesState.forEach(function (tbl, ti) {
+                if (!PPE.isPromesTable(tbl)) return;
+                var info = PPE.recalcPromesTable(tbl);
+                if (info.totalRowIdx >= 0) {
+                  var row = tbl.rows[info.totalRowIdx];
+                  for (var ci = 1; ci < row.length; ci++) {
+                    var inp = tblHost.querySelector('.bindl-cell-inp[data-ti="' + ti + '"][data-ri="' + info.totalRowIdx + '"][data-ci="' + ci + '"]');
+                    if (inp) inp.value = (row[ci] && typeof row[ci] === 'object') ? String(row[ci].t || '') : String(row[ci] || '');
+                  }
+                }
+                var clr = (info.totalAllocJp > 0 && info.distributedJp === info.totalAllocJp) ? '#10b981' : '#f59e0b';
+                parts.push((ti === 0 ? 'Ganjil' : 'Genap') + ': <strong style="color:' + clr + '">' + info.distributedJp + '/' + info.totalAllocJp + ' JP</strong>');
+              });
+              var pStat = root.querySelector('#bf_promes_stat');
+              if (pStat && parts.length) pStat.innerHTML = parts.join(' · ');
+            }
+          }
+
+          function renderJpPanel() {
+            if (!jpPanel || !PPE) return;
+            var jVal = (root.querySelector('#bf_jenis') || {}).value || draft.jenisDokumen;
+            var mVal = (root.querySelector('#bf_mapel') || {}).value || draft.mapel || 'Bahasa Indonesia';
+            var defJpw = PPE.getDefaultJpPerWeek(mVal);
+            if (jVal === 'Prota') {
+              jpPanel.innerHTML =
+                '<div style="margin-top:12px;padding:11px 12px;border-radius:12px;border:1.5px solid rgba(20,184,166,.45);background:rgba(20,184,166,.08);">' +
+                '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+                '<strong style="font-size:0.86rem;">&#9889; Pengaturan JP Otomatis Program Tahunan (Prota &rarr; Promes)</strong>' +
+                '<span id="bf_prota_stat" style="font-size:0.78rem;"></span></div>' +
+                '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-bottom:8px;">' +
+                '<div><label style="font-size:11px;">JP/Minggu</label><input type="number" min="1" max="12" class="inp sm" id="pp_jpw" value="' + defJpw + '"></div>' +
+                '<div><label style="font-size:11px;">Mgg Ganjil</label><input type="number" min="1" max="26" class="inp sm" id="pp_mg" value="18"></div>' +
+                '<div><label style="font-size:11px;">Mgg Genap</label><input type="number" min="1" max="26" class="inp sm" id="pp_mn" value="18"></div>' +
+                '<div><label style="font-size:11px;">Cadangan JP</label><input type="number" min="0" max="100" class="inp sm" id="pp_cad" value="0"></div>' +
+                '<div><label style="font-size:11px;">Seragam JP</label><input type="number" min="1" max="24" class="inp sm" id="pp_uni" value="4"></div>' +
+                '</div>' +
+                '<div class="row-wrap" style="gap:6px;">' +
+                '<button type="button" class="btn sm btn-p" id="pp_btn_even">Bagi Rata JP</button>' +
+                '<button type="button" class="btn sm" id="pp_btn_uni">Isi Seragam</button>' +
+                '<button type="button" class="btn sm" id="pp_btn_sum">Hitung TOTAL</button>' +
+                '<button type="button" class="btn sm btn-sky" id="pp_btn_push_promes">Distribusi ke Promes &rarr;</button>' +
+                '</div></div>';
+
+              var btnEven = jpPanel.querySelector('#pp_btn_even');
+              if (btnEven) btnEven.onclick = function () {
+                tablesState.forEach(function (tbl) {
+                  if (!PPE.isProtaTable(tbl)) return;
+                  PPE.autoFillProtaJp(tbl, {
+                    mode: 'even',
+                    jpPerWeek: root.querySelector('#pp_jpw').value,
+                    weeksGanjil: root.querySelector('#pp_mg').value,
+                    weeksGenap: root.querySelector('#pp_mn').value,
+                    reserveJp: root.querySelector('#pp_cad').value,
+                    step: 2
+                  });
+                });
+                tblHost.innerHTML = renderEditableTablesHtml(tablesState);
+                syncTotalInputsInDom();
+                ctx.toast('JP Prota berhasil dibagi rata otomatis & TOTAL dihitung ulang.', 'ok');
+              };
+              var btnUni = jpPanel.querySelector('#pp_btn_uni');
+              if (btnUni) btnUni.onclick = function () {
+                var uVal = root.querySelector('#pp_uni').value || 4;
+                tablesState.forEach(function (tbl) {
+                  if (!PPE.isProtaTable(tbl)) return;
+                  PPE.autoFillProtaJp(tbl, { mode: 'uniform', uniformJp: uVal });
+                });
+                tblHost.innerHTML = renderEditableTablesHtml(tablesState);
+                syncTotalInputsInDom();
+                ctx.toast('Semua baris TP diisi seragam ' + uVal + ' JP & TOTAL diperbarui.', 'ok');
+              };
+              var btnSum = jpPanel.querySelector('#pp_btn_sum');
+              if (btnSum) btnSum.onclick = function () {
+                syncTotalInputsInDom();
+                ctx.toast('TOTAL JP Prota dihitung ulang otomatis.', 'ok');
+              };
+              var btnPush = jpPanel.querySelector('#pp_btn_push_promes');
+              if (btnPush) btnPush.onclick = function () {
+                var curMapel = (root.querySelector('#bf_mapel') || {}).value || 'Bahasa Indonesia';
+                var curKelas = (root.querySelector('#bf_kelas') || {}).value || 'VII';
+                var jpw = PPE.parseJpNum((root.querySelector('#pp_jpw') || {}).value) || PPE.getDefaultJpPerWeek(curMapel);
+                var protaTbl = tablesState.find(function (t) { return PPE.isProtaTable(t); });
+                if (!protaTbl) return ctx.toast('Tabel Prota tidak ditemukan pada dokumen ini.', 'err');
+                var pInfo = PPE.recalcProtaTable(protaTbl);
+                syncTotalInputsInDom();
+                var existingPromes = findMatchingDoc('Promes', curMapel, curKelas);
+                if (existingPromes && Array.isArray(existingPromes.blocks)) {
+                  var cloned = cloneJson(existingPromes);
+                  var usedMap = {};
+                  var matchedTotal = 0;
+                  cloned.blocks.forEach(function (blk) {
+                    if (blk && blk.type === 'table' && PPE.isPromesTable(blk)) {
+                      var resD = PPE.distributeProtaToPromesTable(blk, pInfo.entries, { jpPerWeek: jpw, usedMap: usedMap });
+                      matchedTotal += resD.matched || 0;
+                    }
+                  });
+                  cloned.alokasiWaktu = pInfo.totalJp + ' JP (' + jpw + ' JP/minggu)';
+                  saveDoc(scope, cloned);
+                  ctx.toast('Sukses! ' + matchedTotal + ' TP (' + pInfo.totalJp + ' JP) langsung terdistribusi ke Promes ' + curMapel + ' Kelas ' + curKelas + '.', 'ok');
+                } else {
+                  var tempProta = Object.assign({}, draft, { mapel: curMapel, kelas: curKelas, blocks: [protaTbl] });
+                  var newPromes = PPE.buildPromesDocFromProta(tempProta, { mapel: curMapel, kelas: curKelas, jpPerWeek: jpw });
+                  newPromes.penyusunNama = boot.name || '';
+                  newPromes.penyusunNip = boot.nip || '';
+                  var savedPr = saveDoc(scope, newPromes);
+                  ctx.toast('Promes baru dibuat & ' + pInfo.totalJp + ' JP otomatis terdistribusi (' + savedPr.kodeDokumen + ').', 'ok');
+                }
+                redraw();
+              };
+              syncTotalInputsInDom();
+            } else if (jVal === 'Promes') {
+              jpPanel.innerHTML =
+                '<div style="margin-top:12px;padding:11px 12px;border-radius:12px;border:1.5px solid rgba(56,189,248,.45);background:rgba(56,189,248,.08);">' +
+                '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+                '<strong style="font-size:0.86rem;">&#9889; Distribusi JP Otomatis Program Semester (Promes)</strong>' +
+                '<span id="bf_promes_stat" style="font-size:0.78rem;"></span></div>' +
+                '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:8px;">' +
+                '<div><label style="font-size:11px;">JP/Minggu</label><input type="number" min="1" max="12" class="inp sm" id="pm_jpw" value="' + defJpw + '"></div>' +
+                '<div><label style="font-size:11px;">Mulai Mgg Ke-</label><input type="number" min="1" max="20" class="inp sm" id="pm_start" value="1"></div>' +
+                '<div><label style="font-size:11px;">Blokir Ganjil (mgg)</label><input type="text" class="inp sm" id="pm_blk1" placeholder="mis. 13,14,25,26"></div>' +
+                '<div><label style="font-size:11px;">Blokir Genap (mgg)</label><input type="text" class="inp sm" id="pm_blk2" placeholder="mis. 12,13,24,25"></div>' +
+                '</div>' +
+                '<div class="row-wrap" style="gap:6px;">' +
+                '<button type="button" class="btn sm btn-sky" id="pm_btn_pull">&larr; Tarik &amp; Distribusi dari Prota</button>' +
+                '<button type="button" class="btn sm btn-p" id="pm_btn_redist">Distribusi Ulang Minggu</button>' +
+                '<button type="button" class="btn sm" id="pm_btn_sum">Hitung Jumlah Jam</button>' +
+                '</div></div>';
+
+              var btnPull = jpPanel.querySelector('#pm_btn_pull');
+              if (btnPull) btnPull.onclick = function () {
+                var curMapel = (root.querySelector('#bf_mapel') || {}).value || 'Bahasa Indonesia';
+                var curKelas = (root.querySelector('#bf_kelas') || {}).value || 'VII';
+                var protaDoc = findMatchingDoc('Prota', curMapel, curKelas);
+                if (!protaDoc) return ctx.toast('Prota ' + curMapel + ' Kelas ' + curKelas + ' belum ditemukan.', 'err');
+                var pTbl = (protaDoc.blocks || []).find(function (b) { return b && b.type === 'table' && PPE.isProtaTable(b); });
+                if (!pTbl) return ctx.toast('Tabel Prota tidak ditemukan.', 'err');
+                var pInfo = PPE.analyzeProtaTable(pTbl);
+                var jpw = PPE.parseJpNum((root.querySelector('#pm_jpw') || {}).value) || PPE.getDefaultJpPerWeek(curMapel);
+                var sWk = Math.max(0, (parseInt((root.querySelector('#pm_start') || {}).value, 10) || 1) - 1);
+                var blk1 = parseWeekIdxList((root.querySelector('#pm_blk1') || {}).value);
+                var blk2 = parseWeekIdxList((root.querySelector('#pm_blk2') || {}).value);
+                var usedMap = {};
+                var totalMatched = 0;
+                tablesState.forEach(function (tbl, ti) {
+                  if (!PPE.isPromesTable(tbl)) return;
+                  var rD = PPE.distributeProtaToPromesTable(tbl, pInfo.entries, {
+                    jpPerWeek: jpw,
+                    startWeek: ti === 0 ? sWk : 0,
+                    blockedWeeks: ti === 0 ? blk1 : blk2,
+                    usedMap: usedMap
+                  });
+                  totalMatched += rD.matched || 0;
+                });
+                tblHost.innerHTML = renderEditableTablesHtml(tablesState);
+                syncTotalInputsInDom();
+                ctx.toast('Tarik dari Prota selesai: ' + totalMatched + ' TP terdistribusi otomatis!', 'ok');
+              };
+              var btnRedist = jpPanel.querySelector('#pm_btn_redist');
+              if (btnRedist) btnRedist.onclick = function () {
+                var jpw = PPE.parseJpNum((root.querySelector('#pm_jpw') || {}).value) || 4;
+                var sWk = Math.max(0, (parseInt((root.querySelector('#pm_start') || {}).value, 10) || 1) - 1);
+                var blk1 = parseWeekIdxList((root.querySelector('#pm_blk1') || {}).value);
+                var blk2 = parseWeekIdxList((root.querySelector('#pm_blk2') || {}).value);
+                tablesState.forEach(function (tbl, ti) {
+                  if (!PPE.isPromesTable(tbl)) return;
+                  PPE.distributeProtaToPromesTable(tbl, null, {
+                    jpPerWeek: jpw,
+                    startWeek: ti === 0 ? sWk : 0,
+                    blockedWeeks: ti === 0 ? blk1 : blk2
+                  });
+                });
+                tblHost.innerHTML = renderEditableTablesHtml(tablesState);
+                syncTotalInputsInDom();
+                ctx.toast('Alokasi JP berhasil didistribusikan ulang ke kolom minggu.', 'ok');
+              };
+              var btnPSum = jpPanel.querySelector('#pm_btn_sum');
+              if (btnPSum) btnPSum.onclick = function () {
+                syncTotalInputsInDom();
+                ctx.toast('Jumlah jam per minggu & total semester dihitung ulang.', 'ok');
+              };
+              syncTotalInputsInDom();
+            } else {
+              jpPanel.innerHTML = '';
+            }
+          }
+
+          renderJpPanel();
+          var selJenisEl = root.querySelector('#bf_jenis');
+          if (selJenisEl) selJenisEl.addEventListener('change', renderJpPanel);
+          var selMapelEl = root.querySelector('#bf_mapel');
+          if (selMapelEl) selMapelEl.addEventListener('change', renderJpPanel);
 
           tblHost.addEventListener('input', function (ev) {
             var inp = ev.target.closest('.bindl-cell-inp');
@@ -1280,6 +1519,7 @@
             var ci = parseInt(inp.getAttribute('data-ci'), 10);
             if (tablesState[ti] && tablesState[ti].rows && tablesState[ti].rows[ri]) {
               tablesState[ti].rows[ri][ci] = updateCellValuePreservingMeta(tablesState[ti].rows[ri][ci], inp.value);
+              syncTotalInputsInDom();
             }
           });
 
@@ -1489,6 +1729,77 @@
         });
       };
     }
+
+    function openProtaPromesGeneratorModal() {
+      var PPE = global.SimProtaPromesEngine;
+      if (!PPE) return ctx.toast('Engine Prota/Promes belum termuat.', 'err');
+      var mapelChoices = Object.keys(PPE.MAPEL_JP_PRESETS);
+      var defMapel = (state.mapel && state.mapel !== 'ALL' && mapelChoices.indexOf(state.mapel) >= 0) ? state.mapel : 'Matematika';
+      var defKelas = (state.kelas && state.kelas !== 'ALL') ? state.kelas : 'VII';
+      var optsHtml = mapelChoices.map(function (m) {
+        return '<option value="' + escHtml(m) + '"' + (m === defMapel ? ' selected' : '') + '>' + escHtml(m) + ' (' + PPE.getDefaultJpPerWeek(m) + ' JP/mgg)</option>';
+      }).join('');
+      var kOpts = ['VII', 'VIII', 'IX'].map(function (k) {
+        return '<option value="' + k + '"' + (k === defKelas ? ' selected' : '') + '>Kelas ' + k + '</option>';
+      }).join('');
+
+      ctx.modal({
+        title: 'Buat Pasangan Prota & Promes Otomatis (Semua Mapel Kelas VII–IX)',
+        okText: 'Buat Prota + Promes',
+        body:
+          '<p class="hint" style="margin-top:0">Otomatis membuat <strong>1 Program Tahunan (Prota)</strong> dan <strong>1 Program Semester (Promes: Juli–Desember &amp; Januari–Juni)</strong> dengan JP terhitung &amp; terdistribusi rapi (menarik Bab &amp; TP dari dokumen ATP bila tersedia).</p>' +
+          '<div class="bindl-form-grid">' +
+          '<div><label>Mata Pelajaran</label><select class="inp" id="gpp_mapel">' + optsHtml + '</select></div>' +
+          '<div><label>Kelas</label><select class="inp" id="gpp_kelas">' + kOpts + '</select></div>' +
+          '<div><label>JP per Minggu</label><input type="number" min="1" max="12" class="inp" id="gpp_jpw" value="' + PPE.getDefaultJpPerWeek(defMapel) + '"></div>' +
+          '<div><label>Mode Pengisian JP</label><select class="inp" id="gpp_mode"><option value="even">Bagi Rata Otomatis</option><option value="uniform">Seragam 4 JP per Baris</option></select></div>' +
+          '<div><label>Minggu Efektif Ganjil</label><input type="number" min="1" max="26" class="inp" id="gpp_mg" value="18"></div>' +
+          '<div><label>Minggu Efektif Genap</label><input type="number" min="1" max="26" class="inp" id="gpp_mn" value="18"></div>' +
+          '</div>',
+        onOpen: function (handle) {
+          var el = (handle && (handle.el || handle)) || document;
+          var mSel = el.querySelector('#gpp_mapel');
+          var jInp = el.querySelector('#gpp_jpw');
+          if (mSel && jInp) {
+            mSel.addEventListener('change', function () {
+              jInp.value = String(PPE.getDefaultJpPerWeek(mSel.value));
+            });
+          }
+        },
+        onOk: function (handle) {
+          var el = (handle && (handle.el || handle)) || document;
+          var mVal = (el.querySelector('#gpp_mapel') || {}).value || 'Matematika';
+          var kVal = (el.querySelector('#gpp_kelas') || {}).value || 'VII';
+          var jpw = PPE.parseJpNum((el.querySelector('#gpp_jpw') || {}).value) || PPE.getDefaultJpPerWeek(mVal);
+          var mg = PPE.parseJpNum((el.querySelector('#gpp_mg') || {}).value) || 18;
+          var mn = PPE.parseJpNum((el.querySelector('#gpp_mn') || {}).value) || 18;
+          var mode = (el.querySelector('#gpp_mode') || {}).value || 'even';
+
+          var allDocs = getMergedDocuments(scope);
+          var atpDoc = allDocs.find(function (d) {
+            return d.jenisDokumen === 'ATP' && String(d.mapel || '').toLowerCase() === mVal.toLowerCase() && String(d.kelas || '').toUpperCase() === kVal;
+          });
+          var babItems = atpDoc ? PPE.extractBabItemsFromAtpDoc(atpDoc) : null;
+          var protaDoc = PPE.buildProtaDocTemplate({ mapel: mVal, kelas: kVal, jpPerWeek: jpw, weeksGanjil: mg, weeksGenap: mn, mode: mode, babItems: babItems });
+          protaDoc.penyusunNama = boot.name || '';
+          protaDoc.penyusunNip = boot.nip || '';
+          var savedProta = saveDoc(scope, protaDoc);
+          var promesDoc = PPE.buildPromesDocFromProta(protaDoc, { mapel: mVal, kelas: kVal, jpPerWeek: jpw });
+          promesDoc.penyusunNama = boot.name || '';
+          promesDoc.penyusunNip = boot.nip || '';
+          var savedPromes = saveDoc(scope, promesDoc);
+          state.mapel = mVal;
+          state.kelas = kVal;
+          state.jenis = 'ALL';
+          state.page = 1;
+          redraw();
+          ctx.toast('Berhasil membuat Prota (' + savedProta.kodeDokumen + ') & Promes (' + savedPromes.kodeDokumen + ') untuk ' + mVal + ' Kelas ' + kVal + '!', 'ok');
+        }
+      });
+    }
+
+    var genPpBtn = container.querySelector('#bindl_gen_pp');
+    if (genPpBtn) genPpBtn.onclick = openProtaPromesGeneratorModal;
 
     var addBtn = container.querySelector('#bindl_add');
     if (addBtn) addBtn.onclick = function () { openEditModal(null); };

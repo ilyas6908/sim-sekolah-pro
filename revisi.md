@@ -1,5 +1,15 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.28.0 • Build 66
+- **Pengaturan JP Otomatis Program Tahunan (`Prota`) ↔ Program Semester (`Promes`) Lintas Semua Mapel Kelas VII, VIII & IX (`src/modules/prota-promes-engine.js`, `src/modules/bin-deeplearning.js`):**
+  - Menambahkan modul *zero-dependency* **`SimProtaPromesEngine`** dengan preset JP/minggu standar Kemendikdasmen (BIN 6, MTK/IPA 5, IPS/ING 4, PPN/PAIBP/PJOK 3, Informatika/KKA/Seni/Prakarya/B. Daerah 2, BK 1).
+  - **Editor Prota:** panel pengaturan `JP/Minggu`, `Mgg Ganjil/Genap`, `Cadangan JP`, `Seragam JP`, tombol **`Bagi Rata JP`**, **`Isi Seragam`**, **`Hitung TOTAL`**, **`Distribusi ke Promes →`**, dan penjumlahan `TOTAL` *real-time* saat mengetik.
+  - **Editor Promes:** tombol **`← Tarik & Distribusi dari Prota`**, **`Distribusi Ulang Minggu`**, **`Hitung Jumlah Jam`**, dukungan blokir minggu libur/asesmen (`L`/`STS`/`SAS`/`ASAT`), serta penjumlahan otomatis **`JUMLAH JAM PELAJARAN`** (total semester & per 30 kolom minggu *Juli–Desember* / *Januari–Juni*).
+  - **Generator `+ Prota/Promes Otomatis`:** membentuk pasangan Prota + Promes untuk **semua mapel & kelas VII–IX** (otomatis menarik Bab & TP dari ATP bila tersedia).
+- **Sinkronisasi Zero-Overlap ke `26.SmartEdu-Claude-Antigravity-Pak-Ilyas` (`smartedu-one`):**
+  - Menyalin identik `prota-promes-engine.js` ke `lib/prota-promes-engine.js`, menambahkan hook tipis di `index.html` (`#bindl_gen_pp`, `#bf_mapel`, `#bf_jp_panel`), dan menaikkan `sw.js` ke `smartedu26-v47` tanpa menimpa struktur asli repo tersebut.
+- **Pembaruan Petunjuk (`assets/modules_ops.js`):** memperbarui langkah **Guru & Wali Kelas** dengan panduan Prota/Promes JP Otomatis.
+
 ## v3.27.0 • Build 65
 - **Bar Navigasi Bawah 5 Slot Modern di `SIM-PIP v1.11.0` (`pip/src/widgets.js`, `pip/src/styles.css`, `pip/src/app.js`):**
   - Menambahkan `.pip-dock-fixed` (gaya kapsul aktif teal bercahaya seperti SIM Sekolah Pro) & Bottom Sheet Drawer **`Lainnya`** yang otomatis menyesuaikan mode **Operator** (`Beranda | Data & Foto | Cetak | Nominasi | Lainnya`) dan **Siswa/Ortu** (`Beranda | Lapor PIP | Kalender | Petunjuk | Lainnya`), mengangkat gelembung WA agar tidak tertutup, tersembunyi saat cetak, dan disinkronkan identik ke **`28. LAPORAN PIP/`** & **`FOLDER-KHUSUS-GITHUB/`**.

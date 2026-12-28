@@ -1,15 +1,21 @@
 {
-  "version": "3.27.0",
-  "build": 65,
+  "version": "3.28.0",
+  "build": 66,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-27",
   "releaseDate": "2026-12-27",
   "highlights": [
-    "Menambahkan **Bar Navigasi Bawah 5 Slot Modern** (`.pip-dock-fixed`, kapsul aktif glowing teal gaya SIM Sekolah Pro) + **Bottom Sheet Drawer `Lainnya`** pada **`SIM-PIP v1.11.0`** (adaptif mode **Operator** vs **Siswa/Ortu**, aman *safe-area* & tersembunyi saat cetak), disinkronkan identik ke **`28. LAPORAN PIP/`** & **`FOLDER-KHUSUS-GITHUB/`**.",
-    "Menyelaraskan **Kalender Akademik & +Agenda** di halaman utama **`SIM Sekolah Pro`** agar tampil seragam dengan **SIM-PIP**: **bingkai warna mengalir** (`.cal-flowing-frame`), grid 2 kolom ringkas, tombol **`Hari Ini`**, **legenda titik warna** (`Agenda`/`Pengumuman`/`PIP`), **filter cepat**, **hitung mundur otomatis** (`HARI INI`/`BESOK`/`H-x`), tombol **Bagikan WA**, dan **integrasi agenda PIP publik** (`sim_pip_public_notifs_v1`).",
-    "Menjaga seluruh perbaikan sebelumnya (anti-timpa snapshot kosong `v1.10.3`, sinkron 2 arah `MasterPIP` `Rev #2` dengan **55 penerima, 21 nominasi, 12 alih wali, 3 agenda**, serta pembaruan **Petunjuk**)."
+    "Menambahkan **Engine JP Otomatis `Prota ↔ Promes`** (`SimProtaPromesEngine`) di menu **Perangkat Ajar** untuk **semua mata pelajaran & Kelas VII, VIII, IX**: preset JP/minggu Kemendikdasmen, mode **Bagi Rata / Seragam**, **TOTAL otomatis *real-time***, dan distribusi langsung ke 30 slot minggu **Promes (Juli–Desember & Januari–Juni)** + penjumlahan **`JUMLAH JAM PELAJARAN`** otomatis (skip minggu libur/STS/SAS).",
+    "Menambahkan generator 1-klik **`Prota/Promes Otomatis`** (otomatis menarik Bab & TP dari ATP bila tersedia) dan memperbarui **Petunjuk Guru**.",
+    "Tersinkronisasi **tanpa tumpang tindih** ke repositori **`26.SmartEdu-Claude-Antigravity-Pak-Ilyas`** (`lib/prota-promes-engine.js`, Vercel `smartedu-one-three.vercel.app`)."
   ],
   "history": [
+    {
+      "version": "3.28.0",
+      "build": 66,
+      "date": "2026-12-28",
+      "notes": "Engine JP Otomatis Prota <-> Promes (semua mapel kelas VII-IX), real-time TOTAL & JUMLAH JAM PELAJARAN, generator 1-klik, update Petunjuk Guru, dan sinkron zero-overlap ke 26.SmartEdu-Claude-Antigravity-Pak-Ilyas."
+    },
     {
       "version": "3.27.0",
       "build": 65,
