@@ -1171,6 +1171,17 @@
           logo_kab_url: nextKab,
           logo_url: nextSch
         });
+        var SRef = global.SimStore;
+        if (SRef && typeof SRef.switchPeriodView === 'function' && (saved.academic_year || saved.semester)) {
+          var curSc = (SRef.getState && SRef.getState().school) || {};
+          var nextAy = SRef.normalizeAcademicYear ? SRef.normalizeAcademicYear(saved.academic_year || curSc.academicYear) : saved.academic_year;
+          var nextSem = SRef.normalizeSemester ? SRef.normalizeSemester(saved.semester || curSc.semester) : saved.semester;
+          var prevAy = SRef.normalizeAcademicYear ? SRef.normalizeAcademicYear(curSc.academicYear) : curSc.academicYear;
+          var prevSem = SRef.normalizeSemester ? SRef.normalizeSemester(curSc.semester) : curSc.semester;
+          if (nextAy !== prevAy || nextSem !== prevSem) {
+            SRef.switchPeriodView(nextAy, nextSem, { setAsActive: true });
+          }
+        }
         ctx.toast('Identitas, Guru Penyusun, NIP, Mapel & Logo Kop Surat tersimpan.', 'ok');
         if (typeof onUpdated === 'function') onUpdated(saved);
       }

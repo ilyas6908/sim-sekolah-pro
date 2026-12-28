@@ -1,5 +1,12 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.34.0 • Build 78
+- **Isolasi Penuh Lintas Semester & Tahun Pelajaran (`assets/store.js`, `assets/app.js`, `src/modules/bin-deeplearning.js`):**
+  - Menambahkan **`agendas`** ke dalam **`PERIOD_SCOPED_KEYS`** sehingga agenda kalender & notifikasi gelembung WA ikut **disembunyikan** saat pindah ke Semester Genap / Tahun Pelajaran baru, lalu **muncul kembali utuh** saat semester/TP sebelumnya dipanggil.
+  - Memperbaiki fallback pembacaan `AGENDA_KEY` di `app.js` & `store.js` (`getActiveNotifications`) agar array `agendas: []` pada semester baru tidak menarik ulang agenda semester sebelumnya.
+  - Menghubungkan perubahan **Tahun Pelajaran / Semester** pada modal **Identitas Sekolah Perangkat Ajar** (`bin-deeplearning.js`) langsung ke **`SimStore.switchPeriodView()`**.
+  - Menampilkan ringkasan jumlah **Agenda** & **Surat Keluar** per arsip di modal **Brankas Periode** beserta pesan konfirmasi penyimpanan aman.
+
 ## v3.33.3 • Build 77
 - **Fix Letupan Api & Bintang Tak Muncul di Edge & Chrome Laptop (`assets/app.css`, `assets/app.js`, `pip/src/styles.css`):**
   - Memperbaiki akar masalah **`@media (prefers-reduced-motion: reduce)`** (aktif otomatis pada laptop Windows yang mematikan *Animation Effects*): sebelumnya `animation: none` membekukan `.fw-burst`, `.fw-star`, dan `.fw-ember` pada `opacity: 0` (hilang total!). Kini tetap tampil jelas dengan kilau statis lembut (`opacity: 0.82 / 0.96 / 0.88`) dan marquee santai `90s`.

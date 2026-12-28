@@ -92,7 +92,7 @@
 
   function defaultState() {
     return {
-      version: "3.33.3",
+      version: "3.34.0",
       build: 53,
       accentTheme: "teal",
       kktpThreshold: 75,
@@ -192,7 +192,7 @@
     "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes",
     "journals", "dispositions", "outgoingLetters", "outgoingMailSeq", "financeEntries",
     "wakaBell", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes",
-    "wakaConfig", "announcements", "effectiveWeeks", "kepsekApprovals"
+    "wakaConfig", "announcements", "agendas", "effectiveWeeks", "kepsekApprovals"
   ];
   var state = loadState();
 
@@ -504,7 +504,7 @@
         }
       });
     }
-    base.version = "3.33.3";
+    base.version = "3.34.0";
     base.build = 61;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements", "agendas"].forEach(function (colKey) {
@@ -1507,7 +1507,9 @@
           grades: Array.isArray(d.grades) ? d.grades.length : 0,
           journals: Array.isArray(d.journals) ? d.journals.length : 0,
           schedule: Array.isArray(d.wakaSchedule) ? d.wakaSchedule.length : 0,
-          documents: Array.isArray(d.documents) ? d.documents.length : 0
+          documents: Array.isArray(d.documents) ? d.documents.length : 0,
+          agendas: Array.isArray(d.agendas) ? d.agendas.length : 0,
+          letters: Array.isArray(d.outgoingLetters) ? d.outgoingLetters.length : 0
         }
       };
     });
@@ -1618,6 +1620,7 @@
         s.outgoingMailSeq = 1;
         s.financeEntries = [];
         s.announcements = [];
+        s.agendas = [];
         s.kepsekApprovals = {};
         s.substitutes = [];
         s.effectiveWeeks = cloneDeep(prevVaultData.effectiveWeeks || cleanBase.effectiveWeeks);
@@ -1661,8 +1664,15 @@
       }
       bindScheduleTeacherRefs(s);
       syncCurrentStateIntoVault(s);
+      try { localStorage.setItem(AGENDA_KEY, JSON.stringify(Array.isArray(s.agendas) ? s.agendas : [])); } catch (e) {}
     }, opts.setAsActive ? "Aktifkan Periode Belajar" : "Lihat Periode Belajar", nAy + " " + nSem);
 
+    if (typeof global.SimRefreshPeriodAgendas === "function") {
+      try { global.SimRefreshPeriodAgendas(); } catch (e) {}
+    }
+    if (typeof global.SimRefreshWaNotif === "function") {
+      try { global.SimRefreshWaNotif({ announceNew: false }); } catch (e) {}
+    }
     if (typeof global.SimAppRefreshIdentity === "function") global.SimAppRefreshIdentity();
     if (global.UnifiedBridge && typeof global.UnifiedBridge.syncRosterToLjk === "function") {
       try { global.UnifiedBridge.syncRosterToLjk(true); } catch (e) {}

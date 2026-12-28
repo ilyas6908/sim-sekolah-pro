@@ -1,13 +1,19 @@
 {
-  "version": "3.33.3",
-  "build": 77,
+  "version": "3.34.0",
+  "build": 78,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-28",
   "releaseDate": "2026-12-28",
   "highlights": [
-    "**Fix Efek Letupan Api & Bintang di Edge & Chrome Laptop (`v3.33.3`)**: memperbaiki bug `opacity: 0` saat Windows *Animation Effects* nonaktif (`prefers-reduced-motion: reduce`), menambah ruang atas/bawah bingkai desktop agar letupan tidak terpotong, dan auto-inject `.mitra-fx-layer` di `app.js` agar kebal cache HTML lama."
+    "**Lintas Waktu Semester & Tahun Pelajaran Total (`v3.34.0`)**: kini **`agendas`** (kalender & notifikasi gelembung WA) juga diisolasi penuh per semester/tahun pelajaran (`PERIOD_SCOPED_KEYS`), pergantian Tahun Pelajaran / Semester dari modal **Identitas Sekolah Perangkat Ajar** otomatis terhubung ke **Brankas Periode**, dan statistik tiap arsip menampilkan jumlah **Agenda** & **Surat Keluar**."
   ],
   "history": [
+    {
+      "version": "3.34.0",
+      "build": 78,
+      "date": "2026-12-28",
+      "notes": "Isolasi penuh lintas semester & tahun pelajaran (Time-Travel Vault): tambahkan agendas ke PERIOD_SCOPED_KEYS, cegah kebocoran AGENDA_KEY ke semester Genap / TP baru (app.js & getActiveNotifications), sinkron switchPeriodView() dari modal Identitas Sekolah Perangkat Ajar (bin-deeplearning.js), serta tampilkan jumlah Agenda & Surat di daftar Brankas Periode."
+    },
     {
       "version": "3.33.3",
       "build": 77,

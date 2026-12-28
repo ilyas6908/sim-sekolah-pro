@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.33.3";
-  var APP_BUILD = 77;
+  var APP_VERSION = "3.34.0";
+  var APP_BUILD = 78;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -513,7 +513,7 @@
           (p.isActive ? '<span class="badge badge-ok">Aktif</span> ' : '') +
           (p.isViewing ? '<span class="badge">Dibuka</span> ' : '') +
           (p.archived ? '<span class="badge badge-warn">Arsip</span>' : '') +
-          '<div style="font-size:0.72rem;color:var(--text-muted);">Siswa ' + p.stats.students + ' • Nilai ' + p.stats.grades + ' • Jurnal ' + p.stats.journals + ' • Jadwal ' + p.stats.schedule + ' • Dok ' + p.stats.documents + '</div></div>' +
+          '<div style="font-size:0.72rem;color:var(--text-muted);">Siswa ' + p.stats.students + ' • Nilai ' + p.stats.grades + ' • Jurnal ' + p.stats.journals + ' • Jadwal ' + p.stats.schedule + ' • Dok ' + p.stats.documents + (p.stats.agendas ? (' • Agenda ' + p.stats.agendas) : '') + (p.stats.letters ? (' • Surat ' + p.stats.letters) : '') + '</div></div>' +
           '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
           (!p.isViewing ? '<button type="button" class="btn-outline btn-sm" data-pm-open="' + S.esc(p.key) + '">Buka</button>' : '') +
           (!p.isActive && canManagePer ? '<button type="button" class="btn-primary btn-sm" data-pm-act="' + S.esc(p.key) + '">Aktifkan</button>' : '') +
@@ -613,8 +613,8 @@
     });
     closePeriodManagerModal();
     var msg = res.createdNew
-      ? ("Periode baru " + sem + " " + S.normalizeAcademicYear(ay) + " dibuka" + (res.promoted ? " (" + res.promoted + " siswa naik kelas, " + res.graduated + " lulus)." : "."))
-      : ("Seluruh data " + sem + " " + S.normalizeAcademicYear(ay) + " dipulihkan kembali.");
+      ? ("Periode baru " + sem + " " + S.normalizeAcademicYear(ay) + " dibuka — data periode sebelumnya disembunyikan aman di Brankas Periode" + (res.promoted ? " (" + res.promoted + " siswa naik kelas, " + res.graduated + " lulus)." : "."))
+      : ("Seluruh data " + sem + " " + S.normalizeAcademicYear(ay) + " dipulihkan kembali dari Brankas Periode.");
     if (typeof SimUI !== "undefined") SimUI.toast("Lintas Semester & TP", msg, setAct ? "AKTIF" : "ARSIP");
   });
 
@@ -2052,7 +2052,15 @@
   // =========================================================================
   var monthNames = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
   var today = new Date(), viewY = today.getFullYear(), viewM = today.getMonth(), selectedIso = S.todayIso();
-  var agendas = (Array.isArray(S.getState().agendas) && S.getState().agendas.length) ? S.getState().agendas.slice() : S.safeParse(S.AGENDA_KEY, []);
+  var agendas = Array.isArray(S.getState().agendas) ? S.getState().agendas.slice() : S.safeParse(S.AGENDA_KEY, []);
+  function refreshPeriodAgendasFromStore() {
+    var stAg = S.getState().agendas;
+    agendas = Array.isArray(stAg) ? stAg.slice() : [];
+    try { localStorage.setItem(S.AGENDA_KEY, JSON.stringify(agendas)); } catch (e) {}
+    if (typeof renderCalendar === "function") renderCalendar();
+    if (typeof renderAgendas === "function") renderAgendas();
+  }
+  global.SimRefreshPeriodAgendas = refreshPeriodAgendasFromStore;
   var editAgendaId = null;
 
   function saveAgendas() {
@@ -3370,7 +3378,7 @@
   global.SimAppOnCloudSyncApplied = function (info) {
     portalState = S.safeParse(S.PORTAL_KEY, { activeRole: portalState.activeRole || "GURU", pins: {} }) || { activeRole: "GURU", pins: {} };
     if (!portalState.pins) portalState.pins = {};
-    agendas = (Array.isArray(S.getState().agendas) && S.getState().agendas.length) ? S.getState().agendas.slice() : S.safeParse(S.AGENDA_KEY, []);
+    agendas = Array.isArray(S.getState().agendas) ? S.getState().agendas.slice() : [];
     try { localStorage.setItem(S.AGENDA_KEY, JSON.stringify(agendas)); } catch (e) {}
     refreshSchoolIdentity();
     updateWsSyncStatusPill();
