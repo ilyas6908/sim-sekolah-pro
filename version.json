@@ -1,13 +1,19 @@
 {
-  "version": "3.33.0",
-  "build": 74,
+  "version": "3.33.1",
+  "build": 75,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-28",
   "releaseDate": "2026-12-28",
   "highlights": [
-    "**Paket Pengamanan Berlapis & Modernisasi Profesional (`v3.33.0`)**: HTTP Security Headers di `vercel.json`, hash PIN **PBKDF2-SHA256 (100k iterasi)** + **Lockout 5x salah (5 menit)** + **Auto-Lock Layar Idle**, **Backup Terenkripsi `.simbak` (AES-256-GCM)**, **Skor Kesehatan Keamanan Sekolah (0–100)**, **Kebijakan Privasi UU PDP**, **Sync Diff**, **Rate-Limit `syncKey` & Tanda Tangan QR `HMAC-SHA256`** di `gas/code.gs` + `cek.html`, batas unggah 8 MB & allowlist file template surat, **Watermark Cetak** (`ASLI`/`SALINAN`/`ARSIP SEKOLAH`/`DRAFT`), serta **sinkronisasi Cloud untuk template surat kustom**."
+    "**Marquee Mitra Lebih Santai + Letupan Api & Bintang Meledak (`v3.33.1`)**: kecepatan slider mitra diperlambat menjadi **`64s`** (sangat nyaman dibaca & diklik) dan dipercantik dengan **5 letupan kembang api warna-warni**, **8 bintang meledak 4-ujung**, serta **6 percikan bara api** murni CSS GPU-accelerated (60fps, mendukung mode terang/gelap)."
   ],
   "history": [
+    {
+      "version": "3.33.1",
+      "build": 75,
+      "date": "2026-12-28",
+      "notes": "Marquee mitra lebih santai (24s -> 64s linear infinite) + lapisan .mitra-fx-layer dengan 5 letupan kembang api warna-warni (.fw-burst), 8 bintang meledak (.fw-star) & 6 percikan bara api (.fw-ember)."
+    },
     {
       "version": "3.33.0",
       "build": 74,

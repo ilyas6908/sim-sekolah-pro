@@ -1,5 +1,10 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.33.1 • Build 75
+- **Animasi Marquee Mitra Lebih Santai + Letupan Api & Bintang Meledak Warna Cantik (`index.html`, `assets/app.css`):**
+  - Memperlambat laju slider mitra dari **`24s`** → **`64s linear infinite`** agar jauh lebih santai, nyaman dibaca, dan mudah diklik (tetap berhenti saat hover).
+  - Menambahkan lapisan efek **`.mitra-fx-layer`** murni CSS GPU-accelerated (60fps, nol beban JS) berisi **5 letupan kembang api warna-warni (`.fw-burst`)**, **8 bintang meledak 4-ujung (`.fw-star`)**, dan **6 percikan bara api (`.fw-ember`)** dengan dukungan mode terang/gelap serta `prefers-reduced-motion`.
+
 ## v3.33.0 • Build 74
 - **#1 HTTP Security Headers (`vercel.json`):** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `Strict-Transport-Security`, dan `Content-Security-Policy-Report-Only` (aman untuk GAS/CDN/kamera lokal).
 - **#2 PBKDF2-SHA256 PIN, Anti Brute-Force Lockout & Auto-Lock Idle (`assets/store.js`, `assets/app.js`):** upgrade otomatis hash PIN ke **PBKDF2 100.000 iterasi + salt acak**, penguncian portal 5 menit setelah 5× salah + log audit, serta **Auto-Lock layar idle** (bawaan 15 menit untuk `ADMIN`/`KEPALA_SEKOLAH`/`TAS`, plus tombol `Kunci Layar`).
