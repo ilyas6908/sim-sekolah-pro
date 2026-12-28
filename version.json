@@ -1,13 +1,19 @@
 {
-  "version": "3.33.1",
-  "build": 75,
+  "version": "3.33.2",
+  "build": 76,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-28",
   "releaseDate": "2026-12-28",
   "highlights": [
-    "**Marquee Mitra Lebih Santai + Letupan Api & Bintang Meledak (`v3.33.1`)**: kecepatan slider mitra diperlambat menjadi **`64s`** (sangat nyaman dibaca & diklik) dan dipercantik dengan **5 letupan kembang api warna-warni**, **8 bintang meledak 4-ujung**, serta **6 percikan bara api** murni CSS GPU-accelerated (60fps, mendukung mode terang/gelap)."
+    "**Optimalisasi Semua Perangkat (`v3.33.2`)**: lapisan letupan api & bintang meledak kini selalu tampil jelas membingkai tepi atas/bawah lencana mitra (`z-index: 3`, `pointer-events: none`), ukuran & kecepatan adaptif untuk **Desktop (`64s`), Tablet (`56s`), dan HP (`52s`)** bebas overflow, serta diselaraskan ke **`SIM-PIP (/pip/)`**."
   ],
   "history": [
+    {
+      "version": "3.33.2",
+      "build": 76,
+      "date": "2026-12-28",
+      "notes": "Responsif semua device untuk efek letupan api + bintang meledak (Desktop 64s, Tablet 56s, HP 52s), z-index layering agar efek tidak tertutup lencana putih, overflow-x: clip, serta paritas kecepatan marquee santai di pip/src/styles.css."
+    },
     {
       "version": "3.33.1",
       "build": 75,

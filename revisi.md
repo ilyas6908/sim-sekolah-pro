@@ -1,5 +1,11 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.33.2 • Build 76
+- **Optimalisasi Efek Letupan Api & Bintang Meledak untuk Semua Perangkat (`assets/app.css`, `pip/src/styles.css`):**
+  - Menaikkan `.mitra-fx-layer` ke **`z-index: 3` (`pointer-events: none`)** dan menggeser posisi **5 `.fw-burst`** ke bingkai atas & bawah sehingga warna letupan api & bintang meledak **selalu terlihat jelas** tanpa tertutup lencana mitra putih maupun menghalangi klik/tap.
+  - Breakpoint responsif penuh: **Desktop (`64s`, `118px`)**, **Tablet `<=1024px` (`56s`, `96px`)**, dan **HP/Mobile `<=640px` (`52s`, `74px`, `overflow-x: clip`, badge kompak)**.
+  - Menyelaraskan laju slider **`SIM-PIP (/pip/)`** (`36s` → **`64s`** desktop / **`52s`** HP).
+
 ## v3.33.1 • Build 75
 - **Animasi Marquee Mitra Lebih Santai + Letupan Api & Bintang Meledak Warna Cantik (`index.html`, `assets/app.css`):**
   - Memperlambat laju slider mitra dari **`24s`** → **`64s linear infinite`** agar jauh lebih santai, nyaman dibaca, dan mudah diklik (tetap berhenti saat hover).

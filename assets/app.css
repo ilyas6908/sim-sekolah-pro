@@ -585,20 +585,21 @@ section { padding: 24px 0; }
 .hero-mitra-strip {
   position: relative;
   overflow: hidden;
-  padding: 20px 0 18px;
+  overflow-x: clip;
+  padding: 28px 0 22px;
   margin-top: -4px;
   isolation: isolate;
 }
 .hero-mitra-strip .mitra-more-row {
   position: relative;
-  z-index: 2;
+  z-index: 4;
 }
 .mitra-fx-layer {
   position: absolute;
   inset: 0;
   pointer-events: none;
   overflow: hidden;
-  z-index: 1;
+  z-index: 3;
 }
 .fw-burst {
   position: absolute;
@@ -634,11 +635,11 @@ section { padding: 24px 0; }
   background: radial-gradient(circle, #fff 0%, var(--fw-c2, #fbbf24) 38%, var(--fw-c3, #22d3ee) 68%, transparent 100%);
   filter: blur(1px);
 }
-.fw-b1 { left: 11%; top: 44%; --fw-c1: #ff4d94; --fw-c2: #facc15; --fw-c3: #fb7185; animation-delay: 0s; animation-duration: 4.8s; }
-.fw-b2 { left: 31%; top: 30%; --fw-c1: #f97316; --fw-c2: #fde047; --fw-c3: #f43f5e; animation-delay: 1.4s; animation-duration: 5.2s; }
-.fw-b3 { left: 52%; top: 52%; --fw-c1: #06b6d4; --fw-c2: #a855f7; --fw-c3: #38bdf8; animation-delay: 2.6s; animation-duration: 4.5s; }
-.fw-b4 { left: 73%; top: 34%; --fw-c1: #ec4899; --fw-c2: #fb923c; --fw-c3: #facc15; animation-delay: 0.8s; animation-duration: 5.0s; }
-.fw-b5 { left: 89%; top: 50%; --fw-c1: #10b981; --fw-c2: #facc15; --fw-c3: #2dd4bf; animation-delay: 3.1s; animation-duration: 4.9s; }
+.fw-b1 { left: 10%; top: 20%; --fw-c1: #ff4d94; --fw-c2: #facc15; --fw-c3: #fb7185; animation-delay: 0s; animation-duration: 4.8s; }
+.fw-b2 { left: 30%; top: 82%; --fw-c1: #f97316; --fw-c2: #fde047; --fw-c3: #f43f5e; animation-delay: 1.4s; animation-duration: 5.2s; }
+.fw-b3 { left: 52%; top: 18%; --fw-c1: #06b6d4; --fw-c2: #a855f7; --fw-c3: #38bdf8; animation-delay: 2.6s; animation-duration: 4.5s; }
+.fw-b4 { left: 74%; top: 82%; --fw-c1: #ec4899; --fw-c2: #fb923c; --fw-c3: #facc15; animation-delay: 0.8s; animation-duration: 5.0s; }
+.fw-b5 { left: 90%; top: 22%; --fw-c1: #10b981; --fw-c2: #facc15; --fw-c3: #2dd4bf; animation-delay: 3.1s; animation-duration: 4.9s; }
 
 @keyframes fwBurstAnim {
   0% { opacity: 0; transform: translate(-50%, -50%) scale(0.08) rotate(0deg); }
@@ -702,6 +703,23 @@ section { padding: 24px 0; }
 
 [data-theme="dark"] .fw-burst { filter: brightness(1.28) saturate(1.22); }
 [data-theme="dark"] .fw-star { filter: drop-shadow(0 0 9px var(--st-c, #facc15)) brightness(1.18); }
+
+/* Responsive All Devices (Tablet & HP/Mobile) */
+@media (max-width: 1024px) {
+  .hero-mitra-strip { padding: 24px 0 20px; }
+  .fw-burst { width: 96px; height: 96px; }
+  .fw-star { width: 16px; height: 16px; }
+  .marquee-track { animation-duration: 56s; }
+}
+@media (max-width: 640px) {
+  .hero-mitra-strip { padding: 22px 0 18px; }
+  .marquee-wrap { padding: 14px 0; -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%); mask-image: linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%); }
+  .marquee-track { gap: 12px; animation-duration: 52s; }
+  .partner-pill { padding: 8px 13px; min-height: 36px; font-size: 0.79rem; border-radius: 12px; }
+  .fw-burst { width: 74px; height: 74px; }
+  .fw-star { width: 13px; height: 13px; }
+  .fw-ember { width: 5px; height: 5px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .marquee-track, .fw-burst, .fw-star, .fw-ember {

@@ -1734,7 +1734,7 @@ body:not(.portal-student-mode) #btn-operator-login {
   display: flex;
   width: max-content;
   will-change: transform;
-  animation: partnerMarquee 36s linear infinite;
+  animation: partnerMarquee 64s linear infinite;
 }
 
 .logo-marquee-viewport:hover .logo-marquee-track,
@@ -1978,6 +1978,9 @@ body:not(.portal-student-mode) #btn-operator-login {
   .partner-trail-connector {
     width: 62px;
     height: 18px;
+  }
+  .logo-marquee-track {
+    animation-duration: 52s;
   }
   @keyframes partnerSparkJet {
     0% { transform: translate(2px, -50%) scale(1.05); opacity: 0.95; }
