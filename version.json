@@ -1,13 +1,19 @@
 {
-  "version": "3.36.0",
-  "build": 87,
+  "version": "3.36.1",
+  "build": 88,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-29",
   "releaseDate": "2026-12-29",
   "highlights": [
-    "**Preservasi Format & File Asli Impor DOCX/PDF (`v3.36.0`)**: file `.docx` / `.pdf` yang diimpor ke `RPP+ & Perangkat` kini disimpan utuh di IndexedDB (`SmartEdu26DB`) dengan **2 mode tampilan (`Dokumen Asli` & `Tampilan Rapi`)**, **PDF Viewer halaman asli**, **tabel identitas sejajar (`:`)**, **bold/warna/shading/tabel merge/gambar tertanam**, **bingkai tipis rapi (Opsi A)**, serta tombol **`Unduh File Asli`**."
+    "**Rapikan Tabel Tanda Tangan Impor DOCX, Kotak Editable Tinggi & Pembaruan Akses + Peringatan (`v3.36.1`)**: blok TTD impor DOCX kini bebas garis kotak/kolom tengah dengan ruang TTD **`54px`** & **`.ub-sig-date`** live; sel tabel editable berubah menjadi **`<textarea>` multi-baris tinggi (`132px` utk TTD)**; **Admin akses penuh ke semua data**, **semua Guru bisa Hapus perangkat ajar**, dan **semua aksi sensitif (`Hapus`, `Reset Bawaan`, `Hapus Baris`, `Impor`) dilengkapi konfirmasi peringatan *Pastikan Anda yakin...***."
   ],
   "history": [
+    {
+      "version": "3.36.1",
+      "build": 88,
+      "date": "2026-12-29",
+      "notes": "Fix format tanda tangan impor DOCX (baca border w:tblBorders/none/nil XML asli, hapus kotak & kolom tengah, sisip ruang TTD 54px, bold+underline nama, bungkus .ub-sig-date). Ganti input sel tabel editor ke textarea multi-baris tinggi (min-height 46px normal, 132px Blok Tanda Tangan). Update otoritas: ADMIN akses penuh semua data aplikasi, GURU aktif akses Hapus perangkat ajar (deletePerangkat), Reset Bawaan tetap Admin/Kepsek/Waka, serta tambah dialog konfirmasi peringatan 'Pastikan Anda yakin...' pada Hapus, Reset Bawaan, Hapus Baris & Impor."
+    },
     {
       "version": "3.36.0",
       "build": 87,

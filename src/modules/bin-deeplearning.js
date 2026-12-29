@@ -876,6 +876,25 @@
     return newValue;
   }
 
+  function isSignatureTableData(tbl) {
+    var rows = Array.isArray(tbl && tbl.rows) ? tbl.rows : [];
+    if (!rows.length || rows.length > 3) return false;
+    var blob = '';
+    for (var r = 0; r < rows.length; r++) {
+      var row = Array.isArray(rows[r]) ? rows[r] : [];
+      for (var c = 0; c < row.length; c++) blob += ' ' + getCellProps(row[c]).text;
+    }
+    return /\b(mengetahui|kepala\s+sekolah|kepala\s+smp|guru\s+mata\s+pelajaran|wali\s+kelas|koordinator\s+tatib)\b/i.test(blob) && /\b(nip\.?|nuptk|nbm)\b/i.test(blob);
+  }
+
+  function calcTextareaRows(txt, isSig) {
+    var s = String(txt || '');
+    var nl = (s.match(/\n/g) || []).length + 1;
+    var est = Math.max(nl, Math.ceil(s.length / 42));
+    if (isSig) return Math.max(6, Math.min(10, est + 1));
+    return Math.max(2, Math.min(7, est));
+  }
+
   function renderEditableTablesHtml(tables) {
     if (!Array.isArray(tables) || tables.length === 0) {
       return '<div class="bindl-ed-card"><p class="hint" style="margin:0 0 8px">Belum ada tabel terstruktur pada dokumen ini.</p>' +
@@ -885,8 +904,9 @@
     for (var t = 0; t < tables.length; t++) {
       var tbl = tables[t];
       var rows = Array.isArray(tbl && tbl.rows) ? tbl.rows : [];
+      var isSig = isSignatureTableData(tbl);
       h += '<div class="bindl-ed-card" data-tcard="' + t + '">';
-      h += '<div class="bindl-ed-head"><strong>Tabel #' + (t + 1) + ' (' + rows.length + ' baris)</strong>' +
+      h += '<div class="bindl-ed-head"><strong>Tabel #' + (t + 1) + ' (' + rows.length + ' baris)' + (isSig ? ' <span class="badge b-sky" style="margin-left:6px;">Blok Tanda Tangan</span>' : '') + '</strong>' +
         '<button type="button" class="btn sm" data-tact="add-row" data-ti="' + t + '">+ Tambah Baris</button></div>';
       h += '<div class="bindl-table-wrap"><table class="bindl-table bindl-ed-table">';
       for (var r = 0; r < rows.length; r++) {
@@ -897,7 +917,9 @@
           var spanAttrs = '';
           if (cp.colspan > 1) spanAttrs += ' colspan="' + cp.colspan + '"';
           if (cp.rowspan > 1) spanAttrs += ' rowspan="' + cp.rowspan + '"';
-          h += '<td' + spanAttrs + '><input type="text" class="inp sm bindl-cell-inp" data-ti="' + t + '" data-ri="' + r + '" data-ci="' + c + '" value="' + escHtml(cp.text) + '"></td>';
+          var rCount = calcTextareaRows(cp.text, isSig && cp.text.trim() !== '');
+          var taCls = 'inp sm bindl-cell-inp' + (isSig ? ' bindl-cell-sig' : '');
+          h += '<td' + spanAttrs + '><textarea class="' + taCls + '" rows="' + rCount + '" data-ti="' + t + '" data-ri="' + r + '" data-ci="' + c + '">' + escHtml(cp.text) + '</textarea></td>';
         }
         h += '<td style="width:42px;text-align:center"><button type="button" class="btn sm btn-d" data-tact="del-row" data-ti="' + t + '" data-ri="' + r + '" title="Hapus baris">&times;</button></td>';
         h += '</tr>';
@@ -1251,6 +1273,19 @@
     });
   }
 
+  function canDeletePerangkat(ctx) {
+    if (ctx && typeof ctx.canDeletePerangkat === 'function') {
+      return Boolean(ctx.canDeletePerangkat());
+    }
+    var S = global.SimStore;
+    if (S && typeof S.canRole === 'function') {
+      return Boolean(S.canRole('deletePerangkat'));
+    }
+    var boot = (ctx && ctx.S && ctx.S.boot) || {};
+    var role = String(boot.role || '').trim().toUpperCase();
+    return role === 'ADMIN' || role === 'GURU' || role === 'KEPSEK' || role === 'KEPALA_SEKOLAH' || role === 'WAKA' || role === 'WAKA_AKADEMIK' || role === 'WAKA_KURIKULUM';
+  }
+
   function canManageResetOrDelete(ctx) {
     if (ctx && typeof ctx.canResetDelete === 'function') {
       return Boolean(ctx.canResetDelete());
@@ -1274,6 +1309,7 @@
   function render(container, ctx) {
     if (!container) return;
     var ro = ctx && typeof ctx.isRO === 'function' ? ctx.isRO() : false;
+    var canDel = canDeletePerangkat(ctx);
     var canResetDel = canManageResetOrDelete(ctx);
     var isOfflineMode = Boolean(ctx && ctx.offlineMode);
     var scope = ctx && typeof ctx.seScope === 'function' ? ctx.seScope() : 'default';
@@ -1470,7 +1506,7 @@
             '<button type="button" class="btn btn-p sm" data-bact="preview" data-kode="' + escHtml(d.kodeDokumen) + '"><i class="fa-solid fa-eye"></i> Pratinjau &amp; Cetak</button>' +
             '<button type="button" class="btn sm" data-bact="word" data-kode="' + escHtml(d.kodeDokumen) + '"><i class="fa-solid fa-download"></i> Word (.doc)</button>' +
             (ro ? '' : '<button type="button" class="btn sm" data-bact="edit" data-kode="' + escHtml(d.kodeDokumen) + '"><i class="fa-solid fa-pen"></i> Edit</button>') +
-            (canResetDel ? '<button type="button" class="btn sm btn-d" data-bact="del" data-kode="' + escHtml(d.kodeDokumen) + '" title="Khusus Admin, Kepala Sekolah &amp; Waka Akademik"><i class="fa-solid fa-trash"></i> Hapus</button>' : '') +
+            (canDel ? '<button type="button" class="btn sm btn-d" data-bact="del" data-kode="' + escHtml(d.kodeDokumen) + '" title="Hapus perangkat ajar (dengan konfirmasi peringatan)"><i class="fa-solid fa-trash"></i> Hapus</button>' : '') +
             '</div>' +
             '</div>';
         }
@@ -1777,6 +1813,7 @@
       var formHtml =
         '<div class="bindl-form-meta row-wrap">' +
         '<span class="badge b-blue">' + (isEdit ? 'Mode Edit' : 'Kode Otomatis Berikutnya') + ': <strong>' + escHtml(suggestedCode) + '</strong></span>' +
+        '<span class="badge b-amber">Peringatan: Periksa kembali isi &amp; blok tanda tangan sebelum menyimpan perubahan.</span>' +
         '</div>' +
         '<div class="bindl-form-grid">' +
         '<div style="grid-column:1/-1"><label>Judul Dokumen / Modul *</label><input type="text" class="inp" id="bf_judul" value="' + escHtml(draft.judul) + '" placeholder="Mis. Modul Ajar Deep Learning — Bab 1"></div>' +
@@ -2104,8 +2141,15 @@
                 ctx.toast('Minimal sisakan 1 baris tabel.', 'err');
                 return;
               }
-              tablesState[ti].rows.splice(ri, 1);
-              tblHost.innerHTML = renderEditableTablesHtml(tablesState);
+              var doDelRow = function () {
+                tablesState[ti].rows.splice(ri, 1);
+                tblHost.innerHTML = renderEditableTablesHtml(tablesState);
+              };
+              if (ctx && typeof ctx.confirmBox === 'function') {
+                ctx.confirmBox('Pastikan Anda yakin ingin menghapus <strong>baris #' + (ri + 1) + '</strong> dari Tabel #' + (ti + 1) + '?', doDelRow, 'Ya, Hapus Baris');
+              } else {
+                doDelRow();
+              }
             }
           });
           hydrate(root);
@@ -2221,14 +2265,14 @@
       } else if (act === 'edit' && !ro) {
         openEditModal(doc);
       } else if (act === 'del') {
-        if (!canResetDel) {
-          return ctx.toast('Akses dibatasi: Hapus perangkat hanya untuk Admin, Kepala Sekolah, dan Waka Akademik.', 'err');
+        if (!canDel) {
+          return ctx.toast('Akses dibatasi: Anda tidak memiliki izin menghapus perangkat ajar.', 'err');
         }
-        ctx.confirmBox('Hapus perangkat <strong>' + escHtml(doc.judul) + '</strong> (' + escHtml(doc.kodeDokumen) + ') dari daftar?', function () {
+        ctx.confirmBox('<strong>PERINGATAN:</strong> Pastikan Anda yakin ingin menghapus perangkat <strong>' + escHtml(doc.judul) + '</strong> (' + escHtml(doc.kodeDokumen) + ')?<br><small>Dokumen beserta file aslinya akan dihapus dari daftar aktif.</small>', function () {
           deleteDoc(scope, doc.kodeDokumen);
           ctx.toast('Perangkat dihapus dari daftar aktif.', 'ok');
           redraw();
-        }, 'Hapus');
+        }, 'Ya, Hapus');
       }
     });
 
@@ -2398,12 +2442,12 @@
         if (!canResetDel) {
           return ctx.toast('Akses dibatasi: Reset Bawaan hanya untuk Admin, Kepala Sekolah, dan Waka Akademik.', 'err');
         }
-        ctx.confirmBox('Kembalikan seluruh Bank Modul Deep Learning pada akun &amp; periode ini ke perangkat bawaan asli?', function () {
+        ctx.confirmBox('<strong>PERINGATAN:</strong> Pastikan Anda yakin ingin mereset seluruh Bank Modul Deep Learning pada akun &amp; periode ini ke perangkat bawaan asli?<br><small>Seluruh hasil edit, impor &amp; tambahan guru pada periode ini akan dikembalikan.</small>', function () {
           resetScopeOverrides(scope);
           state.page = 1;
           redraw();
           ctx.toast('Bank Modul Deep Learning dipulihkan ke perangkat bawaan asli.', 'ok');
-        }, 'Reset Bawaan');
+        }, 'Ya, Reset Bawaan');
       };
     }
 
@@ -2430,6 +2474,7 @@
     saveOfflineIdentity: saveOfflineIdentity,
     getTeacherDirectoryList: getTeacherDirectoryList,
     getOfficialMapelGroups: getOfficialMapelGroups,
+    canDeletePerangkat: canDeletePerangkat,
     canManageResetOrDelete: canManageResetOrDelete,
     computeInitials: computeInitials
   };

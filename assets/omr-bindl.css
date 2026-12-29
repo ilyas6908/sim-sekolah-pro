@@ -88,6 +88,32 @@
   accent-color: var(--p);
 }
 
+#bindlMount textarea.bindl-cell-inp,
+#modal-root textarea.bindl-cell-inp {
+  min-height: 46px;
+  line-height: 1.48;
+  padding: 6px 8px;
+  resize: vertical;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  display: block;
+}
+
+#bindlMount textarea.bindl-cell-inp.bindl-cell-sig,
+#modal-root textarea.bindl-cell-inp.bindl-cell-sig {
+  min-height: 132px;
+  line-height: 1.55;
+  padding: 8px 10px;
+  background: var(--surface);
+}
+
+#modal-root .bindl-ed-table td {
+  vertical-align: top;
+  padding: 4px;
+}
+
 #omrMount .btn,
 #bindlMount .btn,
 #raporPrintMount .btn,

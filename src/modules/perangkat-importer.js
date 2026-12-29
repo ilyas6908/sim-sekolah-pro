@@ -836,9 +836,30 @@
               if (rln === 'tr') trNodes.push(rnode);
             }
             if (!trNodes.length) continue;
+
+            // Baca border asli OOXML (w:tblBorders) + deteksi tabel tanda tangan
+            var tblPrEl = xmlDirectChild(ch, 'tblPr');
+            var tblBordersEl = tblPrEl ? xmlDirectChild(tblPrEl, 'tblBorders') : null;
+            var hasVisibleBorder = true;
+            if (tblBordersEl) {
+              var bSides = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'];
+              var noneCount = 0;
+              var seenCount = 0;
+              for (var bs = 0; bs < bSides.length; bs++) {
+                var sideEl = xmlDirectChild(tblBordersEl, bSides[bs]);
+                if (!sideEl) continue;
+                seenCount++;
+                var sv = String(xmlAttr(sideEl, 'val') || '').toLowerCase();
+                if (!sv || sv === 'none' || sv === 'nil') noneCount++;
+              }
+              if (seenCount > 0 && noneCount === seenCount) hasVisibleBorder = false;
+            }
+            var tblPlainBlob = String(ch.textContent || '').replace(/\s+/g, ' ').trim();
+            var isSigTable = trNodes.length <= 3 && /\b(mengetahui|kepala\s+sekolah|kepala\s+smp|guru\s+mata\s+pelajaran|wali\s+kelas|koordinator\s+tatib)\b/i.test(tblPlainBlob) && /\b(nip\.?|nuptk|nbm)\b/i.test(tblPlainBlob);
+            if (isSigTable) hasVisibleBorder = false;
+
             var grid = [];
             var vMergeMap = {};
-            var hasVisibleBorder = !/<w:val="none"/i.test((ch.outerHTML || ''));
             for (var r = 0; r < trNodes.length; r++) {
               var rowCells = [];
               var trCh = trNodes[r].childNodes || [];
@@ -860,28 +881,90 @@
                 }
                 var cShd = tcPr ? xmlDirectChild(tcPr, 'shd') : null;
                 var cFill = cShd ? normHexColor(xmlAttr(cShd, 'fill')) : '';
-                var cBg = cleanMode ? softenBgColor(cFill) : (cFill && cFill !== '#ffffff' ? cFill : '');
+                var cBg = isSigTable ? '' : (cleanMode ? softenBgColor(cFill) : (cFill && cFill !== '#ffffff' ? cFill : ''));
                 var vaEl = tcPr ? xmlDirectChild(tcPr, 'vAlign') : null;
                 var vAlign = vaEl ? String(xmlAttr(vaEl, 'val') || 'top').toLowerCase() : 'top';
                 if (vAlign === 'center') vAlign = 'middle';
                 var cParts = [];
+                var cPlainLines = [];
                 var cChild = cnode.childNodes || [];
                 for (var cp = 0; cp < cChild.length; cp++) {
                   var cpN = cChild[cp];
                   if (!cpN || cpN.nodeType !== 1) continue;
                   var cpLn = cpN.localName || String(cpN.nodeName || '').replace(/^.*:/, '');
                   if (cpLn === 'p') {
+                    var cpPlain = String(cpN.textContent || '').replace(/\s+/g, ' ').trim();
                     var cpHtml = renderParagraphContent(cpN, stylesMap, mediaMap, cleanMode, cBg);
-                    if (cpHtml) cParts.push(cpHtml.replace(/\t+/g, ' &nbsp; '));
+                    if (isSigTable) {
+                      if (cpHtml) {
+                        var formattedSigLine = cpHtml.replace(/\t+/g, ' &nbsp; ');
+                        // Bungkus baris "Kota, DD Bulan YYYY" agar bisa diedit live via bar sticky Tempat & Tanggal
+                        var dmSig = cpPlain.match(/^([A-Za-z.\s'-]{2,32}?),\s*(\d{1,2}\s+(?:Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember)\s+\d{4})$/i);
+                        if (dmSig) {
+                          var sigPref = dmSig[1].trim() + ', ';
+                          formattedSigLine = '<span class="ub-sig-date" data-city="' + esc(sigPref) + '">' + esc(sigPref + dmSig[2].trim()) + '</span>';
+                        }
+                        cParts.push(formattedSigLine);
+                        cPlainLines.push(cpPlain);
+                      } else if (cParts.length) {
+                        cParts.push('__SIG_GAP__');
+                        cPlainLines.push('');
+                      }
+                    } else if (cpHtml) {
+                      cParts.push(cpHtml.replace(/\t+/g, ' &nbsp; '));
+                    }
                   }
                 }
+                var finalCellHtml = '&nbsp;';
+                var isEmptySigGap = false;
+                if (isSigTable) {
+                  var nonEmptySig = cPlainLines.filter(function (x) { return x !== ''; });
+                  if (!nonEmptySig.length) {
+                    finalCellHtml = '&nbsp;';
+                    isEmptySigGap = true;
+                  } else {
+                    // Susun ulang sel TTD rapi: ruang kosong 54px antara jabatan dan nama penandatangan + nama bold/underline
+                    var hasExplicitGap = cParts.some(function (x) { return x === '__SIG_GAP__'; });
+                    var nipIdx = -1;
+                    for (var ni = 0; ni < cPlainLines.length; ni++) {
+                      if (/^(nip|nuptk|nbm)\b/i.test(cPlainLines[ni])) { nipIdx = ni; break; }
+                    }
+                    var nameIdx = -1;
+                    if (nipIdx > 0) {
+                      for (var ai = nipIdx - 1; ai >= 0; ai--) {
+                        if (cPlainLines[ai]) { nameIdx = ai; break; }
+                      }
+                    }
+                    var sigOut = [];
+                    var gapInserted = false;
+                    for (var si = 0; si < cParts.length; si++) {
+                      if (cParts[si] === '__SIG_GAP__') {
+                        if (!gapInserted) { sigOut.push('<div style="height:54px"></div>'); gapInserted = true; }
+                        continue;
+                      }
+                      if (si === nameIdx && !hasExplicitGap && !gapInserted) {
+                        sigOut.push('<div style="height:54px"></div>');
+                        gapInserted = true;
+                      }
+                      if (si === nameIdx) {
+                        sigOut.push('<div style="font-weight:700;text-decoration:underline;">' + esc(cPlainLines[si]) + '</div>');
+                      } else {
+                        sigOut.push('<div>' + cParts[si] + '</div>');
+                      }
+                    }
+                    finalCellHtml = sigOut.join('');
+                  }
+                } else {
+                  finalCellHtml = cParts.join('<br>') || '&nbsp;';
+                }
                 var cellObj = {
-                  html: cParts.join('<br>') || '&nbsp;',
+                  html: finalCellHtml,
                   colspan: colspan,
                   rowspan: 1,
                   bg: cBg,
                   vAlign: /^(top|middle|bottom)$/.test(vAlign) ? vAlign : 'top',
-                  isHdr: (r === 0 && Boolean(cBg))
+                  isHdr: (r === 0 && Boolean(cBg) && !isSigTable),
+                  isEmptySigGap: isEmptySigGap
                 };
                 if (vmEl && vmVal === 'restart') vMergeMap[colCursor] = cellObj;
                 else delete vMergeMap[colCursor];
@@ -895,14 +978,19 @@
                 var attrs = '';
                 if (cell.colspan > 1) attrs += ' colspan="' + cell.colspan + '"';
                 if (cell.rowspan > 1) attrs += ' rowspan="' + cell.rowspan + '"';
-                var tdCss = ['border:' + (hasVisibleBorder ? '1px solid #64748b' : '0'), 'padding:5px 7px', 'vertical-align:' + cell.vAlign, 'word-break:break-word'];
+                var tdCss = isSigTable
+                  ? ['border:0', cell.isEmptySigGap ? 'width:30mm;padding:0' : 'padding:4px 8px 4px 0', 'vertical-align:top', 'line-height:1.48']
+                  : ['border:' + (hasVisibleBorder ? '1px solid #64748b' : '0'), 'padding:5px 7px', 'vertical-align:' + cell.vAlign, 'word-break:break-word'];
                 if (cell.bg) tdCss.push('background:' + cell.bg);
                 if (cleanMode && cell.bg === '#0d6e66') tdCss.push('color:#fff');
                 if (cell.isHdr) tdCss.push('font-weight:700');
                 return '<td' + attrs + ' style="' + tdCss.join(';') + '">' + cell.html + '</td>';
               }).join('') + '</tr>';
             }).join('');
-            out.push('<table style="width:100%;border-collapse:collapse;margin:8px 0 12px;font-size:9.8pt;line-height:1.4;">' + tRowsHtml + '</table>');
+            var tblStyle = isSigTable
+              ? 'width:100%;border:0;border-collapse:collapse;table-layout:fixed;margin:20px 0 8px;font-size:10.5pt;page-break-inside:avoid;'
+              : 'width:100%;border-collapse:collapse;margin:8px 0 12px;font-size:9.8pt;line-height:1.4;';
+            out.push('<table' + (isSigTable ? ' class="docx-sig-table"' : '') + ' style="' + tblStyle + '">' + tRowsHtml + '</table>');
           }
         }
         flushColonGroup();
@@ -1477,6 +1565,7 @@
             if (global.SimUI) global.SimUI.toast('Gagal', 'Pustaka Deep Learning belum siap.', 'ERROR');
             return;
           }
+          var doCommitImport = function () {
           var savedCodes = [];
           var assetSaves = [];
           queue.forEach(function (item) {
@@ -1507,6 +1596,15 @@
           redrawQueue();
           statusEl.innerHTML = '<span style="color:var(--ok);font-weight:700;">' + savedCodes.length + ' perangkat ajar (' + esc(savedCodes.join(', ')) + ') tersimpan lengkap beserta format &amp; file aslinya!</span>';
           if (global.SimUI) global.SimUI.toast('Perangkat Tersimpan', savedCodes.length + ' dokumen berhasil disimpan sesuai dokumen aslinya.', 'IMPOR');
+          };
+          var confirmMsg = 'Pastikan Anda yakin ingin mengimpor dan menyimpan ' + queue.length + ' dokumen perangkat ajar ke Gudang Perangkat?';
+          if (global.SimUI && typeof global.SimUI.confirm === 'function') {
+            global.SimUI.confirm('Konfirmasi Impor Perangkat Ajar', confirmMsg, doCommitImport, 'Ya, Impor & Simpan');
+          } else if (typeof global.confirm === 'function') {
+            if (global.confirm(confirmMsg)) doCommitImport();
+          } else {
+            doCommitImport();
+          }
         });
       }
     }

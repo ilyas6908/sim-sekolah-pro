@@ -1,5 +1,12 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.36.1 • Build 88
+- **Format Tanda Tangan DOCX Rapi, Kotak Editable Tinggi & Pembaruan Otoritas + Peringatan (`src/modules/perangkat-importer.js`, `src/modules/bin-deeplearning.js`, `assets/omr-bindl.css`, `assets/store.js`, `assets/unified-bridge.js`):**
+  - **Tabel Tanda Tangan Impor DOCX (Foto 1):** membaca `w:tblBorders` (`none`/`nil`) langsung dari XML DOM + auto-deteksi blok tanda tangan (`Mengetahui` / `Kepala` / `Guru` / `NIP.`) → **tanpa border kotak & garis tengah**, menyisipkan **ruang tanda tangan `54px`**, menebalkan + menggarisbawahi nama penandatangan, serta membungkus `Kota, Tanggal` dalam `.ub-sig-date` agar sinkron dengan bar sticky `Tempat` & `Tanggal`.
+  - **Kotak Editable Tabel Tinggi (Foto 2):** mengganti `<input type="text">` 1-baris pada editor tabel menjadi **`<textarea class="inp sm bindl-cell-inp">`** multi-baris (`resize: vertical`, `min-height: 46px` normal, **`132px` / `rows="6"`** untuk **Blok Tanda Tangan** + badge label).
+  - **Akses Admin Penuh & Akses Hapus Semua Guru:** `ADMIN` kini memiliki akses penuh ke **seluruh data & aksi** aplikasi (edit, hapus, impor, kelola, pengesahan). Seluruh **`GURU`** kini dapat **menghapus perangkat ajar** (`deletePerangkat`), sementara `Reset Bawaan` tetap dijaga khusus `ADMIN` / `KEPALA_SEKOLAH` / `WAKA_AKADEMIK`.
+  - **Konfirmasi Peringatan (`Pastikan Anda yakin...`):** aktif pada aksi **Hapus Dokumen**, **Reset Bawaan**, **Hapus Baris Tabel**, **Impor Dokumen**, serta banner peringatan di atas modal **Edit Dokumen**.
+
 ## v3.36.0 • Build 87
 - **Preservasi Format & File Asli Impor DOCX/PDF (`src/core/storage-idb.js`, `src/modules/perangkat-importer.js`, `src/modules/bin-deeplearning.js`):**
   - Menambahkan **Brankas File Asli di IndexedDB (`SmartEdu26DB`)** via `saveDocAsset` / `getDocAsset` / `delDocAsset` (maks. `12 MB`/file, tidak membebani `localStorage`).

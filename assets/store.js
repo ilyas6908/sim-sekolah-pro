@@ -92,7 +92,7 @@
 
   function defaultState() {
     return {
-      version: "3.36.0",
+      version: "3.36.1",
       build: 53,
       accentTheme: "teal",
       kktpThreshold: 75,
@@ -510,7 +510,7 @@
         }
       });
     }
-    base.version = "3.36.0";
+    base.version = "3.36.1";
     base.build = 61;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements", "agendas"].forEach(function (colKey) {
@@ -729,9 +729,16 @@
   function canRole(permKey, roleOverride) {
     var role = roleOverride || getActiveRole();
     var pol = getAuthorityPolicy();
+    var rUp = String(role || "").toUpperCase();
+    // Admin memiliki akses penuh ke seluruh data aplikasi (edit, hapus, impor, kelola perangkat & data inti)
+    // Pengesahan Kepala Sekolah (approveDocuments) tetap menghormati kebijakan kepsekApprovalRequired
+    if (rUp === "ADMIN" && permKey !== "approveDocuments") return true;
+    if (permKey === "deletePerangkat") {
+      if (rUp === "GURU" || rUp === "KEPALA_SEKOLAH" || rUp === "KEPSEK" || rUp === "WAKA_AKADEMIK" || rUp === "WAKA" || rUp === "WAKA_KURIKULUM") return true;
+      return !roleOverride && isWakaAkademikActive();
+    }
     if (permKey === "resetOrDeletePerangkat") {
-      var rUp = String(role || "").toUpperCase();
-      if (rUp === "ADMIN" || rUp === "KEPALA_SEKOLAH" || rUp === "KEPSEK" || rUp === "WAKA_AKADEMIK" || rUp === "WAKA" || rUp === "WAKA_KURIKULUM") return true;
+      if (rUp === "KEPALA_SEKOLAH" || rUp === "KEPSEK" || rUp === "WAKA_AKADEMIK" || rUp === "WAKA" || rUp === "WAKA_KURIKULUM") return true;
       return !roleOverride && isWakaAkademikActive();
     }
     if (!isAuthorityEnforced() && role === "GURU") {
