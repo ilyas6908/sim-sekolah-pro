@@ -1,13 +1,19 @@
 {
-  "version": "3.34.1",
-  "build": 79,
+  "version": "3.35.0",
+  "build": 80,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-28",
   "releaseDate": "2026-12-28",
   "highlights": [
-    "**Perangkat Ajar Selalu Terbuka Lintas Semester & TP (`v3.34.1`)**: `documents` (RPP+, LKPD, Modul Ajar) serta **Bank Perangkat Deep Learning (267+ dokumen & hasil impor)** kini dilepas dari isolasi semester sehingga **selalu terbuka & siap dipakai** lintas Ganjil/Genap dan lintas Tahun Pelajaran."
+    "**Modul TATIB & Disiplin Positif Lengkap (`v3.35.0`)**: menu `BK` diubah menjadi **`TATIB`**, mengintegrasikan seluruh aturan PDF sekolah (**Kategori A `A1–A13`**, **Kategori B `B1–B12`**, **Tabel Konsekuensi `10..>=90`**), **Dropdown Item auto-isi poin**, **Pencarian Nama Siswa cepat + Mode Massal Razia**, **Grafik & Diagram Pelanggaran Kelas Harian/Bulanan/Semester (SVG)**, **Surat Pernyataan resmi 4 penandatangan**, **Laporan Akhir PDF (Kepala Sekolah & Koordinator TATIB)**, serta **Kirim WA Ortu (`+628...`) & Ekspor CSV**."
   ],
   "history": [
+    {
+      "version": "3.35.0",
+      "build": 80,
+      "date": "2026-12-29",
+      "notes": "Ubah menu BK -> TATIB (src/modules/tatib-data.js + assets/modules_ops.js + assets/store.js + assets/app.js + unified-bridge.js): item lengkap dari PDF sekolah (A1-A13, B1-B12, Prestasi P1-P7, item kustom), tabel konsekuensi 10..>=90, pencarian siswa cepat + mode massal razia, tanggal kejadian, grafik SVG harian/bulanan/semester, pejabat Kepala Sekolah & Koordinator TATIB (sinkron Data GTK), Surat Pernyataan 4 penandatangan, Laporan Akhir PDF, WA Ortu & CSV."
+    },
     {
       "version": "3.34.1",
       "build": 79,

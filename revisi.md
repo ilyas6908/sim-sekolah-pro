@@ -1,5 +1,13 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.35.0 • Build 80
+- **Transformasi Penuh Menu `BK` → `TATIB` & Disiplin Positif (`src/modules/tatib-data.js`, `assets/modules_ops.js`, `assets/store.js`, `assets/app.js`, `assets/unified-bridge.js`, `index.html`, `sw.js`):**
+  - Mengubah label tab menjadi **`7 Kebiasaan, TATIB & Wali`** → **`E-Poin TATIB & Surat Ortu`** (tetap memakai kunci internal `bkPoints` agar 100% kompatibel dengan data lama, Cloud GAS & Brankas Periode).
+  - Memasukkan seluruh isi resmi PDF sekolah **`TATA TERTIB DISIPLIN POSITIF SISWA + KONSEKUENSI + SURAT PERNYATAAN`**: **Kategori A (`A1–A13`, `-10` s.d. `-90`)**, **Kategori B (`B1–B12`, `-5` s.d. `-10`)**, **Prestasi (`P1–P7`, `+10` s.d. `+60`)**, serta **Tabel Konsekuensi `10/20/25/30/50/75/85/>=90` + aturan khusus #9 & #10**.
+  - **Pencarian Nama Siswa Cepat** (`#bkStuSearch` + tombol `Cari` & `Reset` + badge hasil) yang menyaring dropdown `#bkStu`, **Mode Input Massal (Razia)**, **Tanggal Kejadian** (`#bkDate`), **Dropdown Item Disiplin Positif** auto-isi kode/poin/kategori/keterangan, serta **Master Item Kustom Sekolah** (`tatibConfig.customItems`, tersinkron Cloud GAS).
+  - **Grafik & Diagram Pelanggaran Kelas (SVG Offline):** mode **Harian / Bulanan / Semester** (diagram batang poin per kelas, donut kategori terbesar, dan 4 kartu KPI).
+  - **Pejabat Laporan Akhir & Surat Pernyataan:** dropdown **Koordinator TATIB** dari Data GTK + auto-fill **Kepala Sekolah & NIP**, cetak **Laporan Akhir TATIB (PDF)** ber-TTD 2 kolom (offset stempel `30mm`), cetak **Surat Pernyataan** sesuai halaman 3 PDF (4 penandatangan: Orangtua, Siswa, Wali Kelas, Koordinator TATIB/Guru BK), tombol **WA Ortu (`+628...`)**, dan **Ekspor CSV**.
+
 ## v3.34.1 • Build 79
 - **Perangkat Ajar Tetap Terbuka Lintas Semester & Tahun Pelajaran (`assets/store.js`, `index.html`):**
   - Menghapus `"documents"` dari **`PERIOD_SCOPED_KEYS`** dan menonaktifkan pengosongan **`applyDlBackup(null)`** saat `switchPeriodView()` berjalan, sehingga **RPP+, LKPD, Modul Ajar, serta seluruh 267+ dokumen Bank Perangkat Deep Learning & hasil impor guru** tetap terbuka, utuh, dan siap dipakai di semua semester (`Ganjil`/`Genap`) maupun tahun pelajaran.

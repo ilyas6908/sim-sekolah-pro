@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.34.1";
-  var APP_BUILD = 79;
+  var APP_VERSION = "3.35.0";
+  var APP_BUILD = 80;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -24,7 +24,7 @@
     { id: "attendance", label: "Presensi & QR", ico: "camera" },
     { id: "gradebook", label: "Nilai, Katrol & LJK", ico: "sliders" },
     { id: "questionbank", label: "Bank Soal & CBT", ico: "help" },
-    { id: "habits_wali", label: "7 Kebiasaan, BK & Wali", ico: "sprout" },
+    { id: "habits_wali", label: "7 Kebiasaan, TATIB & Wali", ico: "sprout" },
     { id: "waka", label: "Waka Akademik", ico: "clock" },
     { id: "tu_ops", label: "GTK, Surat & Kas BOS", ico: "briefcase" },
     { id: "toolkit", label: "Alat Kelas", ico: "zap" },

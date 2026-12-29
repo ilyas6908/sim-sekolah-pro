@@ -172,10 +172,10 @@
       '<button type="button" class="ws-subtab ' + (sub === "wali" ? "is-active" : "") + '" data-sub="wali">Wali Kelas &amp; Narasi e-Rapor</button>' +
       '<button type="button" class="ws-subtab ' + (sub === "labelrapor" ? "is-active" : "") + '" data-sub="labelrapor">Label Rapor (18/Hal)</button>' +
       '<button type="button" class="ws-subtab ' + (sub === "tandaterima" ? "is-active" : "") + '" data-sub="tandaterima">Tanda Terima Rapor</button>' +
-      '<button type="button" class="ws-subtab ' + (sub === "bk" ? "is-active" : "") + '" data-sub="bk">E-Poin BK &amp; Surat Ortu</button>' +
+      '<button type="button" class="ws-subtab ' + (sub === "bk" ? "is-active" : "") + '" data-sub="bk">E-Poin TATIB &amp; Surat Ortu</button>' +
       '<button type="button" class="ws-subtab ' + (sub === "jurnal" ? "is-active" : "") + '" data-sub="jurnal">Jurnal Mengajar Harian (SKP)</button>' +
       '</div>' +
-      (!canHabits ? authorityBannerHtml(S.roleDisplayLabel(), "Input 7 Kebiasaan, E-Poin BK &amp; Jurnal Mengajar dikelola oleh <strong>Guru / Wali Kelas</strong> &amp; Admin. Anda tetap dapat meninjau &amp; mencetak PDF/e-Rapor.") : "");
+      (!canHabits ? authorityBannerHtml(S.roleDisplayLabel(), "Input 7 Kebiasaan, E-Poin TATIB &amp; Jurnal Mengajar dikelola oleh <strong>Guru / Wali Kelas</strong> &amp; Admin. Anda tetap dapat meninjau &amp; mencetak PDF/e-Rapor.") : "");
 
     if (sub === "labelrapor" || sub === "tandaterima") {
       html += '<div id="raporHost"><div class="sub-card">Menyiapkan modul cetak rapor...</div></div>';
@@ -218,47 +218,194 @@
         }).join("") : '<tr><td colspan="7" style="text-align:center;padding:16px;">Belum ada siswa untuk filter kelas ini.</td></tr>') +
         '</tbody></table></div>';
     } else if (sub === "bk") {
+      var TD = global.SimTatibData || null;
+      var tCfg = st.tatibConfig || { coordinatorName: "", coordinatorNip: "", coordinatorStaffId: "", customItems: [] };
       var editBk = ctx.editBkId ? st.bkPoints.find(function (x) { return x.id === ctx.editBkId; }) : null;
       if (ctx.editBkId && !editBk) ctx.editBkId = null;
+
+      var bkTypeVal = editBk ? editBk.type : (ctx.bkDraftType || "PELANGGARAN");
+      var bkSearchQ = String(ctx.bkStuSearch || "").trim();
+      var bkSearchLow = bkSearchQ.toLowerCase();
+      var matchedStudents = st.students.filter(function (stu) {
+        if (!bkSearchLow) return true;
+        return [stu.name, stu.nis, stu.nisn, stu.className].join(" ").toLowerCase().indexOf(bkSearchLow) >= 0;
+      });
+      var bkBulkMode = Boolean(ctx.bkBulkMode && !editBk);
+      var tMode = ctx.tatibChartMode || "semester";
+      var tRefDay = ctx.tatibRefDay || S.todayIso();
+      var tRefMonth = ctx.tatibRefMonth || S.todayIso().slice(0, 7);
+      var tRefVal = tMode === "harian" ? tRefDay : (tMode === "bulanan" ? tRefMonth : "");
+      var tPeriodLabel = tMode === "harian"
+        ? ("Harian — " + tRefDay)
+        : (tMode === "bulanan" ? ("Bulanan — " + tRefMonth) : ("Semester " + (st.school.semester || "Ganjil") + " TP " + (st.school.academicYear || "2026/2027")));
+
+      var catalog = TD ? TD.getCatalog(tCfg.customItems) : [];
+      var catA = catalog.filter(function (x) { return x.type === "PELANGGARAN" && /^A\d+/.test(x.code); });
+      var catB = catalog.filter(function (x) { return x.type === "PELANGGARAN" && /^B\d+/.test(x.code); });
+      var catCustNeg = catalog.filter(function (x) { return x.type === "PELANGGARAN" && x.isCustom; });
+      var catPos = catalog.filter(function (x) { return x.type === "PRESTASI"; });
+
+      var itemOptionsHtml = '<option value="">-- Pilih Item Disiplin Positif / Prestasi --</option>';
+      if (bkTypeVal === "PELANGGARAN") {
+        itemOptionsHtml += '<optgroup label="Kategori A — Perilaku Berat (A1–A13)">' +
+          catA.map(function (it) { return '<option value="' + S.esc(it.code) + '">[' + S.esc(it.code) + ' | -' + it.points + '] ' + S.esc(it.violationLabel.slice(0, 72)) + '</option>'; }).join("") +
+          '</optgroup><optgroup label="Kategori B — Kedisiplinan &amp; Seragam (B1–B12)">' +
+          catB.map(function (it) { return '<option value="' + S.esc(it.code) + '">[' + S.esc(it.code) + ' | -' + it.points + '] ' + S.esc(it.violationLabel.slice(0, 72)) + '</option>'; }).join("") +
+          '</optgroup>';
+        if (catCustNeg.length) {
+          itemOptionsHtml += '<optgroup label="Item Kustom Sekolah">' +
+            catCustNeg.map(function (it) { return '<option value="' + S.esc(it.code) + '">[' + S.esc(it.code) + ' | -' + it.points + '] ' + S.esc(it.violationLabel.slice(0, 72)) + '</option>'; }).join("") +
+            '</optgroup>';
+        }
+      } else {
+        itemOptionsHtml += '<optgroup label="Prestasi Akademik, Non-Akademik &amp; Karakter">' +
+          catPos.map(function (it) { return '<option value="' + S.esc(it.code) + '">[' + S.esc(it.code) + ' | +' + it.points + '] ' + S.esc(it.label.slice(0, 72)) + '</option>'; }).join("") +
+          '</optgroup>';
+      }
+      itemOptionsHtml += '<option value="__OTHER__">&#10133; Item Lainnya (Ketik Sendiri)</option>';
+
       var bkByStu = {};
       st.bkPoints.forEach(function (p) {
         var k = p.studentName + "|" + p.className;
-        if (!bkByStu[k]) bkByStu[k] = { name: p.studentName, cls: p.className, pos: 0, neg: 0 };
+        if (!bkByStu[k]) bkByStu[k] = { studentId: p.studentId || "", name: p.studentName, cls: p.className, pos: 0, neg: 0, lastCode: "", lastDesc: "", lastDate: "" };
         if (p.type === "PRESTASI") bkByStu[k].pos += Number(p.points || 0);
-        else bkByStu[k].neg += Number(p.points || 0);
+        else {
+          bkByStu[k].neg += Number(p.points || 0);
+          if (!bkByStu[k].lastCode && p.code) bkByStu[k].lastCode = p.code;
+          if (!bkByStu[k].lastDesc && p.desc) bkByStu[k].lastDesc = p.desc;
+          if (!bkByStu[k].lastDate && p.date) bkByStu[k].lastDate = p.date;
+        }
       });
-      html += '<div class="grid-2" style="margin-bottom:14px;">' +
+      var threshList = Object.keys(bkByStu).map(function (k) { return bkByStu[k]; }).sort(function (a, b) { return b.neg - a.neg; });
+
+      var analytics = TD ? TD.computeAnalytics(st.bkPoints, st.students, tMode, tRefVal) : { scoped: st.bkPoints, classes: [], categories: [], totalCases: 0, totalNeg: 0, totalPos: 0, focusClass: null, bestClass: null };
+      var tblSearchLow = String(ctx.bkTblSearch || "").trim().toLowerCase();
+      var tblClsF = String(ctx.bkTblCls || "ALL");
+      var tblTypeF = String(ctx.bkTblType || "ALL");
+      var filteredRows = st.bkPoints.filter(function (p) {
+        if (tblClsF !== "ALL" && p.className !== tblClsF) return false;
+        if (tblTypeF !== "ALL" && p.type !== tblTypeF) return false;
+        if (tblSearchLow && [p.studentName, p.className, p.code, p.category, p.desc, p.date].join(" ").toLowerCase().indexOf(tblSearchLow) < 0) return false;
+        return true;
+      });
+      var allClassNames = Array.from(new Set(st.students.map(function (x) { return x.className; }).concat(st.bkPoints.map(function (x) { return x.className; })).filter(Boolean))).sort(function (a, b) { return a.localeCompare(b, "id", { numeric: true }); });
+
+      html += '<div class="grid-2" style="margin-bottom:14px;align-items:start;">' +
         '<form id="bkForm" class="panel-card ' + (editBk ? "edit-form-active" : "") + '">' +
-        (editBk ? '<div class="edit-banner"><span>Mengedit Poin BK: ' + S.esc(editBk.studentName) + '</span><button type="button" class="btn-outline btn-sm" id="btnCancelEditBk">Batal</button></div>' : "") +
-        '<h4>' + (editBk ? "Edit Poin BK" : "Catat E-Poin BK (Prestasi &amp; Pelanggaran)") + '</h4>' +
-        '<div class="grid-2">' +
-        '<div class="field-group"><label class="field-label">Siswa</label><select id="bkStu" class="select">' +
-        st.students.map(function (stu) { return '<option value="' + S.esc(stu.id) + '" ' + (editBk && editBk.studentId === stu.id ? "selected" : "") + '>' + S.esc(stu.name + " (" + stu.className + ")") + '</option>'; }).join("") +
-        '</select></div>' +
-        '<div class="field-group"><label class="field-label">Jenis</label><select id="bkType" class="select"><option value="PRESTASI" ' + (editBk && editBk.type === "PRESTASI" ? "selected" : "") + '>Prestasi (+)</option><option value="PELANGGARAN" ' + (editBk && editBk.type === "PELANGGARAN" ? "selected" : "") + '>Pelanggaran (-)</option></select></div>' +
-        '<div class="field-group"><label class="field-label">Poin</label><input id="bkPts" type="number" class="input" value="' + (editBk ? editBk.points : 15) + '" min="1" max="100" /></div>' +
-        '<div class="field-group"><label class="field-label">Kategori</label><input id="bkCat" class="input" value="' + S.esc(editBk ? editBk.category : "Kedisiplinan / Akademik") + '" /></div>' +
+        (editBk ? '<div class="edit-banner"><span>Mengedit Poin TATIB: ' + S.esc(editBk.studentName) + '</span><button type="button" class="btn-outline btn-sm" id="btnCancelEditBk">Batal</button></div>' : "") +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+        '<h4 style="margin:0;">' + (editBk ? "Edit Poin TATIB" : "Catat E-Poin TATIB (Disiplin Positif &amp; Prestasi)") + '</h4>' +
+        (!editBk ? '<button type="button" class="' + (bkBulkMode ? "btn-primary" : "btn-outline") + ' btn-sm" id="btnBkBulkToggle">' + (bkBulkMode ? "Mode Massal: AKTIF" : "Mode Massal (Razia)") + '</button>' : "") +
         '</div>' +
-        '<div class="field-group"><label class="field-label">Keterangan</label><input id="bkDesc" class="input" required value="' + S.esc(editBk ? editBk.desc : "") + '" placeholder="Uraian prestasi atau kejadian..." /></div>' +
-        '<button type="submit" class="btn-primary btn-sm">' + ico(editBk ? "checkCircle" : "plus", 14) + (editBk ? " Simpan Perubahan Poin" : " Simpan Poin BK") + '</button></form>' +
-        '<div class="panel-card"><h4>Rekap Ambang Peringatan</h4>' +
-        (Object.keys(bkByStu).length ? Object.keys(bkByStu).map(function (k) {
-          var v = bkByStu[k];
-          var lvl = v.neg >= 75 ? "Panggilan Ortu" : v.neg >= 50 ? "Peringatan SP-1" : v.neg >= 25 ? "Pembinaan Wali" : "Baik / Aman";
-          return '<div class="sub-card" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
-            '<div><strong>' + S.esc(v.name) + '</strong> (' + S.esc(v.cls) + ')<br><small>+' + v.pos + ' / -' + v.neg + ' • <b>' + lvl + '</b></small></div>' +
-            (v.neg >= 25 ? '<div class="action-row"><button type="button" class="btn-outline btn-sm" data-print-sp="' + S.esc(v.name) + '">Surat Panggilan PDF</button>' + (S.canRole("manageTuOps") ? '<button type="button" class="btn-outline btn-sm" data-open-sp-editor="' + S.esc(v.name) + '">Editor Dinas</button>' : '') + '</div>' : "") +
-            '</div>';
-        }).join("") : '<div class="sub-card">Belum ada catatan poin BK.</div>') +
+        '<div class="field-group" style="margin-bottom:8px;"><label class="field-label">Pencarian Cepat Nama Siswa / NIS / Kelas</label>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+        '<input id="bkStuSearch" class="input" style="flex:1;min-width:170px;" value="' + S.esc(bkSearchQ) + '" placeholder="Ketik nama, NIS, atau kelas (mis: VII-A)..." />' +
+        '<button type="button" class="btn-primary btn-sm" id="btnBkStuSearch">Cari</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnBkStuReset">Reset</button>' +
+        '<span class="badge" id="bkStuMatchBadge">' + matchedStudents.length + ' siswa</span>' +
         '</div></div>' +
-        '<div class="table-wrap"><table class="data-table"><thead><tr><th>Tanggal</th><th>Siswa</th><th>Jenis / Poin</th><th>Kategori &amp; Keterangan</th><th>Aksi</th></tr></thead><tbody>' +
-        (st.bkPoints.length ? st.bkPoints.map(function (p) {
+        (bkBulkMode ? (
+          '<div class="sub-card" style="margin-bottom:8px;max-height:155px;overflow-y:auto;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:0.78rem;"><strong>Centang siswa (hasil filter):</strong><button type="button" class="btn-outline btn-sm" id="btnBkBulkAll" style="padding:2px 8px;">Pilih Semua</button></div>' +
+          (matchedStudents.length ? matchedStudents.map(function (stu) {
+            return '<label style="display:flex;align-items:center;gap:6px;font-size:0.8rem;padding:2px 0;cursor:pointer;"><input type="checkbox" class="bk-bulk-chk" value="' + S.esc(stu.id) + '" /> ' + S.esc(stu.name + " (" + stu.className + ")") + '</label>';
+          }).join("") : '<div style="font-size:0.78rem;color:var(--text-muted);">Tidak ada siswa cocok dengan pencarian.</div>') +
+          '</div>'
+        ) : (
+          '<div class="field-group" style="margin-bottom:8px;"><label class="field-label">Siswa</label><select id="bkStu" class="select">' +
+          (matchedStudents.length ? matchedStudents.map(function (stu) { return '<option value="' + S.esc(stu.id) + '" ' + (editBk && editBk.studentId === stu.id ? "selected" : "") + '>' + S.esc(stu.name + " (" + stu.className + ")") + '</option>'; }).join("") : '<option value="">-- Tidak ada siswa cocok --</option>') +
+          '</select></div>'
+        )) +
+        '<div class="grid-2">' +
+        '<div class="field-group"><label class="field-label">Jenis</label><select id="bkType" class="select"><option value="PELANGGARAN" ' + (bkTypeVal === "PELANGGARAN" ? "selected" : "") + '>Pelanggaran (-)</option><option value="PRESTASI" ' + (bkTypeVal === "PRESTASI" ? "selected" : "") + '>Prestasi (+)</option></select></div>' +
+        '<div class="field-group"><label class="field-label">Tanggal Kejadian</label><input id="bkDate" type="date" class="input" value="' + S.esc(editBk ? (editBk.date || S.todayIso()) : S.todayIso()) + '" /></div>' +
+        '</div>' +
+        '<div class="field-group" style="margin-top:6px;"><label class="field-label">Pilih Item &amp; Kode Poin Disiplin Positif (Sesuai PDF Sekolah)</label>' +
+        '<select id="bkItemSel" class="select">' + itemOptionsHtml + '</select></div>' +
+        '<div class="grid-2" style="margin-top:6px;">' +
+        '<div class="field-group"><label class="field-label">Kode &amp; Poin</label><div style="display:flex;gap:6px;"><input id="bkCode" class="input" style="width:76px;font-family:var(--font-mono);font-weight:700;" value="' + S.esc(editBk ? (editBk.code || "") : "") + '" placeholder="A1/B9" /><input id="bkPts" type="number" class="input" value="' + (editBk ? editBk.points : 5) + '" min="1" max="100" /></div></div>' +
+        '<div class="field-group"><label class="field-label">Kategori</label><input id="bkCat" class="input" value="' + S.esc(editBk ? editBk.category : "Kategori B (Kedisiplinan)") + '" /></div>' +
+        '</div>' +
+        '<div class="field-group"><label class="field-label">Keterangan Kejadian / Prestasi</label><input id="bkDesc" class="input" required value="' + S.esc(editBk ? editBk.desc : "") + '" placeholder="Uraian kejadian sesuai item tatib atau prestasi..." /></div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+        '<button type="submit" class="btn-primary btn-sm">' + ico(editBk ? "checkCircle" : "plus", 14) + (editBk ? " Simpan Perubahan Poin" : (bkBulkMode ? " Simpan Massal ke TATIB" : " Simpan Poin TATIB")) + '</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnShowTatibRules">Tabel Konsekuensi</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnManageTatibItems">Atur Daftar Poin</button>' +
+        '</div></form>' +
+        '<div style="display:flex;flex-direction:column;gap:12px;">' +
+        '<div class="panel-card"><h4>Pejabat Laporan Akhir TATIB</h4>' +
+        '<div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:6px;">Kepala Sekolah: <strong>' + S.esc(st.school.principalName || "Belum diisi") + '</strong> (NIP. ' + S.esc(st.school.principalNip || "-") + ')</div>' +
+        '<div class="field-group"><label class="field-label">Pilih Koordinator TATIB (dari Data GTK/Guru)</label><select id="tatibCoordPick" class="select"><option value="">-- Pilih Guru / Koordinator TATIB --</option>' +
+        st.staff.map(function (g) { return '<option value="' + S.esc(g.id) + '" ' + (tCfg.coordinatorStaffId === g.id ? "selected" : "") + '>' + S.esc(g.name + (g.nip ? " — " + g.nip : "")) + '</option>'; }).join("") +
+        '</select></div>' +
+        '<div class="grid-2">' +
+        '<div class="field-group"><label class="field-label">Nama Koordinator TATIB</label><input id="tatibCoordName" class="input" value="' + S.esc(tCfg.coordinatorName || "") + '" placeholder="Nama lengkap &amp; gelar" /></div>' +
+        '<div class="field-group"><label class="field-label">NIP Koordinator TATIB</label><input id="tatibCoordNip" class="input" value="' + S.esc(tCfg.coordinatorNip || "") + '" placeholder="NIP / -" /></div>' +
+        '</div>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnSaveTatibCoord" style="margin-top:6px;">Simpan Pejabat Laporan</button></div>' +
+        '<div class="panel-card"><h4>Rekap Ambang Konsekuensi (PDF Sekolah)</h4>' +
+        '<div style="max-height:280px;overflow-y:auto;">' +
+        (threshList.length ? threshList.map(function (v) {
+          var ki = TD ? TD.getKonsekuensiForPoints(v.neg) : { label: v.neg >= 75 ? "Panggilan Ortu" : "Aman", tone: v.neg >= 30 ? "danger" : (v.neg >= 10 ? "warn" : "ok"), needPernyataan: v.neg >= 30 };
+          var stuObj = st.students.find(function (x) { return x.name === v.name && x.className === v.cls; }) || st.students.find(function (x) { return x.name === v.name; }) || {};
+          var waNum = (stuObj.parentPhone && typeof S.formatWaMeDigits === "function") ? S.formatWaMeDigits(stuObj.parentPhone) : "";
+          return '<div class="sub-card" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;' + (ki.tone === "danger" ? "border-color:var(--danger);" : (ki.tone === "warn" ? "border-color:var(--warn);" : "")) + '">' +
+            '<div><strong>' + S.esc(v.name) + '</strong> (' + S.esc(v.cls) + ')<br><small>+' + v.pos + ' / -' + v.neg + ' • <span class="badge badge-' + (ki.tone === "danger" ? "danger" : (ki.tone === "warn" ? "warn" : "ok")) + '">' + S.esc(ki.label) + '</span></small></div>' +
+            (v.neg >= 10 ? '<div class="action-row">' +
+              '<button type="button" class="btn-primary btn-sm" data-print-pernyataan="' + S.esc(v.name + "|" + v.cls) + '">Surat Pernyataan</button>' +
+              (v.neg >= 25 ? '<button type="button" class="btn-outline btn-sm" data-print-sp="' + S.esc(v.name) + '">Surat Panggilan</button>' : '') +
+              (waNum ? '<button type="button" class="btn-outline btn-sm" data-wa-tatib="' + S.esc(waNum + "|" + v.name + "|" + v.neg + "|" + ki.label) + '">WA Ortu</button>' : '') +
+              (v.neg >= 25 && S.canRole("manageTuOps") ? '<button type="button" class="btn-outline btn-sm" data-open-sp-editor="' + S.esc(v.name) + '">Editor Dinas</button>' : '') +
+              '</div>' : "") +
+            '</div>';
+        }).join("") : '<div class="sub-card">Belum ada catatan poin TATIB.</div>') +
+        '</div></div></div></div>';
+
+      // Panel Grafik & Diagram Pelanggaran Kelas (Harian / Bulanan / Semester)
+      html += '<div class="panel-card" style="margin-bottom:14px;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">' +
+        '<div><h4 style="margin:0;">Grafik &amp; Diagram Pelanggaran Kelas (' + S.esc(tPeriodLabel) + ')</h4>' +
+        '<small style="color:var(--text-muted);">Pilih tampilan Harian, Bulanan, atau Semester — otomatis mengikuti data Brankas Periode aktif.</small></div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+        '<select id="tatibChartMode" class="select" style="width:auto;min-width:125px;">' +
+        '<option value="harian"' + (tMode === "harian" ? " selected" : "") + '>Harian</option>' +
+        '<option value="bulanan"' + (tMode === "bulanan" ? " selected" : "") + '>Bulanan</option>' +
+        '<option value="semester"' + (tMode === "semester" ? " selected" : "") + '>Semester</option>' +
+        '</select>' +
+        (tMode === "harian" ? '<input id="tatibRefDay" type="date" class="input" style="width:auto;" value="' + S.esc(tRefDay) + '" />' : '') +
+        (tMode === "bulanan" ? '<input id="tatibRefMonth" type="month" class="input" style="width:auto;" value="' + S.esc(tRefMonth) + '" />' : '') +
+        '<button type="button" class="btn-primary btn-sm" id="btnPrintTatibReport">Cetak Laporan Akhir TATIB (PDF)</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnExportTatibCsv">Ekspor CSV</button>' +
+        '</div></div>' +
+        '<div class="grid-4" style="margin-bottom:12px;">' +
+        '<div class="sub-card"><div style="font-size:0.72rem;color:var(--text-muted);">Total Kasus Pelanggaran</div><strong style="font-size:1.35rem;">' + analytics.totalCases + '</strong></div>' +
+        '<div class="sub-card"><div style="font-size:0.72rem;color:var(--text-muted);">Total Poin Pelanggaran (-)</div><strong style="font-size:1.35rem;color:var(--danger);">-' + analytics.totalNeg + '</strong></div>' +
+        '<div class="sub-card"><div style="font-size:0.72rem;color:var(--text-muted);">Kelas Paling Tertib</div><strong style="font-size:1rem;color:var(--ok);">' + (analytics.bestClass ? S.esc(analytics.bestClass.className) : "-") + '</strong></div>' +
+        '<div class="sub-card"><div style="font-size:0.72rem;color:var(--text-muted);">Kelas Perlu Pembinaan</div><strong style="font-size:1rem;color:var(--danger);">' + (analytics.focusClass ? S.esc(analytics.focusClass.className + " (-" + analytics.focusClass.points + ")") : "Aman") + '</strong></div>' +
+        '</div>' +
+        '<div class="grid-2" style="align-items:center;">' +
+        '<div class="sub-card"><div style="font-size:0.78rem;font-weight:700;margin-bottom:6px;">Diagram Batang Poin Pelanggaran per Kelas</div>' + (TD ? TD.buildClassBarChartSvg(analytics.classes) : '') + '</div>' +
+        '<div class="sub-card"><div style="font-size:0.78rem;font-weight:700;margin-bottom:6px;">Diagram Kategori Pelanggaran Terbesar</div>' + (TD ? TD.buildCategoryDonutSvg(analytics.categories) : '') + '</div>' +
+        '</div></div>';
+
+      // Tabel Riwayat Catatan TATIB + Pencarian & Filter
+      html += '<div class="sub-card" style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
+        '<input id="bkTblSearch" class="input" style="flex:1;min-width:180px;" value="' + S.esc(ctx.bkTblSearch || "") + '" placeholder="Cari riwayat (nama, kode A1/B9, kategori, keterangan)..." />' +
+        '<select id="bkTblCls" class="select" style="width:auto;min-width:120px;"><option value="ALL">Semua Kelas</option>' +
+        allClassNames.map(function (c) { return '<option value="' + S.esc(c) + '"' + (tblClsF === c ? " selected" : "") + '>' + S.esc(c) + '</option>'; }).join("") +
+        '</select>' +
+        '<select id="bkTblType" class="select" style="width:auto;min-width:130px;"><option value="ALL"' + (tblTypeF === "ALL" ? " selected" : "") + '>Semua Jenis</option><option value="PELANGGARAN"' + (tblTypeF === "PELANGGARAN" ? " selected" : "") + '>Pelanggaran (-)</option><option value="PRESTASI"' + (tblTypeF === "PRESTASI" ? " selected" : "") + '>Prestasi (+)</option></select>' +
+        '</div>' +
+        '<div class="table-wrap"><table class="data-table"><thead><tr><th>Tanggal</th><th>Siswa</th><th>Kode / Poin</th><th>Kategori &amp; Keterangan</th><th>Aksi</th></tr></thead><tbody>' +
+        (filteredRows.length ? filteredRows.map(function (p) {
           return '<tr><td>' + S.esc(p.date) + '</td><td><strong>' + S.esc(p.studentName) + '</strong><br><small>' + S.esc(p.className) + '</small></td>' +
-            '<td><span class="badge ' + (p.type === "PRESTASI" ? "badge-ok" : "badge-danger") + '">' + (p.type === "PRESTASI" ? "+" : "-") + p.points + '</span></td>' +
+            '<td><span class="badge ' + (p.type === "PRESTASI" ? "badge-ok" : "badge-danger") + '">' + (p.code ? S.esc(p.code) + " • " : "") + (p.type === "PRESTASI" ? "+" : "-") + p.points + '</span></td>' +
             '<td><strong>' + S.esc(p.category) + '</strong><br>' + S.esc(p.desc) + '</td>' +
-            '<td><div class="action-row"><button type="button" class="btn-outline btn-sm" data-edit-bk="' + S.esc(p.id) + '">' + ico("edit", 13) + ' Edit</button>' +
+            '<td><div class="action-row">' +
+            (p.type !== "PRESTASI" ? '<button type="button" class="btn-outline btn-sm" data-print-pernyataan-rec="' + S.esc(p.id) + '">Pernyataan</button>' : '') +
+            '<button type="button" class="btn-outline btn-sm" data-edit-bk="' + S.esc(p.id) + '">' + ico("edit", 13) + ' Edit</button>' +
             '<button type="button" class="btn-danger btn-sm" data-del-bk="' + S.esc(p.id) + '">' + ico("trash", 13) + ' Hapus</button></div></td></tr>';
-        }).join("") : '<tr><td colspan="5" style="text-align:center;padding:16px;">Belum ada riwayat catatan BK.</td></tr>') +
+        }).join("") : '<tr><td colspan="5" style="text-align:center;padding:16px;">Belum ada riwayat catatan TATIB yang cocok.</td></tr>') +
         '</tbody></table></div>';
     } else if (sub === "jurnal") {
       var rawJrnList = Array.isArray(st.journals) ? st.journals : [];
@@ -537,10 +684,246 @@
     var btnCancelBk = root.querySelector("#btnCancelEditBk");
     if (btnCancelBk) btnCancelBk.addEventListener("click", function () { ctx.editBkId = null; ctx.render(); });
 
+    // TATIB: Pencarian siswa cepat, Mode Massal, Dropdown Item PDF, Pejabat, Grafik, Laporan & Surat Pernyataan
+    var bkStuSearch = root.querySelector("#bkStuSearch");
+    var btnBkStuSearch = root.querySelector("#btnBkStuSearch");
+    var btnBkStuReset = root.querySelector("#btnBkStuReset");
+    function applyBkStudentSearch() {
+      ctx.bkStuSearch = bkStuSearch ? bkStuSearch.value : "";
+      ctx.render();
+      var nx = root.querySelector("#bkStuSearch");
+      if (nx) { nx.focus(); nx.setSelectionRange(nx.value.length, nx.value.length); }
+    }
+    if (btnBkStuSearch) btnBkStuSearch.addEventListener("click", applyBkStudentSearch);
+    if (bkStuSearch) bkStuSearch.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); applyBkStudentSearch(); }
+    });
+    if (btnBkStuReset) btnBkStuReset.addEventListener("click", function () {
+      ctx.bkStuSearch = "";
+      ctx.render();
+    });
+
+    var btnBulkToggle = root.querySelector("#btnBkBulkToggle");
+    if (btnBulkToggle) btnBulkToggle.addEventListener("click", function () {
+      ctx.bkBulkMode = !ctx.bkBulkMode;
+      ctx.render();
+    });
+    var btnBulkAll = root.querySelector("#btnBkBulkAll");
+    if (btnBulkAll) btnBulkAll.addEventListener("click", function () {
+      var chks = Array.prototype.slice.call(root.querySelectorAll(".bk-bulk-chk"));
+      var allChecked = chks.length > 0 && chks.every(function (c) { return c.checked; });
+      chks.forEach(function (c) { c.checked = !allChecked; });
+    });
+
+    var bkTypeSel = root.querySelector("#bkType");
+    if (bkTypeSel) bkTypeSel.addEventListener("change", function () {
+      ctx.bkDraftType = bkTypeSel.value;
+      if (!ctx.editBkId) ctx.render();
+    });
+
+    var bkItemSel = root.querySelector("#bkItemSel");
+    if (bkItemSel) bkItemSel.addEventListener("change", function () {
+      var v = bkItemSel.value;
+      var TDRef = global.SimTatibData;
+      var codeEl = root.querySelector("#bkCode");
+      var ptsEl = root.querySelector("#bkPts");
+      var catEl = root.querySelector("#bkCat");
+      var descEl = root.querySelector("#bkDesc");
+      if (!v) return;
+      if (v === "__OTHER__") {
+        if (codeEl) codeEl.value = "";
+        if (catEl) { catEl.value = ""; catEl.focus(); }
+        return;
+      }
+      var found = TDRef ? TDRef.getCatalog((st.tatibConfig && st.tatibConfig.customItems) || []).find(function (x) { return x.code === v; }) : null;
+      if (found) {
+        if (codeEl) codeEl.value = found.code;
+        if (ptsEl) ptsEl.value = found.points;
+        if (catEl) catEl.value = found.category;
+        if (descEl) descEl.value = found.violationLabel || found.label;
+      }
+    });
+
+    var coordPick = root.querySelector("#tatibCoordPick");
+    if (coordPick) coordPick.addEventListener("change", function () {
+      var g = st.staff.find(function (x) { return x.id === coordPick.value; });
+      if (!g) return;
+      var cn = root.querySelector("#tatibCoordName");
+      var cip = root.querySelector("#tatibCoordNip");
+      if (cn) cn.value = g.name || "";
+      if (cip) cip.value = g.nip || "-";
+    });
+
+    var btnSaveCoord = root.querySelector("#btnSaveTatibCoord");
+    if (btnSaveCoord) btnSaveCoord.addEventListener("click", function () {
+      if (!canHabits) return;
+      var cid = (root.querySelector("#tatibCoordPick") || {}).value || "";
+      var cname = ((root.querySelector("#tatibCoordName") || {}).value || "").trim();
+      var cnip = ((root.querySelector("#tatibCoordNip") || {}).value || "").trim();
+      S.mutate(function (s) {
+        s.tatibConfig = Object.assign({ coordinatorName: "", coordinatorNip: "", coordinatorStaffId: "", customItems: [] }, s.tatibConfig || {}, {
+          coordinatorStaffId: cid, coordinatorName: cname, coordinatorNip: cnip
+        });
+      }, "Simpan Pejabat TATIB", cname || "-");
+      ui().toast("Pejabat TATIB Disimpan", cname || "Koordinator TATIB diperbarui", "TERSIMPAN");
+    });
+
+    var btnShowRules = root.querySelector("#btnShowTatibRules");
+    if (btnShowRules) btnShowRules.addEventListener("click", function () {
+      var TDRef = global.SimTatibData;
+      if (!TDRef || !ui().openModal) return;
+      var rows = TDRef.KONSEKUENSI_TABLE.map(function (r) {
+        return '<tr><td>' + r.no + '</td><td><strong>' + (r.min >= 90 ? ">=90" : r.min) + '</strong></td><td>' + S.esc(r.label) + '</td><td>' + S.esc(r.pelaksana) + '</td></tr>';
+      }).join("") + TDRef.SPECIAL_RULES.map(function (r) {
+        return '<tr><td>' + r.no + '</td><td>' + S.esc(r.kategori) + '</td><td>' + S.esc(r.konsekuensi) + '</td><td>' + S.esc(r.pelaksana) + '</td></tr>';
+      }).join("");
+      ui().openModal("Tabel Penerapan Konsekuensi (Sesuai PDF Sekolah)", '<div class="table-wrap"><table class="data-table"><thead><tr><th>No</th><th>Minus Poin</th><th>Konsekuensi</th><th>Pelaksana</th></tr></thead><tbody>' + rows + '</tbody></table></div>');
+    });
+
+    var btnManageItems = root.querySelector("#btnManageTatibItems");
+    if (btnManageItems) btnManageItems.addEventListener("click", function () {
+      if (!canHabits || !ui().openEditModal) return;
+      ui().openEditModal({
+        title: "Tambah Item Kustom Poin TATIB Sekolah",
+        fields: [
+          { id: "type", label: "Jenis", type: "select", value: "PELANGGARAN", options: [["PELANGGARAN", "Pelanggaran (-)"], ["PRESTASI", "Prestasi (+)"]] },
+          { id: "code", label: "Kode (mis: B13 / K1)", value: "K" + (((st.tatibConfig && st.tatibConfig.customItems) || []).length + 1), required: true },
+          { id: "points", label: "Poin", type: "number", min: 1, max: 100, value: 10 },
+          { id: "category", label: "Kategori", value: "Kategori B (Kedisiplinan)", full: true },
+          { id: "label", label: "Uraian Item", value: "", required: true, full: true }
+        ],
+        onSave: function (vals, setErr) {
+          if (!vals.label) { setErr("Uraian item wajib diisi."); return false; }
+          S.mutate(function (s) {
+            if (!s.tatibConfig) s.tatibConfig = { coordinatorName: "", coordinatorNip: "", coordinatorStaffId: "", customItems: [] };
+            if (!Array.isArray(s.tatibConfig.customItems)) s.tatibConfig.customItems = [];
+            s.tatibConfig.customItems.push({
+              id: S.uid("tci"), code: vals.code || "K1", type: vals.type === "PRESTASI" ? "PRESTASI" : "PELANGGARAN",
+              points: Math.max(1, Number(vals.points) || 5), category: vals.category || "Item Kustom Sekolah",
+              label: vals.label, violationLabel: vals.label
+            });
+          }, "Tambah Item TATIB", vals.code + " — " + vals.label);
+          ui().toast("Item Kustom Ditambahkan", vals.code + " siap dipilih di dropdown.", "TERSIMPAN");
+        }
+      });
+    });
+
+    var chartModeSel = root.querySelector("#tatibChartMode");
+    if (chartModeSel) chartModeSel.addEventListener("change", function () { ctx.tatibChartMode = chartModeSel.value; ctx.render(); });
+    var refDayInp = root.querySelector("#tatibRefDay");
+    if (refDayInp) refDayInp.addEventListener("change", function () { ctx.tatibRefDay = refDayInp.value; ctx.render(); });
+    var refMonthInp = root.querySelector("#tatibRefMonth");
+    if (refMonthInp) refMonthInp.addEventListener("change", function () { ctx.tatibRefMonth = refMonthInp.value; ctx.render(); });
+
+    var bkTblSearch = root.querySelector("#bkTblSearch");
+    if (bkTblSearch) bkTblSearch.addEventListener("input", function () {
+      ctx.bkTblSearch = bkTblSearch.value; ctx.render();
+      var nx = root.querySelector("#bkTblSearch"); if (nx) { nx.focus(); nx.setSelectionRange(nx.value.length, nx.value.length); }
+    });
+    var bkTblCls = root.querySelector("#bkTblCls");
+    if (bkTblCls) bkTblCls.addEventListener("change", function () { ctx.bkTblCls = bkTblCls.value; ctx.render(); });
+    var bkTblType = root.querySelector("#bkTblType");
+    if (bkTblType) bkTblType.addEventListener("change", function () { ctx.bkTblType = bkTblType.value; ctx.render(); });
+
+    var btnPrintTatib = root.querySelector("#btnPrintTatibReport");
+    if (btnPrintTatib) btnPrintTatib.addEventListener("click", function () {
+      var TDRef = global.SimTatibData;
+      if (!TDRef) return;
+      var tm = ctx.tatibChartMode || "semester";
+      var trv = tm === "harian" ? (ctx.tatibRefDay || S.todayIso()) : (tm === "bulanan" ? (ctx.tatibRefMonth || S.todayIso().slice(0, 7)) : "");
+      var pl = tm === "harian" ? ("Harian — " + trv) : (tm === "bulanan" ? ("Bulanan — " + trv) : ("Semester " + (st.school.semester || "Ganjil") + " TP " + (st.school.academicYear || "2026/2027")));
+      var anObj = TDRef.computeAnalytics(st.bkPoints, st.students, tm, trv);
+      var byS = {};
+      anObj.scoped.forEach(function (p) {
+        var k = p.studentName + "|" + p.className;
+        if (!byS[k]) byS[k] = { name: p.studentName, cls: p.className, pos: 0, neg: 0 };
+        if (p.type === "PRESTASI") byS[k].pos += Number(p.points || 0);
+        else byS[k].neg += Number(p.points || 0);
+      });
+      var thr = Object.keys(byS).map(function (k) { return byS[k]; }).filter(function (x) { return x.neg >= 10; }).sort(function (a, b) { return b.neg - a.neg; });
+      S.openPrintReport({
+        title: "Laporan Akhir TATIB & Disiplin Positif (" + pl + ")",
+        docType: "LAPORAN TATIB",
+        qrPayload: "SIMSEKOLAH|TATIB:" + tm + "|TA:" + (st.school.academicYear || "2026/2027") + "|KASUS:" + anObj.totalCases,
+        bodyHtml: TDRef.buildLaporanAkhirTatibHtml({ school: st.school, tatibConfig: st.tatibConfig || {}, analytics: anObj, periodLabel: pl, thresholds: thr, dateIso: S.todayIso() })
+      });
+    });
+
+    var btnCsvTatib = root.querySelector("#btnExportTatibCsv");
+    if (btnCsvTatib) btnCsvTatib.addEventListener("click", function () {
+      S.exportCsv("rekap_tatib_" + S.todayIso() + ".csv", ["Tanggal", "Siswa", "Kelas", "Kode", "Jenis", "Poin", "Kategori", "Keterangan"], st.bkPoints.map(function (p) {
+        return [p.date || "", p.studentName || "", p.className || "", p.code || "", p.type || "", p.points || 0, p.category || "", p.desc || ""];
+      }));
+    });
+
+    root.querySelectorAll("[data-print-pernyataan]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var TDRef = global.SimTatibData;
+        if (!TDRef) return;
+        var parts = b.getAttribute("data-print-pernyataan").split("|");
+        var nm = parts[0], cl = parts[1] || "";
+        var stuObj = st.students.find(function (x) { return x.name === nm && (!cl || x.className === cl); }) || { name: nm, className: cl };
+        var recs = st.bkPoints.filter(function (p) { return p.studentName === nm && p.type !== "PRESTASI"; });
+        var totNeg = recs.reduce(function (s, r) { return s + Number(r.points || 0); }, 0);
+        var lastRec = recs[0] || { studentName: nm, className: cl, code: "", desc: "", date: S.todayIso() };
+        S.openPrintReport({
+          title: "Surat Pernyataan Disiplin Positif — " + nm,
+          docType: "SURAT PERNYATAAN TATIB",
+          qrPayload: "SIMSEKOLAH|PERNYATAAN:" + nm + "|KODE:" + (lastRec.code || "-") + "|POIN:-" + totNeg,
+          bodyHtml: TDRef.buildSuratPernyataanHtml({ student: stuObj, record: lastRec, school: st.school, tatibConfig: st.tatibConfig || {}, totalNeg: totNeg, dateIso: lastRec.date || S.todayIso() })
+        });
+      });
+    });
+
+    root.querySelectorAll("[data-print-pernyataan-rec]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var TDRef = global.SimTatibData;
+        if (!TDRef) return;
+        var rec = st.bkPoints.find(function (x) { return x.id === b.getAttribute("data-print-pernyataan-rec"); });
+        if (!rec) return;
+        var stuObj = st.students.find(function (x) { return x.id === rec.studentId || x.name === rec.studentName; }) || { name: rec.studentName, className: rec.className };
+        var totNeg = st.bkPoints.filter(function (p) { return p.studentName === rec.studentName && p.type !== "PRESTASI"; }).reduce(function (s, r) { return s + Number(r.points || 0); }, 0);
+        S.openPrintReport({
+          title: "Surat Pernyataan Disiplin Positif — " + rec.studentName,
+          docType: "SURAT PERNYATAAN TATIB",
+          qrPayload: "SIMSEKOLAH|PERNYATAAN:" + rec.studentName + "|KODE:" + (rec.code || "-") + "|POIN:-" + totNeg,
+          bodyHtml: TDRef.buildSuratPernyataanHtml({ student: stuObj, record: rec, school: st.school, tatibConfig: st.tatibConfig || {}, totalNeg: totNeg, dateIso: rec.date || S.todayIso() })
+        });
+      });
+    });
+
+    root.querySelectorAll("[data-wa-tatib]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var parts = b.getAttribute("data-wa-tatib").split("|");
+        var wa = parts[0], nm = parts[1], neg = parts[2], lbl = parts[3];
+        var msg = "Assalamu'alaikum Wr. Wb.\nYth. Orang Tua/Wali dari *" + nm + "*.\nKami dari Tim TATIB " + (st.school.schoolName || "Sekolah") + " menginformasikan akumulasi poin disiplin positif saat ini: *-" + neg + " poin* (" + lbl + ").\nMohon sinergi pembinaan di rumah. Terima kasih.";
+        if (typeof global.open === "function") global.open("https://wa.me/" + wa + "?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
+      });
+    });
+
     var bkForm = root.querySelector("#bkForm");
     if (bkForm) bkForm.addEventListener("submit", function (e) {
       e.preventDefault();
       if (!canHabits) return;
+      var typ = root.querySelector("#bkType").value;
+      var pts = Math.max(1, Number(root.querySelector("#bkPts").value) || 5);
+      var code = (root.querySelector("#bkCode").value || "").trim().toUpperCase();
+      var cat = (root.querySelector("#bkCat").value || "").trim() || "Kategori B (Kedisiplinan)";
+      var desc = (root.querySelector("#bkDesc").value || "").trim();
+      var dt = (root.querySelector("#bkDate") && root.querySelector("#bkDate").value) || S.todayIso();
+      if (ctx.bkBulkMode && !ctx.editBkId) {
+        var chks = Array.prototype.slice.call(root.querySelectorAll(".bk-bulk-chk:checked"));
+        if (!chks.length) { ui().toast("Pilih Siswa", "Centang minimal 1 siswa untuk mode massal.", "INFO"); return; }
+        S.mutate(function (s) {
+          chks.forEach(function (chk) {
+            var stu = s.students.find(function (x) { return x.id === chk.value; });
+            if (!stu) return;
+            s.bkPoints.unshift({ id: S.uid("bk"), studentId: stu.id, studentName: stu.name, className: stu.className, type: typ, code: code, points: pts, category: cat, desc: desc, date: dt });
+          });
+        }, "Input Massal TATIB", chks.length + " siswa");
+        ui().toast("Input Massal Tersimpan", chks.length + " siswa dicatat (" + (typ === "PRESTASI" ? "+" : "-") + pts + " poin).", "TERSIMPAN");
+        return;
+      }
       var stu = st.students.find(function (x) { return x.id === root.querySelector("#bkStu").value; });
       if (!stu) return;
       var eId = ctx.editBkId;
@@ -548,12 +931,12 @@
       S.mutate(function (s) {
         var rec = {
           id: eId || S.uid("bk"), studentId: stu.id, studentName: stu.name, className: stu.className,
-          type: root.querySelector("#bkType").value, points: Number(root.querySelector("#bkPts").value) || 10,
-          category: root.querySelector("#bkCat").value.trim(), desc: root.querySelector("#bkDesc").value.trim(), date: S.todayIso()
+          type: typ, code: code, points: pts, category: cat, desc: desc, date: dt
         };
         if (eId) s.bkPoints = s.bkPoints.map(function (x) { return x.id === eId ? rec : x; });
         else s.bkPoints.unshift(rec);
-      }, eId ? "Edit E-Poin BK" : "Catat E-Poin BK", stu.name);
+      }, eId ? "Edit E-Poin TATIB" : "Catat E-Poin TATIB", stu.name);
+      ui().toast("Poin TATIB Disimpan", stu.name + " (" + (code ? code + " • " : "") + (typ === "PRESTASI" ? "+" : "-") + pts + ")", "TERSIMPAN");
     });
 
     root.querySelectorAll("[data-edit-bk]").forEach(function (b) {
@@ -564,24 +947,28 @@
         var u = ui();
         if (p && typeof u.openEditModal === "function") {
           u.openEditModal({
-            title: "Edit E-Poin BK — " + p.studentName,
+            title: "Edit E-Poin TATIB — " + p.studentName,
             fields: [
-              { id: "type", label: "Jenis Poin", type: "select", value: p.type, options: [["PRESTASI", "Prestasi (+)"], ["PELANGGARAN", "Pelanggaran (-)"]] },
+              { id: "type", label: "Jenis Poin", type: "select", value: p.type, options: [["PELANGGARAN", "Pelanggaran (-)"], ["PRESTASI", "Prestasi (+)"]] },
+              { id: "code", label: "Kode (A1-B12)", value: p.code || "" },
               { id: "points", label: "Jumlah Poin", type: "number", min: 1, max: 100, value: p.points },
+              { id: "date", label: "Tanggal Kejadian", type: "date", value: p.date || S.todayIso() },
               { id: "category", label: "Kategori", value: p.category, full: true },
               { id: "desc", label: "Keterangan", value: p.desc, required: true, full: true }
             ],
             onSave: function (vals, setErr) {
-              if (!vals.desc) { setErr("Keterangan poin BK wajib diisi."); return false; }
+              if (!vals.desc) { setErr("Keterangan poin TATIB wajib diisi."); return false; }
               S.mutate(function (s) {
                 var target = s.bkPoints.find(function (x) { return x.id === id; });
                 if (!target) return;
                 target.type = vals.type === "PELANGGARAN" ? "PELANGGARAN" : "PRESTASI";
-                target.points = Math.max(1, Number(vals.points) || 10);
-                target.category = vals.category || "Kedisiplinan / Akademik";
+                target.code = String(vals.code || "").trim().toUpperCase();
+                target.points = Math.max(1, Number(vals.points) || 5);
+                target.date = vals.date || target.date;
+                target.category = vals.category || "Kategori B (Kedisiplinan)";
                 target.desc = vals.desc;
-              }, "Edit E-Poin BK", p.studentName);
-              u.toast("Poin BK Diperbarui", p.studentName + " (" + (vals.type === "PELANGGARAN" ? "-" : "+") + vals.points + ")", "TERSIMPAN");
+              }, "Edit E-Poin TATIB", p.studentName);
+              u.toast("Poin TATIB Diperbarui", p.studentName + " (" + (vals.type === "PELANGGARAN" ? "-" : "+") + vals.points + ")", "TERSIMPAN");
             }
           });
         } else {
@@ -596,9 +983,9 @@
         if (!canHabits) return;
         var id = b.getAttribute("data-del-bk");
         var p = st.bkPoints.find(function (x) { return x.id === id; });
-        ui().confirm("Hapus Catatan E-Poin BK", "Hapus catatan poin BK milik \"" + (p ? p.studentName : id) + "\"?", function () {
-          S.mutate(function (s) { s.bkPoints = s.bkPoints.filter(function (x) { return x.id !== id; }); if (ctx.editBkId === id) ctx.editBkId = null; }, "Hapus Poin BK", id);
-          ui().toast("Poin BK Dihapus", p ? p.studentName : id, "HAPUS");
+        ui().confirm("Hapus Catatan E-Poin TATIB", "Hapus catatan poin TATIB milik \"" + (p ? p.studentName : id) + "\"?", function () {
+          S.mutate(function (s) { s.bkPoints = s.bkPoints.filter(function (x) { return x.id !== id; }); if (ctx.editBkId === id) ctx.editBkId = null; }, "Hapus Poin TATIB", id);
+          ui().toast("Poin TATIB Dihapus", p ? p.studentName : id, "HAPUS");
         }, "Hapus");
       });
     });
@@ -4358,7 +4745,7 @@
     { ico: "calendar", name: "Ekspor Excel .xlsx & SK Tugas JTM PDF", cat: "Portal & Tata Kelola", badge: "PRO", isNew: true, desc: "Unduh Matriks Jadwal Excel 4-Sheet (.xlsx) & cetak SK Pembagian Tugas Mengajar ber-QR.", ws: "waka", sub: "ekspor" },
     { ico: "shield", name: "Pusat Akses 5 Portal (PIN SHA-256)", cat: "Portal & Tata Kelola", badge: "5 Peran", isNew: false, desc: "Akses Admin, Kepala Sekolah, TAS/TU, Guru & Siswa/Ortu (NIS + Tgl Lahir).", href: "#portal-akses" },
     { ico: "search", name: "Pencarian Menu & Navigasi Cepat", cat: "Portal & Tata Kelola", badge: "Cepat", isNew: false, desc: "Filter instan seluruh 50 modul pembelajaran, asesmen, absensi & administrasi sekolah.", href: "#semua-menu" },
-    { ico: "award", name: "E-Poin BK & Surat Panggilan Ortu", cat: "Kesiswaan & Wali", badge: "BK", isNew: true, desc: "Catat/Edit poin prestasi & pelanggaran, ambang peringatan SP-1 & Surat Panggilan Ortu PDF.", ws: "habits_wali", sub: "bk" },
+    { ico: "award", name: "E-Poin TATIB & Surat Panggilan Ortu", cat: "Kesiswaan & Wali", badge: "TATIB", isNew: true, desc: "Disiplin Positif (A1–B12), Grafik Harian/Bulanan/Semester, Surat Pernyataan & Laporan Akhir.", ws: "habits_wali", sub: "bk" },
     { ico: "mail", name: "E-Disposisi & Nomor Surat Otomatis", cat: "Operasional & TU", badge: "TU", isNew: true, desc: "Generator nomor surat keluar, Edit/Hapus surat & pelacakan disposisi surat masuk.", ws: "tu_ops", sub: "surat" },
     { ico: "refresh", name: "Validasi JTM (24–40 JP) & Guru Pengganti", cat: "Absensi Wajah & QR", badge: "JTM", isNew: false, desc: "Indikator hijau/kuning/merah beban JTM, deteksi guru izin & penugasan pengganti via WA.", ws: "waka", sub: "jtm" },
     { ico: "checkCircle", name: "Dasbor Kesiapan Akreditasi (8 SNP)", cat: "Portal & Tata Kelola", badge: "8 SNP", isNew: true, desc: "Hitung otomatis persentase bukti fisik lintas 8 Standar Nasional Pendidikan + PDF asesor.", ws: "governance", sub: "exec" },
