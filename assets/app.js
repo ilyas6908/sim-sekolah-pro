@@ -2440,76 +2440,103 @@
       topBtnEl.classList.toggle("has-notifs", badgeCount > 0);
       topBtnEl.title = badgeCount > 0 ? badgeTitle : "Belum ada agenda/pengumuman aktif";
     }
+    var isNotifOnly = Boolean(waWidget && waWidget.classList.contains("is-notif-only"));
+    var canManageAnn = Boolean(S && typeof S.canRole === "function" && S.canRole("manageAnnouncements"));
+    var readOnlyNotif = isNotifOnly || !canManageAnn;
+    var waTitleEl = document.getElementById("waBubbleTitle");
+    var waSubEl = document.getElementById("waBubbleSubtitle");
+    if (waTitleEl) waTitleEl.textContent = isNotifOnly ? "Agenda & Pengumuman" : "Admin SIM Sekolah";
+    if (waSubEl) {
+      waSubEl.textContent = isNotifOnly ? "Informasi aktif sekolah" : "Online • Layanan GTK & TAS";
+      waSubEl.style.color = isNotifOnly ? "var(--text-muted)" : "#16a34a";
+    }
     if (secEl) {
       if (!info.items.length) {
-        secEl.style.display = "none";
-        secEl.innerHTML = "";
+        if (isNotifOnly) {
+          secEl.style.display = "block";
+          secEl.innerHTML = '<div class="wa-notif-empty">Belum ada agenda atau pengumuman aktif saat ini.</div>';
+        } else {
+          secEl.style.display = "none";
+          secEl.innerHTML = "";
+        }
       } else {
-        var topItems = info.items.slice(0, 4);
+        var topItems = readOnlyNotif ? info.items.slice(0, 25) : info.items.slice(0, 4);
         var shareText = "INFO SEKOLAH (" + ((S.getState().school && S.getState().school.schoolName) || "SIM Sekolah Pro") + "):\n" +
-          topItems.map(function (it, i) { return (i + 1) + ". [" + it.kind + "] " + it.title + " (" + it.date + ")" + (it.body ? " — " + it.body.slice(0, 60) : ""); }).join("\n");
-        secEl.style.display = "block";
-        secEl.innerHTML =
-          '<div class="wa-notif-head">' +
-            '<strong>Agenda &amp; Pengumuman (' + info.items.length + ')</strong>' +
-            '<div style="display:flex;align-items:center;gap:4px;">' +
-              '<button type="button" id="waNotifMuteBtn" class="wa-mute-btn" title="' + (muted ? "Nyalakan suara notifikasi" : "Bisukan suara notifikasi") + '">' + (muted ? "🔇" : "🔔") + '</button>' +
-              (info.unreadCount > 0 ? '<button type="button" id="waNotifMarkAllBtn">Tandai Dibaca</button>' : '<span style="color:var(--ok);font-size:0.68rem;font-weight:700;">Terbaca</span>') +
-            '</div>' +
-          '</div>' +
-          topItems.map(function (it) {
-            var tagCls = it.urgency === "urgent" ? " is-urgent" : (it.urgency === "today" ? " is-today" : (it.urgency === "important" || it.urgency === "soon" ? " is-soon" : (it.target === "ann" ? " is-ann" : "")));
-            var rowCls = (!it.isRead ? " is-unread" : "") + (it.urgency === "urgent" ? " is-urgent-row" : "");
-            return '<button type="button" class="wa-notif-item' + rowCls + '" data-wa-notif-id="' + S.esc(it.id) + '" data-wa-notif-target="' + S.esc(it.target) + '">' +
-              '<div><span class="wa-notif-tag' + tagCls + '">' + S.esc(it.kind) + '</span><small style="color:var(--text-muted);font-size:0.66rem;">' + S.esc(it.date) + (it.expiresAt ? ' • s.d. ' + S.esc(it.expiresAt) : '') + '</small></div>' +
-              '<div style="font-size:0.78rem;font-weight:700;margin-top:2px;">' + S.esc(it.title) + '</div>' +
-              (it.body ? '<div style="font-size:0.7rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + S.esc(it.body) + '</div>' : '') +
-            '</button>';
-          }).join("") +
+          topItems.map(function (it, i) { return (i + 1) + ". [" + it.kind + "] " + it.title + " (" + it.date + ")" + (it.body ? " — " + it.body.slice(0, 120) : ""); }).join("\n");
+        var headToolsHtml = readOnlyNotif ? "" : (
+          '<div style="display:flex;align-items:center;gap:4px;">' +
+            '<button type="button" id="waNotifMuteBtn" class="wa-mute-btn" title="' + (muted ? "Nyalakan suara notifikasi" : "Bisukan suara notifikasi") + '">' + (muted ? "🔇" : "🔔") + '</button>' +
+            (info.unreadCount > 0 ? '<button type="button" id="waNotifMarkAllBtn">Tandai Dibaca</button>' : '<span style="color:var(--ok);font-size:0.68rem;font-weight:700;">Terbaca</span>') +
+          '</div>'
+        );
+        var itemsHtml = topItems.map(function (it) {
+          var tagCls = it.urgency === "urgent" ? " is-urgent" : (it.urgency === "today" ? " is-today" : (it.urgency === "important" || it.urgency === "soon" ? " is-soon" : (it.target === "ann" ? " is-ann" : "")));
+          var rowCls = (!readOnlyNotif && !it.isRead ? " is-unread" : "") + (it.urgency === "urgent" ? " is-urgent-row" : "") + (readOnlyNotif ? " is-readonly" : "");
+          var inner =
+            '<div><span class="wa-notif-tag' + tagCls + '">' + S.esc(it.kind) + '</span><small style="color:var(--text-muted);font-size:0.66rem;">' + S.esc(it.date) + (it.expiresAt ? ' • s.d. ' + S.esc(it.expiresAt) : '') + '</small></div>' +
+            '<div style="font-size:0.8rem;font-weight:700;margin-top:3px;">' + S.esc(it.title) + '</div>' +
+            (it.body ? '<div class="wa-notif-body">' + S.esc(it.body) + '</div>' : '');
+          if (readOnlyNotif) {
+            return '<div class="wa-notif-item' + rowCls + '">' + inner + '</div>';
+          }
+          return '<button type="button" class="wa-notif-item' + rowCls + '" data-wa-notif-id="' + S.esc(it.id) + '" data-wa-notif-target="' + S.esc(it.target) + '">' + inner + '</button>';
+        }).join("");
+        var actionsHtml = readOnlyNotif ? "" : (
           '<div class="wa-notif-actions">' +
             '<button type="button" id="waNotifOpenAllBtn">Lihat Semua</button>' +
             '<button type="button" id="waNotifCopyBcastBtn">Salin WA +62</button>' +
             '<a href="https://wa.me/?text=' + encodeURIComponent(shareText) + '" target="_blank" rel="noopener noreferrer">Bagikan WA</a>' +
-          '</div>';
-        secEl.querySelector("#waNotifMuteBtn")?.addEventListener("click", function () {
-          if (typeof S.setNotifMuted === "function") S.setNotifMuted(!muted);
-          refreshWaNotifications({ announceNew: false });
-        });
-        secEl.querySelector("#waNotifCopyBcastBtn")?.addEventListener("click", openWaBroadcastPicker);
-        secEl.querySelector("#waNotifMarkAllBtn")?.addEventListener("click", function () {
-          S.markAllNotificationsRead();
-          refreshWaNotifications({ announceNew: false });
-        });
-        secEl.querySelector("#waNotifOpenAllBtn")?.addEventListener("click", function () {
-          waWidget?.classList.remove("is-open");
-          var hasAnn = info.items.some(function (x) { return x.target === "ann"; });
-          var allPip = info.items.length > 0 && info.items.every(function (x) { return x.target === "pip"; });
-          if (allPip) {
-            var activeRolePip = (S && typeof S.getActiveRole === "function" ? S.getActiveRole() : "") === "SISWA_ORTU";
-            window.location.href = activeRolePip ? "pip/index.html?mode=lapor" : "pip/index.html#dashboard";
-          } else if (hasAnn) openWorkspace("governance", "pengumuman", true);
-          else {
-            var kalEl = document.getElementById("kalender");
-            if (kalEl && kalEl.scrollIntoView) kalEl.scrollIntoView({ behavior: "smooth" });
-          }
-        });
-        secEl.querySelectorAll("[data-wa-notif-id]").forEach(function (btn) {
-          btn.addEventListener("click", function () {
-            var nid = btn.getAttribute("data-wa-notif-id");
-            var tgt = btn.getAttribute("data-wa-notif-target");
-            S.markNotificationRead(nid);
-            waWidget?.classList.remove("is-open");
+          '</div>'
+        );
+        secEl.style.display = "block";
+        secEl.innerHTML =
+          '<div class="wa-notif-head">' +
+            '<strong>Agenda &amp; Pengumuman (' + info.items.length + ')</strong>' +
+            headToolsHtml +
+          '</div>' +
+          itemsHtml +
+          actionsHtml;
+        if (!readOnlyNotif) {
+          secEl.querySelector("#waNotifMuteBtn")?.addEventListener("click", function () {
+            if (typeof S.setNotifMuted === "function") S.setNotifMuted(!muted);
             refreshWaNotifications({ announceNew: false });
-            if (tgt === "pip") {
-              var isStudentPip = (S && typeof S.getActiveRole === "function" ? S.getActiveRole() : "") === "SISWA_ORTU";
-              window.location.href = isStudentPip ? "pip/index.html?mode=lapor" : "pip/index.html#dashboard";
-            } else if (tgt === "ann") openWorkspace("governance", "pengumuman", true);
+          });
+          secEl.querySelector("#waNotifCopyBcastBtn")?.addEventListener("click", openWaBroadcastPicker);
+          secEl.querySelector("#waNotifMarkAllBtn")?.addEventListener("click", function () {
+            S.markAllNotificationsRead();
+            refreshWaNotifications({ announceNew: false });
+          });
+          secEl.querySelector("#waNotifOpenAllBtn")?.addEventListener("click", function () {
+            waWidget?.classList.remove("is-open", "is-notif-only");
+            var hasAnn = info.items.some(function (x) { return x.target === "ann"; });
+            var allPip = info.items.length > 0 && info.items.every(function (x) { return x.target === "pip"; });
+            if (allPip) {
+              var activeRolePip = (S && typeof S.getActiveRole === "function" ? S.getActiveRole() : "") === "SISWA_ORTU";
+              window.location.href = activeRolePip ? "pip/index.html?mode=lapor" : "pip/index.html#dashboard";
+            } else if (hasAnn) openWorkspace("governance", "pengumuman", true);
             else {
               var kalEl = document.getElementById("kalender");
               if (kalEl && kalEl.scrollIntoView) kalEl.scrollIntoView({ behavior: "smooth" });
             }
           });
-        });
+          secEl.querySelectorAll("[data-wa-notif-id]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var nid = btn.getAttribute("data-wa-notif-id");
+              var tgt = btn.getAttribute("data-wa-notif-target");
+              S.markNotificationRead(nid);
+              waWidget?.classList.remove("is-open", "is-notif-only");
+              refreshWaNotifications({ announceNew: false });
+              if (tgt === "pip") {
+                var isStudentPip = (S && typeof S.getActiveRole === "function" ? S.getActiveRole() : "") === "SISWA_ORTU";
+                window.location.href = isStudentPip ? "pip/index.html?mode=lapor" : "pip/index.html#dashboard";
+              } else if (tgt === "ann") openWorkspace("governance", "pengumuman", true);
+              else {
+                var kalEl = document.getElementById("kalender");
+                if (kalEl && kalEl.scrollIntoView) kalEl.scrollIntoView({ behavior: "smooth" });
+              }
+            });
+          });
+        }
       }
     }
     if (opts.announceNew && info.unreadCount > 0) {
@@ -2535,10 +2562,16 @@
   global.SimRefreshWaNotif = refreshWaNotifications;
 
   document.getElementById("topbarNotifBtn")?.addEventListener("click", function () {
-    refreshWaNotifications({ announceNew: false });
     if (waWidget) {
-      waWidget.classList.add("is-open");
-      updateWaOrient();
+      var alreadyNotifOpen = waWidget.classList.contains("is-open") && waWidget.classList.contains("is-notif-only");
+      if (alreadyNotifOpen) {
+        waWidget.classList.remove("is-open", "is-notif-only");
+        refreshWaNotifications({ announceNew: false });
+      } else {
+        waWidget.classList.add("is-notif-only", "is-open");
+        refreshWaNotifications({ announceNew: false });
+        updateWaOrient();
+      }
     } else {
       var agSec = document.getElementById("agenda");
       if (agSec && agSec.scrollIntoView) agSec.scrollIntoView({ behavior: "smooth" });
@@ -2575,9 +2608,19 @@
   waFabBtn?.addEventListener("pointercancel", endWa);
   waFabBtn?.addEventListener("click", function (e) {
     if (movedWa) { movedWa = false; e.preventDefault(); return; }
-    waWidget.classList.toggle("is-open"); updateWaOrient();
+    if (waWidget.classList.contains("is-notif-only")) {
+      waWidget.classList.remove("is-notif-only");
+      waWidget.classList.add("is-open");
+    } else {
+      waWidget.classList.toggle("is-open");
+    }
+    refreshWaNotifications({ announceNew: false });
+    updateWaOrient();
   });
-  document.getElementById("waCloseBtn")?.addEventListener("click", function () { waWidget?.classList.remove("is-open"); });
+  document.getElementById("waCloseBtn")?.addEventListener("click", function () {
+    waWidget?.classList.remove("is-open", "is-notif-only");
+    refreshWaNotifications({ announceNew: false });
+  });
 
   // =========================================================================
   // UNIVERSAL MODALS (EDIT + CONFIRM + TOAST) — ANTI-ALERT SANDBOX SAFE
