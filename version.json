@@ -1,13 +1,19 @@
 {
-  "version": "3.35.6",
-  "build": 86,
+  "version": "3.36.0",
+  "build": 87,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-29",
   "releaseDate": "2026-12-29",
   "highlights": [
-    "**Sticky Top Bar `Tempat & Tanggal Dokumen` (`v3.35.6`)**: bilah edit **`Tempat` + `Tanggal` + tombol `Hari Ini`** kini dipasang **di bagian atas (sticky top)** pada panel `RPP+ & Perangkat`, modal `Pratinjau & Cetak` Perangkat Ajar, pratinjau `UnifiedBridge.printHtml`, serta jendela cetak `SimStore` & `SimSuratResmi`. Tersimpan otomatis lintas dokumen (`sim_doc_sign_prefs_v1`) dan ikut dipakai ekspor Word `.doc`, sementara footer `Diunduh/Dicetak` tetap terkunci."
+    "**Preservasi Format & File Asli Impor DOCX/PDF (`v3.36.0`)**: file `.docx` / `.pdf` yang diimpor ke `RPP+ & Perangkat` kini disimpan utuh di IndexedDB (`SmartEdu26DB`) dengan **2 mode tampilan (`Dokumen Asli` & `Tampilan Rapi`)**, **PDF Viewer halaman asli**, **tabel identitas sejajar (`:`)**, **bold/warna/shading/tabel merge/gambar tertanam**, **bingkai tipis rapi (Opsi A)**, serta tombol **`Unduh File Asli`**."
   ],
   "history": [
+    {
+      "version": "3.36.0",
+      "build": 87,
+      "date": "2026-12-29",
+      "notes": "Upgrade impor perangkat ajar DOCX/PDF (storage-idb.js + perangkat-importer.js + bin-deeplearning.js): Brankas File Asli IndexedDB (saveDocAsset/getDocAsset/delDocAsset, maks 12 MB/file), Rich OOXML DOCX parser (bold/italic/underline/color/highlight/shading/font/align/colspan/rowspan/gambar word/media/*/bingkai tipis Opsi A/tabel titik dua), sanitasi XSS, PDF Blob Viewer asli, mode switcher Dokumen Asli | Tampilan Rapi (auto-soften warna neon) | Standar SIM, dan tombol Unduh File Asli."
+    },
     {
       "version": "3.35.6",
       "build": 86,

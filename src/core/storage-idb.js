@@ -184,6 +184,21 @@
     return idbGet('simpro_period_vault_v1');
   }
 
+  function saveDocAsset(kode, asset) {
+    if (!kode || !asset) return Promise.resolve(false);
+    return idbSet('simpro_doc_asset_v1:' + String(kode).trim(), asset);
+  }
+
+  function getDocAsset(kode) {
+    if (!kode) return Promise.resolve(null);
+    return idbGet('simpro_doc_asset_v1:' + String(kode).trim());
+  }
+
+  function delDocAsset(kode) {
+    if (!kode) return Promise.resolve(false);
+    return idbDel('simpro_doc_asset_v1:' + String(kode).trim());
+  }
+
   global.SEStorage = {
     get: idbGet,
     set: idbSet,
@@ -195,6 +210,9 @@
     memSet: memSet,
     memInvalidate: memInvalidate,
     savePeriodVaultBackup: savePeriodVaultBackup,
-    loadPeriodVaultBackup: loadPeriodVaultBackup
+    loadPeriodVaultBackup: loadPeriodVaultBackup,
+    saveDocAsset: saveDocAsset,
+    getDocAsset: getDocAsset,
+    delDocAsset: delDocAsset
   };
 })(window);

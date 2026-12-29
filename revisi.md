@@ -1,5 +1,12 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.36.0 • Build 87
+- **Preservasi Format & File Asli Impor DOCX/PDF (`src/core/storage-idb.js`, `src/modules/perangkat-importer.js`, `src/modules/bin-deeplearning.js`):**
+  - Menambahkan **Brankas File Asli di IndexedDB (`SmartEdu26DB`)** via `saveDocAsset` / `getDocAsset` / `delDocAsset` (maks. `12 MB`/file, tidak membebani `localStorage`).
+  - Meng-upgrade parser `.docx` ke **Rich OOXML Renderer** (`buildDocxRichResult`): mempertahankan **bold, italic, underline, strike, warna teks, highlight/shading, ukuran & font, rata tengah/kanan/justify, tabel merge (`colspan`/`rowspan`), gambar tertanam (`word/media/*`), perataan titik dua (`Label : Nilai` → tabel 3 kolom rapi), dan bingkai tipis profesional (Opsi A)**.
+  - Sanitasi XSS ketat (`sanitizeRichHtml`) menghapus `<script>`, `<iframe>`, `on*`, dan `javascript:`.
+  - Menambahkan **3 mode di modal `Pratinjau & Cetak`**: **`Dokumen Asli`** (DOCX *rich* atau **PDF Blob Viewer asli**), **`Tampilan Rapi`** (auto-halus warna neon ke palet sekolah + Kop & TTD), dan **`Standar SIM`**, lengkap dengan tombol **`Unduh File Asli`** serta lencana **`Asli DOCX` / `Asli PDF`** pada kartu dokumen.
+
 ## v3.35.6 • Build 86
 - **Sticky Top Bar `Tempat & Tanggal Dokumen` (`src/modules/bin-deeplearning.js`, `assets/unified-bridge.js`, `assets/store.js`, `src/modules/surat-resmi.js`):**
   - Menambahkan bilah **`Tempat` + `Tanggal` + tombol cepat `Hari Ini`** di **bagian atas panel `RPP+ & Perangkat`** (`#bindl_sign_bar`: `#bindl_sig_city`, `#bindl_sig_date`, `#bindl_sig_today`) dan **sticky top bar** pada modal **`Pratinjau & Cetak`** Perangkat Ajar (`#bm_pr_city`, `#bm_pr_date`, `#bm_pr_today`).

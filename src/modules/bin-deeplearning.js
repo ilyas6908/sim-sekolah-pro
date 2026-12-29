@@ -370,7 +370,15 @@
       ringkasan: payload.ringkasan || payload.judul || '',
       penyusunNama: payload.penyusunNama || '',
       penyusunNip: payload.penyusunNip || '',
-      sumberAsli: 'Dibuat oleh Guru (SmartEdu)',
+      sumberAsli: payload.sumberAsli || 'Dibuat oleh Guru (SmartEdu)',
+      hasRichHtml: Boolean(payload.hasRichHtml),
+      hasPageBorder: Boolean(payload.hasPageBorder),
+      hasOriginalFile: Boolean(payload.hasOriginalFile),
+      hasOriginalPdf: Boolean(payload.hasOriginalPdf),
+      originalFileName: payload.originalFileName || '',
+      originalMime: payload.originalMime || '',
+      originalFormat: payload.originalFormat || '',
+      originalSize: Number(payload.originalSize || 0),
       tanggalDiperbarui: stamp,
       blocks: Array.isArray(payload.blocks) ? payload.blocks : []
     };
@@ -404,6 +412,9 @@
       lsWrite(K.DELETED, delList);
     }
     invalidateCache();
+    if (global.SEStorage && typeof global.SEStorage.delDocAsset === 'function') {
+      try { global.SEStorage.delDocAsset(kode); } catch (e) {}
+    }
     if (global.UnifiedBridge && typeof global.UnifiedBridge.notifyExternalChange === 'function') global.UnifiedBridge.notifyExternalChange('perangkat_ajar');
     return { ok: true };
   }
@@ -1438,6 +1449,9 @@
           var statusBadge = d._status === 'custom'
             ? '<span class="badge b-green">Kustom</span>'
             : (d._status === 'edited' ? '<span class="badge b-amber">Disunting</span>' : '');
+          var origBadge = (d.hasOriginalFile || d.hasRichHtml)
+            ? '<span class="badge b-sky" title="Tersimpan sesuai dokumen aslinya (' + escHtml(d.originalFileName || d.sumberAsli || 'DOCX/PDF') + ')">Asli ' + escHtml(d.originalFormat || (d.hasOriginalPdf ? 'PDF' : 'DOCX')) + '</span>'
+            : '';
           cards +=
             '<div class="bindl-card card" data-kode="' + escHtml(d.kodeDokumen) + '">' +
             '<div class="bindl-card-top">' +
@@ -1445,7 +1459,7 @@
             '<span class="badge b-teal">' + escHtml(dMapel) + '</span>' +
             '<span class="badge b-blue">Kelas ' + escHtml(d.kelas) + '</span>' +
             '<span class="badge b-gray">' + escHtml(d.jenisDokumen) + '</span>' +
-            statusBadge +
+            statusBadge + origBadge +
             '</div>' +
             '<span class="bindl-code">' + escHtml(d.kodeDokumen) + '</span>' +
             '</div>' +
@@ -1474,18 +1488,73 @@
       hydrate(container);
     }
 
+    function buildRichDocViewHtml(doc, richHtmlStr, includeKopSig, ctxObj) {
+      var safeRich = (global.SimPerangkatImporter && typeof global.SimPerangkatImporter.sanitizeRichHtml === 'function')
+        ? global.SimPerangkatImporter.sanitizeRichHtml(richHtmlStr)
+        : String(richHtmlStr || '');
+      if (!includeKopSig) {
+        return '<div class="bindl-doc bindl-doc-orig">' + safeRich + '</div>';
+      }
+      var sig = resolveTeacherSignature(doc, ctxObj);
+      var schObj = sig.sch;
+      var spObj = getDocSignPrefs(schObj);
+      var kopHtml = ctxObj && typeof ctxObj.kop === 'function' ? ctxObj.kop(schObj) : '';
+      var sigHtml = ctxObj && typeof ctxObj.sigBlock === 'function'
+        ? ctxObj.sigBlock({
+            rightLabel: 'Guru Mata Pelajaran ' + sig.mapel,
+            name: sig.guruName,
+            nip: sig.guruNip,
+            city: spObj.city,
+            dateText: formatIndoDate(dateFromIso(spObj.dateIso)),
+            sch: schObj
+          })
+        : '';
+      return '<div class="bindl-doc bindl-doc-clean">' + kopHtml + safeRich + sigHtml + '</div>';
+    }
+
+    function downloadOriginalFileAsset(asset, fallbackName) {
+      if (!asset || !asset.originalFile || !asset.originalFile.bytes) {
+        return ctx.toast('File asli tidak tersedia di penyimpanan perangkat ini.', 'err');
+      }
+      try {
+        var of = asset.originalFile;
+        var blob = new Blob([of.bytes], { type: of.mimeType || 'application/octet-stream' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = of.fileName || fallbackName || 'Dokumen_Asli';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+        ctx.toast('File asli (' + (of.fileName || '') + ') berhasil diunduh.', 'ok');
+      } catch (e) {
+        ctx.toast('Gagal mengunduh file asli: ' + ((e && e.message) || e), 'err');
+      }
+    }
+
     function openPreviewModal(doc) {
-      var previewBody = buildDocumentBodyHtml(doc, ctx);
+      var standardBody = buildDocumentBodyHtml(doc, ctx);
+      var previewBody = standardBody;
       var pmSp = getDocSignPrefs(sch);
+      var hasNativeAsset = Boolean(doc.hasRichHtml || doc.hasOriginalFile || doc.hasOriginalPdf);
       var mBody =
         '<div class="bindl-preview-bar row-wrap" style="position:sticky;top:0;z-index:20;background:var(--surface,#fff);padding:8px 10px;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 4px 12px rgba(15,23,42,.12);margin-bottom:10px;justify-content:space-between;align-items:center;gap:8px;">' +
         '<div class="row-wrap" style="gap:6px;align-items:center;">' +
         '<span class="badge b-gray">' + escHtml(doc.kodeDokumen) + '</span>' +
-        '<label style="display:flex;align-items:center;gap:4px;font-size:.82rem;margin:0;color:var(--text,#0f172a);"><strong>Tempat:</strong><input type="text" class="inp sm" id="bm_pr_city" value="' + escHtml(pmSp.city) + '" placeholder="Kota/Tempat" style="width:120px;"></label>' +
+        (hasNativeAsset ? (
+          '<span id="bm_pr_modes" class="row-wrap" style="gap:4px;">' +
+          '<button type="button" class="btn btn-p sm" data-vmode="orig" title="Tampilan sesuai file asli (Word/PDF)">Dokumen Asli</button>' +
+          '<button type="button" class="btn sm" data-vmode="clean" title="Warna & tipografi dirapikan standar sekolah">Tampilan Rapi</button>' +
+          '<button type="button" class="btn sm" data-vmode="std" title="Struktur teks/tabel standar">Standar SIM</button>' +
+          '</span>'
+        ) : '') +
+        '<label style="display:flex;align-items:center;gap:4px;font-size:.82rem;margin:0;color:var(--text,#0f172a);"><strong>Tempat:</strong><input type="text" class="inp sm" id="bm_pr_city" value="' + escHtml(pmSp.city) + '" placeholder="Kota/Tempat" style="width:110px;"></label>' +
         '<label style="display:flex;align-items:center;gap:4px;font-size:.82rem;margin:0;color:var(--text,#0f172a);"><strong>Tanggal:</strong><input type="date" class="inp sm" id="bm_pr_date" value="' + escHtml(pmSp.dateIso) + '" style="width:auto;"></label>' +
         '<button type="button" class="btn sm" id="bm_pr_today">Hari Ini</button>' +
         '</div>' +
         '<div class="row-wrap" style="gap:6px;">' +
+        '<button type="button" class="btn sm btn-sky" id="bm_pr_orig" style="display:none;"><i class="fa-solid fa-file-arrow-down"></i> Unduh File Asli</button>' +
         '<button type="button" class="btn btn-p sm" id="bm_pr_print"><i class="fa-solid fa-print"></i> Cetak / Unduh PDF</button>' +
         '<button type="button" class="btn sm" id="bm_pr_word"><i class="fa-solid fa-download"></i> Unduh Word (.doc)</button>' +
         ((doc.jenisDokumen === 'Prota' || doc.jenisDokumen === 'Promes') ? '<button type="button" class="btn sm btn-sky" id="bm_pr_xlsx"><i class="fa-solid fa-file-excel"></i> Unduh Excel (.xlsx)</button>' : '') +
@@ -1493,18 +1562,24 @@
         (ro ? '' : '<button type="button" class="btn sm" id="bm_pr_edit"><i class="fa-solid fa-pen"></i> Edit Dokumen</button>') +
         '</div>' +
         '</div>' +
+        '<div id="bm_pr_mode_note" class="hint" style="display:none;margin:0 0 8px;font-size:.78rem;"></div>' +
         '<div class="bindl-paper" id="bm_pr_paper">' + previewBody + '</div>';
 
+      var activePdfUrl = null;
       var h = ctx.modal({
         title: doc.judul,
         wide: true,
         hideOk: true,
         cancelText: 'Tutup',
         body: mBody,
+        onClose: function () {
+          if (activePdfUrl) { try { URL.revokeObjectURL(activePdfUrl); } catch (e) {} activePdfUrl = null; }
+        },
         onOpen: function (handle) {
           var el = (handle && (handle.el || handle)) || document;
           var btnPrint = el.querySelector('#bm_pr_print');
           var btnWord = el.querySelector('#bm_pr_word');
+          var btnOrig = el.querySelector('#bm_pr_orig');
           var btnXlsx = el.querySelector('#bm_pr_xlsx');
           var btnFs = el.querySelector('#bm_pr_fs');
           var btnEdit = el.querySelector('#bm_pr_edit');
@@ -1512,6 +1587,81 @@
           var prDate = el.querySelector('#bm_pr_date');
           var prToday = el.querySelector('#bm_pr_today');
           var paperEl = el.querySelector('#bm_pr_paper');
+          var modeNote = el.querySelector('#bm_pr_mode_note');
+          var modeWrap = el.querySelector('#bm_pr_modes');
+          var loadedAsset = null;
+          var activeMode = hasNativeAsset ? 'orig' : 'std';
+
+          function paintMode(mode) {
+            activeMode = mode;
+            if (modeWrap) {
+              modeWrap.querySelectorAll('button[data-vmode]').forEach(function (mb) {
+                if (mb.getAttribute('data-vmode') === mode) mb.classList.add('btn-p');
+                else mb.classList.remove('btn-p');
+              });
+            }
+            if (!paperEl) return;
+            if (mode === 'orig' && loadedAsset) {
+              if (loadedAsset.originalFile && loadedAsset.originalFile.format === 'PDF' && loadedAsset.originalFile.bytes) {
+                if (activePdfUrl) { try { URL.revokeObjectURL(activePdfUrl); } catch (e) {} }
+                var pdfBlob = new Blob([loadedAsset.originalFile.bytes], { type: 'application/pdf' });
+                activePdfUrl = URL.createObjectURL(pdfBlob);
+                paperEl.innerHTML = '<iframe src="' + activePdfUrl + '" title="Pratinjau PDF Asli" style="width:100%;height:74vh;border:0;border-radius:6px;background:#fff;"></iframe>';
+                if (modeNote) {
+                  modeNote.style.display = 'block';
+                  modeNote.textContent = 'Menampilkan file PDF asli 100% persis dokumen sumber (' + (loadedAsset.originalFile.fileName || doc.sumberAsli || 'PDF') + '). Gunakan "Unduh File Asli" untuk menyimpan PDF utuh.';
+                }
+                return;
+              }
+              if (loadedAsset.richHtml) {
+                previewBody = buildRichDocViewHtml(doc, loadedAsset.richHtml, false, ctx);
+                paperEl.innerHTML = previewBody;
+                if (modeNote) {
+                  modeNote.style.display = 'block';
+                  modeNote.textContent = 'Mode Dokumen Asli: mempertahankan format bold, warna/highlight, perataan, tabel merge, identitas sejajar (:), gambar tertanam & bingkai tipis rapi (Opsi A).';
+                }
+                return;
+              }
+            }
+            if (mode === 'clean' && loadedAsset && loadedAsset.richCleanHtml) {
+              previewBody = buildRichDocViewHtml(doc, loadedAsset.richCleanHtml, true, ctx);
+              paperEl.innerHTML = previewBody;
+              if (modeNote) {
+                modeNote.style.display = 'block';
+                modeNote.textContent = 'Mode Tampilan Rapi: warna kontras tinggi diperhalus ke palet sekolah elegan + Kop Sekolah & blok TTD resmi.';
+              }
+              return;
+            }
+            previewBody = standardBody;
+            paperEl.innerHTML = standardBody;
+            if (modeNote) { modeNote.style.display = 'none'; modeNote.textContent = ''; }
+            syncPreviewSign();
+          }
+
+          if (modeWrap) {
+            modeWrap.addEventListener('click', function (ev) {
+              var b = ev.target.closest('button[data-vmode]');
+              if (!b) return;
+              paintMode(b.getAttribute('data-vmode'));
+            });
+          }
+          if (btnOrig) {
+            btnOrig.onclick = function () {
+              downloadOriginalFileAsset(loadedAsset, doc.originalFileName || doc.sumberAsli || (doc.kodeDokumen + '.docx'));
+            };
+          }
+          if (hasNativeAsset && global.SEStorage && typeof global.SEStorage.getDocAsset === 'function') {
+            global.SEStorage.getDocAsset(doc.kodeDokumen).then(function (asset) {
+              loadedAsset = asset || null;
+              if (loadedAsset && loadedAsset.originalFile && btnOrig) {
+                btnOrig.style.display = '';
+                btnOrig.innerHTML = '<i class="fa-solid fa-file-arrow-down"></i> Unduh File Asli (.' + escHtml(String(loadedAsset.originalFile.format || 'docx').toLowerCase()) + ')';
+              }
+              if (loadedAsset) paintMode('orig');
+              else paintMode('std');
+            }).catch(function () { paintMode('std'); });
+          }
+
           var syncPreviewSign = function () {
             var nextC = prCity ? prCity.value.trim() : pmSp.city;
             var nextD = prDate ? prDate.value : pmSp.dateIso;
@@ -1525,7 +1675,7 @@
                 node.setAttribute('data-city', pref);
                 node.textContent = pref + dTxt;
               });
-              previewBody = paperEl.innerHTML;
+              if (!paperEl.querySelector('iframe')) previewBody = paperEl.innerHTML;
             }
           };
           if (prCity) { prCity.oninput = syncPreviewSign; prCity.onchange = syncPreviewSign; }
@@ -1535,7 +1685,8 @@
             btnPrint.onclick = function () {
               var slug = safeSlug(doc.kodeDokumen + '_' + doc.kelas + '_' + doc.jenisDokumen);
               var curSp = getDocSignPrefs(sch);
-              ctx.printHtml(paperEl ? paperEl.innerHTML : previewBody, isDocLandscape(doc), slug, {
+              var htmlToPrint = (paperEl && !paperEl.querySelector('iframe')) ? paperEl.innerHTML : previewBody;
+              ctx.printHtml(htmlToPrint, isDocLandscape(doc), slug, {
                 sub: doc.kodeDokumen + ' · Kelas ' + doc.kelas + ' · ' + doc.jenisDokumen,
                 city: curSp.city,
                 dateIso: curSp.dateIso
