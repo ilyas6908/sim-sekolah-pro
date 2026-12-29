@@ -3348,6 +3348,7 @@
         '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin:6px 0;"><input type="checkbox" id="polGuruWaka" ' + (pol.allowTeacherEditSchedule ? "checked" : "") + ' /> Izinkan <strong>Guru</strong> mengedit Jadwal Waka &amp; Preset Bel</label>' +
         '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin:6px 0;"><input type="checkbox" id="polGuruWeight" ' + (pol.allowTeacherEditWeights ? "checked" : "") + ' /> Izinkan <strong>Guru</strong> mengubah bobot penilaian &amp; KKTP</label>' +
         '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin:6px 0;"><input type="checkbox" id="polGuruAnn" ' + (pol.allowTeacherEditAnnouncements ? "checked" : "") + ' /> Izinkan <strong>Guru</strong> menerbitkan Agenda &amp; Pengumuman</label>' +
+        '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin:6px 0;"><input type="checkbox" id="polGuruDelDocs" ' + (pol.allowTeacherDeletePerangkat !== false ? "checked" : "") + ' /> Izinkan <strong>Guru</strong> menghapus dokumen Perangkat Ajar</label>' +
         '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin:6px 0 10px;"><input type="checkbox" id="polKepsekApp" ' + (pol.kepsekApprovalRequired !== false ? "checked" : "") + ' /> Wajibkan pengesahan resmi oleh <strong>Kepala Sekolah</strong></label>' +
         '<button type="submit" class="btn-primary btn-sm" id="btnSaveAuthorityPolicy">Simpan &amp; Terapkan Otoritas</button></form>' +
         '<form id="recoveryPukForm" class="panel-card">' +
@@ -3916,6 +3917,7 @@
           allowTeacherEditSchedule: !!root.querySelector("#polGuruWaka").checked,
           allowTeacherEditWeights: !!root.querySelector("#polGuruWeight").checked,
           allowTeacherEditAnnouncements: !!(root.querySelector("#polGuruAnn") && root.querySelector("#polGuruAnn").checked),
+          allowTeacherDeletePerangkat: !!(root.querySelector("#polGuruDelDocs") && root.querySelector("#polGuruDelDocs").checked),
           kepsekApprovalRequired: !!root.querySelector("#polKepsekApp").checked
         });
       }, "Perbarui Kebijakan Otoritas", S.roleDisplayLabel());

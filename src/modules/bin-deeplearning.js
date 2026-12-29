@@ -1416,7 +1416,9 @@
       (ro ? '' : '<button type="button" class="btn sm" id="bindl_import"><i class="fa-solid fa-upload"></i> Impor JSON</button>') +
       (canResetDel
         ? '<button type="button" class="btn sm btn-d" id="bindl_reset" title="Khusus Admin, Kepala Sekolah &amp; Waka Akademik"><i class="fa-solid fa-rotate"></i> Reset Bawaan</button>'
-        : '<span class="badge b-gray" title="Menu Reset Bawaan &amp; Hapus hanya dapat diakses oleh Admin, Kepala Sekolah, dan Waka Akademik">Reset/Hapus: Admin · Kepsek · Waka</span>') +
+        : (canDel
+            ? '<span class="badge b-gray" title="Reset Bawaan khusus Admin, Kepsek &amp; Waka. Izin Hapus Guru dikelola Admin di Tata Kelola → Kebijakan Kewenangan.">Reset: Admin · Kepsek · Waka &bull; Hapus: +Guru</span>'
+            : '<span class="badge b-gray" title="Menu Reset Bawaan &amp; Hapus hanya dapat diakses oleh Admin, Kepala Sekolah, dan Waka Akademik. Admin dapat mengatur izin Guru di Tata Kelola → Kebijakan Kewenangan.">Reset/Hapus: Admin · Kepsek · Waka</span>')) +
       '<input type="file" id="bindl_import_file" accept=".json,application/json" style="display:none">' +
       '</div>' +
       '</div>' +
@@ -1529,7 +1531,7 @@
             '<button type="button" class="btn btn-p sm" data-bact="preview" data-kode="' + escHtml(d.kodeDokumen) + '"><i class="fa-solid fa-eye"></i> Pratinjau &amp; Cetak</button>' +
             '<button type="button" class="btn sm" data-bact="word" data-kode="' + escHtml(d.kodeDokumen) + '"><i class="fa-solid fa-download"></i> Word (.doc)</button>' +
             (ro ? '' : '<button type="button" class="btn sm" data-bact="edit" data-kode="' + escHtml(d.kodeDokumen) + '"><i class="fa-solid fa-pen"></i> Edit</button>') +
-            (canDel ? '<button type="button" class="btn sm btn-d" data-bact="del" data-kode="' + escHtml(d.kodeDokumen) + '" title="Hapus perangkat ajar (dengan konfirmasi peringatan)"><i class="fa-solid fa-trash"></i> Hapus</button>' : '') +
+            (canDeletePerangkat(ctx) ? '<button type="button" class="btn sm btn-d" data-bact="del" data-kode="' + escHtml(d.kodeDokumen) + '" title="Hapus perangkat ajar (dengan konfirmasi peringatan)"><i class="fa-solid fa-trash"></i> Hapus</button>' : '') +
             '</div>' +
             '</div>';
         }
@@ -2288,8 +2290,8 @@
       } else if (act === 'edit' && !ro) {
         openEditModal(doc);
       } else if (act === 'del') {
-        if (!canDel) {
-          return ctx.toast('Akses dibatasi: Anda tidak memiliki izin menghapus perangkat ajar.', 'err');
+        if (!canDeletePerangkat(ctx)) {
+          return ctx.toast('Akses dibatasi: Admin menonaktifkan izin hapus dokumen perangkat ajar untuk peran Anda.', 'err');
         }
         var docSnapshot = Object.assign({}, doc);
         ctx.confirmBox('<strong>PERINGATAN:</strong> Pastikan Anda yakin ingin menghapus perangkat <strong>' + escHtml(doc.judul) + '</strong> (' + escHtml(doc.kodeDokumen) + ')?<br><small>Dokumen beserta file aslinya akan dihapus (tersedia tombol Urungkan 10 detik).</small>', function () {

@@ -684,6 +684,7 @@
       allowTeacherEditSchedule: false,
       allowTeacherEditWeights: false,
       allowTeacherEditAnnouncements: false,
+      allowTeacherDeletePerangkat: true,
       kepsekApprovalRequired: true,
       recoveryPukHash: ""
     }, state.authorityPolicy || {});
@@ -734,8 +735,10 @@
     // Pengesahan Kepala Sekolah (approveDocuments) tetap menghormati kebijakan kepsekApprovalRequired
     if (rUp === "ADMIN" && permKey !== "approveDocuments") return true;
     if (permKey === "deletePerangkat") {
-      if (rUp === "GURU" || rUp === "KEPALA_SEKOLAH" || rUp === "KEPSEK" || rUp === "WAKA_AKADEMIK" || rUp === "WAKA" || rUp === "WAKA_KURIKULUM") return true;
-      return !roleOverride && isWakaAkademikActive();
+      if (rUp === "KEPALA_SEKOLAH" || rUp === "KEPSEK" || rUp === "WAKA_AKADEMIK" || rUp === "WAKA" || rUp === "WAKA_KURIKULUM") return true;
+      if (!roleOverride && isWakaAkademikActive()) return true;
+      if (rUp === "GURU") return pol.allowTeacherDeletePerangkat !== false;
+      return false;
     }
     if (permKey === "resetOrDeletePerangkat") {
       if (rUp === "KEPALA_SEKOLAH" || rUp === "KEPSEK" || rUp === "WAKA_AKADEMIK" || rUp === "WAKA" || rUp === "WAKA_KURIKULUM") return true;
