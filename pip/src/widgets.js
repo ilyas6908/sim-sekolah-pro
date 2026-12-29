@@ -9,26 +9,95 @@ export const PIP_NOTIF_MUTED_KEY = 'simpip_notif_muted_v1';
 export const PIP_THEME_KEY = 'simpip_theme_mode_v1';
 export const SIM_PIP_BRIDGE_KEY = 'sim_pip_public_notifs_v1';
 
+let waWidgetCtrl = null;
+let heroTypingTimer = null;
+
 export function getThemeMode() {
-  try { return localStorage.getItem(PIP_THEME_KEY) === 'dark' ? 'dark' : 'light'; } catch { return 'light'; }
+  try {
+    return localStorage.getItem(PIP_THEME_KEY) === 'dark' ? 'dark' : 'light';
+  } catch {
+    return 'light';
+  }
 }
+
 export function applyThemeMode(mode = 'light') {
   const isDark = mode === 'dark';
-  try { localStorage.setItem(PIP_THEME_KEY, isDark ? 'dark' : 'light'); } catch {}
+  try {
+    localStorage.setItem(PIP_THEME_KEY, isDark ? 'dark' : 'light');
+  } catch {}
   document.body.classList.toggle('theme-dark', isDark);
   document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) metaTheme.setAttribute('content', isDark ? '#070d18' : '#0f172a');
   return mode;
 }
+
 export function toggleThemeMode() {
-  return applyThemeMode(getThemeMode() === 'dark' ? 'light' : 'dark');
+  const next = getThemeMode() === 'dark' ? 'light' : 'dark';
+  applyThemeMode(next);
+  return next;
 }
+
 export function initThemeManager() {
   return applyThemeMode(getThemeMode());
 }
 
-let waWidgetCtrl = null;
+/**
+ * Extracts at most two uppercase initials from a full name (e.g. "Raka Pratama" -> "RP").
+ */
+export function getAvatarInitials(fullName = '') {
+  const words = String(fullName || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (!words.length) return '?';
+  if (words.length === 1) {
+    return words[0].slice(0, 1).toUpperCase();
+  }
+  return (words[0].charAt(0) + words[1].charAt(0)).toUpperCase();
+}
+
+export function startHeroTypingLoop(targetEl, phrases = []) {
+  if (heroTypingTimer) {
+    clearTimeout(heroTypingTimer);
+    heroTypingTimer = null;
+  }
+  if (!targetEl || !phrases.length) return;
+  let phraseIdx = 0;
+  let charIdx = 0;
+  let deleting = false;
+
+  const tick = () => {
+    if (!document.body.contains(targetEl)) {
+      heroTypingTimer = null;
+      return;
+    }
+    const word = String(phrases[phraseIdx] || '');
+    if (!deleting) {
+      charIdx = Math.min(word.length, charIdx + 1);
+      targetEl.textContent = word.slice(0, charIdx);
+      if (charIdx >= word.length) {
+        deleting = true;
+        heroTypingTimer = setTimeout(tick, 1750);
+        return;
+      }
+      heroTypingTimer = setTimeout(tick, 52);
+    } else {
+      charIdx = Math.max(0, charIdx - 1);
+      targetEl.textContent = word.slice(0, charIdx);
+      if (charIdx === 0) {
+        deleting = false;
+        phraseIdx = (phraseIdx + 1) % phrases.length;
+        heroTypingTimer = setTimeout(tick, 320);
+        return;
+      }
+      heroTypingTimer = setTimeout(tick, 28);
+    }
+  };
+
+  targetEl.textContent = '';
+  heroTypingTimer = setTimeout(tick, 220);
+}
 
 const BULAN_INDO = [
   'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -587,6 +656,10 @@ export function renderCalendarGridHtml({ year, month, selectedIso, eventsMap, ed
       .join('') +
     '</div>';
 
+  const agendaBoxTopHtml = editable
+    ? '<p class="cal-agenda-empty">Klik tanggal mana saja di kalender untuk langsung menulis Agenda / Pengumuman baru pada tanggal tersebut.</p>'
+    : '<p class="cal-agenda-empty">Belum ada agenda PIP terjadwal pada tanggal ini. <button type="button" class="btn-link-inline" data-cal-login-trigger="1" style="margin-left:4px;">Login Tim PIP untuk tambah agenda</button></p>';
+
   const agendaItemsHtml = selectedEvents.length
     ? '<ul class="cal-agenda-list">' +
       selectedEvents
@@ -619,23 +692,19 @@ export function renderCalendarGridHtml({ year, month, selectedIso, eventsMap, ed
         })
         .join('') +
       '</ul>'
-    : '<p class="cal-agenda-empty">' +
-      (selectedRawEvents.length && activeFilter !== 'all'
-        ? 'Tidak ada jadwal kategori ini pada tanggal terpilih. Klik filter <strong>Semua</strong> untuk melihat agenda lainnya.'
-        : (editable
-          ? 'Belum ada agenda pada tanggal ini. Klik <strong>+ Tambah Agenda</strong> untuk menulis jadwal PIP (otomatis masuk notifikasi gelembung WA).'
-          : 'Belum ada agenda PIP terjadwal pada tanggal ini.')) +
-      '</p>';
+    : (selectedRawEvents.length && activeFilter !== 'all'
+        ? '<p class="cal-agenda-empty">Tidak ada jadwal kategori ini pada tanggal terpilih. Klik filter <strong>Semua</strong> untuk melihat agenda lainnya.</p>'
+        : agendaBoxTopHtml);
 
   const editorFormHtml = editable && editorAgenda
     ? [
         '<form class="cal-form-card" id="cal-agenda-form">',
-        '  <div class="cal-form-title">', editorAgenda.id ? 'Ubah Agenda Kegiatan PIP' : 'Tambah Agenda Kegiatan PIP Baru', '</div>',
+        '  <div class="cal-form-title">', editorAgenda.id ? 'Ubah Agenda / Pengumuman PIP' : 'Tambah Agenda / Pengumuman (' + esc(formatIndonesianLetterDate(editorAgenda.tanggal || selectedIso)) + ')', '</div>',
         '  <div class="cal-form-grid">',
         '    <div class="field"><label>Tanggal Kegiatan</label><input class="input" type="date" id="cal-ag-date" value="', esc(editorAgenda.tanggal || selectedIso), '" required></div>',
         '    <div class="field"><label>Waktu (Opsional)</label><input class="input" id="cal-ag-time" placeholder="mis. 08.00 - 11.00 WIB" value="', esc(editorAgenda.waktu || ''), '"></div>',
         '  </div>',
-        '  <div class="field" style="margin-top:0.45rem;"><label>Judul Agenda PIP</label><input class="input" id="cal-ag-title" placeholder="mis. Pencairan BRI Tahap 2 / Batas Kumpul Berkas" value="', esc(editorAgenda.judul || ''), '" required></div>',
+        '  <div class="field" style="margin-top:0.45rem;"><label>Judul Agenda / Pengumuman PIP</label><input class="input" id="cal-ag-title" placeholder="mis. Pencairan BRI Tahap 2 / Pengumuman Kumpul Berkas" value="', esc(editorAgenda.judul || ''), '" required></div>',
         '  <div class="cal-form-grid" style="margin-top:0.45rem;">',
         '    <div class="field"><label>Lokasi (Opsional)</label><input class="input" id="cal-ag-loc" placeholder="mis. BRI Unit Gondang / Ruang TU" value="', esc(editorAgenda.lokasi || ''), '"></div>',
         '    <div class="field"><label>Sasaran Pembaca</label><select class="input" id="cal-ag-aud">',
@@ -696,8 +765,8 @@ export function renderCalendarGridHtml({ year, month, selectedIso, eventsMap, ed
     '          </div>',
     '        </div>',
     filterBarHtml,
-    editorFormHtml,
     agendaItemsHtml,
+    editorFormHtml,
     '      </div>',
     '    </div>',
     '  </div>',
@@ -717,6 +786,7 @@ export function mountCalendarGridWidget({
   onSaveAgenda,
   onDeleteAgenda,
   onShareAgendaWa,
+  onRequestLogin,
   onToast
 }) {
   if (!containerEl) return;
@@ -791,14 +861,32 @@ export function mountCalendarGridWidget({
           calState.month = Number(m[2]) - 1;
         }
         calState.selectedIso = iso;
-        if (editorAgenda && !editorAgenda.id) {
-          editorAgenda.tanggal = iso;
+        if (editable) {
+          editorAgenda = {
+            id: '',
+            tanggal: iso,
+            judul: '',
+            waktu: '',
+            lokasi: '',
+            audience: 'all',
+            notifyActive: true,
+            catatan: ''
+          };
         } else {
           editorAgenda = null;
         }
         repaint();
+        if (editable) {
+          const titleEl = document.getElementById('cal-ag-title');
+          if (titleEl) titleEl.focus();
+        }
       });
     });
+
+    const loginTrig = containerEl.querySelector('[data-cal-login-trigger="1"]');
+    if (loginTrig && onRequestLogin) {
+      loginTrig.addEventListener('click', () => onRequestLogin());
+    }
 
     if (copyBtn) {
       copyBtn.addEventListener('click', async () => {
@@ -898,8 +986,7 @@ export function mountCalendarGridWidget({
 
 /**
  * Renders the seamless horizontal Infinite Logo Slider with soft left/right gradient fade,
- * CSS marquee animation that pauses on cursor hover, clickable official partner links,
- * rotating perimeter beams, tapered trails, and bursting/sparkling starburst rays.
+ * CSS marquee animation that pauses on cursor hover, glowing perimeter borders, and clickable partner links.
  */
 export function renderPartnerLogoSlider(containerEl, profil = {}, opts = {}) {
   if (!containerEl) return;
@@ -1159,10 +1246,37 @@ export function initFloatingWhatsappWidget(rootEl, getProfilFn, options = {}) {
     const displayNum = formatDisplayPlus62(activeContact.wa);
 
     const { html: notifBoxHtml, info: notifInfo } = buildNotifSectionHtml(cache, includeTeamOnly, schoolTitle);
-    const badgeCount = notifInfo.unreadCount;
+    const badgeCount = notifInfo.items.length;
+    const badgeTxt = badgeCount > 9 ? '9+' : String(badgeCount);
+    const badgeTitle = badgeCount + ' Agenda / Pengumuman PIP aktif' + (notifInfo.unreadCount > 0 ? (' (' + notifInfo.unreadCount + ' belum dibaca)') : '');
     const badgeHtml = badgeCount > 0
-      ? '<span class="wa-notif-badge" id="wa-notif-badge" aria-live="polite" title="' + badgeCount + ' Agenda / Pengumuman belum dibaca">' + (badgeCount > 9 ? '9+' : String(badgeCount)) + '</span>'
+      ? '<span class="wa-notif-badge" id="wa-notif-badge" aria-live="polite" title="' + esc(badgeTitle) + '">' + badgeTxt + '</span>'
       : '<span class="wa-notif-badge" id="wa-notif-badge" style="display:none;" aria-live="polite">0</span>';
+    const topNotifBtn = document.getElementById('btn-topbar-notif');
+    const topNotifBadge = document.getElementById('topbar-notif-badge');
+    if (topNotifBadge) {
+      if (badgeCount > 0) {
+        topNotifBadge.style.display = 'inline-flex';
+        topNotifBadge.textContent = badgeTxt;
+        topNotifBadge.title = badgeTitle;
+      } else {
+        topNotifBadge.style.display = 'none';
+        topNotifBadge.textContent = '0';
+      }
+    }
+    if (topNotifBtn) {
+      topNotifBtn.classList.toggle('has-notifs', badgeCount > 0);
+      topNotifBtn.title = badgeCount > 0 ? badgeTitle : 'Belum ada agenda/pengumuman PIP aktif';
+      if (!topNotifBtn.dataset.waBound) {
+        topNotifBtn.dataset.waBound = '1';
+        topNotifBtn.addEventListener('click', () => {
+          isOpen = true;
+          render();
+          const inp = document.getElementById('wa-custom-msg');
+          if (inp) inp.focus();
+        });
+      }
+    }
 
     const recipientChipsHtml = contacts
       .map(
@@ -1330,6 +1444,7 @@ const DOCK_ICONS = {
   sync: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>',
   gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
   lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+  install: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
   home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>'
 };
 
@@ -1339,7 +1454,7 @@ export function syncPipBottomDockActive(activeTab, isUnlocked) {
   }
 }
 
-export function initPipBottomDock({ onSelectTab, onOpenCalendar, onLogin, onLock, isUnlockedFn, getActiveTabFn } = {}) {
+export function initPipBottomDock({ onSelectTab, onOpenCalendar, onLogin, onLock, onInstall, isUnlockedFn, getActiveTabFn } = {}) {
   let dockEl = document.getElementById('pip-dock-bar');
   if (!dockEl) {
     dockEl = document.createElement('nav');
@@ -1394,11 +1509,13 @@ export function initPipBottomDock({ onSelectTab, onOpenCalendar, onLogin, onLock
           { tab: 'sync', ico: 'sync', title: 'Impor & Sync 2 Arah', desc: 'MasterPIP Cloud, Backup JSON/ZIP & Excel' },
           { tab: 'pengaturan', ico: 'gear', title: 'Pengaturan & Cloud GAS', desc: 'Kop, WA Tim PIP, PIN & Link Setup' },
           { tab: 'petunjuk', ico: 'help', title: 'Petunjuk Aplikasi', desc: 'Panduan Siswa, Operator & Server GAS' },
+          { action: 'install', ico: 'install', title: 'Install / Pasang App', desc: 'Pasang di HP, Tablet, iOS, iPad, Mac & PC' },
           { action: 'lock', ico: 'lock', title: 'Kunci Menu Admin', desc: 'Kembali ke Mode Aman Siswa', danger: true }
         ]
       : [
           { action: 'calendar', ico: 'calendar', title: 'Kalender Agenda PIP', desc: 'Jadwal pencairan, aktivasi & hitung mundur' },
           { tab: 'petunjuk', ico: 'help', title: 'Petunjuk Pengisian', desc: 'Cara foto & isi laporan PIP dengan benar' },
+          { action: 'install', ico: 'install', title: 'Install / Pasang App', desc: 'Pasang di HP Android, iOS, iPad, Mac & PC' },
           { action: 'login', ico: 'lock', title: 'Login Tim PIP (PIN)', desc: 'Buka menu admin, cetak & sinkron 2 arah' }
         ];
 
@@ -1440,6 +1557,7 @@ export function initPipBottomDock({ onSelectTab, onOpenCalendar, onLogin, onLock
         const act = b.dataset.pipDrawerAct;
         closeDrawer();
         if (act === 'calendar' && onOpenCalendar) onOpenCalendar();
+        else if (act === 'install' && onInstall) onInstall();
         else if (act === 'login' && onLogin) onLogin();
         else if (act === 'lock' && onLock) onLock();
       });
