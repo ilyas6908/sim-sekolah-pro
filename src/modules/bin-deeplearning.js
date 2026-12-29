@@ -60,8 +60,128 @@
       scope: s,
       CUSTOM: 'se26_bindl_custom_' + s,
       EDITED: 'se26_bindl_edited_' + s,
-      DELETED: 'se26_bindl_deleted_' + s
+      DELETED: 'se26_bindl_deleted_' + s,
+      TRASH: 'se26_bindl_trash_' + s
     };
+  }
+  var TRASH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+  function logDocAudit(action, detail) {
+    var S = global.SimStore;
+    if (!S || typeof S.addAudit !== 'function') return;
+    try {
+      var role = typeof S.getActiveRole === 'function' ? S.getActiveRole() : 'USER';
+      S.addAudit(role, action, detail);
+    } catch (e) {}
+  }
+
+  function getTrashItems(scope) {
+    var K = scopeKeys(scope);
+    var raw = lsRead(K.TRASH, []);
+    if (!Array.isArray(raw)) return [];
+    var now = Date.now();
+    var kept = [];
+    var pruned = [];
+    for (var i = 0; i < raw.length; i++) {
+      var it = raw[i];
+      if (!it || !it.kodeDokumen) continue;
+      if (it.expiresAt && Number(it.expiresAt) <= now) pruned.push(it);
+      else kept.push(it);
+    }
+    if (pruned.length) {
+      lsWrite(K.TRASH, kept);
+      if (global.SEStorage && typeof global.SEStorage.delDocAsset === 'function') {
+        pruned.forEach(function (p) {
+          try { global.SEStorage.delDocAsset(p.kodeDokumen); } catch (e) {}
+        });
+      }
+    }
+    return kept;
+  }
+
+  function recordTrashItem(scope, docSnapshot, ctx) {
+    if (!docSnapshot || !docSnapshot.kodeDokumen) return null;
+    var K = scopeKeys(scope);
+    var items = getTrashItems(scope).filter(function (x) { return x.kodeDokumen !== docSnapshot.kodeDokumen; });
+    var actor = getActiveTeacherIdentity(ctx);
+    var now = Date.now();
+    var entry = {
+      kodeDokumen: docSnapshot.kodeDokumen,
+      judul: docSnapshot.judul || docSnapshot.kodeDokumen,
+      mapel: docSnapshot.mapel || '',
+      kelas: docSnapshot.kelas || '',
+      jenisDokumen: docSnapshot.jenisDokumen || '',
+      _status: docSnapshot._status || 'official',
+      doc: Object.assign({}, docSnapshot),
+      deletedAt: new Date(now).toISOString(),
+      expiresAt: now + TRASH_TTL_MS,
+      deletedBy: actor.name || actor.role || 'User',
+      deletedByNip: actor.nip || '',
+      deletedByRole: actor.role || 'USER'
+    };
+    items.unshift(entry);
+    if (items.length > 80) items.length = 80;
+    lsWrite(K.TRASH, items);
+    return entry;
+  }
+
+  function purgeTrashItem(scope, kode) {
+    var K = scopeKeys(scope);
+    var next = getTrashItems(scope).filter(function (x) { return x.kodeDokumen !== kode; });
+    lsWrite(K.TRASH, next);
+    if (global.SEStorage && typeof global.SEStorage.delDocAsset === 'function') {
+      try { global.SEStorage.delDocAsset(kode); } catch (e) {}
+    }
+    return next;
+  }
+
+  function emptyTrash(scope) {
+    var K = scopeKeys(scope);
+    var cur = getTrashItems(scope);
+    lsRemove(K.TRASH);
+    if (global.SEStorage && typeof global.SEStorage.delDocAsset === 'function') {
+      cur.forEach(function (it) {
+        try { global.SEStorage.delDocAsset(it.kodeDokumen); } catch (e) {}
+      });
+    }
+    return cur.length;
+  }
+
+  function getActiveTeacherIdentity(ctx) {
+    var S = global.SimStore;
+    var st = (S && typeof S.getState === 'function') ? (S.getState() || {}) : {};
+    var sch = st.school || {};
+    var boot = (ctx && ctx.S && ctx.S.boot) || {};
+    var role = (S && typeof S.getActiveRole === 'function') ? String(S.getActiveRole() || 'GURU').toUpperCase() : String(boot.role || 'GURU').toUpperCase();
+    return {
+      name: String(boot.name || sch.teacherName || '').trim(),
+      nip: String(boot.nip || sch.teacherNip || '').replace(/\s+/g, ''),
+      role: role
+    };
+  }
+
+  function isDocOfficial(doc) {
+    if (!doc) return false;
+    if (doc.isOfficial === true || doc.approvedByKepsek === true || doc.isLocked === true) return true;
+    return doc._status !== 'custom' && !doc.hasOriginalFile;
+  }
+
+  function isDocOwnedByActiveTeacher(doc, ctx) {
+    if (!doc) return false;
+    var actor = getActiveTeacherIdentity(ctx);
+    var docNip = String(doc.penyusunNip || '').replace(/\s+/g, '');
+    if (actor.nip && docNip && docNip === actor.nip) return true;
+    var norm = function (v) { return String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); };
+    var aName = norm(actor.name);
+    var dName = norm(doc.penyusunNama);
+    if (aName && dName && (aName === dName || dName.indexOf(aName) >= 0 || aName.indexOf(dName) >= 0)) return true;
+    return false;
+  }
+
+  function isOfficialLockActive() {
+    var S = global.SimStore;
+    if (!S || typeof S.getAuthorityPolicy !== 'function') return true;
+    return S.getAuthorityPolicy().lockOfficialDocs !== false;
   }
 
   var OFFLINE_ID_KEY = 'se26_offline_school_v1';
@@ -392,8 +512,10 @@
     return { ok: true, kodeDokumen: newCode, mode: 'create', doc: newDoc };
   }
 
-  function deleteDoc(scope, kode) {
+  function deleteDoc(scope, kode, opts) {
+    opts = opts || {};
     var K = scopeKeys(scope);
+    var snap = opts.snapshot || getDocByCode(scope, kode);
     var customList = lsRead(K.CUSTOM, []);
     var nextCustom = [];
     var removedCustom = false;
@@ -412,8 +534,11 @@
       lsWrite(K.DELETED, delList);
     }
     invalidateCache();
-    if (global.SEStorage && typeof global.SEStorage.delDocAsset === 'function') {
-      try { global.SEStorage.delDocAsset(kode); } catch (e) {}
+    if (opts.permanent) {
+      purgeTrashItem(scope, kode);
+    } else if (snap) {
+      if (typeof snap._status === 'undefined') snap = Object.assign({}, snap, { _status: removedCustom ? 'custom' : 'official' });
+      recordTrashItem(scope, snap, opts.ctx || null);
     }
     if (global.UnifiedBridge && typeof global.UnifiedBridge.notifyExternalChange === 'function') global.UnifiedBridge.notifyExternalChange('perangkat_ajar');
     return { ok: true };
@@ -434,6 +559,8 @@
       customs.unshift(cleanCopy);
       lsWrite(K.CUSTOM, customs);
     }
+    var nextTrash = getTrashItems(scope).filter(function (x) { return x.kodeDokumen !== docObj.kodeDokumen; });
+    lsWrite(K.TRASH, nextTrash);
     if (assetObj && global.SEStorage && typeof global.SEStorage.saveDocAsset === 'function') {
       try { global.SEStorage.saveDocAsset(docObj.kodeDokumen, assetObj); } catch (e) {}
     }
@@ -1296,13 +1423,30 @@
     });
   }
 
-  function canDeletePerangkat(ctx) {
+  function canEditPerangkat(ctx, doc) {
+    var ro = ctx && typeof ctx.isRO === 'function' ? ctx.isRO() : false;
+    if (ro) return false;
+    if (canManageResetOrDelete(ctx)) return true;
+    var S = global.SimStore;
+    if (S && typeof S.canRole === 'function' && !S.canRole('editPerangkat')) return false;
+    if (isOfficialLockActive() && doc && isDocOfficial(doc)) return false;
+    return true;
+  }
+
+  function canDeletePerangkat(ctx, doc) {
     if (ctx && typeof ctx.canDeletePerangkat === 'function') {
-      return Boolean(ctx.canDeletePerangkat());
+      return Boolean(ctx.canDeletePerangkat(doc));
     }
+    if (canManageResetOrDelete(ctx)) return true;
     var S = global.SimStore;
     if (S && typeof S.canRole === 'function') {
-      return Boolean(S.canRole('deletePerangkat'));
+      if (!S.canRole('deletePerangkat')) return false;
+      if (isOfficialLockActive() && doc && isDocOfficial(doc)) return false;
+      var mode = typeof S.getGuruDeleteDocMode === 'function' ? S.getGuruDeleteDocMode() : 'own';
+      if (mode === 'none') return false;
+      if (mode === 'all') return true;
+      if (!doc) return true;
+      return isDocOwnedByActiveTeacher(doc, ctx);
     }
     var boot = (ctx && ctx.S && ctx.S.boot) || {};
     var role = String(boot.role || '').trim().toUpperCase();
@@ -1332,8 +1476,12 @@
   function render(container, ctx) {
     if (!container) return;
     var ro = ctx && typeof ctx.isRO === 'function' ? ctx.isRO() : false;
+    var canEditAny = canEditPerangkat(ctx);
     var canDel = canDeletePerangkat(ctx);
     var canResetDel = canManageResetOrDelete(ctx);
+    var trashCntInit = canResetDel ? getTrashItems(scope).length : 0;
+    var delModeLbl = (global.SimStore && typeof global.SimStore.getGuruDeleteDocMode === 'function') ? global.SimStore.getGuruDeleteDocMode() : (canDel ? 'own' : 'none');
+    var lockLbl = isOfficialLockActive() ? ' • Resmi Terkunci' : '';
     var isOfflineMode = Boolean(ctx && ctx.offlineMode);
     var scope = ctx && typeof ctx.seScope === 'function' ? ctx.seScope() : 'default';
     var boot = (ctx && ctx.S && ctx.S.boot) || {};
@@ -1409,16 +1557,17 @@
       '</div>' +
       '<div class="bindl-actions row-wrap">' +
       ((isOfflineMode && !ro) ? '<button type="button" class="btn btn-sky sm" id="bindl_id_btn"><i class="fa-solid fa-school"></i> Identitas &amp; Logo</button>' : '') +
-      (ro ? '' : '<button type="button" class="btn btn-p sm" id="bindl_import_doc"><i class="fa-solid fa-file-arrow-up"></i> Impor PDF / DOCX / Excel</button>') +
-      (ro ? '' : '<button type="button" class="btn btn-sky sm" id="bindl_gen_pp"><i class="fa-solid fa-wand-magic-sparkles"></i> Prota/Promes Otomatis</button>') +
-      (ro ? '' : '<button type="button" class="btn btn-p sm" id="bindl_add"><i class="fa-solid fa-plus"></i> Tambah Modul</button>') +
+      (canEditAny ? '<button type="button" class="btn btn-p sm" id="bindl_import_doc"><i class="fa-solid fa-file-arrow-up"></i> Impor PDF / DOCX / Excel</button>' : '') +
+      (canEditAny ? '<button type="button" class="btn btn-sky sm" id="bindl_gen_pp"><i class="fa-solid fa-wand-magic-sparkles"></i> Prota/Promes Otomatis</button>' : '') +
+      (canEditAny ? '<button type="button" class="btn btn-p sm" id="bindl_add"><i class="fa-solid fa-plus"></i> Tambah Modul</button>' : '') +
       '<button type="button" class="btn sm" id="bindl_export"><i class="fa-solid fa-download"></i> Ekspor JSON</button>' +
-      (ro ? '' : '<button type="button" class="btn sm" id="bindl_import"><i class="fa-solid fa-upload"></i> Impor JSON</button>') +
+      (canEditAny ? '<button type="button" class="btn sm" id="bindl_import"><i class="fa-solid fa-upload"></i> Impor JSON</button>' : '') +
+      (canResetDel ? '<button type="button" class="btn sm" id="bindl_trash" title="Kotak Sampah 30 Hari &amp; Riwayat Hapus (Admin, Kepsek &amp; Waka)"><i class="fa-solid fa-trash-can-arrow-up"></i> Kotak Sampah (<span id="bindl_trash_cnt">' + trashCntInit + '</span>)</button>' : '') +
       (canResetDel
         ? '<button type="button" class="btn sm btn-d" id="bindl_reset" title="Khusus Admin, Kepala Sekolah &amp; Waka Akademik"><i class="fa-solid fa-rotate"></i> Reset Bawaan</button>'
         : (canDel
-            ? '<span class="badge b-gray" title="Reset Bawaan khusus Admin, Kepsek &amp; Waka. Izin Hapus Guru dikelola Admin di Tata Kelola → Kebijakan Kewenangan.">Reset: Admin · Kepsek · Waka &bull; Hapus: +Guru</span>'
-            : '<span class="badge b-gray" title="Menu Reset Bawaan &amp; Hapus hanya dapat diakses oleh Admin, Kepala Sekolah, dan Waka Akademik. Admin dapat mengatur izin Guru di Tata Kelola → Kebijakan Kewenangan.">Reset/Hapus: Admin · Kepsek · Waka</span>')) +
+            ? '<span class="badge b-gray" title="Reset Bawaan khusus Admin, Kepsek &amp; Waka. Izin Hapus Guru dikelola Admin di Tata Kelola → Kebijakan Kewenangan.">Reset: Admin · Kepsek · Waka &bull; Hapus: ' + (delModeLbl === 'all' ? 'Semua' : 'Milik Sendiri') + lockLbl + '</span>'
+            : '<span class="badge b-gray" title="Menu Reset Bawaan &amp; Hapus hanya dapat diakses oleh Admin, Kepala Sekolah, dan Waka Akademik. Admin dapat mengatur izin Guru di Tata Kelola → Kebijakan Kewenangan.">Reset/Hapus: Admin · Kepsek · Waka' + lockLbl + '</span>')) +
       '<input type="file" id="bindl_import_file" accept=".json,application/json" style="display:none">' +
       '</div>' +
       '</div>' +
@@ -1500,9 +1649,12 @@
 
       metaEl.textContent = 'Menampilkan ' + res.items.length + ' dari ' + res.totalItems + ' perangkat cocok' + (state.mapel !== 'ALL' ? (' [' + state.mapel + ']') : '') + ' (Total bank: ' + res.stats.totalAll + ' dokumen).';
 
+      var trashCntEl = container.querySelector('#bindl_trash_cnt');
+      if (trashCntEl) trashCntEl.textContent = String(getTrashItems(scope).length);
       if (res.items.length === 0) {
         gridEl.innerHTML = '<div class="card" style="grid-column:1/-1;text-align:center;padding:28px"><p class="hint" style="margin:0">Tidak ada perangkat yang cocok dengan kata kunci atau filter saat ini.</p></div>';
       } else {
+        var lockOn = isOfficialLockActive();
         var cards = '';
         for (var i = 0; i < res.items.length; i++) {
           var d = res.items[i];
@@ -1513,6 +1665,9 @@
           var origBadge = (d.hasOriginalFile || d.hasRichHtml)
             ? '<span class="badge b-sky" title="Tersimpan sesuai dokumen aslinya (' + escHtml(d.originalFileName || d.sumberAsli || 'DOCX/PDF') + ')">Asli ' + escHtml(d.originalFormat || (d.hasOriginalPdf ? 'PDF' : 'DOCX')) + '</span>'
             : '';
+          var lockBadge = (lockOn && isDocOfficial(d))
+            ? '<span class="badge b-gray" title="Dokumen Bank Resmi — hanya Admin, Kepsek &amp; Waka yang dapat mengedit atau menghapus">🔒 Resmi</span>'
+            : '';
           cards +=
             '<div class="bindl-card card" data-kode="' + escHtml(d.kodeDokumen) + '">' +
             '<div class="bindl-card-top">' +
@@ -1520,7 +1675,7 @@
             '<span class="badge b-teal">' + escHtml(dMapel) + '</span>' +
             '<span class="badge b-blue">Kelas ' + escHtml(d.kelas) + '</span>' +
             '<span class="badge b-gray">' + escHtml(d.jenisDokumen) + '</span>' +
-            statusBadge + origBadge +
+            statusBadge + origBadge + lockBadge +
             '</div>' +
             '<span class="bindl-code">' + escHtml(d.kodeDokumen) + '</span>' +
             '</div>' +
@@ -1530,8 +1685,8 @@
             '<div class="bindl-card-foot row-wrap">' +
             '<button type="button" class="btn btn-p sm" data-bact="preview" data-kode="' + escHtml(d.kodeDokumen) + '"><i class="fa-solid fa-eye"></i> Pratinjau &amp; Cetak</button>' +
             '<button type="button" class="btn sm" data-bact="word" data-kode="' + escHtml(d.kodeDokumen) + '"><i class="fa-solid fa-download"></i> Word (.doc)</button>' +
-            (ro ? '' : '<button type="button" class="btn sm" data-bact="edit" data-kode="' + escHtml(d.kodeDokumen) + '"><i class="fa-solid fa-pen"></i> Edit</button>') +
-            (canDeletePerangkat(ctx) ? '<button type="button" class="btn sm btn-d" data-bact="del" data-kode="' + escHtml(d.kodeDokumen) + '" title="Hapus perangkat ajar (dengan konfirmasi peringatan)"><i class="fa-solid fa-trash"></i> Hapus</button>' : '') +
+            (canEditPerangkat(ctx, d) ? '<button type="button" class="btn sm" data-bact="edit" data-kode="' + escHtml(d.kodeDokumen) + '"><i class="fa-solid fa-pen"></i> Edit</button>' : '') +
+            (canDeletePerangkat(ctx, d) ? '<button type="button" class="btn sm btn-d" data-bact="del" data-kode="' + escHtml(d.kodeDokumen) + '" title="Hapus perangkat ajar ke Kotak Sampah 30 hari"><i class="fa-solid fa-trash"></i> Hapus</button>' : '') +
             '</div>' +
             '</div>';
         }
@@ -2287,31 +2442,30 @@
           btn.disabled = false;
           ctx.toast((err && err.message) || 'Gagal mengekspor Word.', 'err');
         });
-      } else if (act === 'edit' && !ro) {
+      } else if (act === 'edit') {
+        if (!canEditPerangkat(ctx, doc)) {
+          return ctx.toast('Akses dibatasi: Dokumen resmi terkunci atau Admin menonaktifkan izin edit untuk peran Anda.', 'err');
+        }
         openEditModal(doc);
       } else if (act === 'del') {
-        if (!canDeletePerangkat(ctx)) {
-          return ctx.toast('Akses dibatasi: Admin menonaktifkan izin hapus dokumen perangkat ajar untuk peran Anda.', 'err');
+        if (!canDeletePerangkat(ctx, doc)) {
+          return ctx.toast('Akses dibatasi: Dokumen ini terkunci / bukan milik Anda atau Admin menonaktifkan izin hapus.', 'err');
         }
         var docSnapshot = Object.assign({}, doc);
-        ctx.confirmBox('<strong>PERINGATAN:</strong> Pastikan Anda yakin ingin menghapus perangkat <strong>' + escHtml(doc.judul) + '</strong> (' + escHtml(doc.kodeDokumen) + ')?<br><small>Dokumen beserta file aslinya akan dihapus (tersedia tombol Urungkan 10 detik).</small>', function () {
-          var proceedDel = function (assetSnap) {
-            deleteDoc(scope, docSnapshot.kodeDokumen);
-            redraw();
-            if (global.SimUI && typeof global.SimUI.toastUndo === 'function') {
-              global.SimUI.toastUndo('Perangkat Dihapus', docSnapshot.judul + ' (' + docSnapshot.kodeDokumen + ')', function () {
-                restoreDoc(scope, docSnapshot, assetSnap || null);
-                ctx.toast('Perangkat dipulihkan kembali.', 'ok');
-                redraw();
-              }, 10000);
-            } else {
-              ctx.toast('Perangkat dihapus dari daftar aktif.', 'ok');
-            }
-          };
-          if (global.SEStorage && typeof global.SEStorage.getDocAsset === 'function' && (docSnapshot.hasRichHtml || docSnapshot.hasOriginalFile || docSnapshot.hasOriginalPdf)) {
-            global.SEStorage.getDocAsset(docSnapshot.kodeDokumen).then(proceedDel).catch(function () { proceedDel(null); });
+        var actor = getActiveTeacherIdentity(ctx);
+        ctx.confirmBox('<strong>PERINGATAN:</strong> Pastikan Anda yakin ingin menghapus perangkat <strong>' + escHtml(doc.judul) + '</strong> (' + escHtml(doc.kodeDokumen) + ')?<br><small>Dokumen akan dipindahkan ke <strong>Kotak Sampah (30 hari)</strong> dan tercatat di Audit Log.</small>', function () {
+          deleteDoc(scope, docSnapshot.kodeDokumen, { snapshot: docSnapshot, ctx: ctx });
+          logDocAudit('Hapus Perangkat Ajar', docSnapshot.kodeDokumen + ' • ' + docSnapshot.judul + ' (oleh ' + (actor.name || actor.role) + (actor.nip ? ' / ' + actor.nip : '') + ')');
+          redraw();
+          if (global.SimUI && typeof global.SimUI.toastUndo === 'function') {
+            global.SimUI.toastUndo('Perangkat Dipindah ke Sampah', docSnapshot.judul + ' (' + docSnapshot.kodeDokumen + ')', function () {
+              restoreDoc(scope, docSnapshot, null);
+              logDocAudit('Pulihkan Perangkat Ajar', docSnapshot.kodeDokumen + ' • ' + docSnapshot.judul + ' (Undo)');
+              ctx.toast('Perangkat dipulihkan kembali.', 'ok');
+              redraw();
+            }, 10000);
           } else {
-            proceedDel(null);
+            ctx.toast('Perangkat dipindahkan ke Kotak Sampah (30 hari).', 'ok');
           }
         }, 'Ya, Hapus');
       }
@@ -2477,6 +2631,101 @@
       };
     }
 
+    function openTrashModal() {
+      if (!canResetDel) {
+        return ctx.toast('Akses dibatasi: Kotak Sampah hanya untuk Admin, Kepala Sekolah, dan Waka Akademik.', 'err');
+      }
+      var renderTrashBody = function () {
+        var items = getTrashItems(scope);
+        var auditAll = (global.SimStore && typeof global.SimStore.getState === 'function' && Array.isArray(global.SimStore.getState().auditLogs))
+          ? global.SimStore.getState().auditLogs.filter(function (a) { return /perangkat/i.test(String(a.action || '')); }).slice(0, 10)
+          : [];
+        var listHtml = !items.length
+          ? '<div class="hint" style="padding:12px 0;text-align:center;">Kotak Sampah kosong. Dokumen yang dihapus akan tersimpan di sini selama 30 hari.</div>'
+          : items.map(function (it) {
+              var daysLeft = Math.max(0, Math.ceil((Number(it.expiresAt || 0) - Date.now()) / (24 * 60 * 60 * 1000)));
+              return '<div class="card" style="padding:8px 10px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                '<div style="min-width:180px;flex:1;">' +
+                '<div style="font-weight:700;font-size:0.84rem;">' + escHtml(it.judul) + ' <span class="badge b-gray">' + escHtml(it.kodeDokumen) + '</span></div>' +
+                '<div class="hint" style="margin:2px 0 0;font-size:0.74rem;">' + escHtml((it.mapel || '-') + ' • Kelas ' + (it.kelas || '-') + ' • Dihapus oleh ' + (it.deletedBy || '-') + ' (' + (it.deletedByRole || '-') + ') • Sisa ' + daysLeft + ' hari') + '</div>' +
+                '</div>' +
+                '<div class="row-wrap" style="gap:6px;">' +
+                '<button type="button" class="btn sm btn-p" data-tr-restore="' + escHtml(it.kodeDokumen) + '">Pulihkan</button>' +
+                '<button type="button" class="btn sm btn-d" data-tr-purge="' + escHtml(it.kodeDokumen) + '">Hapus Permanen</button>' +
+                '</div></div>';
+            }).join('');
+        var auditHtml = !auditAll.length
+          ? '<div class="hint" style="font-size:0.75rem;">Belum ada riwayat hapus/pulih perangkat ajar tercatat.</div>'
+          : '<div style="max-height:140px;overflow-y:auto;border:1px solid var(--border,#cbd5e1);border-radius:8px;padding:6px 8px;font-size:0.74rem;">' +
+            auditAll.map(function (a) {
+              var dt = String(a.at || '').replace('T', ' ').slice(0, 16);
+              return '<div style="padding:3px 0;border-bottom:1px dashed var(--border,#e2e8f0);"><strong>' + escHtml(a.action) + '</strong> <span class="hint">(' + escHtml(dt) + ' • ' + escHtml(a.role || '-') + ')</span><br>' + escHtml(a.detail || '') + '</div>';
+            }).join('') +
+            '</div>';
+        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">' +
+          '<span class="hint" style="margin:0;">Tersimpan <strong>' + items.length + '</strong> dokumen (otomatis terhapus permanen setelah 30 hari).</span>' +
+          (items.length ? '<button type="button" class="btn sm btn-d" id="bindl_trash_empty">Kosongkan Sampah</button>' : '') +
+          '</div>' +
+          '<div id="bindl_trash_list">' + listHtml + '</div>' +
+          '<hr style="margin:12px 0;opacity:.3;">' +
+          '<div style="font-weight:700;font-size:0.82rem;margin-bottom:6px;">Riwayat Hapus / Pulih Dokumen (Audit Log)</div>' +
+          auditHtml;
+      };
+
+      ctx.modal({
+        title: 'Kotak Sampah Perangkat Ajar (30 Hari)',
+        wide: true,
+        hideFoot: true,
+        body: renderTrashBody(),
+        onOpen: function (handle) {
+          var rootEl = (handle && (handle.el || handle)) || document;
+          var bodyEl = (handle && handle.body) || rootEl;
+          var rebind = function () {
+            if (bodyEl && handle && handle.body) bodyEl.innerHTML = renderTrashBody();
+            var emp = bodyEl.querySelector('#bindl_trash_empty');
+            if (emp) emp.onclick = function () {
+              ctx.confirmBox('<strong>PERINGATAN:</strong> Pastikan Anda yakin ingin mengosongkan seluruh Kotak Sampah secara permanen?', function () {
+                var n = emptyTrash(scope);
+                logDocAudit('Kosongkan Kotak Sampah Perangkat', n + ' dokumen dihapus permanen');
+                ctx.toast(n + ' dokumen dihapus permanen.', 'ok');
+                redraw();
+                rebind();
+              }, 'Ya, Kosongkan');
+            };
+            bodyEl.querySelectorAll('[data-tr-restore]').forEach(function (b) {
+              b.onclick = function () {
+                var k = b.getAttribute('data-tr-restore');
+                var it = getTrashItems(scope).filter(function (x) { return x.kodeDokumen === k; })[0];
+                if (!it) return;
+                restoreDoc(scope, it.doc || { kodeDokumen: k, _status: it._status }, null);
+                logDocAudit('Pulihkan Perangkat Ajar', k + ' • ' + (it.judul || k) + ' dari Kotak Sampah');
+                ctx.toast('Dokumen "' + (it.judul || k) + '" dipulihkan.', 'ok');
+                redraw();
+                rebind();
+              };
+            });
+            bodyEl.querySelectorAll('[data-tr-purge]').forEach(function (b) {
+              b.onclick = function () {
+                var k = b.getAttribute('data-tr-purge');
+                var it = getTrashItems(scope).filter(function (x) { return x.kodeDokumen === k; })[0];
+                ctx.confirmBox('<strong>PERINGATAN:</strong> Pastikan Anda yakin ingin menghapus permanen <strong>' + escHtml((it && it.judul) || k) + '</strong>?', function () {
+                  purgeTrashItem(scope, k);
+                  logDocAudit('Hapus Permanen Perangkat', k + ' • ' + ((it && it.judul) || k));
+                  ctx.toast('Dokumen dihapus permanen.', 'ok');
+                  redraw();
+                  rebind();
+                }, 'Ya, Permanen');
+              };
+            });
+          };
+          rebind();
+        }
+      });
+    }
+
+    var trashBtn = container.querySelector('#bindl_trash');
+    if (trashBtn) trashBtn.onclick = openTrashModal;
+
     var rstBtn = container.querySelector('#bindl_reset');
     if (rstBtn) {
       rstBtn.onclick = function () {
@@ -2485,6 +2734,7 @@
         }
         ctx.confirmBox('<strong>PERINGATAN:</strong> Pastikan Anda yakin ingin mereset seluruh Bank Modul Deep Learning pada akun &amp; periode ini ke perangkat bawaan asli?<br><small>Seluruh hasil edit, impor &amp; tambahan guru pada periode ini akan dikembalikan.</small>', function () {
           resetScopeOverrides(scope);
+          logDocAudit('Reset Bank Perangkat Ajar', 'Scope: ' + scope);
           state.page = 1;
           redraw();
           ctx.toast('Bank Modul Deep Learning dipulihkan ke perangkat bawaan asli.', 'ok');
@@ -2517,6 +2767,11 @@
     getTeacherDirectoryList: getTeacherDirectoryList,
     getOfficialMapelGroups: getOfficialMapelGroups,
     canDeletePerangkat: canDeletePerangkat,
+    canEditPerangkat: canEditPerangkat,
+    isDocOfficial: isDocOfficial,
+    getTrashItems: getTrashItems,
+    purgeTrashItem: purgeTrashItem,
+    emptyTrash: emptyTrash,
     canManageResetOrDelete: canManageResetOrDelete,
     computeInitials: computeInitials
   };

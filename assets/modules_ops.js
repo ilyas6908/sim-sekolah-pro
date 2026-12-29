@@ -3341,6 +3341,13 @@
         '<form id="authorityPolicyForm" class="panel-card">' +
         '<h4>1. Kebijakan Kewenangan (Admin Lembaga)</h4>' +
         (!canAuthority ? '<div class="sub-card" style="margin-bottom:8px;border-color:var(--warn);font-size:0.78rem;">Hanya <strong>Admin Lembaga</strong> yang dapat mengubah kebijakan otoritas ini.</div>' : '') +
+        '<div class="sub-card" style="margin-bottom:8px;padding:8px 10px;">' +
+        '<div style="font-size:0.72rem;font-weight:700;color:var(--text-muted);margin-bottom:5px;">PRESET OTORITAS 1-KLIK:</div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+        '<button type="button" class="btn-outline btn-sm" data-auth-preset="strict" title="Keamanan maksimal untuk sekolah besar">Mode Ketat</button>' +
+        '<button type="button" class="btn-outline btn-sm" data-auth-preset="collab" title="Standar aman: Guru hapus milik sendiri &amp; bank resmi terkunci">Mode Kolaboratif</button>' +
+        '<button type="button" class="btn-outline btn-sm" data-auth-preset="small" title="Fleksibel untuk tim kecil">Mode Tim Kecil</button>' +
+        '</div></div>' +
         '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin:6px 0;"><input type="checkbox" id="polStrict" ' + (pol.strictConfigured ? "checked" : "") + ' /> Aktifkan penegakan otoritas ketat untuk semua peran</label>' +
         '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin:6px 0;"><input type="checkbox" id="polPinGuru" ' + (pol.requirePinForGuru ? "checked" : "") + ' /> Wajibkan <strong>PIN 6 Digit</strong> untuk masuk Portal Guru (aman di PC bersama)</label>' +
         '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin:6px 0;"><input type="checkbox" id="polTuStu" ' + (pol.allowTuEditStudents !== false ? "checked" : "") + ' /> Izinkan <strong>TAS / TU</strong> tambah, edit &amp; hapus Data Siswa</label>' +
@@ -3348,7 +3355,15 @@
         '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin:6px 0;"><input type="checkbox" id="polGuruWaka" ' + (pol.allowTeacherEditSchedule ? "checked" : "") + ' /> Izinkan <strong>Guru</strong> mengedit Jadwal Waka &amp; Preset Bel</label>' +
         '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin:6px 0;"><input type="checkbox" id="polGuruWeight" ' + (pol.allowTeacherEditWeights ? "checked" : "") + ' /> Izinkan <strong>Guru</strong> mengubah bobot penilaian &amp; KKTP</label>' +
         '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin:6px 0;"><input type="checkbox" id="polGuruAnn" ' + (pol.allowTeacherEditAnnouncements ? "checked" : "") + ' /> Izinkan <strong>Guru</strong> menerbitkan Agenda &amp; Pengumuman</label>' +
-        '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin:6px 0;"><input type="checkbox" id="polGuruDelDocs" ' + (pol.allowTeacherDeletePerangkat !== false ? "checked" : "") + ' /> Izinkan <strong>Guru</strong> menghapus dokumen Perangkat Ajar</label>' +
+        '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin:6px 0;"><input type="checkbox" id="polGuruEditDocs" ' + (pol.allowTeacherEditPerangkat !== false ? "checked" : "") + ' /> Izinkan <strong>Guru</strong> tambah, impor &amp; edit dokumen Perangkat Ajar</label>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:0.82rem;margin:6px 0;">' +
+        '<label for="polGuruDelDocsMode" style="margin:0;">Izin <strong>Guru</strong> hapus dokumen Perangkat Ajar:</label>' +
+        '<select id="polGuruDelDocsMode" class="select" style="width:auto;min-width:210px;padding:4px 8px;font-size:0.78rem;">' +
+        '<option value="none"' + ((S.getGuruDeleteDocMode ? S.getGuruDeleteDocMode(pol) : (pol.allowTeacherDeletePerangkat === false ? "none" : "own")) === "none" ? " selected" : "") + '>Nonaktif (khusus Admin/Kepsek/Waka)</option>' +
+        '<option value="own"' + ((S.getGuruDeleteDocMode ? S.getGuruDeleteDocMode(pol) : (pol.allowTeacherDeletePerangkat === false ? "none" : "own")) === "own" ? " selected" : "") + '>Hanya dokumen milik sendiri</option>' +
+        '<option value="all"' + ((S.getGuruDeleteDocMode ? S.getGuruDeleteDocMode(pol) : (pol.allowTeacherDeletePerangkat === false ? "none" : "own")) === "all" ? " selected" : "") + '>Semua dokumen (kecuali yang dikunci)</option>' +
+        '</select></div>' +
+        '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin:6px 0;"><input type="checkbox" id="polLockOfficial" ' + (pol.lockOfficialDocs !== false ? "checked" : "") + ' /> Kunci <strong>Dokumen Bank Resmi</strong> (hanya Admin/Kepsek/Waka boleh edit/hapus)</label>' +
         '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin:6px 0 10px;"><input type="checkbox" id="polKepsekApp" ' + (pol.kepsekApprovalRequired !== false ? "checked" : "") + ' /> Wajibkan pengesahan resmi oleh <strong>Kepala Sekolah</strong></label>' +
         '<button type="submit" class="btn-primary btn-sm" id="btnSaveAuthorityPolicy">Simpan &amp; Terapkan Otoritas</button></form>' +
         '<form id="recoveryPukForm" class="panel-card">' +
@@ -3904,10 +3919,33 @@
       }, 60);
     });
 
+    var PRESET_DEFS = {
+      strict: { label: "Mode Ketat (Sekolah Besar)", polStrict: true, polPinGuru: true, polTuStu: true, polGuruStu: false, polGuruWaka: false, polGuruWeight: false, polGuruAnn: false, polGuruEditDocs: true, polGuruDelDocsMode: "none", polLockOfficial: true, polKepsekApp: true },
+      collab: { label: "Mode Kolaboratif (Standar)", polStrict: true, polPinGuru: false, polTuStu: true, polGuruStu: false, polGuruWaka: false, polGuruWeight: false, polGuruAnn: false, polGuruEditDocs: true, polGuruDelDocsMode: "own", polLockOfficial: true, polKepsekApp: true },
+      small: { label: "Mode Tim Kecil", polStrict: false, polPinGuru: false, polTuStu: true, polGuruStu: true, polGuruWaka: true, polGuruWeight: true, polGuruAnn: true, polGuruEditDocs: true, polGuruDelDocsMode: "all", polLockOfficial: false, polKepsekApp: false }
+    };
+    root.querySelectorAll("[data-auth-preset]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (!canAuthority) { ui().toast("Akses Dibatasi", "Login sebagai Admin Lembaga untuk memilih preset otoritas.", "OTORITAS"); return; }
+        var pKey = btn.getAttribute("data-auth-preset");
+        var pDef = PRESET_DEFS[pKey];
+        if (!pDef) return;
+        ["polStrict", "polPinGuru", "polTuStu", "polGuruStu", "polGuruWaka", "polGuruWeight", "polGuruAnn", "polGuruEditDocs", "polLockOfficial", "polKepsekApp"].forEach(function (id) {
+          var el = root.querySelector("#" + id);
+          if (el) el.checked = !!pDef[id];
+        });
+        var modeSel = root.querySelector("#polGuruDelDocsMode");
+        if (modeSel) modeSel.value = pDef.polGuruDelDocsMode;
+        ui().toast("Preset Dimuat", pDef.label + " diterapkan ke formulir. Klik 'Simpan & Terapkan Otoritas' untuk mengaktifkan.", "OTORITAS");
+      });
+    });
+
     var authPolForm = root.querySelector("#authorityPolicyForm");
     if (authPolForm) authPolForm.addEventListener("submit", function (e) {
       e.preventDefault();
       if (!canAuthority) { ui().toast("Akses Dibatasi", "Login sebagai Admin Lembaga untuk mengubah kebijakan otoritas.", "OTORITAS"); return; }
+      var delMode = String((root.querySelector("#polGuruDelDocsMode") && root.querySelector("#polGuruDelDocsMode").value) || "own");
+      if (delMode !== "none" && delMode !== "own" && delMode !== "all") delMode = "own";
       S.mutate(function (s) {
         s.authorityPolicy = Object.assign({}, s.authorityPolicy || {}, {
           strictConfigured: !!root.querySelector("#polStrict").checked,
@@ -3917,10 +3955,13 @@
           allowTeacherEditSchedule: !!root.querySelector("#polGuruWaka").checked,
           allowTeacherEditWeights: !!root.querySelector("#polGuruWeight").checked,
           allowTeacherEditAnnouncements: !!(root.querySelector("#polGuruAnn") && root.querySelector("#polGuruAnn").checked),
-          allowTeacherDeletePerangkat: !!(root.querySelector("#polGuruDelDocs") && root.querySelector("#polGuruDelDocs").checked),
+          allowTeacherEditPerangkat: !!(root.querySelector("#polGuruEditDocs") && root.querySelector("#polGuruEditDocs").checked),
+          guruDeleteDocMode: delMode,
+          allowTeacherDeletePerangkat: delMode !== "none",
+          lockOfficialDocs: !!(root.querySelector("#polLockOfficial") && root.querySelector("#polLockOfficial").checked),
           kepsekApprovalRequired: !!root.querySelector("#polKepsekApp").checked
         });
-      }, "Perbarui Kebijakan Otoritas", S.roleDisplayLabel());
+      }, "Perbarui Kebijakan Otoritas", S.roleDisplayLabel() + " (Hapus Guru: " + delMode + ")");
       if (global.UnifiedBridge && global.UnifiedBridge.notifyExternalChange) global.UnifiedBridge.notifyExternalChange("authority");
       ui().toast("Otoritas Disimpan", "Kebijakan otoritas peran aktif dan siap disinkronkan ke perangkat Guru & TU.", "OTORITAS");
     });

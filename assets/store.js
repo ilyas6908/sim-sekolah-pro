@@ -676,7 +676,7 @@
   }
 
   function getAuthorityPolicy() {
-    return Object.assign({
+    var base = Object.assign({
       strictConfigured: false,
       requirePinForGuru: false,
       allowTuEditStudents: true,
@@ -684,10 +684,24 @@
       allowTeacherEditSchedule: false,
       allowTeacherEditWeights: false,
       allowTeacherEditAnnouncements: false,
+      allowTeacherEditPerangkat: true,
       allowTeacherDeletePerangkat: true,
+      guruDeleteDocMode: "own",
+      lockOfficialDocs: true,
       kepsekApprovalRequired: true,
       recoveryPukHash: ""
     }, state.authorityPolicy || {});
+    if (!state.authorityPolicy || !state.authorityPolicy.guruDeleteDocMode) {
+      base.guruDeleteDocMode = base.allowTeacherDeletePerangkat === false ? "none" : "own";
+    }
+    return base;
+  }
+
+  function getGuruDeleteDocMode(polOverride) {
+    var pol = polOverride || getAuthorityPolicy();
+    var m = String(pol.guruDeleteDocMode || "").toLowerCase();
+    if (m === "none" || m === "own" || m === "all") return m;
+    return pol.allowTeacherDeletePerangkat === false ? "none" : "own";
   }
 
   function isAuthorityEnforced() {
@@ -734,10 +748,16 @@
     // Admin memiliki akses penuh ke seluruh data aplikasi (edit, hapus, impor, kelola perangkat & data inti)
     // Pengesahan Kepala Sekolah (approveDocuments) tetap menghormati kebijakan kepsekApprovalRequired
     if (rUp === "ADMIN" && permKey !== "approveDocuments") return true;
+    if (permKey === "editPerangkat") {
+      if (rUp === "KEPALA_SEKOLAH" || rUp === "KEPSEK" || rUp === "WAKA_AKADEMIK" || rUp === "WAKA" || rUp === "WAKA_KURIKULUM") return true;
+      if (!roleOverride && isWakaAkademikActive()) return true;
+      if (rUp === "GURU") return pol.allowTeacherEditPerangkat !== false;
+      return false;
+    }
     if (permKey === "deletePerangkat") {
       if (rUp === "KEPALA_SEKOLAH" || rUp === "KEPSEK" || rUp === "WAKA_AKADEMIK" || rUp === "WAKA" || rUp === "WAKA_KURIKULUM") return true;
       if (!roleOverride && isWakaAkademikActive()) return true;
-      if (rUp === "GURU") return pol.allowTeacherDeletePerangkat !== false;
+      if (rUp === "GURU") return getGuruDeleteDocMode(pol) !== "none";
       return false;
     }
     if (permKey === "resetOrDeletePerangkat") {
@@ -4480,7 +4500,9 @@
     setArchivePolicy: setArchivePolicy,
     getActiveRole: getActiveRole,
     getAuthorityPolicy: getAuthorityPolicy,
+    getGuruDeleteDocMode: getGuruDeleteDocMode,
     isAuthorityEnforced: isAuthorityEnforced,
+    addAudit: function (actorRole, action, detail) { addAudit(actorRole, action, detail); emit(); },
     canRole: canRole,
     getAllowedWorkspaces: getAllowedWorkspaces,
     canAccessWorkspace: canAccessWorkspace,
