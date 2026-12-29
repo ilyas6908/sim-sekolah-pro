@@ -92,7 +92,7 @@
 
   function defaultState() {
     return {
-      version: "3.35.0",
+      version: "3.35.1",
       build: 53,
       accentTheme: "teal",
       kktpThreshold: 75,
@@ -510,7 +510,7 @@
         }
       });
     }
-    base.version = "3.35.0";
+    base.version = "3.35.1";
     base.build = 61;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements", "agendas"].forEach(function (colKey) {
@@ -2954,10 +2954,31 @@
     return buildZipStoreBytes(zipFiles);
   }
 
+  function sanitizeDocFilename(raw, fallback) {
+    var clean = String(raw || "").replace(/[\\/:*?"<>|]+/g, " ").replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim();
+    clean = clean.replace(/^[.\s_-]+|[.\s_-]+$/g, "");
+    if (clean.length > 96) clean = clean.slice(0, 96).trim();
+    return clean || (fallback || "Dokumen_Resmi");
+  }
+
+  function formatDownloadTimestamp(dt) {
+    var d = dt instanceof Date ? dt : new Date();
+    var hh = String(d.getHours()).padStart(2, "0");
+    var mm = String(d.getMinutes()).padStart(2, "0");
+    return formatIndoLongDate(d) + ", " + hh + "." + mm + " WIB";
+  }
+
+  function buildDocFooterHtml(leftText, dt) {
+    return '<table class="doc-foot-tbl" style="width:100%;border:0;border-top:1px solid #cbd5e1;border-collapse:collapse;margin-top:14pt;font-size:8pt;color:#475569;page-break-inside:avoid;break-inside:avoid;">' +
+      '<tr><td style="border:0;padding:6pt 6pt 0 0;text-align:left;vertical-align:top;">' + esc(leftText) + '</td>' +
+      '<td style="border:0;padding:6pt 0 0 6pt;text-align:right;vertical-align:top;white-space:nowrap;">Diunduh/Dicetak: ' + esc(formatDownloadTimestamp(dt)) + '</td></tr></table>';
+  }
+
   function exportWakaXlsx() {
     var bytes = buildWakaXlsxBytes();
-    var schoolSafe = String((state.school && state.school.schoolName) || "SIM_Sekolah").replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 28);
-    downloadBlob("Matriks_Jadwal_" + schoolSafe + "_" + todayIso() + ".xlsx", bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    var sc = state.school || {};
+    var docName = sanitizeDocFilename("Jadwal Pelajaran dan JTM " + (sc.schoolName || "Sekolah") + " " + (sc.academicYear || "2026-2027"), "Jadwal_Pelajaran");
+    downloadBlob(docName + ".xlsx", bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   }
 
   function computeDataHealth() {
@@ -3338,7 +3359,8 @@
     }
     var win = window.open("", "_blank", "width=980,height=800");
     if (!win) { alert("Izinkan popup browser untuk membuka pratinjau cetak PDF."); return; }
-    var docHtml = '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(opts.title || "Dokumen") + '</title>' +
+    var docTitleClean = sanitizeDocFilename(opts.title || opts.docType || "Dokumen Resmi", "Dokumen_Resmi");
+    var docHtml = '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(docTitleClean) + '</title>' +
       '<style id="simPrintPageCss">@page{size:' + initPageSize + ';margin:14mm}</style>' +
       '<style>' +
       '*{box-sizing:border-box}' +
@@ -3372,7 +3394,7 @@
       '.sig-box p{margin:2px 0;overflow-wrap:break-word}' +
       '.sig-space{height:58px}' +
       '.qr-strip{display:flex;align-items:center;gap:12px;margin-top:18px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;page-break-inside:avoid;break-inside:avoid}' +
-      '.foot{margin-top:14px;border-top:1px solid #cbd5e1;padding-top:8px;font-size:8.5pt;color:#475569;text-align:center}' +
+      '.foot{margin-top:14px;padding-top:0;font-size:8pt;color:#475569}' +
       '.no-print{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;padding:10px 12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px}' +
       '.no-print-ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:9.5pt}' +
       '.no-print select{padding:6px 10px;border:1px solid #94a3b8;border-radius:8px;font:inherit;background:#fff;color:#0f172a}' +
@@ -3405,7 +3427,7 @@
       '</div>' +
       '<div class="qr-strip">' + buildQrMatrixSvg(qrPayload, 64) +
       '<div style="font-size:8.5pt"><strong>Verifikasi Keaslian Dokumen (QR)</strong>' + apprLine + '<br><code style="font-size:8pt">' + esc(qrPayload) + '</code><br>Cek validitas melalui halaman <em>cek.html</em> ' + esc(appCreditTitle) + '.</div></div>' +
-      '<div class="foot"><strong>' + esc(appCreditTitle) + ' by Ilyas Auliya Alqarany @' + year + '</strong> • v' + state.version + '</div>' +
+      '<div class="foot">' + buildDocFooterHtml(appCreditTitle + ' • ' + (opts.title || opts.docType || 'Dokumen Resmi') + ' (v' + state.version + ')', new Date()) + '</div>' +
       '</div></body></html>';
     win.document.open();
     win.document.write(docHtml);
@@ -3420,8 +3442,9 @@
     var isLand = Boolean(opts.landscape);
     var pageRule = isLand ? "@page{size:A4 landscape;margin:1.5cm}" : "@page{size:A4 portrait;margin:2cm}";
     var appCreditTitle = sc.schoolName ? ("SIM " + sc.schoolName + " Pro") : "SIM Sekolah Pro";
-    var html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>' + esc(title) + '</title>' +
-      '<style>' + pageRule + ' body{font-family:Calibri,Arial,sans-serif;font-size:11pt}table.doc-tbl{border-collapse:collapse;width:100%}table.doc-tbl th,table.doc-tbl td{border:1px solid #94a3b8;padding:6px}table.doc-tbl th{background:#0d6e66;color:#fff}table{border-collapse:collapse;width:100%}th,td{border:1px solid #94a3b8;padding:6px}th{background:#0d6e66;color:#fff}</style></head><body>' +
+    var safeWordName = sanitizeDocFilename(title || filename, "Dokumen_Resmi") + ".doc";
+    var html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>' + esc(title || safeWordName) + '</title>' +
+      '<style>' + pageRule + ' body{font-family:Calibri,Arial,sans-serif;font-size:11pt}table.doc-tbl{border-collapse:collapse;width:100%}table.doc-tbl th,table.doc-tbl td{border:1px solid #94a3b8;padding:6px}table.doc-tbl th{background:#0d6e66;color:#fff}table{border-collapse:collapse;width:100%}th,td{border:1px solid #94a3b8;padding:6px}th{background:#0d6e66;color:#fff}table.doc-foot-tbl td{border:0;border-top:1px solid #cbd5e1;background:transparent;padding:6pt 0 0;font-size:8pt;color:#475569}</style></head><body>' +
       '<h2 style="margin:0">' + esc(sc.schoolName || "Satuan Pendidikan") + '</h2><p style="margin:2px 0 8px">NPSN: ' + esc(sc.npsn || "-") + ' • ' + esc(sc.address || "-") + '</p><hr>' +
       '<h3>' + esc(title) + '</h3>' + bodyHtml +
       '<table style="width:100%;border:0;border-collapse:collapse;table-layout:fixed;margin-top:22pt"><tr>' +
@@ -3429,8 +3452,8 @@
       '<td style="border:0;padding:0 8pt 0 0;vertical-align:top">Mengetahui,<br>Kepala Sekolah<br><br><br><br><strong><u>' + esc(sc.principalName || "-") + '</u></strong><br>NIP. ' + esc(sc.principalNip || "-") + '</td>' +
       '<td style="border:0;padding:0;vertical-align:top">' + esc(cityLabel + formatIndoLongDate(new Date())) + '<br>Guru / Penyusun<br><br><br><br><strong><u>' + esc(sc.teacherName || "-") + '</u></strong><br>NIP. ' + esc(sc.teacherNip || "-") + '</td>' +
       '</tr></table>' +
-      '<p style="font-size:9pt;color:#64748b;margin-top:14pt">' + esc(appCreditTitle) + ' by Ilyas Auliya Alqarany @' + year + '</p></body></html>';
-    downloadBlob(filename.endsWith(".doc") ? filename : filename + ".doc", html, "application/msword");
+      buildDocFooterHtml(appCreditTitle + ' • ' + (title || 'Dokumen Resmi'), new Date()) + '</body></html>';
+    downloadBlob(safeWordName, html, "application/msword");
   }
 
   function exportCsv(filename, headers, rows) {
@@ -4486,6 +4509,9 @@
     buildGtkKtpCardsPrintHtml: buildGtkKtpCardsPrintHtml,
     openGtkCardsPrint: openGtkCardsPrint,
     exportWordDoc: exportWordDoc,
+    sanitizeDocFilename: sanitizeDocFilename,
+    formatDownloadTimestamp: formatDownloadTimestamp,
+    buildDocFooterHtml: buildDocFooterHtml,
     exportCsv: exportCsv,
     downloadBlob: downloadBlob,
     encryptTextAesGcm: encryptTextAesGcm,

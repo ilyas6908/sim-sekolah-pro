@@ -1085,13 +1085,32 @@
     return combined;
   }
 
+  function buildSrFooterHtml(titleText) {
+    var d = new Date();
+    var hh = String(d.getHours()).padStart(2, '0');
+    var mm = String(d.getMinutes()).padStart(2, '0');
+    var ts = formatLongDateId(todayIso()) + ', ' + hh + '.' + mm + ' WIB';
+    var scName = (global.SimStore && global.SimStore.getState && global.SimStore.getState().school && global.SimStore.getState().school.schoolName) || '';
+    var brand = scName ? ('SIM ' + scName + ' Pro') : 'SIM Sekolah Pro';
+    return '<table class="sr-foot-tbl" style="width:100%;border:0;border-top:1px solid #cbd5e1;border-collapse:collapse;margin-top:18px;font-family:system-ui,sans-serif;font-size:8pt;color:#475569;page-break-inside:avoid;">' +
+      '<tr><td style="border:0;padding:6px 6px 0 0;text-align:left;vertical-align:top;">' + esc(brand + ' • ' + (titleText || 'Naskah Dinas')) + '</td>' +
+      '<td style="border:0;padding:6px 0 0 6px;text-align:right;vertical-align:top;white-space:nowrap;">Diunduh/Dicetak: ' + esc(ts) + '</td></tr></table>';
+  }
+
+  function cleanSrFilename(raw, fallback) {
+    var s = String(raw || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (s.length > 96) s = s.slice(0, 96).trim();
+    return s || (fallback || 'Naskah Dinas');
+  }
+
   function openStandalonePrintWindow(title, bodyHtml, opts) {
     opts = opts || {};
     var paper = String(opts.paper || 'A4').toUpperCase() === 'F4' ? 'F4' : 'A4';
     var land = Boolean(opts.landscape);
+    var safeTitle = cleanSrFilename(title, 'Naskah Dinas');
     var pageRule = paper === 'F4' ? (land ? '330mm 215mm' : '215mm 330mm') : ('A4 ' + (land ? 'landscape' : 'portrait'));
     var maxW = paper === 'F4' ? (land ? '330mm' : '215mm') : (land ? '297mm' : '210mm');
-    var docHtml = '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>' + esc(title || 'Naskah Dinas') + '</title>' +
+    var docHtml = '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>' + esc(safeTitle) + '</title>' +
       '<style id="srPageStyle">@page{size:' + pageRule + ';margin:16mm 18mm}</style>' +
       '<style>*{box-sizing:border-box}body{margin:0;padding:14px;background:#eef2f6;color:#0f172a;font-family:"Times New Roman",Times,Georgia,serif;font-size:11pt;line-height:1.48}' +
       '.sr-wrap{max-width:' + maxW + ';margin:0 auto;background:#fff;padding:16mm 18mm;box-shadow:0 4px 18px rgba(15,23,42,.08);border-radius:6px}' +
@@ -1107,7 +1126,7 @@
       '<option value="F4-L"' + (paper === 'F4' && land ? ' selected' : '') + '>F4 Landscape</option>' +
       '</select></div>' +
       '<button onclick="window.print()" style="padding:8px 16px;background:#0d6e66;color:#fff;border:0;border-radius:6px;font-weight:700;cursor:pointer">Cetak / Simpan PDF</button></div>' +
-      bodyHtml +
+      bodyHtml + buildSrFooterHtml(safeTitle) +
       '<script>document.getElementById("srPaperSel").onchange=function(){var v=this.value,m={"A4-P":["A4 portrait","210mm"],"F4-P":["215mm 330mm","215mm"],"A4-L":["A4 landscape","297mm"],"F4-L":["330mm 215mm","330mm"]}[v];if(!m)return;document.getElementById("srPageStyle").textContent="@page{size:"+m[0]+";margin:16mm 18mm}";document.getElementById("srPaperWrap").style.maxWidth=m[1];};</script>' +
       '</div></body></html>';
 
@@ -1120,25 +1139,27 @@
       return docHtml;
     }
     var pa = global.document && global.document.getElementById('print-area');
-    if (pa) pa.innerHTML = bodyHtml;
+    if (pa) pa.innerHTML = bodyHtml + buildSrFooterHtml(safeTitle);
     return docHtml;
   }
 
   function exportWordHtmlFile(filename, title, fullHtml, paper) {
+    var safeTitle = cleanSrFilename(title || filename, 'Naskah Dinas');
+    var finalName = safeTitle + '.doc';
     var pageRule = paper === 'F4' ? '@page{size:21.5cm 33cm;margin:1.6cm 1.8cm}' : '@page{size:A4 portrait;margin:1.6cm 1.8cm}';
     var doc = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +
-      '<head><meta charset="utf-8"><title>' + esc(title) + '</title><style>' + pageRule +
+      '<head><meta charset="utf-8"><title>' + esc(safeTitle) + '</title><style>' + pageRule +
       ' body{font-family:"Times New Roman",serif;font-size:11pt;color:#0f172a}table.rpt{border-collapse:collapse;width:100%}table.rpt th,table.rpt td{border:1px solid #475569;padding:5px}table.rpt th{background:#f1f5f9}</style>' +
-      '</head><body>' + fullHtml + '</body></html>';
+      '</head><body>' + fullHtml + buildSrFooterHtml(safeTitle) + '</body></html>';
     if (global.SimStore && typeof global.SimStore.downloadBlob === 'function') {
-      global.SimStore.downloadBlob(filename.endsWith('.doc') ? filename : (filename + '.doc'), doc, 'application/msword');
+      global.SimStore.downloadBlob(finalName, doc, 'application/msword');
       return doc;
     }
     try {
       var blob = new Blob([doc], { type: 'application/msword' });
       var a = global.document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = filename.endsWith('.doc') ? filename : (filename + '.doc');
+      a.download = finalName;
       global.document.body.appendChild(a);
       a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);

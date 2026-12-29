@@ -745,10 +745,21 @@
       body += '<td style="vertical-align:top;padding:6px 6px 6px 14px">' + escHtml(city) + ', ' + escHtml(formatIndoDate(new Date())) + '<br>Guru Mata Pelajaran ' + escHtml(sig.mapel) + '<br><br><br><br><br><strong>' + escHtml(sig.guruName) + '</strong><br>NIP. ' + escHtml(sig.guruNip) + '</td>';
       body += '</tr></table>';
 
+      var nowDt = new Date();
+      var hh = String(nowDt.getHours()).padStart(2, '0');
+      var mm = String(nowDt.getMinutes()).padStart(2, '0');
+      var stampTxt = formatIndoDate(nowDt) + ', ' + hh + '.' + mm + ' WIB';
+      var brandLeft = (sch.school_name ? ('SIM ' + sch.school_name + ' Pro') : 'SIM Sekolah Pro') + ' • ' + (doc.judul || doc.kodeDokumen || 'Perangkat Ajar');
+      body += '<table style="width:100%;border:0;border-top:1px solid #cbd5e1;border-collapse:collapse;margin-top:18px;font-size:8pt;color:#475569;"><tr>' +
+        '<td style="border:0;padding:6px 6px 0 0;text-align:left;">' + escHtml(brandLeft) + '</td>' +
+        '<td style="border:0;padding:6px 0 0 6px;text-align:right;white-space:nowrap;">Diunduh/Dicetak: ' + escHtml(stampTxt) + '</td></tr></table>';
+
       var land = isDocLandscape(doc);
       var pageCss = land ? '@page{size:A4 landscape;margin:1.5cm;}' : '@page{size:A4 portrait;margin:2cm;}';
+      var cleanWordTitle = String(doc.judul || doc.kodeDokumen || 'Perangkat Ajar').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+      if (cleanWordTitle.length > 96) cleanWordTitle = cleanWordTitle.slice(0, 96).trim();
       var wordHtml = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +
-        '<head><meta charset="utf-8"><title>' + escHtml(doc.judul) + '</title>' +
+        '<head><meta charset="utf-8"><title>' + escHtml(cleanWordTitle) + '</title>' +
         '<style>' + pageCss + ' body{font-family:\'Times New Roman\',serif;}</style></head>' +
         '<body>' + body + '</body></html>';
 
@@ -756,7 +767,7 @@
       var url = URL.createObjectURL(blob);
       var a = document.createElement('a');
       a.href = url;
-      a.download = safeSlug(doc.kodeDokumen + '_' + doc.kelas) + '-SmartEdu.doc';
+      a.download = cleanWordTitle + '.doc';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);

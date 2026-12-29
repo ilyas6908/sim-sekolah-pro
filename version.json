@@ -1,13 +1,19 @@
 {
-  "version": "3.35.0",
-  "build": 80,
+  "version": "3.35.1",
+  "build": 81,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-28",
   "releaseDate": "2026-12-28",
   "highlights": [
-    "**Modul TATIB & Disiplin Positif Lengkap (`v3.35.0`)**: menu `BK` diubah menjadi **`TATIB`**, mengintegrasikan seluruh aturan PDF sekolah (**Kategori A `A1–A13`**, **Kategori B `B1–B12`**, **Tabel Konsekuensi `10..>=90`**), **Dropdown Item auto-isi poin**, **Pencarian Nama Siswa cepat + Mode Massal Razia**, **Grafik & Diagram Pelanggaran Kelas Harian/Bulanan/Semester (SVG)**, **Surat Pernyataan resmi 4 penandatangan**, **Laporan Akhir PDF (Kepala Sekolah & Koordinator TATIB)**, serta **Kirim WA Ortu (`+628...`) & Ekspor CSV**."
+    "**Standar Nama File & Footer Cetak/Unduh Seragam (`v3.35.1`)**: seluruh dokumen **PDF/Cetak, Word (`.doc`), dan Excel (`.xlsx`)** otomatis dinamai sesuai **judul dokumennya**, dan setiap dokumen cetak/Word dilengkapi **footer rata kiri (`SIM [Sekolah] Pro • [Judul]`)** serta **tanggal & waktu unduh/cetak rata kanan (`Diunduh/Dicetak: DD Bulan YYYY, HH.mm WIB`)**."
   ],
   "history": [
+    {
+      "version": "3.35.1",
+      "build": 81,
+      "date": "2026-12-29",
+      "notes": "Standarkan nama file unduhan/cetak (PDF/Word .doc/Excel .xlsx) sesuai judul dokumen serta tambahkan footer 2 kolom (rata kiri: nama aplikasi + judul; rata kanan: tanggal & waktu unduh/cetak WIB) pada store.js, unified-bridge.js, surat-resmi.js, bin-deeplearning.js & prota-promes-engine.js."
+    },
     {
       "version": "3.35.0",
       "build": 80,

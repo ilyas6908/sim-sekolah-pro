@@ -130,8 +130,18 @@
   function printHtml(bodyHtml, landscape, fname, opts) {
     opts = opts || {};
     var area = document.getElementById('print-area');
-    var credit = (global.SEUi && global.SEUi.getCredit) ? global.SEUi.getCredit() : ('SIM Sekolah Pro by Ilyas Auliya Alqarany @' + new Date().getFullYear());
-    var stamp = (global.SEUi && global.SEUi.printStamp) ? global.SEUi.printStamp(new Date()) : '';
+    var nowDt = new Date();
+    var docNameClean = (global.SimStore && typeof global.SimStore.sanitizeDocFilename === 'function')
+      ? global.SimStore.sanitizeDocFilename(fname || opts.title || 'Dokumen', 'Dokumen')
+      : String(fname || 'Dokumen').replace(/[\\/:*?"<>|]+/g, ' ').trim();
+    var credit = (global.SEUi && global.SEUi.getCredit) ? global.SEUi.getCredit() : ('SIM Sekolah Pro by Ilyas Auliya Alqarany @' + nowDt.getFullYear());
+    var leftFooter = credit + (docNameClean ? (' • ' + docNameClean) : '');
+    var stamp = (global.SimStore && typeof global.SimStore.formatDownloadTimestamp === 'function')
+      ? ('Diunduh/Dicetak: ' + global.SimStore.formatDownloadTimestamp(nowDt))
+      : ((global.SEUi && global.SEUi.printStamp) ? global.SEUi.printStamp(nowDt) : '');
+    var footerHtml = '<div class="se-doc-footer" style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:16px;padding-top:6px;border-top:1px solid #cbd5e1;font-size:8pt;color:#475569;page-break-inside:avoid;">' +
+      '<span style="text-align:left;">' + esc(leftFooter) + '</span>' +
+      '<span style="text-align:right;white-space:nowrap;">' + esc(stamp) + '</span></div>';
     var initPaper = String(opts.paper || 'A4').toUpperCase() === 'F4' ? 'F4' : 'A4';
     var initLand = Boolean(landscape);
     var stEl = document.getElementById('pgstyle');
@@ -141,7 +151,13 @@
     }
     applyPageCss(initPaper, initLand);
     if (area) {
-      area.innerHTML = bodyHtml + '<div class="se-doc-footer"><span>' + esc(credit) + '</span><span>' + esc(stamp) + '</span></div>';
+      area.innerHTML = bodyHtml + footerHtml;
+    }
+    function doBrowserPrintWithTitle() {
+      var prevTitle = global.document ? global.document.title : '';
+      try { if (global.document && docNameClean) global.document.title = docNameClean; } catch (e) {}
+      try { global.print(); } catch (e) {}
+      setTimeout(function () { try { if (global.document && prevTitle) global.document.title = prevTitle; } catch (e) {} }, 600);
     }
     var modalUi = global.SEUi && global.SEUi.modal;
     if (modalUi && bodyHtml.length < 450000) {
@@ -156,7 +172,7 @@
         '<option value="F4-L"' + (modeKey === 'F4-L' ? ' selected' : '') + '>F4 Landscape (330&times;215 mm)</option>' +
         '</select></div>' +
         '<button type="button" class="btn btn-p sm" id="ub_do_print">Cetak / Simpan PDF via Browser</button></div>' +
-        '<div id="ub_prev_sheet" style="max-height:68vh;overflow:auto;background:#fff;color:#000;padding:14px;border-radius:10px;border:1px solid #cbd5e1;">' + bodyHtml + '</div>';
+        '<div id="ub_prev_sheet" style="max-height:68vh;overflow:auto;background:#fff;color:#000;padding:14px;border-radius:10px;border:1px solid #cbd5e1;">' + bodyHtml + footerHtml + '</div>';
       var handle = modalUi({
         title: 'Pratinjau Cetak — ' + (fname || 'Dokumen'),
         wide: true,
@@ -179,13 +195,13 @@
           if (btn) {
             btn.onclick = function () {
               if (handle && handle.close) handle.close();
-              setTimeout(function () { try { global.print(); } catch (e) {} }, 120);
+              setTimeout(doBrowserPrintWithTitle, 120);
             };
           }
         }
       });
     } else {
-      setTimeout(function () { try { global.print(); } catch (e) {} }, 120);
+      setTimeout(doBrowserPrintWithTitle, 120);
     }
   }
 
@@ -829,7 +845,7 @@
     if (!Array.isArray(customLetterTpls)) customLetterTpls = [];
     return {
       format: 'SIM_SEKOLAH_PRO_CLOUD_V2',
-      version: '3.35.0',
+      version: '3.35.1',
       savedAt: new Date().toISOString(),
       rev: syncCfg.remoteRev || 0,
       data: exportData,
@@ -1524,7 +1540,7 @@
     }).catch(function (err) {
       var msg = (err && err.message) || String(err);
       if (/tidak dikenal.*simSyncStatus/i.test(msg)) {
-        var upgradeHint = 'Backend Google Apps Script belum diperbarui ke v3.35.0 (aksi simSyncStatus / simUpdateContactProfile belum ada). Tempel ulang gas/code.gs & Deploy New version.';
+        var upgradeHint = 'Backend Google Apps Script belum diperbarui ke v3.35.1 (aksi simSyncStatus / simUpdateContactProfile belum ada). Tempel ulang gas/code.gs & Deploy New version.';
         updateSyncConfig({ lastPullError: upgradeHint });
         if (tok) {
           return finishPullWithSnapshot(1, '', '').catch(function (e2) {

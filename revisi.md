@@ -1,5 +1,11 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.35.1 • Build 81
+- **Standarisasi Nama File Unduh/Cetak (`DOC/PDF/XLSX`) & Footer Rata Kiri + Tanggal/Waktu Rata Kanan (`assets/store.js`, `assets/unified-bridge.js`, `src/modules/surat-resmi.js`, `src/modules/bin-deeplearning.js`, `src/modules/prota-promes-engine.js`):**
+  - Menambahkan helper `sanitizeDocFilename()`, `formatDownloadTimestamp()` (`DD Bulan YYYY, HH.mm WIB`), dan `buildDocFooterHtml()`.
+  - Seluruh jalur **PDF/Cetak (`<title>` dokumen & `document.title` sementara)**, **Word (`.doc`)**, dan **Excel (`.xlsx`)** (termasuk Jadwal Waka, Prota/Promes ber-rumus `=SUM`, Bank Perangkat Deep Learning, Laporan TATIB, Surat Pernyataan, & Studio Persuratan Resmi) kini memakai **nama sesuai judul dokumen** (bersih dari karakter ilegal).
+  - Setiap dokumen cetak & Word kini menyertakan footer 2 kolom: **rata kiri** (`SIM [Nama Sekolah] Pro • [Judul Dokumen]`) dan **rata kanan** (`Diunduh/Dicetak: [Tanggal], [HH.mm] WIB`).
+
 ## v3.35.0 • Build 80
 - **Transformasi Penuh Menu `BK` → `TATIB` & Disiplin Positif (`src/modules/tatib-data.js`, `assets/modules_ops.js`, `assets/store.js`, `assets/app.js`, `assets/unified-bridge.js`, `index.html`, `sw.js`):**
   - Mengubah label tab menjadi **`7 Kebiasaan, TATIB & Wali`** → **`E-Poin TATIB & Surat Ortu`** (tetap memakai kunci internal `bkPoints` agar 100% kompatibel dengan data lama, Cloud GAS & Brankas Periode).
