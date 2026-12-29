@@ -1089,12 +1089,13 @@
     var d = new Date();
     var hh = String(d.getHours()).padStart(2, '0');
     var mm = String(d.getMinutes()).padStart(2, '0');
-    var ts = formatLongDateId(todayIso()) + ', ' + hh + '.' + mm + ' WIB';
+    var timeTag = hh + '.' + mm + ' WIB';
+    var ts = formatLongDateId(todayIso()) + ', ' + timeTag;
     var scName = (global.SimStore && global.SimStore.getState && global.SimStore.getState().school && global.SimStore.getState().school.schoolName) || '';
     var brand = scName ? ('SIM ' + scName + ' Pro') : 'SIM Sekolah Pro';
     return '<table class="sr-foot-tbl" style="width:100%;border:0;border-top:1px solid #cbd5e1;border-collapse:collapse;margin-top:18px;font-family:system-ui,sans-serif;font-size:8pt;color:#475569;page-break-inside:avoid;">' +
       '<tr><td style="border:0;padding:6px 6px 0 0;text-align:left;vertical-align:top;">' + esc(brand + ' • ' + (titleText || 'Naskah Dinas')) + '</td>' +
-      '<td style="border:0;padding:6px 0 0 6px;text-align:right;vertical-align:top;white-space:nowrap;">Diunduh/Dicetak: ' + esc(ts) + '</td></tr></table>';
+      '<td id="srFootDateText" data-time="' + esc(timeTag) + '" style="border:0;padding:6px 0 0 6px;text-align:right;vertical-align:top;white-space:nowrap;">Diunduh/Dicetak: ' + esc(ts) + '</td></tr></table>';
   }
 
   function cleanSrFilename(raw, fallback) {
@@ -1124,10 +1125,13 @@
       '<option value="F4-P"' + (paper === 'F4' && !land ? ' selected' : '') + '>F4 / Folio Portrait (215 x 330 mm)</option>' +
       '<option value="A4-L"' + (paper === 'A4' && land ? ' selected' : '') + '>A4 Landscape</option>' +
       '<option value="F4-L"' + (paper === 'F4' && land ? ' selected' : '') + '>F4 Landscape</option>' +
-      '</select></div>' +
+      '</select>' +
+      '<strong style="margin-left:6px;">Tanggal Cetak:</strong>' +
+      '<input id="srPrintDateInp" type="date" value="' + esc(todayIso()) + '" style="padding:4px 8px;border:1px solid #94a3b8;border-radius:6px" /></div>' +
       '<button onclick="window.print()" style="padding:8px 16px;background:#0d6e66;color:#fff;border:0;border-radius:6px;font-weight:700;cursor:pointer">Cetak / Simpan PDF</button></div>' +
       bodyHtml + buildSrFooterHtml(safeTitle) +
-      '<script>document.getElementById("srPaperSel").onchange=function(){var v=this.value,m={"A4-P":["A4 portrait","210mm"],"F4-P":["215mm 330mm","215mm"],"A4-L":["A4 landscape","297mm"],"F4-L":["330mm 215mm","330mm"]}[v];if(!m)return;document.getElementById("srPageStyle").textContent="@page{size:"+m[0]+";margin:16mm 18mm}";document.getElementById("srPaperWrap").style.maxWidth=m[1];};</script>' +
+      '<script>document.getElementById("srPaperSel").onchange=function(){var v=this.value,m={"A4-P":["A4 portrait","210mm"],"F4-P":["215mm 330mm","215mm"],"A4-L":["A4 landscape","297mm"],"F4-L":["330mm 215mm","330mm"]}[v];if(!m)return;document.getElementById("srPageStyle").textContent="@page{size:"+m[0]+";margin:16mm 18mm}";document.getElementById("srPaperWrap").style.maxWidth=m[1];};' +
+      'document.getElementById("srPrintDateInp").onchange=function(){var v=this.value;if(!v)return;var p=v.split("-"),m=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"],d=parseInt(p[2],10)+" "+(m[parseInt(p[1],10)-1]||p[1])+" "+p[0];var fd=document.getElementById("srFootDateText");if(fd){var tm=fd.getAttribute("data-time")||"";fd.textContent="Diunduh/Dicetak: "+d+(tm?", "+tm:"");}};</script>' +
       '</div></body></html>';
 
     var win = typeof global.open === 'function' ? global.open('', '_blank', 'width=960,height=780') : null;

@@ -92,7 +92,7 @@
 
   function defaultState() {
     return {
-      version: "3.35.1",
+      version: "3.35.2",
       build: 53,
       accentTheme: "teal",
       kktpThreshold: 75,
@@ -510,7 +510,7 @@
         }
       });
     }
-    base.version = "3.35.1";
+    base.version = "3.35.2";
     base.build = 61;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements", "agendas"].forEach(function (colKey) {
@@ -2969,9 +2969,13 @@
   }
 
   function buildDocFooterHtml(leftText, dt) {
+    var d = dt instanceof Date ? dt : new Date();
+    var hh = String(d.getHours()).padStart(2, "0");
+    var mm = String(d.getMinutes()).padStart(2, "0");
+    var timeTag = hh + "." + mm + " WIB";
     return '<table class="doc-foot-tbl" style="width:100%;border:0;border-top:1px solid #cbd5e1;border-collapse:collapse;margin-top:14pt;font-size:8pt;color:#475569;page-break-inside:avoid;break-inside:avoid;">' +
       '<tr><td style="border:0;padding:6pt 6pt 0 0;text-align:left;vertical-align:top;">' + esc(leftText) + '</td>' +
-      '<td style="border:0;padding:6pt 0 0 6pt;text-align:right;vertical-align:top;white-space:nowrap;">Diunduh/Dicetak: ' + esc(formatDownloadTimestamp(dt)) + '</td></tr></table>';
+      '<td id="simFootDateText" data-time="' + esc(timeTag) + '" style="border:0;padding:6pt 0 0 6pt;text-align:right;vertical-align:top;white-space:nowrap;">Diunduh/Dicetak: ' + esc(formatDownloadTimestamp(d)) + '</td></tr></table>';
   }
 
   function exportWakaXlsx() {
@@ -3410,7 +3414,9 @@
       '<option value="A4-L"' + (initMode === "A4-L" ? " selected" : "") + '>A4 Landscape (297 × 210 mm)</option>' +
       '<option value="F4-P"' + (initMode === "F4-P" ? " selected" : "") + '>F4 Portrait (215 × 330 mm)</option>' +
       '<option value="F4-L"' + (initMode === "F4-L" ? " selected" : "") + '>F4 Landscape (330 × 215 mm)</option>' +
-      '</select></div>' +
+      '</select>' +
+      '<label for="simPrintDateInp" style="margin-left:6px;"><strong>Tanggal Cetak:</strong></label>' +
+      '<input id="simPrintDateInp" type="date" value="' + esc(todayIso()) + '" style="padding:5px 8px;border:1px solid #94a3b8;border-radius:8px;font:inherit;background:#fff;color:#0f172a" onchange="(function(v){if(!v)return;var p=v.split(\'-\');var m=[\'Januari\',\'Februari\',\'Maret\',\'April\',\'Mei\',\'Juni\',\'Juli\',\'Agustus\',\'September\',\'Oktober\',\'November\',\'Desember\'];var dTxt=parseInt(p[2],10)+\' \'+(m[parseInt(p[1],10)-1]||p[1])+\' \'+p[0];var sd=document.getElementById(\'simSigDateText\');if(sd)sd.textContent=sd.getAttribute(\'data-city\')+dTxt;var fd=document.getElementById(\'simFootDateText\');if(fd){var tm=fd.getAttribute(\'data-time\')||\'\';fd.textContent=\'Diunduh/Dicetak: \'+dTxt+(tm?\', \'+tm:\'\');}})(this.value)" /></div>' +
       '<button onclick="window.print()" style="padding:8px 16px;background:#0d6e66;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer">Cetak / Simpan PDF</button></div>' +
       '<div class="kop"><div class="kop-logo"><img src="' + esc(leftKopSrc) + '" alt="Logo Daerah" onerror="this.style.visibility=\'hidden\'"></div>' +
       '<div class="kop-txt">' +
@@ -3423,7 +3429,7 @@
       '<div class="sig-grid">' +
       '<div class="sig-stamp-gap" aria-hidden="true"></div>' +
       '<div class="sig-box"><p>Mengetahui,</p><p>Kepala ' + esc(schoolName) + '</p><div class="sig-space"></div><p><strong><u>' + esc(pName) + '</u></strong></p><p>NIP. ' + esc(pNip) + '</p></div>' +
-      '<div class="sig-box"><p>' + esc(cityLabel + dateDisplay) + '</p><p>' + esc(opts.signerRole || "Guru / Petugas Penyusun") + '</p><div class="sig-space"></div><p><strong><u>' + esc(tName) + '</u></strong></p><p>NIP. ' + esc(tNip) + '</p></div>' +
+      '<div class="sig-box"><p id="simSigDateText" data-city="' + esc(cityLabel) + '">' + esc(cityLabel + dateDisplay) + '</p><p>' + esc(opts.signerRole || "Guru / Petugas Penyusun") + '</p><div class="sig-space"></div><p><strong><u>' + esc(tName) + '</u></strong></p><p>NIP. ' + esc(tNip) + '</p></div>' +
       '</div>' +
       '<div class="qr-strip">' + buildQrMatrixSvg(qrPayload, 64) +
       '<div style="font-size:8.5pt"><strong>Verifikasi Keaslian Dokumen (QR)</strong>' + apprLine + '<br><code style="font-size:8pt">' + esc(qrPayload) + '</code><br>Cek validitas melalui halaman <em>cek.html</em> ' + esc(appCreditTitle) + '.</div></div>' +

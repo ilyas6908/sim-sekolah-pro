@@ -1,5 +1,10 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.35.2 • Build 82
+- **Edit Tanggal Cetak Dokumen (`assets/store.js`, `assets/unified-bridge.js`, `src/modules/surat-resmi.js`):**
+  - Menambahkan input pemilih **`Tanggal Cetak`** langsung pada toolbar non-cetak (`.no-print` / modal pratinjau) di seluruh jalur cetak PDF: `#simPrintDateInp` (`openPrintReport`), `#ub_pg_date` (`UnifiedBridge.printHtml` — Perangkat Ajar/LJK/Rapor), dan `#srPrintDateInp` (`SimSuratResmi` — Surat Resmi).
+  - Mengubah tanggal otomatis memperbarui **tanggal tanda tangan** (`#simSigDateText` / regex tanggal tanda tangan `printHtml`) dan **footer kanan `Diunduh/Dicetak: ... WIB`** secara live sebelum mencetak atau menyimpan PDF.
+
 ## v3.35.1 • Build 81
 - **Standarisasi Nama File Unduh/Cetak (`DOC/PDF/XLSX`) & Footer Rata Kiri + Tanggal/Waktu Rata Kanan (`assets/store.js`, `assets/unified-bridge.js`, `src/modules/surat-resmi.js`, `src/modules/bin-deeplearning.js`, `src/modules/prota-promes-engine.js`):**
   - Menambahkan helper `sanitizeDocFilename()`, `formatDownloadTimestamp()` (`DD Bulan YYYY, HH.mm WIB`), dan `buildDocFooterHtml()`.

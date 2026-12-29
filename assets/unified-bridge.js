@@ -136,12 +136,19 @@
       : String(fname || 'Dokumen').replace(/[\\/:*?"<>|]+/g, ' ').trim();
     var credit = (global.SEUi && global.SEUi.getCredit) ? global.SEUi.getCredit() : ('SIM Sekolah Pro by Ilyas Auliya Alqarany @' + nowDt.getFullYear());
     var leftFooter = credit + (docNameClean ? (' • ' + docNameClean) : '');
-    var stamp = (global.SimStore && typeof global.SimStore.formatDownloadTimestamp === 'function')
-      ? ('Diunduh/Dicetak: ' + global.SimStore.formatDownloadTimestamp(nowDt))
-      : ((global.SEUi && global.SEUi.printStamp) ? global.SEUi.printStamp(nowDt) : '');
+    var initDateIso = nowDt.getFullYear() + '-' + String(nowDt.getMonth() + 1).padStart(2, '0') + '-' + String(nowDt.getDate()).padStart(2, '0');
+    var initTimeTag = String(nowDt.getHours()).padStart(2, '0') + '.' + String(nowDt.getMinutes()).padStart(2, '0') + ' WIB';
+    function fmtIdDateIso(isoStr) {
+      var p = String(isoStr || '').split('-');
+      if (p.length !== 3) return isoStr;
+      var m = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+      return parseInt(p[2], 10) + ' ' + (m[parseInt(p[1], 10) - 1] || p[1]) + ' ' + p[0];
+    }
+    var origStampTxt = fmtIdDateIso(initDateIso);
+    var stamp = 'Diunduh/Dicetak: ' + origStampTxt + ', ' + initTimeTag;
     var footerHtml = '<div class="se-doc-footer" style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:16px;padding-top:6px;border-top:1px solid #cbd5e1;font-size:8pt;color:#475569;page-break-inside:avoid;">' +
       '<span style="text-align:left;">' + esc(leftFooter) + '</span>' +
-      '<span style="text-align:right;white-space:nowrap;">' + esc(stamp) + '</span></div>';
+      '<span class="ub-foot-ts" style="text-align:right;white-space:nowrap;">' + esc(stamp) + '</span></div>';
     var initPaper = String(opts.paper || 'A4').toUpperCase() === 'F4' ? 'F4' : 'A4';
     var initLand = Boolean(landscape);
     var stEl = document.getElementById('pgstyle');
@@ -152,6 +159,21 @@
     applyPageCss(initPaper, initLand);
     if (area) {
       area.innerHTML = bodyHtml + footerHtml;
+    }
+    function applyCustomPrintDate(nextIso) {
+      if (!nextIso) return;
+      var nextLong = fmtIdDateIso(nextIso);
+      var nextStamp = 'Diunduh/Dicetak: ' + nextLong + ', ' + initTimeTag;
+      var dateRx = /\b\d{1,2}\s+(Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember)\s+\d{4}\b/g;
+      var nextBody = String(bodyHtml || '').replace(dateRx, function (m) {
+        return m === origStampTxt ? nextLong : m;
+      });
+      var nextFooter = '<div class="se-doc-footer" style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:16px;padding-top:6px;border-top:1px solid #cbd5e1;font-size:8pt;color:#475569;page-break-inside:avoid;">' +
+        '<span style="text-align:left;">' + esc(leftFooter) + '</span>' +
+        '<span class="ub-foot-ts" style="text-align:right;white-space:nowrap;">' + esc(nextStamp) + '</span></div>';
+      if (area) area.innerHTML = nextBody + nextFooter;
+      var prevSheet = document.getElementById('ub_prev_sheet');
+      if (prevSheet) prevSheet.innerHTML = nextBody + nextFooter;
     }
     function doBrowserPrintWithTitle() {
       var prevTitle = global.document ? global.document.title : '';
@@ -170,7 +192,9 @@
         '<option value="A4-L"' + (modeKey === 'A4-L' ? ' selected' : '') + '>A4 Landscape (297&times;210 mm)</option>' +
         '<option value="F4-P"' + (modeKey === 'F4-P' ? ' selected' : '') + '>F4 Portrait (215&times;330 mm)</option>' +
         '<option value="F4-L"' + (modeKey === 'F4-L' ? ' selected' : '') + '>F4 Landscape (330&times;215 mm)</option>' +
-        '</select></div>' +
+        '</select>' +
+        '<span class="hint" style="margin:0 0 0 6px;">Tanggal Cetak:</span>' +
+        '<input id="ub_pg_date" type="date" class="inp sm" style="width:auto;" value="' + esc(initDateIso) + '" /></div>' +
         '<button type="button" class="btn btn-p sm" id="ub_do_print">Cetak / Simpan PDF via Browser</button></div>' +
         '<div id="ub_prev_sheet" style="max-height:68vh;overflow:auto;background:#fff;color:#000;padding:14px;border-radius:10px;border:1px solid #cbd5e1;">' + bodyHtml + footerHtml + '</div>';
       var handle = modalUi({
@@ -180,7 +204,11 @@
         body: previewBody,
         onOpen: function (root) {
           var sel = root.querySelector('#ub_pg_mode');
+          var dtInp = root.querySelector('#ub_pg_date');
           var sheet = root.querySelector('#ub_prev_sheet');
+          if (dtInp) {
+            dtInp.onchange = function () { applyCustomPrintDate(dtInp.value); };
+          }
           if (sel) {
             sel.onchange = function () {
               var parts = String(sel.value || 'A4-P').split('-');
@@ -845,7 +873,7 @@
     if (!Array.isArray(customLetterTpls)) customLetterTpls = [];
     return {
       format: 'SIM_SEKOLAH_PRO_CLOUD_V2',
-      version: '3.35.1',
+      version: '3.35.2',
       savedAt: new Date().toISOString(),
       rev: syncCfg.remoteRev || 0,
       data: exportData,
@@ -1540,7 +1568,7 @@
     }).catch(function (err) {
       var msg = (err && err.message) || String(err);
       if (/tidak dikenal.*simSyncStatus/i.test(msg)) {
-        var upgradeHint = 'Backend Google Apps Script belum diperbarui ke v3.35.1 (aksi simSyncStatus / simUpdateContactProfile belum ada). Tempel ulang gas/code.gs & Deploy New version.';
+        var upgradeHint = 'Backend Google Apps Script belum diperbarui ke v3.35.2 (aksi simSyncStatus / simUpdateContactProfile belum ada). Tempel ulang gas/code.gs & Deploy New version.';
         updateSyncConfig({ lastPullError: upgradeHint });
         if (tok) {
           return finishPullWithSnapshot(1, '', '').catch(function (e2) {

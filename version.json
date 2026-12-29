@@ -1,13 +1,19 @@
 {
-  "version": "3.35.1",
-  "build": 81,
+  "version": "3.35.2",
+  "build": 82,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-28",
   "releaseDate": "2026-12-28",
   "highlights": [
-    "**Standar Nama File & Footer Cetak/Unduh Seragam (`v3.35.1`)**: seluruh dokumen **PDF/Cetak, Word (`.doc`), dan Excel (`.xlsx`)** otomatis dinamai sesuai **judul dokumennya**, dan setiap dokumen cetak/Word dilengkapi **footer rata kiri (`SIM [Sekolah] Pro • [Judul]`)** serta **tanggal & waktu unduh/cetak rata kanan (`Diunduh/Dicetak: DD Bulan YYYY, HH.mm WIB`)**."
+    "**Edit Tanggal Cetak Dokumen (`v3.35.2`)**: tersedia pemilih **`Tanggal Cetak`** langsung pada toolbar pratinjau cetak (`openPrintReport`, `UnifiedBridge.printHtml`, dan `SimSuratResmi`) yang otomatis memperbarui **tanggal tanda tangan** & **footer tanggal unduh/cetak** secara live."
   ],
   "history": [
+    {
+      "version": "3.35.2",
+      "build": 82,
+      "date": "2026-12-29",
+      "notes": "Tambahkan kontrol edit Tanggal Cetak (date picker) di toolbar pratinjau cetak PDF pada store.js (#simPrintDateInp), unified-bridge.js (#ub_pg_date), dan surat-resmi.js (#srPrintDateInp) yang otomatis memperbarui tanggal tanda tangan & footer."
+    },
     {
       "version": "3.35.1",
       "build": 81,
