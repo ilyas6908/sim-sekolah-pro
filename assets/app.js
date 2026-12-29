@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.36.2";
-  var APP_BUILD = 89;
+  var APP_VERSION = "3.37.0";
+  var APP_BUILD = 90;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -218,6 +218,7 @@
     }
     renderPeriodControls();
     renderTeacherDistributionBanner();
+    if (typeof renderTodaySummaryStrip === "function") renderTodaySummaryStrip();
     var renderer = Core[wsCtx.activeId] || Ops[wsCtx.activeId];
     if (renderer) renderer(bodyEl, wsCtx);
     applyArchiveReadonlyLock(bodyEl);
@@ -2143,11 +2144,113 @@
       })(d);
     }
   }
+  var agendaFormOpen = false;
+  function renderTodaySummaryStrip() {
+    var host = document.getElementById("todaySummaryStrip");
+    if (!host || !S || typeof S.getState !== "function") return;
+    var st = S.getState() || {};
+    var sch = st.school || {};
+    var today = S.todayIso();
+    var stuTotal = Array.isArray(st.students) ? st.students.length : 0;
+    var attToday = (Array.isArray(st.attendance) ? st.attendance : []).filter(function (a) { return a && a.date === today; });
+    var hadirCnt = attToday.filter(function (a) { return String(a.status || "").toUpperCase() === "H"; }).length;
+    var tatibCnt = (Array.isArray(st.bkPoints) ? st.bkPoints : []).filter(function (p) { return p && p.type !== "PRESTASI"; }).length;
+    var dispCnt = (Array.isArray(st.dispositions) ? st.dispositions : []).filter(function (d) { return d && String(d.status || "").toLowerCase() !== "selesai"; }).length;
+    var agItems = typeof getMergedCalendarItems === "function" ? getMergedCalendarItems() : [];
+    var agToday = agItems.filter(function (it) { return it && it.date === today; }).length;
+    var schedInfo = (typeof S.getMyDistributedSchedule === "function") ? S.getMyDistributedSchedule() : null;
+    var schedTodayCnt = (schedInfo && Array.isArray(schedInfo.today)) ? schedInfo.today.length : 0;
+    var revTxt = (global.UnifiedBridge && typeof global.UnifiedBridge.getLastRemoteRev === "function") ? ("Rev #" + (global.UnifiedBridge.getLastRemoteRev() || 0)) : "Mode Lokal";
+    var roleLbl = S.roleDisplayLabel ? S.roleDisplayLabel() : S.getActiveRole();
+    var cards = [
+      { cls: "is-accent", ws: "waka", kicker: "Jadwal Hari Ini", val: schedTodayCnt ? (schedTodayCnt + " Sesi") : "Lihat Jadwal", sub: (schedInfo && schedInfo.teacherName ? schedInfo.teacherName : roleLbl) + " • " + today },
+      { cls: "is-ok", ws: "attendance", kicker: "Presensi Hari Ini", val: attToday.length ? (hadirCnt + " / " + attToday.length + " H") : "Belum Diisi", sub: stuTotal ? ("Total " + stuTotal + " peserta didik terdaftar") : "Buka modul Presensi & QR" },
+      { cls: "is-warn", ws: "habits_wali", kicker: "Perlu Tindak Lanjut", val: (agToday + tatibCnt + dispCnt) + " Item", sub: agToday + " agenda • " + tatibCnt + " tatib • " + dispCnt + " disposisi" },
+      { cls: "is-sky", ws: "governance", kicker: "Cloud & Periode Aktif", val: (sch.semester || "Ganjil") + " " + (sch.academicYear || "2026/2027"), sub: revTxt + " • Klik kelola periode/sync" }
+    ];
+    host.innerHTML = cards.map(function (c) {
+      return '<div class="ts-card ' + c.cls + '" role="button" tabindex="0" data-ts-ws="' + S.esc(c.ws) + '">' +
+        '<span class="ts-kicker">' + S.esc(c.kicker) + '</span>' +
+        '<strong class="ts-value">' + S.esc(c.val) + '</strong>' +
+        '<span class="ts-sub">' + S.esc(c.sub) + '</span></div>';
+    }).join("");
+    host.querySelectorAll("[data-ts-ws]").forEach(function (el) {
+      var go = function () {
+        var target = el.getAttribute("data-ts-ws");
+        if (target && typeof openWorkspace === "function") openWorkspace(target, null, true);
+      };
+      el.addEventListener("click", go);
+      el.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+    });
+  }
+
+  function openTvDisplayOverlay() {
+    var existing = document.getElementById("tvDisplayOverlay");
+    if (existing) existing.remove();
+    var ov = document.createElement("div");
+    ov.id = "tvDisplayOverlay";
+    ov.className = "tv-display-overlay";
+    var st = (S && typeof S.getState === "function") ? S.getState() : {};
+    var sch = st.school || {};
+    var items = typeof getMergedCalendarItems === "function" ? getMergedCalendarItems() : [];
+    var today = S.todayIso();
+    var todayList = items.filter(function (x) { return x && x.date === today; });
+    var upcomingList = items.filter(function (x) { return x && x.date > today; }).sort(function (a, b) { return a.date.localeCompare(b.date); }).slice(0, 6);
+    var renderItems = function (arr, emptyMsg) {
+      if (!arr.length) return '<div style="opacity:.65;font-size:0.95rem;">' + S.esc(emptyMsg) + '</div>';
+      return arr.map(function (it) {
+        var cCls = it.source === "pip" ? " is-pip" : (it.kind === "pengumuman" ? " is-pengumuman" : "");
+        return '<div class="tv-item' + cCls + '"><div style="font-size:0.78rem;opacity:.75;margin-bottom:2px;">' + S.esc((it.source === "pip" ? "INFO PIP" : String(it.type || "AGENDA").toUpperCase()) + " • " + it.date) + '</div>' +
+          '<div style="font-size:1.1rem;font-weight:800;">' + S.esc(it.title) + '</div>' +
+          (it.note ? '<div style="font-size:0.9rem;opacity:.82;margin-top:3px;">' + S.esc(it.note) + '</div>' : '') + '</div>';
+      }).join("");
+    };
+    ov.innerHTML =
+      '<div class="tv-display-top">' +
+      '<div><div style="font-size:0.85rem;letter-spacing:.1em;color:#5eead4;font-weight:800;text-transform:uppercase;">' + S.esc(sch.schoolName || "SIM Sekolah Pro") + ' • Mode Display TV Informasi</div>' +
+      '<div id="tvDateLabel" style="font-size:1.15rem;opacity:.88;margin-top:4px;"></div></div>' +
+      '<div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">' +
+      '<div id="tvClockLabel" class="tv-clock">--:--:--</div>' +
+      '<button type="button" id="btnCloseTvDisplay" class="btn-outline" style="color:#fff;border-color:rgba(255,255,255,.35);">Tutup Display TV (Esc)</button>' +
+      '</div></div>' +
+      '<div class="tv-display-grid">' +
+      '<div class="tv-panel"><h3 style="margin:0;color:#5eead4;">Agenda &amp; Pengumuman Hari Ini</h3>' + renderItems(todayList, "Tidak ada agenda terjadwal khusus hari ini.") + '</div>' +
+      '<div class="tv-panel"><h3 style="margin:0;color:#fbbf24;">Agenda Mendatang</h3>' + renderItems(upcomingList, "Belum ada agenda mendatang.") + '</div>' +
+      '</div>' +
+      '<div style="text-align:center;font-size:0.82rem;opacity:.62;">TP ' + S.esc(sch.academicYear || "2026/2027") + ' • Semester ' + S.esc(sch.semester || "Ganjil") + ' • Diperbarui otomatis dari Kalender Akademik &amp; Pengumuman</div>';
+    document.body.appendChild(ov);
+    var days = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+    var months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+    var tick = function () {
+      var now = new Date();
+      var ck = ov.querySelector("#tvClockLabel");
+      var dt = ov.querySelector("#tvDateLabel");
+      if (ck) ck.textContent = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0") + ":" + String(now.getSeconds()).padStart(2, "0") + " WIB";
+      if (dt) dt.textContent = days[now.getDay()] + ", " + now.getDate() + " " + months[now.getMonth()] + " " + now.getFullYear();
+    };
+    tick();
+    var tvTimer = setInterval(tick, 1000);
+    var closeTv = function () {
+      clearInterval(tvTimer);
+      document.removeEventListener("keydown", onEsc);
+      if (ov.parentNode) ov.remove();
+    };
+    var onEsc = function (e) { if (e.key === "Escape") closeTv(); };
+    document.addEventListener("keydown", onEsc);
+    ov.querySelector("#btnCloseTvDisplay")?.addEventListener("click", closeTv);
+  }
+
   function renderAgendas() {
     var lbl = document.getElementById("selectedDateLabel"), list = document.getElementById("agendaList"), cnt = document.getElementById("statAgendaCount");
     var canAnn = typeof S.canRole === "function" ? S.canRole("manageAnnouncements") : true;
     var agForm = document.getElementById("agendaForm");
-    if (agForm) agForm.style.display = canAnn ? "flex" : "none";
+    var agToggle = document.getElementById("btnToggleAgendaForm");
+    if (agToggle) {
+      agToggle.style.display = canAnn ? "inline-flex" : "none";
+      agToggle.textContent = agendaFormOpen ? "Tutup Form" : "+ Tambah Agenda";
+    }
+    if (agForm) agForm.style.display = (canAnn && agendaFormOpen) ? "flex" : "none";
+    if (typeof renderTodaySummaryStrip === "function") renderTodaySummaryStrip();
     if (lbl) lbl.textContent = selectedIso;
     var merged = getMergedCalendarItems();
     if (cnt) cnt.textContent = String(merged.length);
@@ -2201,11 +2304,16 @@
       var delBtn = row.querySelector("[data-ag-del]");
       if (delBtn) delBtn.addEventListener("click", function () {
         if (!S.canRole("manageAnnouncements")) return;
-        SimUI.confirm("Hapus Agenda?", "Hapus agenda \"" + item.title + "\" (" + item.date + ")?", function () {
+        SimUI.confirm("Hapus Agenda?", "Pastikan Anda yakin ingin menghapus agenda \"" + item.title + "\" (" + item.date + ")?", function () {
+          var backupItem = Object.assign({}, item);
           agendas = agendas.filter(function (a) { return a.id !== item.id; });
           if (editAgendaId === item.id) editAgendaId = null;
           saveAgendas(); renderCalendar(); renderAgendas();
-          SimUI.toast("Agenda Dihapus", item.title);
+          SimUI.toastUndo("Agenda Dihapus", item.title, function () {
+            agendas.unshift(backupItem);
+            saveAgendas(); renderCalendar(); renderAgendas();
+            SimUI.toast("Agenda Dipulihkan", backupItem.title, "UNDO");
+          }, 10000);
         });
       });
       list.appendChild(row);
@@ -2543,9 +2651,51 @@
     if (typeof cb === "function") cb();
   });
 
+  function showToastUndo(title, msg, onUndo, durationMs) {
+    var ms = durationMs || 10000;
+    if (toastStack && document.createElement) {
+      while (toastStack.children && toastStack.children.length >= 4) {
+        var firstToast = toastStack.firstElementChild || toastStack.children[0];
+        if (!firstToast) break;
+        if (typeof firstToast.remove === "function") firstToast.remove();
+        else break;
+      }
+      var card = document.createElement("div");
+      card.className = "toast-item";
+      card.innerHTML =
+        '<div class="toast-head"><span class="badge">HAPUS • UNDO</span><strong>' + S.esc(title || "Dihapus") + '</strong>' +
+        '<button type="button" class="toast-close" aria-label="Tutup">&times;</button></div>' +
+        (msg ? '<div class="toast-msg">' + S.esc(msg) + '</div>' : '') +
+        '<button type="button" class="toast-undo-btn">Urungkan (' + Math.round(ms / 1000) + ' dtk)</button>';
+      var undone = false;
+      var removeCard = function () {
+        if (!card.parentNode) return;
+        card.classList.add("is-leaving");
+        setTimeout(function () { if (typeof card.remove === "function") card.remove(); }, 180);
+      };
+      var timer = setTimeout(removeCard, ms);
+      var closeBtn = card.querySelector(".toast-close");
+      if (closeBtn) closeBtn.addEventListener("click", function () { clearTimeout(timer); removeCard(); });
+      var undoBtn = card.querySelector(".toast-undo-btn");
+      if (undoBtn) undoBtn.addEventListener("click", function () {
+        if (undone) return;
+        undone = true;
+        clearTimeout(timer);
+        if (typeof onUndo === "function") onUndo();
+        removeCard();
+      });
+      toastStack.appendChild(card);
+      return;
+    }
+    showToast("HAPUS", title, msg);
+  }
+
   var SimUI = {
     toast: function (title, msg, badge) {
       showToast(badge || APP_SERIES, title, msg);
+    },
+    toastUndo: function (title, msg, onUndo, durationMs) {
+      showToastUndo(title, msg, onUndo, durationMs);
     },
     confirm: function (title, msg, onOk, okLabel) {
       if (!confBackdrop) {
@@ -3589,8 +3739,21 @@
   renderPortals();
   renderMenuTabs();
   renderAllMenus();
+  document.getElementById("btnToggleAgendaForm")?.addEventListener("click", function () {
+    agendaFormOpen = !agendaFormOpen;
+    renderAgendas();
+    if (agendaFormOpen) document.getElementById("agendaTitleInput")?.focus();
+  });
+  document.getElementById("btnOpenTvDisplay")?.addEventListener("click", openTvDisplayOverlay);
+  document.getElementById("wsTabPrev")?.addEventListener("click", function () {
+    var s = document.getElementById("wsNavStrip"); if (s && s.scrollBy) s.scrollBy({ left: -260, behavior: "smooth" });
+  });
+  document.getElementById("wsTabNext")?.addEventListener("click", function () {
+    var s = document.getElementById("wsNavStrip"); if (s && s.scrollBy) s.scrollBy({ left: 260, behavior: "smooth" });
+  });
   renderCalendar();
   renderAgendas();
+  renderTodaySummaryStrip();
   if (typeof renderPartnerMarquee === "function") renderPartnerMarquee();
   if (typeof refreshWaNotifications === "function") refreshWaNotifications({ announceNew: true });
 

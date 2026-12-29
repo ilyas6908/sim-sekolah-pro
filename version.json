@@ -1,13 +1,19 @@
 {
-  "version": "3.36.2",
-  "build": 89,
+  "version": "3.37.0",
+  "build": 90,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-29",
   "releaseDate": "2026-12-29",
   "highlights": [
-    "**Kalender & Pengumuman di Atas Ruang Kerja (`v3.36.2`)**: seksi **`#agenda` (Kalender Akademik, Agenda & Pengumuman)** dipindah tepat **di atas `#workspace-aktif` (Ruang Kerja Aplikasi Web SIM Sekolah)** sehingga informasi penting & pengumuman sekolah langsung terbaca sebelum masuk ke modul kerja."
+    "**Paket 6 Penyempurnaan Modern SaaS (`v3.37.0`)**: panel **`Hari Ini di Sekolah` (4 KPI live)**, form agenda lipat (`+ Tambah Agenda`), **scroll tab halus (`‹ ›` + slim scrollbar)**, **Mode Display TV Informasi Sekolah** layar penuh, **tombol `Urungkan` (Undo 10 dtk)** saat menghapus Perangkat Ajar / Poin TATIB / Agenda, serta pemecahan **`gas/code.gs` → 4 file ringan** anti-terpotong (`gas/split/`)."
   ],
   "history": [
+    {
+      "version": "3.37.0",
+      "build": 90,
+      "date": "2026-12-29",
+      "notes": "Terapkan 6 penyempurnaan modern: (1) Panel Hari Ini di Sekolah (#todaySummaryStrip, 4 KPI live klik-langsung); (2) Form Tambah Agenda lipat/buka (#btnToggleAgendaForm); (3) Scroll rail tab workspace halus (#wsTabPrev/#wsTabNext + slim scrollbar); (4) Pecah gas/code.gs menjadi 4 file ringan anti-terpotong di gas/split/ (1_KodeInti.gs, 2_UjianDanLjk.gs, 3_SuratDanSync.gs, 4_Setup.gs + PANDUAN-DEPLOY-SPLIT.md); (5) Mode Display TV Informasi Sekolah (#btnOpenTvDisplay + jam real-time + Esc); (6) SimUI.toastUndo (Urungkan 10 dtk) pada hapus Perangkat Ajar (incl. aset IDB), Poin TATIB & Agenda."
+    },
     {
       "version": "3.36.2",
       "build": 89,

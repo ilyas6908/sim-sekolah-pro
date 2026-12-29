@@ -419,6 +419,29 @@
     return { ok: true };
   }
 
+  function restoreDoc(scope, docObj, assetObj) {
+    if (!docObj || !docObj.kodeDokumen) return { ok: false };
+    var K = scopeKeys(scope);
+    var delList = lsRead(K.DELETED, []);
+    if (Array.isArray(delList) && delList.indexOf(docObj.kodeDokumen) >= 0) {
+      lsWrite(K.DELETED, delList.filter(function (c) { return c !== docObj.kodeDokumen; }));
+    }
+    var customs = lsRead(K.CUSTOM, []);
+    if (!Array.isArray(customs)) customs = [];
+    if (docObj._status === 'custom' && !customs.some(function (x) { return x.kodeDokumen === docObj.kodeDokumen; })) {
+      var cleanCopy = Object.assign({}, docObj);
+      delete cleanCopy._status;
+      customs.unshift(cleanCopy);
+      lsWrite(K.CUSTOM, customs);
+    }
+    if (assetObj && global.SEStorage && typeof global.SEStorage.saveDocAsset === 'function') {
+      try { global.SEStorage.saveDocAsset(docObj.kodeDokumen, assetObj); } catch (e) {}
+    }
+    invalidateCache();
+    if (global.UnifiedBridge && typeof global.UnifiedBridge.notifyExternalChange === 'function') global.UnifiedBridge.notifyExternalChange('perangkat_ajar');
+    return { ok: true };
+  }
+
   function resetScopeOverrides(scope) {
     var K = scopeKeys(scope);
     lsRemove(K.CUSTOM);
@@ -2268,10 +2291,26 @@
         if (!canDel) {
           return ctx.toast('Akses dibatasi: Anda tidak memiliki izin menghapus perangkat ajar.', 'err');
         }
-        ctx.confirmBox('<strong>PERINGATAN:</strong> Pastikan Anda yakin ingin menghapus perangkat <strong>' + escHtml(doc.judul) + '</strong> (' + escHtml(doc.kodeDokumen) + ')?<br><small>Dokumen beserta file aslinya akan dihapus dari daftar aktif.</small>', function () {
-          deleteDoc(scope, doc.kodeDokumen);
-          ctx.toast('Perangkat dihapus dari daftar aktif.', 'ok');
-          redraw();
+        var docSnapshot = Object.assign({}, doc);
+        ctx.confirmBox('<strong>PERINGATAN:</strong> Pastikan Anda yakin ingin menghapus perangkat <strong>' + escHtml(doc.judul) + '</strong> (' + escHtml(doc.kodeDokumen) + ')?<br><small>Dokumen beserta file aslinya akan dihapus (tersedia tombol Urungkan 10 detik).</small>', function () {
+          var proceedDel = function (assetSnap) {
+            deleteDoc(scope, docSnapshot.kodeDokumen);
+            redraw();
+            if (global.SimUI && typeof global.SimUI.toastUndo === 'function') {
+              global.SimUI.toastUndo('Perangkat Dihapus', docSnapshot.judul + ' (' + docSnapshot.kodeDokumen + ')', function () {
+                restoreDoc(scope, docSnapshot, assetSnap || null);
+                ctx.toast('Perangkat dipulihkan kembali.', 'ok');
+                redraw();
+              }, 10000);
+            } else {
+              ctx.toast('Perangkat dihapus dari daftar aktif.', 'ok');
+            }
+          };
+          if (global.SEStorage && typeof global.SEStorage.getDocAsset === 'function' && (docSnapshot.hasRichHtml || docSnapshot.hasOriginalFile || docSnapshot.hasOriginalPdf)) {
+            global.SEStorage.getDocAsset(docSnapshot.kodeDokumen).then(proceedDel).catch(function () { proceedDel(null); });
+          } else {
+            proceedDel(null);
+          }
         }, 'Ya, Hapus');
       }
     });
@@ -2462,6 +2501,7 @@
     invalidateCache: invalidateCache,
     saveDoc: saveDoc,
     deleteDoc: deleteDoc,
+    restoreDoc: restoreDoc,
     resetScopeOverrides: resetScopeOverrides,
     exportScopeBackup: exportScopeBackup,
     importScopeBackup: importScopeBackup,

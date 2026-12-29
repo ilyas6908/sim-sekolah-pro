@@ -1183,10 +1183,19 @@
         if (!canHabits) return;
         var id = b.getAttribute("data-del-bk");
         var p = st.bkPoints.find(function (x) { return x.id === id; });
-        ui().confirm("Hapus Catatan E-Poin TATIB", "Hapus catatan poin TATIB milik \"" + (p ? p.studentName : id) + "\"?", function () {
+        var backupRec = p ? Object.assign({}, p) : null;
+        ui().confirm("Hapus Catatan E-Poin TATIB", "Pastikan Anda yakin ingin menghapus catatan poin TATIB milik \"" + (p ? p.studentName : id) + "\"?", function () {
           S.mutate(function (s) { s.bkPoints = s.bkPoints.filter(function (x) { return x.id !== id; }); if (ctx.editBkId === id) ctx.editBkId = null; }, "Hapus Poin TATIB", id);
-          ui().toast("Poin TATIB Dihapus", p ? p.studentName : id, "HAPUS");
-        }, "Hapus");
+          if (backupRec && typeof ui().toastUndo === "function") {
+            ui().toastUndo("Poin TATIB Dihapus", backupRec.studentName + " (" + (backupRec.code || backupRec.points) + ")", function () {
+              S.mutate(function (s) { s.bkPoints.unshift(backupRec); }, "Urungkan Hapus Poin TATIB", backupRec.id);
+              ui().toast("Poin TATIB Dipulihkan", backupRec.studentName, "UNDO");
+              ctx.render();
+            }, 10000);
+          } else {
+            ui().toast("Poin TATIB Dihapus", p ? p.studentName : id, "HAPUS");
+          }
+        }, "Ya, Hapus");
       });
     });
 

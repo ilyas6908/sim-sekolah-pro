@@ -1,5 +1,14 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.37.0 • Build 90
+- **Paket 6 Penyempurnaan Modern SaaS (`index.html`, `assets/app.css`, `assets/app.js`, `assets/modules_ops.js`, `src/modules/bin-deeplearning.js`, `gas/split/`):**
+  1. **Panel `Hari Ini di Sekolah` (`#todaySummaryStrip`):** 4 kartu KPI live klik-langsung (*Jadwal Hari Ini*, *Presensi Hari Ini*, *Perlu Tindak Lanjut*, *Cloud & Periode Aktif*) tepat di atas Ruang Kerja.
+  2. **Form Agenda Lipat/Buka (`#btnToggleAgendaForm`):** ruang Kalender Akademik lebih lapang untuk pembaca.
+  3. **Scroll Tab Horizontal Halus (`#wsTabPrev` / `#wsTabNext`):** panah kiri-kanan + *custom slim scrollbar* di `#wsNavStrip`.
+  4. **Pecah `gas/code.gs` → 4 File Ringan Anti-Terpotong (`gas/split/`):** `1_KodeInti.gs` (123 KB), `2_UjianDanLjk.gs` (165 KB), `3_SuratDanSync.gs` (51 KB), `4_Setup.gs` (18 KB) + `PANDUAN-DEPLOY-SPLIT.md`.
+  5. **Mode Display TV Informasi Sekolah (`#btnOpenTvDisplay`):** overlay layar penuh dengan jam digital real-time (`HH:MM:SS WIB`), agenda hari ini & mendatang.
+  6. **Tombol `Urungkan` (Undo 10 detik):** `SimUI.toastUndo()` aktif pada hapus **Perangkat Ajar** (termasuk pemulihan file asli IndexedDB via `restoreDoc`), **Poin TATIB**, dan **Agenda**.
+
 ## v3.36.2 • Build 89
 - **Penataan Posisi Kalender Agenda & Pengumuman (`index.html`):**
   - Memindahkan seksi **`#agenda` (Kalender Akademik, Agenda & Pengumuman)** tepat **di atas `#workspace-aktif` (Ruang Kerja Aplikasi Web SIM Sekolah)** sehingga agenda harian, pengumuman, dan informasi PIP langsung tampil lebih dulu saat membuka beranda.

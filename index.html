@@ -16,8 +16,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/app.css?v=3.36.2" />
-  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.36.2" />
+  <link rel="stylesheet" href="assets/app.css?v=3.37.0" />
+  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.37.0" />
 </head>
 <body>
   <header class="topbar">
@@ -172,9 +172,12 @@
 
     <!-- CALENDAR & AGENDA -->
     <section id="agenda">
-      <div class="section-head">
-        <div class="section-kicker">Kalender Akademik &amp; Agenda</div>
-        <h2 class="section-title">Agenda &amp; Pengumuman</h2>
+      <div class="section-head" style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;">
+        <div>
+          <div class="section-kicker">Kalender Akademik &amp; Agenda</div>
+          <h2 class="section-title">Agenda &amp; Pengumuman</h2>
+        </div>
+        <button id="btnOpenTvDisplay" type="button" class="btn-outline btn-sm" title="Tampilan layar penuh untuk TV Ruang Guru / Lobi Sekolah">Mode Display TV</button>
       </div>
       <div class="calendar-agenda-grid cal-flowing-frame">
         <div class="panel-card cal-compact-card">
@@ -199,7 +202,10 @@
           </div>
         </div>
         <div class="panel-card cal-compact-card">
-          <h3 style="margin-bottom:4px;">Tambah Agenda / Pengumuman</h3>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+            <h3 style="margin:0;">Agenda &amp; Pengumuman</h3>
+            <button id="btnToggleAgendaForm" type="button" class="btn-outline btn-sm" style="display:none;">+ Tambah Agenda</button>
+          </div>
           <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:8px;">Tanggal dipilih: <strong id="selectedDateLabel" style="color:var(--accent);"></strong></p>
           <div id="calFilterBar" class="cal-filter-bar" role="tablist" aria-label="Filter kategori agenda">
             <button type="button" class="cal-filter-chip is-active" data-cal-main-filter="all">Semua</button>
@@ -207,7 +213,7 @@
             <button type="button" class="cal-filter-chip" data-cal-main-filter="pengumuman">Pengumuman</button>
             <button type="button" class="cal-filter-chip" data-cal-main-filter="pip">PIP</button>
           </div>
-          <form id="agendaForm" class="agenda-form">
+          <form id="agendaForm" class="agenda-form" style="display:none;">
             <div class="agenda-form-row">
               <input id="agendaTitleInput" class="input" type="text" placeholder="Judul agenda atau pengumuman..." required maxlength="90" />
               <select id="agendaTypeSelect" class="select"><option value="agenda">Agenda</option><option value="pengumuman">Pengumuman</option></select>
@@ -218,6 +224,11 @@
           <div id="agendaList" class="agenda-list"></div>
         </div>
       </div>
+    </section>
+
+    <!-- EXECUTIVE TODAY SUMMARY STRIP -->
+    <section id="hari-ini-ringkas" class="today-summary-section" aria-label="Ringkasan hari ini di sekolah">
+      <div id="todaySummaryStrip" class="today-summary-grid"></div>
     </section>
 
     <!-- ACTIVE INTEGRATED WEB WORKSPACE (ALL MODULES FUNCTIONAL & SYNCHRONIZED) -->
@@ -247,7 +258,11 @@
             <a href="#portal-akses" class="btn-outline btn-sm">Pilih Peran Portal</a>
           </div>
         </div>
-        <div id="wsNavStrip" class="ws-nav-strip" role="tablist" aria-label="Pilih modul kerja"></div>
+        <div class="ws-nav-rail">
+          <button id="wsTabPrev" type="button" class="ws-tab-arrow" aria-label="Geser menu ke kiri">&lsaquo;</button>
+          <div id="wsNavStrip" class="ws-nav-strip" role="tablist" aria-label="Pilih modul kerja"></div>
+          <button id="wsTabNext" type="button" class="ws-tab-arrow" aria-label="Geser menu ke kanan">&rsaquo;</button>
+        </div>
         <div id="wsSyncDeferredBanner" class="ws-sync-defer-banner" style="display:none;" role="status" aria-live="polite"></div>
         <div id="wsPeriodArchiveBanner" class="ws-archive-banner" style="display:none;"></div>
         <div id="teacherDistHost" class="teacher-dist-host" style="display:none;"></div>
@@ -268,7 +283,7 @@
     <!-- COMPLETE 50-MENU CATALOG (100% WIRED) -->
     <section id="semua-menu">
       <div class="section-head">
-        <div class="section-kicker">Katalog Lengkap • v3.36.2 Build 89</div>
+        <div class="section-kicker">Katalog Lengkap • v3.37.0 Build 90</div>
         <h2 class="section-title">Semua Menu &amp; Modul SIM Sekolah Pro</h2>
         <p class="section-sub">Klik tombol pada setiap kartu menu untuk langsung membuka workspace fungsionalnya.</p>
       </div>
@@ -647,7 +662,7 @@
       <p><strong id="footerAttribution">SIM Sekolah Pro by Ilyas Auliya Alqarany @2026</strong></p>
       <p id="footerSchoolLine">Platform Multi-Sekolah • Permendikdasmen No. 10 &amp; 13/2025 • BSKAP No. 046/H/KR/2025</p>
       <p id="footerTeacherLine"></p>
-      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.36.2 • Build 89</span> • Cek Update</button></p>
+      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.37.0 • Build 90</span> • Cek Update</button></p>
     </div>
   </footer>
   </div>
@@ -657,7 +672,7 @@
 
   <div id="updateToast" class="update-toast" role="status" aria-live="polite">
     <div class="update-toast-head">
-      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.36.2</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
+      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.37.0</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
       <button id="updateToastCloseBtn" class="wa-close-btn" type="button">&times;</button>
     </div>
     <div id="updateToastMsg" style="font-size:0.82rem;color:var(--text-muted);"></div>
