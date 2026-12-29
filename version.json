@@ -1,13 +1,19 @@
 {
-  "version": "3.36.1",
-  "build": 88,
+  "version": "3.36.2",
+  "build": 89,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-29",
   "releaseDate": "2026-12-29",
   "highlights": [
-    "**Rapikan Tabel Tanda Tangan Impor DOCX, Kotak Editable Tinggi & Pembaruan Akses + Peringatan (`v3.36.1`)**: blok TTD impor DOCX kini bebas garis kotak/kolom tengah dengan ruang TTD **`54px`** & **`.ub-sig-date`** live; sel tabel editable berubah menjadi **`<textarea>` multi-baris tinggi (`132px` utk TTD)**; **Admin akses penuh ke semua data**, **semua Guru bisa Hapus perangkat ajar**, dan **semua aksi sensitif (`Hapus`, `Reset Bawaan`, `Hapus Baris`, `Impor`) dilengkapi konfirmasi peringatan *Pastikan Anda yakin...***."
+    "**Kalender & Pengumuman di Atas Ruang Kerja (`v3.36.2`)**: seksi **`#agenda` (Kalender Akademik, Agenda & Pengumuman)** dipindah tepat **di atas `#workspace-aktif` (Ruang Kerja Aplikasi Web SIM Sekolah)** sehingga informasi penting & pengumuman sekolah langsung terbaca sebelum masuk ke modul kerja."
   ],
   "history": [
+    {
+      "version": "3.36.2",
+      "build": 89,
+      "date": "2026-12-29",
+      "notes": "Pindahkan seksi #agenda (Kalender Akademik, Agenda & Pengumuman) tepat di atas #workspace-aktif (Ruang Kerja Aplikasi Web SIM Sekolah) di index.html agar agenda & pengumuman langsung terlihat lebih dulu."
+    },
     {
       "version": "3.36.1",
       "build": 88,

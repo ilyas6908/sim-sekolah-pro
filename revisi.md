@@ -1,5 +1,9 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.36.2 • Build 89
+- **Penataan Posisi Kalender Agenda & Pengumuman (`index.html`):**
+  - Memindahkan seksi **`#agenda` (Kalender Akademik, Agenda & Pengumuman)** tepat **di atas `#workspace-aktif` (Ruang Kerja Aplikasi Web SIM Sekolah)** sehingga agenda harian, pengumuman, dan informasi PIP langsung tampil lebih dulu saat membuka beranda.
+
 ## v3.36.1 • Build 88
 - **Format Tanda Tangan DOCX Rapi, Kotak Editable Tinggi & Pembaruan Otoritas + Peringatan (`src/modules/perangkat-importer.js`, `src/modules/bin-deeplearning.js`, `assets/omr-bindl.css`, `assets/store.js`, `assets/unified-bridge.js`):**
   - **Tabel Tanda Tangan Impor DOCX (Foto 1):** membaca `w:tblBorders` (`none`/`nil`) langsung dari XML DOM + auto-deteksi blok tanda tangan (`Mengetahui` / `Kepala` / `Guru` / `NIP.`) → **tanpa border kotak & garis tengah**, menyisipkan **ruang tanda tangan `54px`**, menebalkan + menggarisbawahi nama penandatangan, serta membungkus `Kota, Tanggal` dalam `.ub-sig-date` agar sinkron dengan bar sticky `Tempat` & `Tanggal`.
