@@ -1,5 +1,11 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.35.6 • Build 86
+- **Sticky Top Bar `Tempat & Tanggal Dokumen` (`src/modules/bin-deeplearning.js`, `assets/unified-bridge.js`, `assets/store.js`, `src/modules/surat-resmi.js`):**
+  - Menambahkan bilah **`Tempat` + `Tanggal` + tombol cepat `Hari Ini`** di **bagian atas panel `RPP+ & Perangkat`** (`#bindl_sign_bar`: `#bindl_sig_city`, `#bindl_sig_date`, `#bindl_sig_today`) dan **sticky top bar** pada modal **`Pratinjau & Cetak`** Perangkat Ajar (`#bm_pr_city`, `#bm_pr_date`, `#bm_pr_today`).
+  - Menjadikan toolbar pratinjau cetak pada **`assets/unified-bridge.js`**, **`assets/store.js`**, dan **`src/modules/surat-resmi.js`** sebagai **`position: sticky; top: 0`** lengkap dengan tombol **`Hari Ini`** (`#ub_pg_today`, `#simPrintTodayBtn`, `#srPrintTodayBtn`) agar tetap terlihat saat menggulir ke blok tanda tangan.
+  - Menyimpan pilihan terakhir di `localStorage` (`sim_doc_sign_prefs_v1`) sehingga otomatis dipakai lintas dokumen (termasuk ekspor **Word `.doc`**), sementara **footer kanan `Diunduh/Dicetak: ... WIB` tetap terkunci**.
+
 ## v3.35.5 • Build 85
 - **Tempat & Tanggal Editable pada Semua Dokumen (`assets/store.js`, `assets/unified-bridge.js`, `src/modules/surat-resmi.js`, `src/modules/analisis-km.js`):**
   - Menambahkan input **`Tempat`** & **`Tanggal`** langsung pada toolbar pratinjau cetak di seluruh jalur dokumen (Jurnal, Rapor, Nilai, Presensi, Alumni/SKL, Transkrip, TATIB, Perangkat Ajar Deep Learning, LJK/OMR, Analisis KM, 10 Template Surat Resmi Nasional, Template Kustom `.docx/.pdf`, & SK Kepala Sekolah):

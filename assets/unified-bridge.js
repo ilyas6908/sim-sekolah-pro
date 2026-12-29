@@ -106,11 +106,20 @@
     o = o || {};
     var sch = o.sch || schoolForModules();
     var months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    var prefs = {};
+    try {
+      var rp = localStorage.getItem('sim_doc_sign_prefs_v1');
+      if (rp) prefs = JSON.parse(rp) || {};
+    } catch (e) {}
     var d = new Date();
+    if (!o.dateText && prefs.dateIso && /^\d{4}-\d{2}-\d{2}$/.test(prefs.dateIso)) {
+      var pp = prefs.dateIso.split('-');
+      d = new Date(Number(pp[0]), Number(pp[1]) - 1, Number(pp[2]));
+    }
     var dtTxt = o.dateText || (d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear());
     var offW = o.leftOffset !== undefined ? o.leftOffset : '30mm';
     var left = o.leftLabel === null ? '' : ('<div>' + esc(o.leftLabel || 'Mengetahui,') + '</div><div>Kepala Sekolah</div><div style="height:58px"></div><div><b><u>' + esc(sch.headmaster_name || '................................') + '</u></b></div><div>NIP. ' + esc(sch.headmaster_nip || '-') + '</div>');
-    var cityStr = String(sch.city || '').trim();
+    var cityStr = String(o.city !== undefined ? o.city : (prefs.city !== undefined ? prefs.city : (sch.city || ''))).trim();
     var cityPref = cityStr ? (cityStr + ', ') : '';
     var right = '<div><span class="ub-sig-date" data-city="' + esc(cityPref) + '">' + esc(cityPref + dtTxt) + '</span></div><div>' + esc(o.rightLabel || 'Guru Mata Pelajaran') + '</div><div style="height:58px"></div><div><b><u>' + esc(o.name || sch.teacher_name || '................................') + '</u></b></div><div>NIP. ' + esc(o.nip || sch.teacher_nip || '-') + '</div>';
     var cols = offW
@@ -148,8 +157,14 @@
     }
     var origStampTxt = fmtIdDateIso(initDateIso);
     var schObjUb = schoolForModules();
+    var savedUbPrefs = {};
+    try {
+      var rpUb = localStorage.getItem('sim_doc_sign_prefs_v1');
+      if (rpUb) savedUbPrefs = JSON.parse(rpUb) || {};
+    } catch (e) {}
     var initCityMatch = String(bodyHtml || '').match(/class="ub-sig-date"[^>]*data-city="([^"]*)"/i);
-    var initCityVal = initCityMatch ? initCityMatch[1].replace(/,\s*$/, '').trim() : String(opts.city || schObjUb.city || '').trim();
+    var initCityVal = opts.city !== undefined ? String(opts.city).trim() : (savedUbPrefs.city !== undefined ? String(savedUbPrefs.city).trim() : (initCityMatch ? initCityMatch[1].replace(/,\s*$/, '').trim() : String(schObjUb.city || '').trim()));
+    var initPickDateIso = opts.dateIso || ((savedUbPrefs.dateIso && /^\d{4}-\d{2}-\d{2}$/.test(savedUbPrefs.dateIso)) ? savedUbPrefs.dateIso : initDateIso);
     var stamp = 'Diunduh/Dicetak: ' + origStampTxt + ', ' + initTimeTag;
     var footerHtml = '<div class="se-doc-footer" style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:16px;padding-top:6px;border-top:1px solid #cbd5e1;font-size:8pt;color:#475569;page-break-inside:avoid;">' +
       '<span style="text-align:left;">' + esc(leftFooter) + '</span>' +
@@ -186,6 +201,7 @@
           });
         }
       }
+      try { localStorage.setItem('sim_doc_sign_prefs_v1', JSON.stringify({ city: cleanCity, dateIso: nextIso || initDateIso })); } catch (e) {}
       // Footer tetap sesuai draf awal (tanggal & jam unduh/cetak asli)
       if (area) area.innerHTML = nextBody + footerHtml;
       var prevSheet = document.getElementById('ub_prev_sheet');
@@ -200,19 +216,20 @@
     var modalUi = global.SEUi && global.SEUi.modal;
     if (modalUi && bodyHtml.length < 450000) {
       var modeKey = initPaper + '-' + (initLand ? 'L' : 'P');
-      var previewBody = '<div class="row-wrap" style="justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;">' +
+      var previewBody = '<div class="row-wrap" style="position:sticky;top:0;z-index:20;background:var(--surface,#f8fafc);padding:8px 10px;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 4px 12px rgba(15,23,42,.12);justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;">' +
         '<div class="row-wrap" style="gap:6px;align-items:center;">' +
         '<span class="hint" style="margin:0;">Kertas:</span>' +
-        '<select id="ub_pg_mode" class="inp sm" style="width:auto;min-width:190px;">' +
+        '<select id="ub_pg_mode" class="inp sm" style="width:auto;min-width:170px;">' +
         '<option value="A4-P"' + (modeKey === 'A4-P' ? ' selected' : '') + '>A4 Portrait (210&times;297 mm)</option>' +
         '<option value="A4-L"' + (modeKey === 'A4-L' ? ' selected' : '') + '>A4 Landscape (297&times;210 mm)</option>' +
         '<option value="F4-P"' + (modeKey === 'F4-P' ? ' selected' : '') + '>F4 Portrait (215&times;330 mm)</option>' +
         '<option value="F4-L"' + (modeKey === 'F4-L' ? ' selected' : '') + '>F4 Landscape (330&times;215 mm)</option>' +
         '</select>' +
-        '<span class="hint" style="margin:0 0 0 6px;">Tempat:</span>' +
+        '<span class="hint" style="margin:0 0 0 4px;"><strong>Tempat:</strong></span>' +
         '<input id="ub_pg_city" type="text" class="inp sm" style="width:120px;" placeholder="Kota/Tempat" value="' + esc(initCityVal) + '" />' +
-        '<span class="hint" style="margin:0 0 0 4px;">Tanggal:</span>' +
-        '<input id="ub_pg_date" type="date" class="inp sm" style="width:auto;" value="' + esc(initDateIso) + '" /></div>' +
+        '<span class="hint" style="margin:0 0 0 2px;"><strong>Tanggal:</strong></span>' +
+        '<input id="ub_pg_date" type="date" class="inp sm" style="width:auto;" value="' + esc(initPickDateIso) + '" />' +
+        '<button type="button" class="btn sm" id="ub_pg_today">Hari Ini</button></div>' +
         '<button type="button" class="btn btn-p sm" id="ub_do_print">Cetak / Simpan PDF via Browser</button></div>' +
         '<div id="ub_prev_sheet" style="max-height:68vh;overflow:auto;background:#fff;color:#000;padding:14px;border-radius:10px;border:1px solid #cbd5e1;">' + bodyHtml + footerHtml + '</div>';
       var handle = modalUi({
@@ -224,10 +241,15 @@
           var sel = root.querySelector('#ub_pg_mode');
           var cityInp = root.querySelector('#ub_pg_city');
           var dtInp = root.querySelector('#ub_pg_date');
+          var todayBtn = root.querySelector('#ub_pg_today');
           var sheet = root.querySelector('#ub_prev_sheet');
-          var syncUbSig = function () { applyCustomPrintPlaceDate(cityInp ? cityInp.value : initCityVal, dtInp ? dtInp.value : initDateIso); };
+          var syncUbSig = function () { applyCustomPrintPlaceDate(cityInp ? cityInp.value : initCityVal, dtInp ? dtInp.value : initPickDateIso); };
           if (cityInp) { cityInp.oninput = syncUbSig; cityInp.onchange = syncUbSig; }
           if (dtInp) { dtInp.oninput = syncUbSig; dtInp.onchange = syncUbSig; }
+          if (todayBtn) { todayBtn.onclick = function () { if (dtInp) { dtInp.value = initDateIso; syncUbSig(); } }; }
+          if (initPickDateIso !== initDateIso || (savedUbPrefs.city !== undefined && savedUbPrefs.city !== (initCityMatch ? initCityMatch[1].replace(/,\s*$/, '').trim() : ''))) {
+            syncUbSig();
+          }
           if (sel) {
             sel.onchange = function () {
               var parts = String(sel.value || 'A4-P').split('-');
@@ -892,7 +914,7 @@
     if (!Array.isArray(customLetterTpls)) customLetterTpls = [];
     return {
       format: 'SIM_SEKOLAH_PRO_CLOUD_V2',
-      version: '3.35.5',
+      version: '3.35.6',
       savedAt: new Date().toISOString(),
       rev: syncCfg.remoteRev || 0,
       data: exportData,
@@ -1587,7 +1609,7 @@
     }).catch(function (err) {
       var msg = (err && err.message) || String(err);
       if (/tidak dikenal.*simSyncStatus/i.test(msg)) {
-        var upgradeHint = 'Backend Google Apps Script belum diperbarui ke v3.35.5 (aksi simSyncStatus / simUpdateContactProfile belum ada). Tempel ulang gas/code.gs & Deploy New version.';
+        var upgradeHint = 'Backend Google Apps Script belum diperbarui ke v3.35.6 (aksi simSyncStatus / simUpdateContactProfile belum ada). Tempel ulang gas/code.gs & Deploy New version.';
         updateSyncConfig({ lastPullError: upgradeHint });
         if (tok) {
           return finishPullWithSnapshot(1, '', '').catch(function (e2) {

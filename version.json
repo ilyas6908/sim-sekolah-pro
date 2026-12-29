@@ -1,13 +1,19 @@
 {
-  "version": "3.35.5",
-  "build": 85,
+  "version": "3.35.6",
+  "build": 86,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-29",
   "releaseDate": "2026-12-29",
   "highlights": [
-    "**Tempat & Tanggal Editable pada Semua Dokumen (`v3.35.5`)**: seluruh pratinjau cetak (`openPrintReport`, `UnifiedBridge.printHtml` / Perangkat Ajar / LJK / Analisis KM / Rapor, dan `SimSuratResmi` termasuk SK Kepsek) kini menyediakan input **`Tempat`** & **`Tanggal`** yang langsung memperbarui baris tanda tangan, sementara footer kanan `Diunduh/Dicetak: ... WIB` tetap terkunci."
+    "**Sticky Top Bar `Tempat & Tanggal Dokumen` (`v3.35.6`)**: bilah edit **`Tempat` + `Tanggal` + tombol `Hari Ini`** kini dipasang **di bagian atas (sticky top)** pada panel `RPP+ & Perangkat`, modal `Pratinjau & Cetak` Perangkat Ajar, pratinjau `UnifiedBridge.printHtml`, serta jendela cetak `SimStore` & `SimSuratResmi`. Tersimpan otomatis lintas dokumen (`sim_doc_sign_prefs_v1`) dan ikut dipakai ekspor Word `.doc`, sementara footer `Diunduh/Dicetak` tetap terkunci."
   ],
   "history": [
+    {
+      "version": "3.35.6",
+      "build": 86,
+      "date": "2026-12-29",
+      "notes": "Pasang Sticky Top Bar Tempat & Tanggal Dokumen + tombol Hari Ini + persistensi localStorage (sim_doc_sign_prefs_v1) di 4 lokasi: toolbar utama & modal Pratinjau & Cetak bin-deeplearning.js (#bindl_sign_bar, #bm_pr_city/#bm_pr_date), toolbar sticky unified-bridge.js (#ub_pg_today), store.js (#simPrintTodayBtn + exportWordDoc), dan surat-resmi.js (#srPrintTodayBtn). Footer Diunduh/Dicetak tetap asli."
+    },
     {
       "version": "3.35.5",
       "build": 85,

@@ -92,7 +92,7 @@
 
   function defaultState() {
     return {
-      version: "3.35.5",
+      version: "3.35.6",
       build: 53,
       accentTheme: "teal",
       kktpThreshold: 75,
@@ -510,7 +510,7 @@
         }
       });
     }
-    base.version = "3.35.5";
+    base.version = "3.35.6";
     base.build = 61;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements", "agendas"].forEach(function (colKey) {
@@ -3316,6 +3316,33 @@
     return true;
   }
 
+  var DOC_SIGN_PREFS_KEY = "sim_doc_sign_prefs_v1";
+  function getDocSignPrefs(defaultCity) {
+    var defC = String(defaultCity || ((state && state.school && state.school.schoolCity) || "")).trim();
+    var defD = todayIso();
+    try {
+      var raw = localStorage.getItem(DOC_SIGN_PREFS_KEY);
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o && typeof o === "object") {
+          return {
+            city: o.city !== undefined ? String(o.city).trim() : defC,
+            dateIso: (o.dateIso && /^\d{4}-\d{2}-\d{2}$/.test(o.dateIso)) ? o.dateIso : defD
+          };
+        }
+      }
+    } catch (e) {}
+    return { city: defC, dateIso: defD };
+  }
+  function setDocSignPrefs(city, dateIso) {
+    try {
+      localStorage.setItem(DOC_SIGN_PREFS_KEY, JSON.stringify({
+        city: String(city || "").trim(),
+        dateIso: String(dateIso || todayIso()).trim()
+      }));
+    } catch (e) {}
+  }
+
   function openPrintReport(opts) {
     opts = opts || {};
     var sc = state.school || {};
@@ -3334,9 +3361,10 @@
     var tNip = sc.teacherNip || "-";
     var pName = sc.principalName || "Subai, S.Pd.";
     var pNip = sc.principalNip || "-";
-    var rawCity = (opts.cityPrefix !== undefined ? String(opts.cityPrefix).trim() : String(sc.schoolCity || "").trim());
+    var signPrefs = getDocSignPrefs(sc.schoolCity || "");
+    var rawCity = (opts.cityPrefix !== undefined ? String(opts.cityPrefix).trim() : signPrefs.city);
     var cityLabel = rawCity ? (rawCity + ", ") : "";
-    var defaultPrintIso = opts.defaultDateIso || todayIso();
+    var defaultPrintIso = opts.defaultDateIso || signPrefs.dateIso || todayIso();
     var dateDisplay = opts.dateText || formatIndoLongDate(new Date(defaultPrintIso + "T12:00:00"));
     var initPaper = String(opts.paper || "A4").toUpperCase() === "F4" ? "F4" : "A4";
     var initLand = Boolean(opts.landscape);
@@ -3401,7 +3429,7 @@
       '.sig-space{height:58px}' +
       '.qr-strip{display:flex;align-items:center;gap:12px;margin-top:18px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;page-break-inside:avoid;break-inside:avoid}' +
       '.foot{margin-top:14px;padding-top:0;font-size:8pt;color:#475569}' +
-      '.no-print{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;padding:10px 12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px}' +
+      '.no-print{position:sticky;top:0;z-index:25;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;padding:10px 12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 4px 14px rgba(15,23,42,0.1)}' +
       '.no-print-ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:9.5pt}' +
       '.no-print select{padding:6px 10px;border:1px solid #94a3b8;border-radius:8px;font:inherit;background:#fff;color:#0f172a}' +
       '@media screen and (max-width:640px){body{padding:6px}.wrap{padding:10px}.sig-grid{grid-template-columns:16mm minmax(0,1fr) minmax(0,1fr);gap:8px 6px;font-size:9.5pt}}' +
@@ -3410,18 +3438,19 @@
       '<div class="wm">' + esc(wm) + '</div>' +
       '<div class="wrap" id="simPrintWrap">' +
       '<div class="no-print">' +
-      '<div class="no-print-ctrl"><label for="simPrintOrient"><strong>Kertas &amp; Orientasi:</strong></label>' +
+      '<div class="no-print-ctrl"><label for="simPrintOrient"><strong>Kertas:</strong></label>' +
       '<select id="simPrintOrient" onchange="(function(v){var m={\'A4-P\':[\'A4 portrait\',\'210mm\'],\'A4-L\':[\'A4 landscape\',\'297mm\'],\'F4-P\':[\'215mm 330mm\',\'215mm\'],\'F4-L\':[\'330mm 215mm\',\'330mm\']}[v];if(!m)return;document.getElementById(\'simPrintPageCss\').textContent=\'@page{size:\'+m[0]+\';margin:14mm}\';document.getElementById(\'simPrintWrap\').style.maxWidth=m[1];})(this.value)">' +
       '<option value="A4-P"' + (initMode === "A4-P" ? " selected" : "") + '>A4 Portrait (210 × 297 mm)</option>' +
       '<option value="A4-L"' + (initMode === "A4-L" ? " selected" : "") + '>A4 Landscape (297 × 210 mm)</option>' +
       '<option value="F4-P"' + (initMode === "F4-P" ? " selected" : "") + '>F4 Portrait (215 × 330 mm)</option>' +
       '<option value="F4-L"' + (initMode === "F4-L" ? " selected" : "") + '>F4 Landscape (330 × 215 mm)</option>' +
       '</select>' +
-      '<label for="simPrintCityInp" style="margin-left:6px;"><strong>Tempat:</strong></label>' +
+      '<label for="simPrintCityInp" style="margin-left:4px;"><strong>Tempat:</strong></label>' +
       '<input id="simPrintCityInp" type="text" value="' + esc(rawCity) + '" placeholder="Kota/Tempat" style="width:120px;padding:5px 8px;border:1px solid #94a3b8;border-radius:8px;font:inherit;background:#fff;color:#0f172a" oninput="window.__simUpdSig()" />' +
-      '<label for="simPrintDateInp" style="margin-left:6px;"><strong>Tanggal:</strong></label>' +
+      '<label for="simPrintDateInp" style="margin-left:4px;"><strong>Tanggal:</strong></label>' +
       '<input id="simPrintDateInp" type="date" value="' + esc(defaultPrintIso) + '" style="padding:5px 8px;border:1px solid #94a3b8;border-radius:8px;font:inherit;background:#fff;color:#0f172a" onchange="window.__simUpdSig()" oninput="window.__simUpdSig()" />' +
-      '<script>window.__simUpdSig=function(){var ci=(document.getElementById(\'simPrintCityInp\')||{}).value||\'\';var v=(document.getElementById(\'simPrintDateInp\')||{}).value||\'\';var city=ci.trim();var m=[\'Januari\',\'Februari\',\'Maret\',\'April\',\'Mei\',\'Juni\',\'Juli\',\'Agustus\',\'September\',\'Oktober\',\'November\',\'Desember\'];var dTxt=\'\';if(v){var p=v.split(\'-\');dTxt=parseInt(p[2],10)+\' \'+(m[parseInt(p[1],10)-1]||p[1])+\' \'+p[0];}document.querySelectorAll(\'#simSigDateText,.sim-sig-date\').forEach(function(el){var pref=city?(city+\', \'):\'\';el.setAttribute(\'data-city\',pref);el.textContent=pref+(dTxt||\'....................\');});};</script></div>' +
+      '<button type="button" id="simPrintTodayBtn" onclick="(function(){var d=new Date();var iso=d.getFullYear()+\'-\'+String(d.getMonth()+1).padStart(2,\'0\')+\'-\'+String(d.getDate()).padStart(2,\'0\');var el=document.getElementById(\'simPrintDateInp\');if(el){el.value=iso;window.__simUpdSig();}})()" style="padding:5px 9px;background:#e2e8f0;color:#0f172a;border:1px solid #94a3b8;border-radius:8px;font:inherit;font-size:8.5pt;font-weight:700;cursor:pointer">Hari Ini</button>' +
+      '<script>window.__simUpdSig=function(){var ci=(document.getElementById(\'simPrintCityInp\')||{}).value||\'\';var v=(document.getElementById(\'simPrintDateInp\')||{}).value||\'\';var city=ci.trim();var m=[\'Januari\',\'Februari\',\'Maret\',\'April\',\'Mei\',\'Juni\',\'Juli\',\'Agustus\',\'September\',\'Oktober\',\'November\',\'Desember\'];var dTxt=\'\';if(v){var p=v.split(\'-\');dTxt=parseInt(p[2],10)+\' \'+(m[parseInt(p[1],10)-1]||p[1])+\' \'+p[0];}try{localStorage.setItem(\'sim_doc_sign_prefs_v1\',JSON.stringify({city:city,dateIso:v}));}catch(e){}document.querySelectorAll(\'#simSigDateText,.sim-sig-date\').forEach(function(el){var pref=city?(city+\', \'):\'\';el.setAttribute(\'data-city\',pref);el.textContent=pref+(dTxt||\'....................\');});};</script></div>' +
       '<button onclick="window.print()" style="padding:8px 16px;background:#0d6e66;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer">Cetak / Simpan PDF</button></div>' +
       '<div class="kop"><div class="kop-logo"><img src="' + esc(leftKopSrc) + '" alt="Logo Daerah" onerror="this.style.visibility=\'hidden\'"></div>' +
       '<div class="kop-txt">' +
@@ -3450,7 +3479,11 @@
     opts = opts || {};
     var sc = state.school || {};
     var year = new Date().getFullYear();
-    var cityLabel = sc.schoolCity ? (sc.schoolCity + ", ") : "";
+    var wordPrefs = getDocSignPrefs(sc.schoolCity || "");
+    var wordCity = opts.cityPrefix !== undefined ? String(opts.cityPrefix).trim() : wordPrefs.city;
+    var cityLabel = wordCity ? (wordCity + ", ") : "";
+    var wordDateIso = opts.defaultDateIso || wordPrefs.dateIso || todayIso();
+    var wordDateTxt = formatIndoLongDate(new Date(wordDateIso + "T12:00:00"));
     var isLand = Boolean(opts.landscape);
     var pageRule = isLand ? "@page{size:A4 landscape;margin:1.5cm}" : "@page{size:A4 portrait;margin:2cm}";
     var appCreditTitle = sc.schoolName ? ("SIM " + sc.schoolName + " Pro") : "SIM Sekolah Pro";
@@ -3463,7 +3496,7 @@
         '<table style="width:100%;border:0;border-collapse:collapse;table-layout:fixed;margin-top:22pt"><tr>' +
         '<td style="width:30mm;border:0;padding:0">&nbsp;</td>' +
         '<td style="border:0;padding:0 8pt 0 0;vertical-align:top">Mengetahui,<br>Kepala Sekolah<br><br><br><br><strong><u>' + esc(sc.principalName || "-") + '</u></strong><br>NIP. ' + esc(sc.principalNip || "-") + '</td>' +
-        '<td style="border:0;padding:0;vertical-align:top">' + esc(cityLabel + formatIndoLongDate(new Date())) + '<br>Guru / Penyusun<br><br><br><br><strong><u>' + esc(sc.teacherName || "-") + '</u></strong><br>NIP. ' + esc(sc.teacherNip || "-") + '</td>' +
+        '<td style="border:0;padding:0;vertical-align:top">' + esc(cityLabel + wordDateTxt) + '<br>Guru / Penyusun<br><br><br><br><strong><u>' + esc(sc.teacherName || "-") + '</u></strong><br>NIP. ' + esc(sc.teacherNip || "-") + '</td>' +
         '</tr></table>') +
       buildDocFooterHtml(appCreditTitle + ' • ' + (title || 'Dokumen Resmi'), new Date()) + '</body></html>';
     downloadBlob(safeWordName, html, "application/msword");
@@ -4516,6 +4549,9 @@
     formatRupiah: formatRupiah,
     terbilang: terbilang,
     buildQrMatrixSvg: buildQrMatrixSvg,
+    DOC_SIGN_PREFS_KEY: DOC_SIGN_PREFS_KEY,
+    getDocSignPrefs: getDocSignPrefs,
+    setDocSignPrefs: setDocSignPrefs,
     openPrintReport: openPrintReport,
     resolveStaffSubjects: resolveStaffSubjects,
     computeKtpCardLayout: computeKtpCardLayout,

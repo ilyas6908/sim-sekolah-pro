@@ -609,15 +609,55 @@
     return h;
   }
 
+  function todayIsoLocal() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function getDocSignPrefs(sch) {
+    var defCity = String((sch && sch.city) || 'Mojokerto').trim();
+    var defIso = todayIsoLocal();
+    try {
+      var raw = localStorage.getItem('sim_doc_sign_prefs_v1');
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o && typeof o === 'object') {
+          return {
+            city: o.city !== undefined ? String(o.city).trim() : defCity,
+            dateIso: (o.dateIso && /^\d{4}-\d{2}-\d{2}$/.test(o.dateIso)) ? o.dateIso : defIso
+          };
+        }
+      }
+    } catch (e) {}
+    return { city: defCity, dateIso: defIso };
+  }
+  function saveDocSignPrefs(city, dateIso) {
+    try {
+      localStorage.setItem('sim_doc_sign_prefs_v1', JSON.stringify({
+        city: String(city || '').trim(),
+        dateIso: String(dateIso || todayIsoLocal()).trim()
+      }));
+    } catch (e) {}
+  }
+  function dateFromIso(iso) {
+    if (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+      var p = iso.split('-');
+      return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    }
+    return new Date();
+  }
+
   function buildDocumentBodyHtml(doc, ctx) {
     var sig = resolveTeacherSignature(doc, ctx);
     var sch = sig.sch;
+    var sp = getDocSignPrefs(sch);
     var kopHtml = ctx && typeof ctx.kop === 'function' ? ctx.kop(sch) : '';
     var sigHtml = ctx && typeof ctx.sigBlock === 'function'
       ? ctx.sigBlock({
           rightLabel: 'Guru Mata Pelajaran ' + sig.mapel,
           name: sig.guruName,
           nip: sig.guruNip,
+          city: sp.city,
+          dateText: formatIndoDate(dateFromIso(sp.dateIso)),
           sch: sch
         })
       : '';
@@ -736,13 +776,14 @@
         }
       }
 
-      var city = sch.city || 'Mojokerto';
+      var spW = getDocSignPrefs(sch);
+      var city = spW.city || sch.city || 'Mojokerto';
       var ksName = sch.headmaster_name || '-';
       var ksNip = sch.headmaster_nip || '-';
       body += '<table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:26px;font-size:10.5pt"><colgroup><col style="width:30mm"><col><col></colgroup><tr>';
       body += '<td style="width:30mm;vertical-align:top;padding:6px">&nbsp;</td>';
       body += '<td style="vertical-align:top;padding:6px 8px 6px 0">Mengetahui,<br>Kepala Sekolah<br><br><br><br><br><strong>' + escHtml(ksName) + '</strong><br>NIP. ' + escHtml(ksNip) + '</td>';
-      body += '<td style="vertical-align:top;padding:6px 6px 6px 14px">' + escHtml(city) + ', ' + escHtml(formatIndoDate(new Date())) + '<br>Guru Mata Pelajaran ' + escHtml(sig.mapel) + '<br><br><br><br><br><strong>' + escHtml(sig.guruName) + '</strong><br>NIP. ' + escHtml(sig.guruNip) + '</td>';
+      body += '<td style="vertical-align:top;padding:6px 6px 6px 14px">' + escHtml(city) + ', ' + escHtml(formatIndoDate(dateFromIso(spW.dateIso))) + '<br>Guru Mata Pelajaran ' + escHtml(sig.mapel) + '<br><br><br><br><br><strong>' + escHtml(sig.guruName) + '</strong><br>NIP. ' + escHtml(sig.guruNip) + '</td>';
       body += '</tr></table>';
 
       var nowDt = new Date();
@@ -1244,6 +1285,7 @@
 
     var guruAktif = (boot.name || sch.teacher_name || 'ILYAS, S.Pd.');
     var avatarInit = computeInitials(guruAktif);
+    var topSignPrefs = getDocSignPrefs(sch);
 
     container.innerHTML =
       '<div class="bindl-wrap" id="bindl_root">' +
@@ -1308,6 +1350,13 @@
       '<input type="file" id="bindl_import_file" accept=".json,application/json" style="display:none">' +
       '</div>' +
       '</div>' +
+      '<div class="row-wrap" id="bindl_sign_bar" style="align-items:center;gap:8px;margin-top:10px;padding:8px 10px;border:1px solid var(--border,#cbd5e1);border-radius:10px;background:var(--surface-alt,rgba(13,110,102,.06));">' +
+      '<span class="badge b-teal" style="font-weight:700;">Tempat &amp; Tanggal Dokumen</span>' +
+      '<label style="display:flex;align-items:center;gap:5px;font-size:.82rem;margin:0;"><span>Tempat:</span><input type="text" class="inp sm" id="bindl_sig_city" value="' + escHtml(topSignPrefs.city) + '" placeholder="Kota/Tempat" style="width:130px;"></label>' +
+      '<label style="display:flex;align-items:center;gap:5px;font-size:.82rem;margin:0;"><span>Tanggal:</span><input type="date" class="inp sm" id="bindl_sig_date" value="' + escHtml(topSignPrefs.dateIso) + '" style="width:auto;"></label>' +
+      '<button type="button" class="btn sm" id="bindl_sig_today">Hari Ini</button>' +
+      '<span class="hint" style="margin:0;font-size:.76rem;">Otomatis diterapkan ke Pratinjau, PDF &amp; Word (.doc).</span>' +
+      '</div>' +
       '<div class="row-wrap" id="bindl_mapel_pills" style="margin-top:8px;gap:6px;"></div>' +
       '<div class="hint" id="bindl_meta" style="margin-top:8px"></div>' +
       '</div>' +
@@ -1318,6 +1367,15 @@
     hydrate(container);
 
     var qInp = container.querySelector('#bindl_q');
+    var sigCityTop = container.querySelector('#bindl_sig_city');
+    var sigDateTop = container.querySelector('#bindl_sig_date');
+    var sigTodayTop = container.querySelector('#bindl_sig_today');
+    var persistTopSign = function () {
+      saveDocSignPrefs(sigCityTop ? sigCityTop.value : '', sigDateTop ? sigDateTop.value : todayIsoLocal());
+    };
+    if (sigCityTop) { sigCityTop.addEventListener('input', persistTopSign); sigCityTop.addEventListener('change', persistTopSign); }
+    if (sigDateTop) { sigDateTop.addEventListener('input', persistTopSign); sigDateTop.addEventListener('change', persistTopSign); }
+    if (sigTodayTop) { sigTodayTop.addEventListener('click', function () { if (sigDateTop) sigDateTop.value = todayIsoLocal(); persistTopSign(); }); }
     var mapelSel = container.querySelector('#bindl_mapel');
     var mapelPills = container.querySelector('#bindl_mapel_pills');
     var clsSel = container.querySelector('#bindl_cls');
@@ -1418,10 +1476,16 @@
 
     function openPreviewModal(doc) {
       var previewBody = buildDocumentBodyHtml(doc, ctx);
+      var pmSp = getDocSignPrefs(sch);
       var mBody =
-        '<div class="bindl-preview-bar row-wrap">' +
-        '<span class="badge b-gray">' + escHtml(doc.kodeDokumen) + ' &bull; ' + (isDocLandscape(doc) ? 'Disarankan Landscape' : 'Portrait A4') + '</span>' +
-        '<div class="row-wrap">' +
+        '<div class="bindl-preview-bar row-wrap" style="position:sticky;top:0;z-index:20;background:var(--surface,#fff);padding:8px 10px;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 4px 12px rgba(15,23,42,.12);margin-bottom:10px;justify-content:space-between;align-items:center;gap:8px;">' +
+        '<div class="row-wrap" style="gap:6px;align-items:center;">' +
+        '<span class="badge b-gray">' + escHtml(doc.kodeDokumen) + '</span>' +
+        '<label style="display:flex;align-items:center;gap:4px;font-size:.82rem;margin:0;color:var(--text,#0f172a);"><strong>Tempat:</strong><input type="text" class="inp sm" id="bm_pr_city" value="' + escHtml(pmSp.city) + '" placeholder="Kota/Tempat" style="width:120px;"></label>' +
+        '<label style="display:flex;align-items:center;gap:4px;font-size:.82rem;margin:0;color:var(--text,#0f172a);"><strong>Tanggal:</strong><input type="date" class="inp sm" id="bm_pr_date" value="' + escHtml(pmSp.dateIso) + '" style="width:auto;"></label>' +
+        '<button type="button" class="btn sm" id="bm_pr_today">Hari Ini</button>' +
+        '</div>' +
+        '<div class="row-wrap" style="gap:6px;">' +
         '<button type="button" class="btn btn-p sm" id="bm_pr_print"><i class="fa-solid fa-print"></i> Cetak / Unduh PDF</button>' +
         '<button type="button" class="btn sm" id="bm_pr_word"><i class="fa-solid fa-download"></i> Unduh Word (.doc)</button>' +
         ((doc.jenisDokumen === 'Prota' || doc.jenisDokumen === 'Promes') ? '<button type="button" class="btn sm btn-sky" id="bm_pr_xlsx"><i class="fa-solid fa-file-excel"></i> Unduh Excel (.xlsx)</button>' : '') +
@@ -1429,7 +1493,7 @@
         (ro ? '' : '<button type="button" class="btn sm" id="bm_pr_edit"><i class="fa-solid fa-pen"></i> Edit Dokumen</button>') +
         '</div>' +
         '</div>' +
-        '<div class="bindl-paper">' + previewBody + '</div>';
+        '<div class="bindl-paper" id="bm_pr_paper">' + previewBody + '</div>';
 
       var h = ctx.modal({
         title: doc.judul,
@@ -1444,11 +1508,37 @@
           var btnXlsx = el.querySelector('#bm_pr_xlsx');
           var btnFs = el.querySelector('#bm_pr_fs');
           var btnEdit = el.querySelector('#bm_pr_edit');
+          var prCity = el.querySelector('#bm_pr_city');
+          var prDate = el.querySelector('#bm_pr_date');
+          var prToday = el.querySelector('#bm_pr_today');
+          var paperEl = el.querySelector('#bm_pr_paper');
+          var syncPreviewSign = function () {
+            var nextC = prCity ? prCity.value.trim() : pmSp.city;
+            var nextD = prDate ? prDate.value : pmSp.dateIso;
+            saveDocSignPrefs(nextC, nextD);
+            if (sigCityTop) sigCityTop.value = nextC;
+            if (sigDateTop) sigDateTop.value = nextD;
+            var pref = nextC ? (nextC + ', ') : '';
+            var dTxt = nextD ? formatIndoDate(dateFromIso(nextD)) : '....................';
+            if (paperEl) {
+              paperEl.querySelectorAll('.ub-sig-date').forEach(function (node) {
+                node.setAttribute('data-city', pref);
+                node.textContent = pref + dTxt;
+              });
+              previewBody = paperEl.innerHTML;
+            }
+          };
+          if (prCity) { prCity.oninput = syncPreviewSign; prCity.onchange = syncPreviewSign; }
+          if (prDate) { prDate.oninput = syncPreviewSign; prDate.onchange = syncPreviewSign; }
+          if (prToday) { prToday.onclick = function () { if (prDate) { prDate.value = todayIsoLocal(); syncPreviewSign(); } }; }
           if (btnPrint) {
             btnPrint.onclick = function () {
               var slug = safeSlug(doc.kodeDokumen + '_' + doc.kelas + '_' + doc.jenisDokumen);
-              ctx.printHtml(previewBody, isDocLandscape(doc), slug, {
-                sub: doc.kodeDokumen + ' · Kelas ' + doc.kelas + ' · ' + doc.jenisDokumen
+              var curSp = getDocSignPrefs(sch);
+              ctx.printHtml(paperEl ? paperEl.innerHTML : previewBody, isDocLandscape(doc), slug, {
+                sub: doc.kodeDokumen + ' · Kelas ' + doc.kelas + ' · ' + doc.jenisDokumen,
+                city: curSp.city,
+                dateIso: curSp.dateIso
               });
             };
           }
