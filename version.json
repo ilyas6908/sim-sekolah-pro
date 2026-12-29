@@ -1,13 +1,19 @@
 {
-  "version": "3.37.0",
-  "build": 90,
+  "version": "3.37.1",
+  "build": 91,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-29",
   "releaseDate": "2026-12-29",
   "highlights": [
-    "**Paket 6 Penyempurnaan Modern SaaS (`v3.37.0`)**: panel **`Hari Ini di Sekolah` (4 KPI live)**, form agenda lipat (`+ Tambah Agenda`), **scroll tab halus (`‹ ›` + slim scrollbar)**, **Mode Display TV Informasi Sekolah** layar penuh, **tombol `Urungkan` (Undo 10 dtk)** saat menghapus Perangkat Ajar / Poin TATIB / Agenda, serta pemecahan **`gas/code.gs` → 4 file ringan** anti-terpotong (`gas/split/`)."
+    "**Lonceng Bar Atas & Notifikasi Merah Berkedip WA (`v3.37.1`)**: seluruh Agenda & Pengumuman kalender (termasuk pengumuman yang terbit hingga 30 hari terakhir seperti `2026-12-27`) kini **tembus otomatis** ke **gelembung WA (`#waNotifBadge`)** dan **ikon lonceng bar atas (`#topbarNotifBtn` tepat di sebelah kiri `Lainnya`)** dengan **badge merah berkedip + angka pasti (`1`, `2`, ..., `9+`)**."
   ],
   "history": [
+    {
+      "version": "3.37.1",
+      "build": 91,
+      "date": "2026-12-29",
+      "notes": "Fix Agenda/Pengumuman kalender agar selalu tembus ke gelembung WA (#waNotifBadge) & lonceng bar atas baru (#topbarNotifBtn + #topbarNotifBadge di kiri tombol Lainnya): lookback 30 hari untuk pengumuman kalender + horizon 30 hari agenda (store.js), badge menampilkan total aktif (1=1, 2=2, dst) & animasi merah berkedip + lonceng bergoyang (app.css, app.js, index.html)."
+    },
     {
       "version": "3.37.0",
       "build": 90,

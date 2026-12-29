@@ -92,7 +92,7 @@
 
   function defaultState() {
     return {
-      version: "3.37.0",
+      version: "3.37.1",
       build: 53,
       accentTheme: "teal",
       kktpThreshold: 75,
@@ -510,7 +510,7 @@
         }
       });
     }
-    base.version = "3.37.0";
+    base.version = "3.37.1";
     base.build = 61;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements", "agendas"].forEach(function (colKey) {
@@ -1029,15 +1029,26 @@
     });
 
     var agendas = (Array.isArray(state.agendas) && state.agendas.length) ? state.agendas : safeParse(AGENDA_KEY, []);
+    var pastLookbackMs = todayMs - (30 * 86400000);
+    var calHorizonMs = todayMs + (Math.max(Number(opts.daysAhead || 7), 30) * 86400000);
     (Array.isArray(agendas) ? agendas : []).forEach(function (ag) {
       if (!ag || !ag.title || !ag.date) return;
       var dStr = String(ag.date).slice(0, 10);
       var dMs = Date.parse(dStr + "T00:00:00Z");
       if (isNaN(dMs)) return;
-      if (dMs < todayMs || dMs > horizonMs) return;
-      var daysUntil = Math.max(0, Math.round((dMs - todayMs) / 86400000));
-      var kindTxt = daysUntil === 0 ? "HARI INI" : (daysUntil === 1 ? "BESOK" : ("H-" + daysUntil));
-      var urgTxt = daysUntil === 0 ? "today" : (daysUntil === 1 ? "soon" : "upcoming");
+      var agTypeLow = String(ag.type || "").toLowerCase();
+      var isCalAnn = agTypeLow.indexOf("pengumuman") >= 0;
+      if (isCalAnn) {
+        if (dMs < pastLookbackMs || dMs > calHorizonMs) return;
+      } else {
+        if (dMs < todayMs || dMs > calHorizonMs) return;
+      }
+      var daysDiff = Math.round((dMs - todayMs) / 86400000);
+      var daysUntil = Math.max(0, daysDiff);
+      var kindTxt = isCalAnn
+        ? (daysDiff === 0 ? "PENGUMUMAN HARI INI" : "PENGUMUMAN")
+        : (daysUntil === 0 ? "HARI INI" : (daysUntil === 1 ? "BESOK" : ("H-" + daysUntil)));
+      var urgTxt = daysDiff === 0 ? "today" : (daysDiff === 1 ? "soon" : (isCalAnn ? "important" : "upcoming"));
       var id = "evt:" + (ag.id || (dStr + ":" + ag.title));
       items.push({
         id: id,

@@ -1,5 +1,11 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.37.1 • Build 91
+- **Notifikasi Merah Berkedip di Gelembung WA & Lonceng Bar Atas (`index.html`, `assets/store.js`, `assets/app.js`, `assets/app.css`):**
+  - Menambahkan tombol **Lonceng Notifikasi (`#topbarNotifBtn` + `#topbarNotifBadge`)** di bar atas **tepat sebelah kiri tombol `Lainnya`** (`#navOverflowBtn`) — sinkron real-time dengan badge merah pada gelembung WA (`#waNotifBadge`).
+  - Memperbaiki `getActiveNotifications()` di `assets/store.js` agar **Pengumuman kalender hingga 30 hari terakhir** (mis. pengumuman tanggal `2026-12-27`) dan **Agenda hingga 30 hari ke depan** selalu tembus ke kedua badge (angka **`1`** untuk 1 item, **`2`** untuk 2 item, dst.).
+  - Menambahkan animasi merah berkedip **`waBadgeBlink`** & goyangan lonceng halus **`bellSwing`** (tetap jelas pada `prefers-reduced-motion: reduce`).
+
 ## v3.37.0 • Build 90
 - **Paket 6 Penyempurnaan Modern SaaS (`index.html`, `assets/app.css`, `assets/app.js`, `assets/modules_ops.js`, `src/modules/bin-deeplearning.js`, `gas/split/`):**
   1. **Panel `Hari Ini di Sekolah` (`#todaySummaryStrip`):** 4 kartu KPI live klik-langsung (*Jadwal Hari Ini*, *Presensi Hari Ini*, *Perlu Tindak Lanjut*, *Cloud & Periode Aktif*) tepat di atas Ruang Kerja.

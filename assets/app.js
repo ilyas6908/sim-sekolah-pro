@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.37.0";
-  var APP_BUILD = 90;
+  var APP_VERSION = "3.37.1";
+  var APP_BUILD = 91;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -219,6 +219,7 @@
     renderPeriodControls();
     renderTeacherDistributionBanner();
     if (typeof renderTodaySummaryStrip === "function") renderTodaySummaryStrip();
+    if (typeof refreshWaNotifications === "function") refreshWaNotifications({ announceNew: false });
     var renderer = Core[wsCtx.activeId] || Ops[wsCtx.activeId];
     if (renderer) renderer(bodyEl, wsCtx);
     applyArchiveReadonlyLock(bodyEl);
@@ -2251,6 +2252,7 @@
     }
     if (agForm) agForm.style.display = (canAnn && agendaFormOpen) ? "flex" : "none";
     if (typeof renderTodaySummaryStrip === "function") renderTodaySummaryStrip();
+    if (typeof refreshWaNotifications === "function") refreshWaNotifications({ announceNew: false });
     if (lbl) lbl.textContent = selectedIso;
     var merged = getMergedCalendarItems();
     if (cnt) cnt.textContent = String(merged.length);
@@ -2411,19 +2413,32 @@
   function refreshWaNotifications(opts) {
     opts = opts || {};
     var badgeEl = document.getElementById("waNotifBadge");
+    var topBadgeEl = document.getElementById("topbarNotifBadge");
+    var topBtnEl = document.getElementById("topbarNotifBtn");
     var secEl = document.getElementById("waNotifSection");
     if (!S || typeof S.getActiveNotifications !== "function") return null;
-    var info = S.getActiveNotifications({ daysAhead: 7 });
+    var info = S.getActiveNotifications({ daysAhead: 30 });
     var muted = typeof S.isNotifMuted === "function" ? S.isNotifMuted() : false;
-    if (badgeEl) {
-      if (info.unreadCount > 0) {
-        badgeEl.style.display = "inline-flex";
-        badgeEl.textContent = info.unreadCount > 9 ? "9+" : String(info.unreadCount);
-        badgeEl.title = info.unreadCount + " Agenda / Pengumuman belum dibaca";
+    // Tampilkan angka jumlah Agenda/Pengumuman aktif secara jelas & berkedip (1=1, 2=2, dst)
+    var badgeCount = info.items.length;
+    var badgeTxt = badgeCount > 9 ? "9+" : String(badgeCount);
+    var badgeTitle = badgeCount + " Agenda / Pengumuman aktif" + (info.unreadCount > 0 ? (" (" + info.unreadCount + " belum dibaca)") : "");
+    [badgeEl, topBadgeEl].forEach(function (el) {
+      if (!el) return;
+      if (badgeCount > 0) {
+        el.style.display = "inline-flex";
+        el.textContent = badgeTxt;
+        el.title = badgeTitle;
+        el.classList.add("is-blinking");
       } else {
-        badgeEl.style.display = "none";
-        badgeEl.textContent = "0";
+        el.style.display = "none";
+        el.textContent = "0";
+        el.classList.remove("is-blinking");
       }
+    });
+    if (topBtnEl) {
+      topBtnEl.classList.toggle("has-notifs", badgeCount > 0);
+      topBtnEl.title = badgeCount > 0 ? badgeTitle : "Belum ada agenda/pengumuman aktif";
     }
     if (secEl) {
       if (!info.items.length) {
@@ -2519,6 +2534,16 @@
   }
   global.SimRefreshWaNotif = refreshWaNotifications;
 
+  document.getElementById("topbarNotifBtn")?.addEventListener("click", function () {
+    refreshWaNotifications({ announceNew: false });
+    if (waWidget) {
+      waWidget.classList.add("is-open");
+      updateWaOrient();
+    } else {
+      var agSec = document.getElementById("agenda");
+      if (agSec && agSec.scrollIntoView) agSec.scrollIntoView({ behavior: "smooth" });
+    }
+  });
   var waWidget = document.getElementById("waWidget"), waFabWrap = document.getElementById("waFabWrap"), waFabBtn = document.getElementById("waFabBtn");
   var waOX = 0, waOY = 0, dragWa = false, movedWa = false, spX = 0, spY = 0, soX = 0, soY = 0;
   function updateWaOrient() {
