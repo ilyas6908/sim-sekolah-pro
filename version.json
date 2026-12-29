@@ -1,13 +1,19 @@
 {
-  "version": "3.35.4",
-  "build": 84,
+  "version": "3.35.5",
+  "build": 85,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-29",
   "releaseDate": "2026-12-29",
   "highlights": [
-    "**Surat Pernyataan Siswa Terpadu di `E-Poin TATIB & Surat Ortu` (`v3.35.4`)**: panel editor & pratinjau langsung **`SURAT PERNYATAAN`** (sesuai foto resmi sekolah) kini menyatu di tab TATIB lengkap dengan **`Tempat` & `Tanggal` editable**, tombol **`Tarik dari Siswa & Form E-Poin`**, **`Blanko Kosong (Siap Tulis)`**, cetak PDF & Word `.doc` tanpa duplikasi blok TTD/judul."
+    "**Tempat & Tanggal Editable pada Semua Dokumen (`v3.35.5`)**: seluruh pratinjau cetak (`openPrintReport`, `UnifiedBridge.printHtml` / Perangkat Ajar / LJK / Analisis KM / Rapor, dan `SimSuratResmi` termasuk SK Kepsek) kini menyediakan input **`Tempat`** & **`Tanggal`** yang langsung memperbarui baris tanda tangan, sementara footer kanan `Diunduh/Dicetak: ... WIB` tetap terkunci."
   ],
   "history": [
+    {
+      "version": "3.35.5",
+      "build": 85,
+      "date": "2026-12-29",
+      "notes": "Tambahkan kontrol edit Tempat & Tanggal langsung pada toolbar pratinjau cetak di seluruh dokumen: store.js (#simPrintCityInp + #simPrintDateInp), unified-bridge.js (#ub_pg_city + #ub_pg_date + .ub-sig-date untuk Perangkat Ajar, LJK/OMR, Rapor), surat-resmi.js (#srPrintCityInp + #srPrintDateInp + .sr-sig-city untuk SK Kepsek), dan analisis-km.js (.ub-sig-date). Footer Diunduh/Dicetak tetap sesuai waktu asli."
+    },
     {
       "version": "3.35.4",
       "build": 84,

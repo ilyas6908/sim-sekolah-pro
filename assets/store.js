@@ -92,7 +92,7 @@
 
   function defaultState() {
     return {
-      version: "3.35.4",
+      version: "3.35.5",
       build: 53,
       accentTheme: "teal",
       kktpThreshold: 75,
@@ -510,7 +510,7 @@
         }
       });
     }
-    base.version = "3.35.4";
+    base.version = "3.35.5";
     base.build = 61;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements", "agendas"].forEach(function (colKey) {
@@ -3334,8 +3334,8 @@
     var tNip = sc.teacherNip || "-";
     var pName = sc.principalName || "Subai, S.Pd.";
     var pNip = sc.principalNip || "-";
-    var cityLabel = (opts.cityPrefix !== undefined ? String(opts.cityPrefix).trim() : (sc.schoolCity || ""));
-    cityLabel = cityLabel ? (cityLabel + ", ") : "";
+    var rawCity = (opts.cityPrefix !== undefined ? String(opts.cityPrefix).trim() : String(sc.schoolCity || "").trim());
+    var cityLabel = rawCity ? (rawCity + ", ") : "";
     var defaultPrintIso = opts.defaultDateIso || todayIso();
     var dateDisplay = opts.dateText || formatIndoLongDate(new Date(defaultPrintIso + "T12:00:00"));
     var initPaper = String(opts.paper || "A4").toUpperCase() === "F4" ? "F4" : "A4";
@@ -3417,8 +3417,11 @@
       '<option value="F4-P"' + (initMode === "F4-P" ? " selected" : "") + '>F4 Portrait (215 × 330 mm)</option>' +
       '<option value="F4-L"' + (initMode === "F4-L" ? " selected" : "") + '>F4 Landscape (330 × 215 mm)</option>' +
       '</select>' +
-      '<label for="simPrintDateInp" style="margin-left:6px;"><strong>Tanggal Cetak:</strong></label>' +
-      '<input id="simPrintDateInp" type="date" value="' + esc(defaultPrintIso) + '" style="padding:5px 8px;border:1px solid #94a3b8;border-radius:8px;font:inherit;background:#fff;color:#0f172a" onchange="(function(v){if(!v)return;var p=v.split(\'-\');var m=[\'Januari\',\'Februari\',\'Maret\',\'April\',\'Mei\',\'Juni\',\'Juli\',\'Agustus\',\'September\',\'Oktober\',\'November\',\'Desember\'];var dTxt=parseInt(p[2],10)+\' \'+(m[parseInt(p[1],10)-1]||p[1])+\' \'+p[0];document.querySelectorAll(\'#simSigDateText,.sim-sig-date\').forEach(function(el){el.textContent=(el.getAttribute(\'data-city\')||\'\')+dTxt;});})(this.value)" /></div>' +
+      '<label for="simPrintCityInp" style="margin-left:6px;"><strong>Tempat:</strong></label>' +
+      '<input id="simPrintCityInp" type="text" value="' + esc(rawCity) + '" placeholder="Kota/Tempat" style="width:120px;padding:5px 8px;border:1px solid #94a3b8;border-radius:8px;font:inherit;background:#fff;color:#0f172a" oninput="window.__simUpdSig()" />' +
+      '<label for="simPrintDateInp" style="margin-left:6px;"><strong>Tanggal:</strong></label>' +
+      '<input id="simPrintDateInp" type="date" value="' + esc(defaultPrintIso) + '" style="padding:5px 8px;border:1px solid #94a3b8;border-radius:8px;font:inherit;background:#fff;color:#0f172a" onchange="window.__simUpdSig()" oninput="window.__simUpdSig()" />' +
+      '<script>window.__simUpdSig=function(){var ci=(document.getElementById(\'simPrintCityInp\')||{}).value||\'\';var v=(document.getElementById(\'simPrintDateInp\')||{}).value||\'\';var city=ci.trim();var m=[\'Januari\',\'Februari\',\'Maret\',\'April\',\'Mei\',\'Juni\',\'Juli\',\'Agustus\',\'September\',\'Oktober\',\'November\',\'Desember\'];var dTxt=\'\';if(v){var p=v.split(\'-\');dTxt=parseInt(p[2],10)+\' \'+(m[parseInt(p[1],10)-1]||p[1])+\' \'+p[0];}document.querySelectorAll(\'#simSigDateText,.sim-sig-date\').forEach(function(el){var pref=city?(city+\', \'):\'\';el.setAttribute(\'data-city\',pref);el.textContent=pref+(dTxt||\'....................\');});};</script></div>' +
       '<button onclick="window.print()" style="padding:8px 16px;background:#0d6e66;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer">Cetak / Simpan PDF</button></div>' +
       '<div class="kop"><div class="kop-logo"><img src="' + esc(leftKopSrc) + '" alt="Logo Daerah" onerror="this.style.visibility=\'hidden\'"></div>' +
       '<div class="kop-txt">' +

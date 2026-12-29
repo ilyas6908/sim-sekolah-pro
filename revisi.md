@@ -1,5 +1,14 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.35.5 • Build 85
+- **Tempat & Tanggal Editable pada Semua Dokumen (`assets/store.js`, `assets/unified-bridge.js`, `src/modules/surat-resmi.js`, `src/modules/analisis-km.js`):**
+  - Menambahkan input **`Tempat`** & **`Tanggal`** langsung pada toolbar pratinjau cetak di seluruh jalur dokumen (Jurnal, Rapor, Nilai, Presensi, Alumni/SKL, Transkrip, TATIB, Perangkat Ajar Deep Learning, LJK/OMR, Analisis KM, 10 Template Surat Resmi Nasional, Template Kustom `.docx/.pdf`, & SK Kepala Sekolah):
+    - `assets/store.js`: `#simPrintCityInp` + `#simPrintDateInp` → memperbarui `#simSigDateText, .sim-sig-date` secara live.
+    - `assets/unified-bridge.js`: `#ub_pg_city` + `#ub_pg_date` → memperbarui `.ub-sig-date` (termasuk tanda tangan `Guru Mata Pelajaran ...`) berulang kali dengan akurat.
+    - `src/modules/surat-resmi.js`: `#srPrintCityInp` + `#srPrintDateInp` → memperbarui `.sr-sig-city` (untuk *Ditetapkan di ...* pada SK Kepsek) & seluruh `.sr-sig-date`.
+    - `src/modules/analisis-km.js`: membungkus baris tanggal TTD dengan `.ub-sig-date`.
+  - Footer kanan **`Diunduh/Dicetak: ... WIB`** tetap terkunci sesuai waktu unduh/cetak asli.
+
 ## v3.35.4 • Build 84
 - **Surat Pernyataan Siswa Terpadu di `E-Poin TATIB & Surat Ortu` (`src/modules/tatib-data.js`, `assets/modules_ops.js`, `assets/store.js`):**
   - Menambahkan panel khusus **`Surat Pernyataan Siswa (Format Resmi Disiplin Positif)`** langsung di dalam menu **`7 Kebiasaan, TATIB & Wali` → `E-Poin TATIB & Surat Ortu`** dengan editor kiri + pratinjau kertas putih langsung di kanan (`#spLivePreview`).

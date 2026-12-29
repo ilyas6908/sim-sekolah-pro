@@ -1061,7 +1061,7 @@
       ccBlock(d.ccText) +
       '</td><td style="border:0;padding:0 0 0 12px;vertical-align:top">' +
       (tpl.id === 'sk_kepsek'
-        ? ('<div>Ditetapkan di ' + esc(d.cityPrefix || 'Sekolah') + '<br><span class="sr-sig-date" data-city="Pada tanggal ">Pada tanggal ' + esc(dateOnlyTxt) + '</span></div>')
+        ? ('<div>Ditetapkan di <span class="sr-sig-city">' + esc(d.cityPrefix || 'Sekolah') + '</span><br><span class="sr-sig-date" data-mode="ditetapkan" data-city="Pada tanggal ">Pada tanggal ' + esc(dateOnlyTxt) + '</span></div>')
         : ('<div class="sr-sig-date" data-city="' + esc(cityPref) + '">' + esc(cityPref + dateOnlyTxt) + '</div>')) +
       '<div style="margin-top:4px">Kepala ' + esc(sc.schoolName || 'Sekolah') + ',</div>' +
       '<div style="height:60px"></div>' +
@@ -1112,6 +1112,11 @@
     var paper = String(opts.paper || 'A4').toUpperCase() === 'F4' ? 'F4' : 'A4';
     var land = Boolean(opts.landscape);
     var safeTitle = cleanSrFilename(title, 'Naskah Dinas');
+    var srCityMatch = String(bodyHtml || '').match(/class="sr-sig-city">([^<]*)</i) || String(bodyHtml || '').match(/class="sr-sig-date"[^>]*data-city="([^"]*)"/i);
+    var srInitCity = opts.cityPrefix !== undefined ? String(opts.cityPrefix).trim() : (srCityMatch ? srCityMatch[1].replace(/^Pada tanggal\s*$/i, '').replace(/,\s*$/, '').trim() : '');
+    if (!srInitCity && global.SimStore && global.SimStore.getState) {
+      srInitCity = String((global.SimStore.getState().school && global.SimStore.getState().school.schoolCity) || '').trim();
+    }
     var pageRule = paper === 'F4' ? (land ? '330mm 215mm' : '215mm 330mm') : ('A4 ' + (land ? 'landscape' : 'portrait'));
     var maxW = paper === 'F4' ? (land ? '330mm' : '215mm') : (land ? '297mm' : '210mm');
     var docHtml = '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>' + esc(safeTitle) + '</title>' +
@@ -1129,12 +1134,14 @@
       '<option value="A4-L"' + (paper === 'A4' && land ? ' selected' : '') + '>A4 Landscape</option>' +
       '<option value="F4-L"' + (paper === 'F4' && land ? ' selected' : '') + '>F4 Landscape</option>' +
       '</select>' +
-      '<strong style="margin-left:6px;">Tanggal Cetak:</strong>' +
+      '<strong style="margin-left:6px;">Tempat:</strong>' +
+      '<input id="srPrintCityInp" type="text" value="' + esc(srInitCity) + '" placeholder="Kota/Tempat" style="width:118px;padding:4px 8px;border:1px solid #94a3b8;border-radius:6px" />' +
+      '<strong style="margin-left:4px;">Tanggal:</strong>' +
       '<input id="srPrintDateInp" type="date" value="' + esc(todayIso()) + '" style="padding:4px 8px;border:1px solid #94a3b8;border-radius:6px" /></div>' +
       '<button onclick="window.print()" style="padding:8px 16px;background:#0d6e66;color:#fff;border:0;border-radius:6px;font-weight:700;cursor:pointer">Cetak / Simpan PDF</button></div>' +
       bodyHtml + buildSrFooterHtml(safeTitle) +
       '<script>document.getElementById("srPaperSel").onchange=function(){var v=this.value,m={"A4-P":["A4 portrait","210mm"],"F4-P":["215mm 330mm","215mm"],"A4-L":["A4 landscape","297mm"],"F4-L":["330mm 215mm","330mm"]}[v];if(!m)return;document.getElementById("srPageStyle").textContent="@page{size:"+m[0]+";margin:16mm 18mm}";document.getElementById("srPaperWrap").style.maxWidth=m[1];};' +
-      'document.getElementById("srPrintDateInp").onchange=function(){var v=this.value;if(!v)return;var p=v.split("-"),m=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"],d=parseInt(p[2],10)+" "+(m[parseInt(p[1],10)-1]||p[1])+" "+p[0];document.querySelectorAll(".sr-sig-date").forEach(function(el){el.textContent=(el.getAttribute("data-city")||"")+d;});};</script>' +
+      'function __srUpdSig(){var ci=(document.getElementById("srPrintCityInp")||{}).value||"",city=ci.trim(),v=(document.getElementById("srPrintDateInp")||{}).value||"",m=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"],d="";if(v){var p=v.split("-");d=parseInt(p[2],10)+" "+(m[parseInt(p[1],10)-1]||p[1])+" "+p[0];}document.querySelectorAll(".sr-sig-city").forEach(function(el){el.textContent=city||"Sekolah";});document.querySelectorAll(".sr-sig-date").forEach(function(el){if(el.getAttribute("data-mode")==="ditetapkan"){el.textContent="Pada tanggal "+(d||"....................");}else{var pref=city?(city+", "):"";el.setAttribute("data-city",pref);el.textContent=pref+(d||"....................");}});}document.getElementById("srPrintCityInp").oninput=__srUpdSig;document.getElementById("srPrintDateInp").onchange=__srUpdSig;document.getElementById("srPrintDateInp").oninput=__srUpdSig;</script>' +
       '</div></body></html>';
 
     var win = typeof global.open === 'function' ? global.open('', '_blank', 'width=960,height=780') : null;
