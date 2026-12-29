@@ -248,35 +248,54 @@
     var rec = opts.record || {};
     var school = opts.school || {};
     var tCfg = opts.tatibConfig || {};
-    var dObj = formatLongDateId(rec.date || opts.dateIso || "");
-    var city = school.schoolCity || school.city || "Mojokerto";
+    var isBlank = Boolean(opts.blankMode);
+    var incIso = isBlank ? "" : String(opts.incidentDateIso !== undefined ? opts.incidentDateIso : (rec.date || opts.dateIso || "")).trim();
+    var signIso = isBlank ? "" : String(opts.signDateIso !== undefined ? opts.signDateIso : (opts.dateIso || rec.date || "")).trim();
+    var incObj = incIso ? formatLongDateId(incIso) : { day: "", date: "" };
+    var signObj = signIso ? formatLongDateId(signIso) : { day: "", date: "" };
+    var cityRaw = opts.signPlace !== undefined ? String(opts.signPlace).trim() : (school.schoolCity || school.city || "Mojokerto");
+    var city = cityRaw || "Mojokerto";
+    var sigDateDisplay = signObj.date ? (city + ", " + signObj.date) : (city + ", ....................");
+    var stuName = isBlank ? "" : String(opts.studentName !== undefined ? opts.studentName : (stu.name || rec.studentName || "")).trim();
+    var stuClass = isBlank ? "" : String(opts.className !== undefined ? opts.className : (stu.className || rec.className || "")).trim();
+    var stuAddr = isBlank ? "" : String(opts.address !== undefined ? opts.address : (stu.address || "")).trim();
+    var stmtTxt = isBlank ? "" : String(opts.statementText !== undefined ? opts.statementText : (rec.desc || "")).trim();
+    var codeTxt = isBlank ? "" : String(opts.code !== undefined ? opts.code : (rec.code || "")).trim();
     var kInfo = getKonsekuensiForPoints(opts.totalNeg || rec.points || 0);
-    var konsekuensiTxt = opts.konsekuensiText || (kInfo.label !== "Baik / Aman" ? kInfo.label : "menerima pembinaan dan sanksi sesuai Tata Tertib Disiplin Positif Sekolah.");
-    var waliName = opts.homeroomName || "................................";
-    var coordName = tCfg.coordinatorName || school.teacherName || "................................";
-    var coordNip = tCfg.coordinatorNip || school.teacherNip || "";
+    var defaultKons = (!isBlank && kInfo.label !== "Baik / Aman") ? kInfo.label : "";
+    var konsekuensiTxt = isBlank ? "" : String(opts.konsekuensiText !== undefined ? opts.konsekuensiText : defaultKons).trim();
+    var parentName = isBlank ? "" : String(opts.parentName || "").trim();
+    var waliName = isBlank ? "" : String(opts.homeroomName || "").trim();
+    var coordName = isBlank ? "" : String(opts.coordinatorName !== undefined ? opts.coordinatorName : (tCfg.coordinatorName || school.teacherName || "")).trim();
+    var coordNip = isBlank ? "" : String(opts.coordinatorNip !== undefined ? opts.coordinatorNip : (tCfg.coordinatorNip || school.teacherNip || "")).trim();
+    var dottedRow = '<div style="height:22px;border-bottom:1.2px dotted #334155;"></div>';
 
-    return '<div style="font-family:\'Times New Roman\',Times,serif;font-size:11pt;line-height:1.65;color:#0f172a;">' +
-      '<h3 style="text-align:center;text-decoration:underline;margin:8px 0 18px;letter-spacing:.04em;font-size:13pt;">SURAT PERNYATAAN</h3>' +
+    return '<div style="font-family:\'Times New Roman\',Times,serif;font-size:11pt;line-height:1.62;color:#0f172a;">' +
+      '<h3 style="text-align:center;text-decoration:underline;margin:6px 0 18px;letter-spacing:.04em;font-size:13pt;">SURAT PERNYATAAN</h3>' +
       '<p style="margin:0 0 8px;">Saya yang bertanda tangan di bawah ini :</p>' +
       '<table style="width:100%;border:0;border-collapse:collapse;margin:0 0 12px;font-size:11pt;">' +
-      '<tr><td style="border:0;width:160px;padding:2px 0;">Nama</td><td style="border:0;width:14px;padding:2px 0;">:</td><td style="border:0;border-bottom:1px dotted #334155;padding:2px 0;"><strong>' + esc(stu.name || rec.studentName || "") + '</strong></td></tr>' +
-      '<tr><td style="border:0;padding:2px 0;">Kelas</td><td style="border:0;padding:2px 0;">:</td><td style="border:0;border-bottom:1px dotted #334155;padding:2px 0;">' + esc(stu.className || rec.className || "") + '</td></tr>' +
-      '<tr><td style="border:0;padding:2px 0;">Alamat Rumah</td><td style="border:0;padding:2px 0;">:</td><td style="border:0;border-bottom:1px dotted #334155;padding:2px 0;">' + esc(stu.address || "") + '</td></tr>' +
+      '<tr><td style="border:0;width:140px;padding:3px 0;">Nama</td><td style="border:0;width:14px;padding:3px 0;">:</td><td style="border:0;border-bottom:1.2px dotted #334155;padding:3px 0;">' + (stuName ? '<strong>' + esc(stuName) + '</strong>' : '&nbsp;') + '</td></tr>' +
+      '<tr><td style="border:0;padding:3px 0;">Kelas</td><td style="border:0;padding:3px 0;">:</td><td style="border:0;border-bottom:1.2px dotted #334155;padding:3px 0;">' + (stuClass ? esc(stuClass) : '&nbsp;') + '</td></tr>' +
+      '<tr><td style="border:0;padding:3px 0;">Alamat Rumah</td><td style="border:0;padding:3px 0;">:</td><td style="border:0;border-bottom:1.2px dotted #334155;padding:3px 0;">' + (stuAddr ? esc(stuAddr) : '&nbsp;') + '</td></tr>' +
       '</table>' +
-      '<p style="margin:8px 0 6px;">Menyatakan bahwa saya telah melakukan :</p>' +
-      '<div style="min-height:46px;border-bottom:1px dotted #334155;padding:4px 0;margin-bottom:8px;">' + esc(rec.desc || opts.statementText || "") + '</div>' +
-      '<p style="margin:6px 0;">(Tidak sesuai disiplin positif kode : <strong>' + esc(rec.code || opts.code || "................") + '</strong>)</p>' +
-      '<p style="margin:6px 0;">Pada hari : <strong>' + esc(dObj.day) + '</strong> &nbsp;&nbsp;&nbsp; Tanggal : <strong>' + esc(dObj.date) + '</strong></p>' +
-      '<p style="margin:8px 0 6px;">Dan saya tidak akan mengulangi perbuatan saya.</p>' +
-      '<p style="margin:6px 0;">Apabila saya mengulanginya, maka saya bersedia menerima konsekuensi berupa :</p>' +
-      '<div style="min-height:40px;border-bottom:1px dotted #334155;padding:4px 0;margin-bottom:12px;">' + esc(konsekuensiTxt) + '</div>' +
-      '<p style="text-align:justify;margin:10px 0 22px;">Demikian pernyataan ini saya buat dengan sebenarnya dan apabila saya melakukan pelanggaran disiplin positif lagi maka saya siap menerima konsekuensi sebagaimana yang telah saya tulis diatas.</p>' +
+      '<p style="margin:8px 0 4px;">Menyatakan bahwa saya telah melakukan :</p>' +
+      (stmtTxt
+        ? '<div style="min-height:48px;border-bottom:1.2px dotted #334155;padding:4px 0;margin-bottom:8px;white-space:pre-line;">' + esc(stmtTxt) + '</div>'
+        : '<div style="margin-bottom:8px;">' + dottedRow + dottedRow + dottedRow + '</div>') +
+      '<p style="margin:6px 0;">(Tidak sesuai disiplin positif kode : <strong>' + esc(codeTxt || "....................") + '</strong>)</p>' +
+      '<p style="margin:6px 0;">Pada hari : ' + (incObj.day ? '<strong>' + esc(incObj.day) + '</strong>' : '........................................') +
+      ' &nbsp;&nbsp;&nbsp; Tanggal : ' + (incObj.date ? '<strong>' + esc(incObj.date) + '</strong>' : '........................................') + '</p>' +
+      '<p style="margin:8px 0 4px;">Dan saya tidak akan mengulangi perbuatan saya.</p>' +
+      '<p style="margin:6px 0 4px;">Apabila saya mengulanginya, maka saya bersedia menerima konsekuensi berupa :</p>' +
+      (konsekuensiTxt
+        ? '<div style="min-height:42px;border-bottom:1.2px dotted #334155;padding:4px 0;margin-bottom:12px;white-space:pre-line;">' + esc(konsekuensiTxt) + '</div>'
+        : '<div style="margin-bottom:12px;">' + dottedRow + dottedRow + '</div>') +
+      '<p style="text-align:justify;margin:10px 0 24px;">Demikian pernyataan ini saya buat dengan sebenarnya dan apabila saya melakukan pelanggaran disiplin positif lagi maka saya siap menerima konsekuensi sebagaimana yang telah saya tulis diatas.</p>' +
       '<table style="width:100%;border:0;border-collapse:collapse;table-layout:fixed;font-size:10.5pt;page-break-inside:avoid;">' +
-      '<tr><td style="border:0;width:52%;padding:0 10px 26px 0;vertical-align:top;">&nbsp;<br>Mengetahui<br>Orangtua Siswa<div style="height:56px;"></div><strong><u>........................................</u></strong></td>' +
-      '<td style="border:0;width:48%;padding:0 0 26px 12px;vertical-align:top;"><span class="sim-sig-date" data-city="' + esc(city + ', ') + '">' + esc(city + ', ' + dObj.date) + '</span><br>Hormat saya<br>&nbsp;<div style="height:56px;"></div><strong><u>' + esc(stu.name || rec.studentName || "................................") + '</u></strong></td></tr>' +
-      '<tr><td style="border:0;padding:0 10px 0 0;vertical-align:top;">Wali Kelas<div style="height:56px;"></div><strong><u>' + esc(waliName) + '</u></strong></td>' +
-      '<td style="border:0;padding:0 0 0 12px;vertical-align:top;">Koordinator TATIB / Guru BK<div style="height:56px;"></div><strong><u>' + esc(coordName) + '</u></strong>' + (coordNip ? ('<br>NIP. ' + esc(coordNip)) : '') + '</td></tr>' +
+      '<tr><td style="border:0;width:54%;padding:0 12px 26px 0;vertical-align:top;">&nbsp;<br>Mengetahui<br>Orangtua Siswa<div style="height:56px;"></div>' + (parentName ? '<strong><u>' + esc(parentName) + '</u></strong>' : '........................................') + '</td>' +
+      '<td style="border:0;width:46%;padding:0 0 26px 12px;vertical-align:top;"><span class="sim-sig-date" data-city="' + esc(city + ', ') + '">' + esc(sigDateDisplay) + '</span><br>Hormat saya<br>&nbsp;<div style="height:56px;"></div>' + (stuName ? '<strong><u>' + esc(stuName) + '</u></strong>' : '........................................') + '</td></tr>' +
+      '<tr><td style="border:0;padding:0 12px 0 0;vertical-align:top;">Wali Kelas<div style="height:56px;"></div>' + (waliName ? '<strong><u>' + esc(waliName) + '</u></strong>' : '........................................') + '</td>' +
+      '<td style="border:0;padding:0 0 0 12px;vertical-align:top;">Koordinator TATIB / Guru BK<div style="height:56px;"></div>' + (coordName ? '<strong><u>' + esc(coordName) + '</u></strong>' + (coordNip ? '<br>NIP. ' + esc(coordNip) : '') : '........................................') + '</td></tr>' +
       '</table></div>';
   }
 

@@ -92,7 +92,7 @@
 
   function defaultState() {
     return {
-      version: "3.35.3",
+      version: "3.35.4",
       build: 53,
       accentTheme: "teal",
       kktpThreshold: 75,
@@ -510,7 +510,7 @@
         }
       });
     }
-    base.version = "3.35.3";
+    base.version = "3.35.4";
     base.build = 61;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements", "agendas"].forEach(function (colKey) {
@@ -3334,8 +3334,10 @@
     var tNip = sc.teacherNip || "-";
     var pName = sc.principalName || "Subai, S.Pd.";
     var pNip = sc.principalNip || "-";
-    var cityLabel = sc.schoolCity ? (sc.schoolCity + ", ") : "";
-    var dateDisplay = opts.dateText || formatIndoLongDate(new Date());
+    var cityLabel = (opts.cityPrefix !== undefined ? String(opts.cityPrefix).trim() : (sc.schoolCity || ""));
+    cityLabel = cityLabel ? (cityLabel + ", ") : "";
+    var defaultPrintIso = opts.defaultDateIso || todayIso();
+    var dateDisplay = opts.dateText || formatIndoLongDate(new Date(defaultPrintIso + "T12:00:00"));
     var initPaper = String(opts.paper || "A4").toUpperCase() === "F4" ? "F4" : "A4";
     var initLand = Boolean(opts.landscape);
     var initMode = initPaper + "-" + (initLand ? "L" : "P");
@@ -3416,7 +3418,7 @@
       '<option value="F4-L"' + (initMode === "F4-L" ? " selected" : "") + '>F4 Landscape (330 × 215 mm)</option>' +
       '</select>' +
       '<label for="simPrintDateInp" style="margin-left:6px;"><strong>Tanggal Cetak:</strong></label>' +
-      '<input id="simPrintDateInp" type="date" value="' + esc(todayIso()) + '" style="padding:5px 8px;border:1px solid #94a3b8;border-radius:8px;font:inherit;background:#fff;color:#0f172a" onchange="(function(v){if(!v)return;var p=v.split(\'-\');var m=[\'Januari\',\'Februari\',\'Maret\',\'April\',\'Mei\',\'Juni\',\'Juli\',\'Agustus\',\'September\',\'Oktober\',\'November\',\'Desember\'];var dTxt=parseInt(p[2],10)+\' \'+(m[parseInt(p[1],10)-1]||p[1])+\' \'+p[0];document.querySelectorAll(\'#simSigDateText,.sim-sig-date\').forEach(function(el){el.textContent=(el.getAttribute(\'data-city\')||\'\')+dTxt;});})(this.value)" /></div>' +
+      '<input id="simPrintDateInp" type="date" value="' + esc(defaultPrintIso) + '" style="padding:5px 8px;border:1px solid #94a3b8;border-radius:8px;font:inherit;background:#fff;color:#0f172a" onchange="(function(v){if(!v)return;var p=v.split(\'-\');var m=[\'Januari\',\'Februari\',\'Maret\',\'April\',\'Mei\',\'Juni\',\'Juli\',\'Agustus\',\'September\',\'Oktober\',\'November\',\'Desember\'];var dTxt=parseInt(p[2],10)+\' \'+(m[parseInt(p[1],10)-1]||p[1])+\' \'+p[0];document.querySelectorAll(\'#simSigDateText,.sim-sig-date\').forEach(function(el){el.textContent=(el.getAttribute(\'data-city\')||\'\')+dTxt;});})(this.value)" /></div>' +
       '<button onclick="window.print()" style="padding:8px 16px;background:#0d6e66;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer">Cetak / Simpan PDF</button></div>' +
       '<div class="kop"><div class="kop-logo"><img src="' + esc(leftKopSrc) + '" alt="Logo Daerah" onerror="this.style.visibility=\'hidden\'"></div>' +
       '<div class="kop-txt">' +
@@ -3424,13 +3426,14 @@
       (kopDin ? '<div class="kop-din">' + esc(kopDin) + '</div>' : '') +
       '<h1>' + esc(schoolName) + '</h1><p>NPSN: ' + esc(npsn) + ' • ' + esc(addr) + (kopExtras.length ? '<br>' + esc(kopExtras.join(' • ')) : '') + '</p></div>' +
       '<div class="kop-logo"><img src="' + esc(rightKopSrc) + '" alt="Logo Sekolah" onerror="this.style.visibility=\'hidden\'"></div></div>' +
-      '<div class="doc-title"><span>' + esc(opts.docType || "Dokumen Resmi") + '</span><h2>' + esc(opts.title || "") + '</h2></div>' +
+      (opts.hideDocTitle ? '' : '<div class="doc-title"><span>' + esc(opts.docType || "Dokumen Resmi") + '</span><h2>' + esc(opts.title || "") + '</h2></div>') +
       metaHtml + '<div class="tbl-scroll">' + (opts.bodyHtml || "") + '</div>' +
-      '<div class="sig-grid">' +
-      '<div class="sig-stamp-gap" aria-hidden="true"></div>' +
-      '<div class="sig-box"><p>Mengetahui,</p><p>Kepala ' + esc(schoolName) + '</p><div class="sig-space"></div><p><strong><u>' + esc(pName) + '</u></strong></p><p>NIP. ' + esc(pNip) + '</p></div>' +
-      '<div class="sig-box"><p id="simSigDateText" data-city="' + esc(cityLabel) + '">' + esc(cityLabel + dateDisplay) + '</p><p>' + esc(opts.signerRole || "Guru / Petugas Penyusun") + '</p><div class="sig-space"></div><p><strong><u>' + esc(tName) + '</u></strong></p><p>NIP. ' + esc(tNip) + '</p></div>' +
-      '</div>' +
+      (opts.hideSignatures ? '' :
+        '<div class="sig-grid">' +
+        '<div class="sig-stamp-gap" aria-hidden="true"></div>' +
+        '<div class="sig-box"><p>Mengetahui,</p><p>Kepala ' + esc(schoolName) + '</p><div class="sig-space"></div><p><strong><u>' + esc(pName) + '</u></strong></p><p>NIP. ' + esc(pNip) + '</p></div>' +
+        '<div class="sig-box"><p id="simSigDateText" data-city="' + esc(cityLabel) + '">' + esc(cityLabel + dateDisplay) + '</p><p>' + esc(opts.signerRole || "Guru / Petugas Penyusun") + '</p><div class="sig-space"></div><p><strong><u>' + esc(tName) + '</u></strong></p><p>NIP. ' + esc(tNip) + '</p></div>' +
+        '</div>') +
       '<div class="qr-strip">' + buildQrMatrixSvg(qrPayload, 64) +
       '<div style="font-size:8.5pt"><strong>Verifikasi Keaslian Dokumen (QR)</strong>' + apprLine + '<br><code style="font-size:8pt">' + esc(qrPayload) + '</code><br>Cek validitas melalui halaman <em>cek.html</em> ' + esc(appCreditTitle) + '.</div></div>' +
       '<div class="foot">' + buildDocFooterHtml(appCreditTitle + ' • ' + (opts.title || opts.docType || 'Dokumen Resmi') + ' (v' + state.version + ')', new Date()) + '</div>' +
@@ -3452,12 +3455,13 @@
     var html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>' + esc(title || safeWordName) + '</title>' +
       '<style>' + pageRule + ' body{font-family:Calibri,Arial,sans-serif;font-size:11pt}table.doc-tbl{border-collapse:collapse;width:100%}table.doc-tbl th,table.doc-tbl td{border:1px solid #94a3b8;padding:6px}table.doc-tbl th{background:#0d6e66;color:#fff}table{border-collapse:collapse;width:100%}th,td{border:1px solid #94a3b8;padding:6px}th{background:#0d6e66;color:#fff}table.doc-foot-tbl td{border:0;border-top:1px solid #cbd5e1;background:transparent;padding:6pt 0 0;font-size:8pt;color:#475569}</style></head><body>' +
       '<h2 style="margin:0">' + esc(sc.schoolName || "Satuan Pendidikan") + '</h2><p style="margin:2px 0 8px">NPSN: ' + esc(sc.npsn || "-") + ' • ' + esc(sc.address || "-") + '</p><hr>' +
-      '<h3>' + esc(title) + '</h3>' + bodyHtml +
-      '<table style="width:100%;border:0;border-collapse:collapse;table-layout:fixed;margin-top:22pt"><tr>' +
-      '<td style="width:30mm;border:0;padding:0">&nbsp;</td>' +
-      '<td style="border:0;padding:0 8pt 0 0;vertical-align:top">Mengetahui,<br>Kepala Sekolah<br><br><br><br><strong><u>' + esc(sc.principalName || "-") + '</u></strong><br>NIP. ' + esc(sc.principalNip || "-") + '</td>' +
-      '<td style="border:0;padding:0;vertical-align:top">' + esc(cityLabel + formatIndoLongDate(new Date())) + '<br>Guru / Penyusun<br><br><br><br><strong><u>' + esc(sc.teacherName || "-") + '</u></strong><br>NIP. ' + esc(sc.teacherNip || "-") + '</td>' +
-      '</tr></table>' +
+      (opts.hideDocTitle ? '' : '<h3>' + esc(title) + '</h3>') + bodyHtml +
+      (opts.hideSignatures ? '' :
+        '<table style="width:100%;border:0;border-collapse:collapse;table-layout:fixed;margin-top:22pt"><tr>' +
+        '<td style="width:30mm;border:0;padding:0">&nbsp;</td>' +
+        '<td style="border:0;padding:0 8pt 0 0;vertical-align:top">Mengetahui,<br>Kepala Sekolah<br><br><br><br><strong><u>' + esc(sc.principalName || "-") + '</u></strong><br>NIP. ' + esc(sc.principalNip || "-") + '</td>' +
+        '<td style="border:0;padding:0;vertical-align:top">' + esc(cityLabel + formatIndoLongDate(new Date())) + '<br>Guru / Penyusun<br><br><br><br><strong><u>' + esc(sc.teacherName || "-") + '</u></strong><br>NIP. ' + esc(sc.teacherNip || "-") + '</td>' +
+        '</tr></table>') +
       buildDocFooterHtml(appCreditTitle + ' • ' + (title || 'Dokumen Resmi'), new Date()) + '</body></html>';
     downloadBlob(safeWordName, html, "application/msword");
   }

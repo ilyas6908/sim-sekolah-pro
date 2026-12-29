@@ -1,13 +1,19 @@
 {
-  "version": "3.35.3",
-  "build": 83,
+  "version": "3.35.4",
+  "build": 84,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-29",
   "releaseDate": "2026-12-29",
   "highlights": [
-    "**Footer Tetap & Edit Tanggal Tanda Tangan (`v3.35.3`)**: footer kanan **`Diunduh/Dicetak: ... WIB`** kini **tetap** sesuai waktu unduh/cetak asli (draf awal) di seluruh dokumen, sementara **`Tanggal Cetak`** (default hari ini) secara live mengubah **tanggal pada blok tanda tangan** (`#simSigDateText`, `.sim-sig-date`, `.sr-sig-date`, dan `UnifiedBridge.printHtml`)."
+    "**Surat Pernyataan Siswa Terpadu di `E-Poin TATIB & Surat Ortu` (`v3.35.4`)**: panel editor & pratinjau langsung **`SURAT PERNYATAAN`** (sesuai foto resmi sekolah) kini menyatu di tab TATIB lengkap dengan **`Tempat` & `Tanggal` editable**, tombol **`Tarik dari Siswa & Form E-Poin`**, **`Blanko Kosong (Siap Tulis)`**, cetak PDF & Word `.doc` tanpa duplikasi blok TTD/judul."
   ],
   "history": [
+    {
+      "version": "3.35.4",
+      "build": 84,
+      "date": "2026-12-29",
+      "notes": "Satukan panel Surat Pernyataan Siswa (format foto resmi PDF) langsung ke dalam E-Poin TATIB & Surat Ortu (modules_ops.js + tatib-data.js + store.js): editor live + pratinjau langsung, Tempat & Tanggal editable (default kota sekolah & hari ini), mode Blanko Kosong (titik-titik siap tulis), tarik otomatis data siswa & form E-Poin, cetak PDF & unduh Word .doc dengan hideSignatures/hideDocTitle agar tidak ada duplikasi TTD/judul."
+    },
     {
       "version": "3.35.3",
       "build": 83,

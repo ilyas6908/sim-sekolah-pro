@@ -361,6 +361,69 @@
         }).join("") : '<div class="sub-card">Belum ada catatan poin TATIB.</div>') +
         '</div></div></div></div>';
 
+      // Panel Terpadu: Surat Pernyataan Siswa (sesuai format PDF sekolah) — tempat & tanggal editable
+      var spD = ctx.spDraft || {};
+      var defSpStu = matchedStudents[0] || st.students[0] || {};
+      var spDraftState = {
+        blankMode: Boolean(spD.blankMode),
+        studentName: spD.studentName !== undefined ? spD.studentName : (editBk ? editBk.studentName : (defSpStu.name || "")),
+        className: spD.className !== undefined ? spD.className : (editBk ? editBk.className : (defSpStu.className || "")),
+        address: spD.address !== undefined ? spD.address : (defSpStu.address || ""),
+        statementText: spD.statementText !== undefined ? spD.statementText : (editBk ? (editBk.desc || "") : ""),
+        code: spD.code !== undefined ? spD.code : (editBk ? (editBk.code || "") : ""),
+        incidentDateIso: spD.incidentDateIso !== undefined ? spD.incidentDateIso : (editBk ? (editBk.date || S.todayIso()) : S.todayIso()),
+        konsekuensiText: spD.konsekuensiText !== undefined ? spD.konsekuensiText : "",
+        signPlace: spD.signPlace !== undefined ? spD.signPlace : (st.school.schoolCity || "Mojokerto"),
+        signDateIso: spD.signDateIso !== undefined ? spD.signDateIso : S.todayIso(),
+        parentName: spD.parentName !== undefined ? spD.parentName : (defSpStu.parentName || ""),
+        homeroomName: spD.homeroomName !== undefined ? spD.homeroomName : "",
+        coordinatorName: spD.coordinatorName !== undefined ? spD.coordinatorName : (tCfg.coordinatorName || st.school.teacherName || ""),
+        coordinatorNip: spD.coordinatorNip !== undefined ? spD.coordinatorNip : (tCfg.coordinatorNip || st.school.teacherNip || "")
+      };
+      ctx.spDraft = spDraftState;
+      var spInitHtml = TD ? TD.buildSuratPernyataanHtml(Object.assign({}, spDraftState, { school: st.school, tatibConfig: tCfg })) : "";
+
+      html += '<div class="panel-card" id="tatibSuratPernyataanPanel" style="margin-bottom:14px;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">' +
+        '<div><h4 style="margin:0;">Surat Pernyataan Siswa (Format Resmi Disiplin Positif)</h4>' +
+        '<small style="color:var(--text-muted);">Terpadu di E-Poin TATIB &amp; Surat Ortu — <strong>Tempat &amp; Tanggal dapat diedit</strong> bebas, lengkap dengan pratinjau langsung, Cetak PDF &amp; Word (.doc).</small></div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+        '<button type="button" class="btn-outline btn-sm" id="btnSpFillSelected">Tarik dari Siswa &amp; Form E-Poin</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnSpBlank">Blanko Kosong (Siap Tulis)</button>' +
+        '</div></div>' +
+        '<div class="grid-2" style="align-items:start;gap:14px;">' +
+        '<div style="display:flex;flex-direction:column;gap:8px;">' +
+        '<div class="grid-2">' +
+        '<div class="field-group"><label class="field-label">Nama Siswa</label><input id="spName" class="input" value="' + S.esc(spDraftState.studentName) + '" placeholder="Nama lengkap siswa" /></div>' +
+        '<div class="field-group"><label class="field-label">Kelas</label><input id="spClass" class="input" value="' + S.esc(spDraftState.className) + '" placeholder="mis: IX-A" /></div>' +
+        '</div>' +
+        '<div class="field-group"><label class="field-label">Alamat Rumah</label><input id="spAddress" class="input" value="' + S.esc(spDraftState.address) + '" placeholder="Alamat lengkap siswa..." /></div>' +
+        '<div class="field-group"><label class="field-label">Menyatakan telah melakukan</label><textarea id="spStatement" class="textarea" rows="2" placeholder="Uraian perbuatan / pelanggaran disiplin positif...">' + S.esc(spDraftState.statementText) + '</textarea></div>' +
+        '<div class="grid-2">' +
+        '<div class="field-group"><label class="field-label">Kode Disiplin Positif</label><input id="spCode" class="input" value="' + S.esc(spDraftState.code) + '" placeholder="mis: A4 / B9" style="font-family:var(--font-mono);font-weight:700;" /></div>' +
+        '<div class="field-group"><label class="field-label">Tanggal Kejadian (Hari &amp; Tgl)</label><input id="spIncidentDate" type="date" class="input" value="' + S.esc(spDraftState.incidentDateIso) + '" /></div>' +
+        '</div>' +
+        '<div class="field-group"><label class="field-label">Konsekuensi Apabila Mengulangi</label><textarea id="spConsequence" class="textarea" rows="2" placeholder="Contoh: Pembinaan khusus / Undangan Orang Tua ke-1...">' + S.esc(spDraftState.konsekuensiText) + '</textarea></div>' +
+        '<div class="grid-2">' +
+        '<div class="field-group"><label class="field-label"><strong>Tempat Surat (Editable)</strong></label><input id="spSignPlace" class="input" value="' + S.esc(spDraftState.signPlace) + '" placeholder="mis: Mojokerto" /></div>' +
+        '<div class="field-group"><label class="field-label"><strong>Tanggal Surat (Editable)</strong></label><input id="spSignDate" type="date" class="input" value="' + S.esc(spDraftState.signDateIso) + '" /></div>' +
+        '</div>' +
+        '<div class="grid-2">' +
+        '<div class="field-group"><label class="field-label">Orangtua / Wali (Opsional)</label><input id="spParentName" class="input" value="' + S.esc(spDraftState.parentName) + '" placeholder="Kosongkan untuk titik-titik" /></div>' +
+        '<div class="field-group"><label class="field-label">Wali Kelas (Opsional)</label><input id="spWaliName" class="input" value="' + S.esc(spDraftState.homeroomName) + '" placeholder="Kosongkan untuk titik-titik" /></div>' +
+        '</div>' +
+        '<div class="grid-2">' +
+        '<div class="field-group"><label class="field-label">Koordinator TATIB / Guru BK</label><input id="spCoordName" class="input" value="' + S.esc(spDraftState.coordinatorName) + '" placeholder="Nama lengkap &amp; gelar" /></div>' +
+        '<div class="field-group"><label class="field-label">NIP Guru BK / TATIB (Opsional)</label><input id="spCoordNip" class="input" value="' + S.esc(spDraftState.coordinatorNip) + '" placeholder="NIP / -" /></div>' +
+        '</div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">' +
+        '<button type="button" class="btn-primary btn-sm" id="btnSpPrintPdf">Cetak / Simpan PDF</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnSpExportDoc">Unduh Word (.doc)</button>' +
+        '</div></div>' +
+        '<div style="background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:10px;padding:18px 20px;box-shadow:0 2px 10px rgba(15,23,42,.08);max-height:660px;overflow:auto;">' +
+        '<div id="spLivePreview">' + spInitHtml + '</div>' +
+        '</div></div></div>';
+
       // Panel Grafik & Diagram Pelanggaran Kelas (Harian / Bulanan / Semester)
       html += '<div class="panel-card" style="margin-bottom:14px;">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">' +
@@ -844,9 +907,134 @@
       S.openPrintReport({
         title: "Laporan Akhir TATIB & Disiplin Positif (" + pl + ")",
         docType: "LAPORAN TATIB",
+        hideSignatures: true,
+        hideDocTitle: true,
         qrPayload: "SIMSEKOLAH|TATIB:" + tm + "|TA:" + (st.school.academicYear || "2026/2027") + "|KASUS:" + anObj.totalCases,
         bodyHtml: TDRef.buildLaporanAkhirTatibHtml({ school: st.school, tatibConfig: st.tatibConfig || {}, analytics: anObj, periodLabel: pl, thresholds: thr, dateIso: S.todayIso() })
       });
+    });
+
+    // Terpadu: Surat Pernyataan Siswa live editor + Tempat/Tanggal editable
+    function readSpDraftFromDom() {
+      var prev = ctx.spDraft || {};
+      var val = function (sel, fb) { var el = root.querySelector(sel); return el ? el.value : (fb || ""); };
+      var d = {
+        blankMode: false,
+        studentName: val("#spName", prev.studentName),
+        className: val("#spClass", prev.className),
+        address: val("#spAddress", prev.address),
+        statementText: val("#spStatement", prev.statementText),
+        code: String(val("#spCode", prev.code) || "").trim().toUpperCase(),
+        incidentDateIso: val("#spIncidentDate", prev.incidentDateIso),
+        konsekuensiText: val("#spConsequence", prev.konsekuensiText),
+        signPlace: String(val("#spSignPlace", prev.signPlace || st.school.schoolCity || "Mojokerto")).trim(),
+        signDateIso: val("#spSignDate", prev.signDateIso),
+        parentName: val("#spParentName", prev.parentName),
+        homeroomName: val("#spWaliName", prev.homeroomName),
+        coordinatorName: val("#spCoordName", prev.coordinatorName),
+        coordinatorNip: val("#spCoordNip", prev.coordinatorNip)
+      };
+      ctx.spDraft = d;
+      return d;
+    }
+    function refreshSpLivePreview(overrideDraft) {
+      var TDRef = global.SimTatibData;
+      var box = root.querySelector("#spLivePreview");
+      if (!TDRef || !box) return;
+      var d = overrideDraft || readSpDraftFromDom();
+      box.innerHTML = TDRef.buildSuratPernyataanHtml(Object.assign({}, d, { school: st.school, tatibConfig: st.tatibConfig || {} }));
+    }
+    function fillSpFormFromDraft(d) {
+      var setV = function (sel, v) { var el = root.querySelector(sel); if (el) el.value = v || ""; };
+      setV("#spName", d.studentName);
+      setV("#spClass", d.className);
+      setV("#spAddress", d.address);
+      setV("#spStatement", d.statementText);
+      setV("#spCode", d.code);
+      setV("#spIncidentDate", d.incidentDateIso);
+      setV("#spConsequence", d.konsekuensiText);
+      setV("#spSignPlace", d.signPlace);
+      setV("#spSignDate", d.signDateIso);
+      setV("#spParentName", d.parentName);
+      setV("#spWaliName", d.homeroomName);
+      setV("#spCoordName", d.coordinatorName);
+      setV("#spCoordNip", d.coordinatorNip);
+      ctx.spDraft = d;
+      refreshSpLivePreview(d);
+    }
+    ["#spName", "#spClass", "#spAddress", "#spStatement", "#spCode", "#spIncidentDate", "#spConsequence", "#spSignPlace", "#spSignDate", "#spParentName", "#spWaliName", "#spCoordName", "#spCoordNip"].forEach(function (sel) {
+      var el = root.querySelector(sel);
+      if (!el) return;
+      el.addEventListener("input", function () { refreshSpLivePreview(); });
+      el.addEventListener("change", function () { refreshSpLivePreview(); });
+    });
+    var btnSpFillSelected = root.querySelector("#btnSpFillSelected");
+    if (btnSpFillSelected) btnSpFillSelected.addEventListener("click", function () {
+      var stuSel = root.querySelector("#bkStu");
+      var stuId = stuSel ? stuSel.value : "";
+      var stuObj = st.students.find(function (x) { return x.id === stuId; }) || st.students[0] || {};
+      var recs = st.bkPoints.filter(function (p) { return p.studentName === stuObj.name && p.type !== "PRESTASI"; });
+      var totNeg = recs.reduce(function (s, r) { return s + Number(r.points || 0); }, 0);
+      var lastRec = recs[0] || {};
+      var bkCodeV = root.querySelector("#bkCode") ? root.querySelector("#bkCode").value.trim() : "";
+      var bkDescV = root.querySelector("#bkDesc") ? root.querySelector("#bkDesc").value.trim() : "";
+      var bkDateV = root.querySelector("#bkDate") ? root.querySelector("#bkDate").value : "";
+      var TDRef = global.SimTatibData;
+      var kInfo = TDRef ? TDRef.getKonsekuensiForPoints(totNeg || 10) : { label: "" };
+      var curPlace = (root.querySelector("#spSignPlace") && root.querySelector("#spSignPlace").value.trim()) || st.school.schoolCity || "Mojokerto";
+      var curSignDate = (root.querySelector("#spSignDate") && root.querySelector("#spSignDate").value) || S.todayIso();
+      fillSpFormFromDraft({
+        blankMode: false,
+        studentName: stuObj.name || "",
+        className: stuObj.className || "",
+        address: stuObj.address || "",
+        statementText: bkDescV || lastRec.desc || "",
+        code: (bkCodeV || lastRec.code || "").toUpperCase(),
+        incidentDateIso: bkDateV || lastRec.date || S.todayIso(),
+        konsekuensiText: kInfo.label && kInfo.label !== "Baik / Aman" ? kInfo.label : "",
+        signPlace: curPlace,
+        signDateIso: curSignDate,
+        parentName: stuObj.parentName || "",
+        homeroomName: "",
+        coordinatorName: (st.tatibConfig && st.tatibConfig.coordinatorName) || st.school.teacherName || "",
+        coordinatorNip: (st.tatibConfig && st.tatibConfig.coordinatorNip) || st.school.teacherNip || ""
+      });
+      ui().toast("Surat Pernyataan Diisi", stuObj.name || "Siswa terpilih", "SIAP CETAK");
+    });
+    var btnSpBlank = root.querySelector("#btnSpBlank");
+    if (btnSpBlank) btnSpBlank.addEventListener("click", function () {
+      var curPlace = (root.querySelector("#spSignPlace") && root.querySelector("#spSignPlace").value.trim()) || st.school.schoolCity || "Mojokerto";
+      fillSpFormFromDraft({
+        blankMode: true,
+        studentName: "", className: "", address: "", statementText: "", code: "",
+        incidentDateIso: "", konsekuensiText: "", signPlace: curPlace, signDateIso: "",
+        parentName: "", homeroomName: "", coordinatorName: "", coordinatorNip: ""
+      });
+    });
+    var btnSpPrintPdf = root.querySelector("#btnSpPrintPdf");
+    if (btnSpPrintPdf) btnSpPrintPdf.addEventListener("click", function () {
+      var TDRef = global.SimTatibData;
+      if (!TDRef) return;
+      var d = (ctx.spDraft && ctx.spDraft.blankMode) ? Object.assign({}, ctx.spDraft, { signPlace: (root.querySelector("#spSignPlace") && root.querySelector("#spSignPlace").value.trim()) || st.school.schoolCity || "Mojokerto" }) : readSpDraftFromDom();
+      var titleTxt = d.studentName ? ("Surat Pernyataan Siswa — " + d.studentName) : "Surat Pernyataan Siswa (Blanko)";
+      S.openPrintReport({
+        title: titleTxt,
+        docType: "SURAT PERNYATAAN TATIB",
+        hideSignatures: true,
+        hideDocTitle: true,
+        cityPrefix: d.signPlace || st.school.schoolCity || "Mojokerto",
+        defaultDateIso: d.signDateIso || S.todayIso(),
+        qrPayload: "SIMSEKOLAH|PERNYATAAN:" + (d.studentName || "BLANKO") + "|KODE:" + (d.code || "-"),
+        bodyHtml: TDRef.buildSuratPernyataanHtml(Object.assign({}, d, { school: st.school, tatibConfig: st.tatibConfig || {} }))
+      });
+    });
+    var btnSpExportDoc = root.querySelector("#btnSpExportDoc");
+    if (btnSpExportDoc) btnSpExportDoc.addEventListener("click", function () {
+      var TDRef = global.SimTatibData;
+      if (!TDRef) return;
+      var d = (ctx.spDraft && ctx.spDraft.blankMode) ? Object.assign({}, ctx.spDraft, { signPlace: (root.querySelector("#spSignPlace") && root.querySelector("#spSignPlace").value.trim()) || st.school.schoolCity || "Mojokerto" }) : readSpDraftFromDom();
+      var titleTxt = d.studentName ? ("Surat Pernyataan Siswa — " + d.studentName) : "Surat Pernyataan Siswa (Blanko)";
+      S.exportWordDoc(titleTxt + ".doc", titleTxt, TDRef.buildSuratPernyataanHtml(Object.assign({}, d, { school: st.school, tatibConfig: st.tatibConfig || {} })), { hideSignatures: true, hideDocTitle: true });
     });
 
     var btnCsvTatib = root.querySelector("#btnExportTatibCsv");
@@ -866,11 +1054,17 @@
         var recs = st.bkPoints.filter(function (p) { return p.studentName === nm && p.type !== "PRESTASI"; });
         var totNeg = recs.reduce(function (s, r) { return s + Number(r.points || 0); }, 0);
         var lastRec = recs[0] || { studentName: nm, className: cl, code: "", desc: "", date: S.todayIso() };
+        var curPlace = (root.querySelector("#spSignPlace") && root.querySelector("#spSignPlace").value.trim()) || st.school.schoolCity || "Mojokerto";
+        var curSignDate = (root.querySelector("#spSignDate") && root.querySelector("#spSignDate").value) || S.todayIso();
         S.openPrintReport({
           title: "Surat Pernyataan Disiplin Positif — " + nm,
           docType: "SURAT PERNYATAAN TATIB",
+          hideSignatures: true,
+          hideDocTitle: true,
+          cityPrefix: curPlace,
+          defaultDateIso: curSignDate,
           qrPayload: "SIMSEKOLAH|PERNYATAAN:" + nm + "|KODE:" + (lastRec.code || "-") + "|POIN:-" + totNeg,
-          bodyHtml: TDRef.buildSuratPernyataanHtml({ student: stuObj, record: lastRec, school: st.school, tatibConfig: st.tatibConfig || {}, totalNeg: totNeg, dateIso: lastRec.date || S.todayIso() })
+          bodyHtml: TDRef.buildSuratPernyataanHtml({ student: stuObj, record: lastRec, school: st.school, tatibConfig: st.tatibConfig || {}, totalNeg: totNeg, incidentDateIso: lastRec.date || S.todayIso(), signPlace: curPlace, signDateIso: curSignDate })
         });
       });
     });
@@ -883,11 +1077,17 @@
         if (!rec) return;
         var stuObj = st.students.find(function (x) { return x.id === rec.studentId || x.name === rec.studentName; }) || { name: rec.studentName, className: rec.className };
         var totNeg = st.bkPoints.filter(function (p) { return p.studentName === rec.studentName && p.type !== "PRESTASI"; }).reduce(function (s, r) { return s + Number(r.points || 0); }, 0);
+        var curPlace = (root.querySelector("#spSignPlace") && root.querySelector("#spSignPlace").value.trim()) || st.school.schoolCity || "Mojokerto";
+        var curSignDate = (root.querySelector("#spSignDate") && root.querySelector("#spSignDate").value) || S.todayIso();
         S.openPrintReport({
           title: "Surat Pernyataan Disiplin Positif — " + rec.studentName,
           docType: "SURAT PERNYATAAN TATIB",
+          hideSignatures: true,
+          hideDocTitle: true,
+          cityPrefix: curPlace,
+          defaultDateIso: curSignDate,
           qrPayload: "SIMSEKOLAH|PERNYATAAN:" + rec.studentName + "|KODE:" + (rec.code || "-") + "|POIN:-" + totNeg,
-          bodyHtml: TDRef.buildSuratPernyataanHtml({ student: stuObj, record: rec, school: st.school, tatibConfig: st.tatibConfig || {}, totalNeg: totNeg, dateIso: rec.date || S.todayIso() })
+          bodyHtml: TDRef.buildSuratPernyataanHtml({ student: stuObj, record: rec, school: st.school, tatibConfig: st.tatibConfig || {}, totalNeg: totNeg, incidentDateIso: rec.date || S.todayIso(), signPlace: curPlace, signDateIso: curSignDate })
         });
       });
     });

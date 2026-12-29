@@ -1,5 +1,12 @@
 # Catatan Revisi & Rilis — SIM Sekolah Pro
 
+## v3.35.4 • Build 84
+- **Surat Pernyataan Siswa Terpadu di `E-Poin TATIB & Surat Ortu` (`src/modules/tatib-data.js`, `assets/modules_ops.js`, `assets/store.js`):**
+  - Menambahkan panel khusus **`Surat Pernyataan Siswa (Format Resmi Disiplin Positif)`** langsung di dalam menu **`7 Kebiasaan, TATIB & Wali` → `E-Poin TATIB & Surat Ortu`** dengan editor kiri + pratinjau kertas putih langsung di kanan (`#spLivePreview`).
+  - Menyediakan kontrol **editable `Tempat Surat` (`#spSignPlace`)** dan **`Tanggal Surat` (`#spSignDate`, default hari ini)**, nama/kelas/alamat siswa, uraian perbuatan, kode disiplin positif, tanggal kejadian, konsekuensi, serta nama Orangtua, Wali Kelas, dan Guru BK/Koordinator TATIB.
+  - Tombol cepat **`Tarik dari Siswa & Form E-Poin`**, **`Blanko Kosong (Siap Tulis)`** (garis titik-titik sesuai foto resmi sekolah), **`Cetak / Simpan PDF`**, dan **`Unduh Word (.doc)`**.
+  - Menambahkan opsi `hideSignatures`, `hideDocTitle`, `cityPrefix`, dan `defaultDateIso` pada `SimStore.openPrintReport()` / `exportWordDoc()` sehingga *Surat Pernyataan* dan *Laporan Akhir TATIB* tampil bersih tanpa duplikasi blok tanda tangan/judul.
+
 ## v3.35.3 • Build 83
 - **Footer Tetap Sesuai Draf Awal & Tanggal Tanda Tangan Editable (`assets/store.js`, `assets/unified-bridge.js`, `src/modules/surat-resmi.js`, `src/modules/tatib-data.js`):**
   - Mengembalikan **footer kanan `Diunduh/Dicetak: ... WIB`** agar **tetap terkunci** sesuai waktu unduh/cetak asli pada seluruh dokumen cetak PDF.
