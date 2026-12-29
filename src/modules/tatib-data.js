@@ -274,7 +274,7 @@
       '<p style="text-align:justify;margin:10px 0 22px;">Demikian pernyataan ini saya buat dengan sebenarnya dan apabila saya melakukan pelanggaran disiplin positif lagi maka saya siap menerima konsekuensi sebagaimana yang telah saya tulis diatas.</p>' +
       '<table style="width:100%;border:0;border-collapse:collapse;table-layout:fixed;font-size:10.5pt;page-break-inside:avoid;">' +
       '<tr><td style="border:0;width:52%;padding:0 10px 26px 0;vertical-align:top;">&nbsp;<br>Mengetahui<br>Orangtua Siswa<div style="height:56px;"></div><strong><u>........................................</u></strong></td>' +
-      '<td style="border:0;width:48%;padding:0 0 26px 12px;vertical-align:top;">' + esc(city) + ', ' + esc(dObj.date) + '<br>Hormat saya<br>&nbsp;<div style="height:56px;"></div><strong><u>' + esc(stu.name || rec.studentName || "................................") + '</u></strong></td></tr>' +
+      '<td style="border:0;width:48%;padding:0 0 26px 12px;vertical-align:top;"><span class="sim-sig-date" data-city="' + esc(city + ', ') + '">' + esc(city + ', ' + dObj.date) + '</span><br>Hormat saya<br>&nbsp;<div style="height:56px;"></div><strong><u>' + esc(stu.name || rec.studentName || "................................") + '</u></strong></td></tr>' +
       '<tr><td style="border:0;padding:0 10px 0 0;vertical-align:top;">Wali Kelas<div style="height:56px;"></div><strong><u>' + esc(waliName) + '</u></strong></td>' +
       '<td style="border:0;padding:0 0 0 12px;vertical-align:top;">Koordinator TATIB / Guru BK<div style="height:56px;"></div><strong><u>' + esc(coordName) + '</u></strong>' + (coordNip ? ('<br>NIP. ' + esc(coordNip)) : '') + '</td></tr>' +
       '</table></div>';
@@ -327,7 +327,7 @@
       '<colgroup><col style="width:30mm"><col><col></colgroup>' +
       '<tr><td style="width:30mm;border:0;padding:0;">&nbsp;</td>' +
       '<td style="border:0;padding:0 12px 0 0;vertical-align:top;">Mengetahui,<br>Kepala ' + esc(school.schoolName || "Sekolah") + '<div style="height:58px;"></div><strong><u>' + esc(pName) + '</u></strong><br>NIP. ' + esc(pNip) + '</td>' +
-      '<td style="border:0;padding:0;vertical-align:top;">' + esc(city) + ', ' + esc(dObj.date) + '<br>Koordinator TATIB,<div style="height:58px;"></div><strong><u>' + esc(cName) + '</u></strong><br>NIP. ' + esc(cNip) + '</td></tr></table></div>';
+      '<td style="border:0;padding:0;vertical-align:top;"><span class="sim-sig-date" data-city="' + esc(city + ', ') + '">' + esc(city + ', ' + dObj.date) + '</span><br>Koordinator TATIB,<div style="height:58px;"></div><strong><u>' + esc(cName) + '</u></strong><br>NIP. ' + esc(cNip) + '</td></tr></table></div>';
   }
 
   global.SimTatibData = {

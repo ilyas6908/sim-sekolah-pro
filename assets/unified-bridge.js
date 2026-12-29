@@ -163,17 +163,14 @@
     function applyCustomPrintDate(nextIso) {
       if (!nextIso) return;
       var nextLong = fmtIdDateIso(nextIso);
-      var nextStamp = 'Diunduh/Dicetak: ' + nextLong + ', ' + initTimeTag;
       var dateRx = /\b\d{1,2}\s+(Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember)\s+\d{4}\b/g;
       var nextBody = String(bodyHtml || '').replace(dateRx, function (m) {
         return m === origStampTxt ? nextLong : m;
       });
-      var nextFooter = '<div class="se-doc-footer" style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:16px;padding-top:6px;border-top:1px solid #cbd5e1;font-size:8pt;color:#475569;page-break-inside:avoid;">' +
-        '<span style="text-align:left;">' + esc(leftFooter) + '</span>' +
-        '<span class="ub-foot-ts" style="text-align:right;white-space:nowrap;">' + esc(nextStamp) + '</span></div>';
-      if (area) area.innerHTML = nextBody + nextFooter;
+      // Footer tetap sesuai draf awal (tanggal & jam unduh/cetak asli)
+      if (area) area.innerHTML = nextBody + footerHtml;
       var prevSheet = document.getElementById('ub_prev_sheet');
-      if (prevSheet) prevSheet.innerHTML = nextBody + nextFooter;
+      if (prevSheet) prevSheet.innerHTML = nextBody + footerHtml;
     }
     function doBrowserPrintWithTitle() {
       var prevTitle = global.document ? global.document.title : '';
@@ -873,7 +870,7 @@
     if (!Array.isArray(customLetterTpls)) customLetterTpls = [];
     return {
       format: 'SIM_SEKOLAH_PRO_CLOUD_V2',
-      version: '3.35.2',
+      version: '3.35.3',
       savedAt: new Date().toISOString(),
       rev: syncCfg.remoteRev || 0,
       data: exportData,
@@ -1568,7 +1565,7 @@
     }).catch(function (err) {
       var msg = (err && err.message) || String(err);
       if (/tidak dikenal.*simSyncStatus/i.test(msg)) {
-        var upgradeHint = 'Backend Google Apps Script belum diperbarui ke v3.35.2 (aksi simSyncStatus / simUpdateContactProfile belum ada). Tempel ulang gas/code.gs & Deploy New version.';
+        var upgradeHint = 'Backend Google Apps Script belum diperbarui ke v3.35.3 (aksi simSyncStatus / simUpdateContactProfile belum ada). Tempel ulang gas/code.gs & Deploy New version.';
         updateSyncConfig({ lastPullError: upgradeHint });
         if (tok) {
           return finishPullWithSnapshot(1, '', '').catch(function (e2) {

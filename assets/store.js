@@ -92,7 +92,7 @@
 
   function defaultState() {
     return {
-      version: "3.35.2",
+      version: "3.35.3",
       build: 53,
       accentTheme: "teal",
       kktpThreshold: 75,
@@ -510,7 +510,7 @@
         }
       });
     }
-    base.version = "3.35.2";
+    base.version = "3.35.3";
     base.build = 61;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements", "agendas"].forEach(function (colKey) {
@@ -3416,7 +3416,7 @@
       '<option value="F4-L"' + (initMode === "F4-L" ? " selected" : "") + '>F4 Landscape (330 × 215 mm)</option>' +
       '</select>' +
       '<label for="simPrintDateInp" style="margin-left:6px;"><strong>Tanggal Cetak:</strong></label>' +
-      '<input id="simPrintDateInp" type="date" value="' + esc(todayIso()) + '" style="padding:5px 8px;border:1px solid #94a3b8;border-radius:8px;font:inherit;background:#fff;color:#0f172a" onchange="(function(v){if(!v)return;var p=v.split(\'-\');var m=[\'Januari\',\'Februari\',\'Maret\',\'April\',\'Mei\',\'Juni\',\'Juli\',\'Agustus\',\'September\',\'Oktober\',\'November\',\'Desember\'];var dTxt=parseInt(p[2],10)+\' \'+(m[parseInt(p[1],10)-1]||p[1])+\' \'+p[0];var sd=document.getElementById(\'simSigDateText\');if(sd)sd.textContent=sd.getAttribute(\'data-city\')+dTxt;var fd=document.getElementById(\'simFootDateText\');if(fd){var tm=fd.getAttribute(\'data-time\')||\'\';fd.textContent=\'Diunduh/Dicetak: \'+dTxt+(tm?\', \'+tm:\'\');}})(this.value)" /></div>' +
+      '<input id="simPrintDateInp" type="date" value="' + esc(todayIso()) + '" style="padding:5px 8px;border:1px solid #94a3b8;border-radius:8px;font:inherit;background:#fff;color:#0f172a" onchange="(function(v){if(!v)return;var p=v.split(\'-\');var m=[\'Januari\',\'Februari\',\'Maret\',\'April\',\'Mei\',\'Juni\',\'Juli\',\'Agustus\',\'September\',\'Oktober\',\'November\',\'Desember\'];var dTxt=parseInt(p[2],10)+\' \'+(m[parseInt(p[1],10)-1]||p[1])+\' \'+p[0];document.querySelectorAll(\'#simSigDateText,.sim-sig-date\').forEach(function(el){el.textContent=(el.getAttribute(\'data-city\')||\'\')+dTxt;});})(this.value)" /></div>' +
       '<button onclick="window.print()" style="padding:8px 16px;background:#0d6e66;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer">Cetak / Simpan PDF</button></div>' +
       '<div class="kop"><div class="kop-logo"><img src="' + esc(leftKopSrc) + '" alt="Logo Daerah" onerror="this.style.visibility=\'hidden\'"></div>' +
       '<div class="kop-txt">' +

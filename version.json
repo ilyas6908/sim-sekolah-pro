@@ -1,13 +1,19 @@
 {
-  "version": "3.35.2",
-  "build": 82,
+  "version": "3.35.3",
+  "build": 83,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
-  "releasedAt": "2026-12-28",
-  "releaseDate": "2026-12-28",
+  "releasedAt": "2026-12-29",
+  "releaseDate": "2026-12-29",
   "highlights": [
-    "**Edit Tanggal Cetak Dokumen (`v3.35.2`)**: tersedia pemilih **`Tanggal Cetak`** langsung pada toolbar pratinjau cetak (`openPrintReport`, `UnifiedBridge.printHtml`, dan `SimSuratResmi`) yang otomatis memperbarui **tanggal tanda tangan** & **footer tanggal unduh/cetak** secara live."
+    "**Footer Tetap & Edit Tanggal Tanda Tangan (`v3.35.3`)**: footer kanan **`Diunduh/Dicetak: ... WIB`** kini **tetap** sesuai waktu unduh/cetak asli (draf awal) di seluruh dokumen, sementara **`Tanggal Cetak`** (default hari ini) secara live mengubah **tanggal pada blok tanda tangan** (`#simSigDateText`, `.sim-sig-date`, `.sr-sig-date`, dan `UnifiedBridge.printHtml`)."
   ],
   "history": [
+    {
+      "version": "3.35.3",
+      "build": 83,
+      "date": "2026-12-29",
+      "notes": "Kunci footer kanan Diunduh/Dicetak agar tetap sesuai waktu unduh/cetak asli (draf awal) pada semua dokumen; pemilih Tanggal Cetak (default hari ini) kini hanya memperbarui tanggal pada blok tanda tangan di store.js (#simSigDateText/.sim-sig-date), unified-bridge.js (applyCustomPrintDate), surat-resmi.js (.sr-sig-date pada berita_acara/dual_stempel/single_kepsek/sk_kepsek), dan tatib-data.js (.sim-sig-date)."
+    },
     {
       "version": "3.35.2",
       "build": 82,

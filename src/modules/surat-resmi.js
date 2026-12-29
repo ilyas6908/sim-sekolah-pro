@@ -1037,21 +1037,22 @@
     var pNip = sc.principalNip || '-';
     var tName = sc.teacherName || '................................';
     var tNip = sc.teacherNip || '-';
-    var datePlace = (d.cityPrefix ? d.cityPrefix + ', ' : '') + formatLongDateId(d.dateIso);
+    var cityPref = d.cityPrefix ? (d.cityPrefix + ', ') : '';
+    var dateOnlyTxt = formatLongDateId(d.dateIso);
 
     if (tpl.signerMode === 'berita_acara') {
       return '<table style="width:100%;border:0;border-collapse:collapse;table-layout:fixed;margin-top:20px;font-size:10.5pt;page-break-inside:avoid">' +
         '<colgroup><col style="width:30mm"><col><col></colgroup>' +
         '<tr><td style="width:30mm;border:0;padding:0">&nbsp;</td>' +
         '<td style="border:0;padding:0 10px 0 0;vertical-align:top">Pihak Kesatu / Kepala Sekolah,<div style="height:56px"></div><strong><u>' + esc(pName) + '</u></strong><br>NIP. ' + esc(pNip) + '</td>' +
-        '<td style="border:0;padding:0;vertical-align:top">' + esc(datePlace) + '<br>Pihak Kedua / Petugas,<div style="height:56px"></div><strong><u>' + esc(d.pihakKedua || tName) + '</u></strong></td></tr></table>';
+        '<td style="border:0;padding:0;vertical-align:top"><span class="sr-sig-date" data-city="' + esc(cityPref) + '">' + esc(cityPref + dateOnlyTxt) + '</span><br>Pihak Kedua / Petugas,<div style="height:56px"></div><strong><u>' + esc(d.pihakKedua || tName) + '</u></strong></td></tr></table>';
     }
     if (tpl.signerMode === 'dual_stempel') {
       return '<table style="width:100%;border:0;border-collapse:collapse;table-layout:fixed;margin-top:20px;font-size:10.5pt;page-break-inside:avoid">' +
         '<colgroup><col style="width:30mm"><col><col></colgroup>' +
         '<tr><td style="width:30mm;border:0;padding:0">&nbsp;</td>' +
         '<td style="border:0;padding:0 10px 0 0;vertical-align:top">Mengetahui,<br>Kepala ' + esc(sc.schoolName || 'Sekolah') + '<div style="height:56px"></div><strong><u>' + esc(pName) + '</u></strong><br>NIP. ' + esc(pNip) + '</td>' +
-        '<td style="border:0;padding:0;vertical-align:top">' + esc(datePlace) + '<br>' + esc(d.menghadap || d.assigneeRole || 'Petugas / Wali Kelas') + '<div style="height:56px"></div><strong><u>' + esc(tName) + '</u></strong><br>NIP. ' + esc(tNip) + '</td></tr></table>';
+        '<td style="border:0;padding:0;vertical-align:top"><span class="sr-sig-date" data-city="' + esc(cityPref) + '">' + esc(cityPref + dateOnlyTxt) + '</span><br>' + esc(d.menghadap || d.assigneeRole || 'Petugas / Wali Kelas') + '<div style="height:56px"></div><strong><u>' + esc(tName) + '</u></strong><br>NIP. ' + esc(tNip) + '</td></tr></table>';
     }
     // Standar Naskah Dinas tunggal Kepala Sekolah: sejajar kanan + ruang kiri longgar untuk stempel dinas sekolah
     return '<table style="width:100%;border:0;border-collapse:collapse;table-layout:fixed;margin-top:22px;font-size:11pt;page-break-inside:avoid">' +
@@ -1059,7 +1060,9 @@
       '<tr><td style="border:0;padding:0;vertical-align:bottom">' +
       ccBlock(d.ccText) +
       '</td><td style="border:0;padding:0 0 0 12px;vertical-align:top">' +
-      (tpl.id === 'sk_kepsek' ? ('<div>Ditetapkan di ' + esc(d.cityPrefix || 'Sekolah') + '<br>Pada tanggal ' + esc(formatLongDateId(d.dateIso)) + '</div>') : ('<div>' + esc(datePlace) + '</div>')) +
+      (tpl.id === 'sk_kepsek'
+        ? ('<div>Ditetapkan di ' + esc(d.cityPrefix || 'Sekolah') + '<br><span class="sr-sig-date" data-city="Pada tanggal ">Pada tanggal ' + esc(dateOnlyTxt) + '</span></div>')
+        : ('<div class="sr-sig-date" data-city="' + esc(cityPref) + '">' + esc(cityPref + dateOnlyTxt) + '</div>')) +
       '<div style="margin-top:4px">Kepala ' + esc(sc.schoolName || 'Sekolah') + ',</div>' +
       '<div style="height:60px"></div>' +
       '<div><strong><u>' + esc(pName) + '</u></strong></div>' +
@@ -1131,7 +1134,7 @@
       '<button onclick="window.print()" style="padding:8px 16px;background:#0d6e66;color:#fff;border:0;border-radius:6px;font-weight:700;cursor:pointer">Cetak / Simpan PDF</button></div>' +
       bodyHtml + buildSrFooterHtml(safeTitle) +
       '<script>document.getElementById("srPaperSel").onchange=function(){var v=this.value,m={"A4-P":["A4 portrait","210mm"],"F4-P":["215mm 330mm","215mm"],"A4-L":["A4 landscape","297mm"],"F4-L":["330mm 215mm","330mm"]}[v];if(!m)return;document.getElementById("srPageStyle").textContent="@page{size:"+m[0]+";margin:16mm 18mm}";document.getElementById("srPaperWrap").style.maxWidth=m[1];};' +
-      'document.getElementById("srPrintDateInp").onchange=function(){var v=this.value;if(!v)return;var p=v.split("-"),m=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"],d=parseInt(p[2],10)+" "+(m[parseInt(p[1],10)-1]||p[1])+" "+p[0];var fd=document.getElementById("srFootDateText");if(fd){var tm=fd.getAttribute("data-time")||"";fd.textContent="Diunduh/Dicetak: "+d+(tm?", "+tm:"");}};</script>' +
+      'document.getElementById("srPrintDateInp").onchange=function(){var v=this.value;if(!v)return;var p=v.split("-"),m=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"],d=parseInt(p[2],10)+" "+(m[parseInt(p[1],10)-1]||p[1])+" "+p[0];document.querySelectorAll(".sr-sig-date").forEach(function(el){el.textContent=(el.getAttribute("data-city")||"")+d;});};</script>' +
       '</div></body></html>';
 
     var win = typeof global.open === 'function' ? global.open('', '_blank', 'width=960,height=780') : null;
