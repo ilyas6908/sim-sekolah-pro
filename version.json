@@ -1,21 +1,21 @@
 {
-  "version": "3.37.7",
-  "build": 97,
+  "version": "3.37.8",
+  "build": 98,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-30",
   "releaseDate": "2026-12-30",
   "highlights": [
-    "**Notifikasi Sukses QR Lengkap, 5 Upgrade Gerbang Pagi & Update Petunjuk (`v3.37.7`)**: overlay + toast **`ABSENSI BERHASIL ✓`** menampilkan tepat **`Nama, NIS, NISN, Kelas`**, monitor rekap pagi real-time (Tepat Waktu / Terlambat / Belum Absen), rekam ulang wajah cepat oleh piket, salin WA Belum Hadir per kelas, Cetak Kartu Pelajar berfoto wajah, layar penuh + Kunci PIN Kiosk, serta pembaruan Petunjuk Peran lengkap."
+    "**4 Upgrade Gerbang Pagi (`v3.37.8`)**: Ekspor **Rekap Pagi PDF & CSV** (urut jam tiba + metode), **Top 5 Siswa Paling Disiplin** otomatis, tombol **`Reset Wajah`** oleh Admin di Buku Induk, serta **Filter Kelas Pos Kamera** di modal absensi gerbang."
   ],
   "history": [
     {
-      "version": "3.37.7",
-      "build": 97,
+      "version": "3.37.8",
+      "build": 98,
       "date": "2026-12-30",
-      "notes": "Notifikasi sukses overlay + toast lengkap (Nama, NIS, NISN, Kelas) pada absen Wajah & QR, 3 KPI rekap pagi real-time, tombol Simpan Wajah Siswa Ini pasca-scan QR, tombol WA Belum Hadir (Per Kelas), Cetak Kartu Pelajar QR berfoto (faceThumb / inisial), Mode Layar Penuh + Kunci Keluar PIN Kiosk, serta pembaruan Petunjuk Peran (gate-scanner.js, modules_core.js, modules_ops.js)."
+      "notes": "Tambah ekspor Rekap Harian Gerbang Pagi PDF & CSV (urut jam tiba + kolom metode), kartu apresiasi Top 5 Siswa Paling Disiplin otomatis (30 hari), tombol Reset Wajah Admin di Buku Induk siswa, filter kelas pos kamera (#selGateClassFilter), serta pembaruan Petunjuk Peran (gate-scanner.js, modules_core.js, modules_ops.js)."
     },
     {
-      "version": "3.37.6",
+      "version": "3.37.7",
       "build": 91,
       "date": "2026-12-29",
       "notes": "Fix Agenda/Pengumuman kalender agar selalu tembus ke gelembung WA (#waNotifBadge) & lonceng bar atas baru (#topbarNotifBtn + #topbarNotifBadge di kiri tombol Lainnya): lookback 30 hari untuk pengumuman kalender + horizon 30 hari agenda (store.js), badge menampilkan total aktif (1=1, 2=2, dst) & animasi merah berkedip + lonceng bergoyang (app.css, app.js, index.html)."

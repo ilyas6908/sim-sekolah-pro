@@ -588,6 +588,7 @@
           '<td><span class="badge">' + S.esc(s.status || "Aktif") + '</span></td>' +
           '<td><div class="action-row">' +
           (canEditStu ? '<button type="button" class="btn-outline btn-sm" data-edit-stu="' + S.esc(s.id) + '">' + ico("edit", 13) + ' Edit</button>' : '') +
+          (canEditStu && faceOk ? '<button type="button" class="btn-outline btn-sm" data-reset-face-stu="' + S.esc(s.id) + '" title="Kosongkan foto & ciri wajah agar siswa bisa rekam ulang">Reset Wajah</button>' : '') +
           '<button type="button" class="btn-outline btn-sm" data-mutasi-stu="' + S.esc(s.id) + '">Mutasi PDF</button>' +
           (canDelStu ? '<button type="button" class="btn-danger btn-sm" data-del-stu="' + S.esc(s.id) + '">' + ico("trash", 13) + ' Hapus</button>' : '') +
           '</div></td></tr>';
@@ -930,6 +931,33 @@
       });
     });
 
+    root.querySelectorAll("[data-reset-face-stu]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (!canEditStu) return;
+        var sid = b.getAttribute("data-reset-face-stu");
+        var target = st.students.find(function (x) { return x.id === sid; });
+        if (!target) return;
+        ui().confirm("Reset Wajah Siswa", "Hapus rekaman foto & ciri wajah milik \"" + target.name + "\" agar dapat merekam ulang dari awal?", function () {
+          S.mutate(function (s) {
+            s.students = s.students.map(function (x) {
+              if (x.id !== sid) return x;
+              return Object.assign({}, x, {
+                faceEnrolled: false,
+                faceEnrolledAt: "",
+                faceTemplateHash: "",
+                faceDescriptor: null,
+                faceDescriptors: [],
+                faceThumb: "",
+                faceEngine: ""
+              });
+            });
+          }, "Reset Wajah Siswa", target.name);
+          ui().toast("Wajah Direset", "Rekaman wajah " + target.name + " telah dikosongkan.", "INFO");
+          ctx.render();
+        });
+      });
+    });
+
     root.querySelectorAll("[data-edit-stu]").forEach(function (b) {
       b.addEventListener("click", function () {
         if (!canEditStu) { ui().toast("Otoritas Dibatasi", "Data siswa dikelola oleh Admin Sekolah.", "OTORITAS"); return; }
@@ -1090,6 +1118,8 @@
             '<button type="button" class="btn-primary btn-sm" id="btnOpenGateFace">' + ico("camera", 14) + ' Kamera Wajah (Pagi)</button>' +
             '<button type="button" class="btn-outline btn-sm" id="btnOpenGateQr">' + ico("idCard", 14) + ' Scan QR Kartu Pelajar</button>' +
             '<button type="button" class="btn-outline btn-sm" id="btnCopyAbsentPerClass">' + ico("message", 14) + ' WA Belum Hadir (Per Kelas)</button>' +
+            '<button type="button" class="btn-outline btn-sm" id="btnPrintGatePdf">' + ico("printer", 14) + ' Rekap Pagi PDF</button>' +
+            '<button type="button" class="btn-outline btn-sm" id="btnCsvGateDaily">Rekap Pagi CSV</button>' +
             (offlineQLen > 0 ? '<button type="button" class="btn-outline btn-sm" id="btnFlushGateQueue">Sinkron Antrean (' + offlineQLen + ')</button>' : '') +
           '</div>' +
         '</div>' +
@@ -1110,6 +1140,18 @@
         attFilterHtml +
         '<button type="button" class="btn-outline btn-sm" id="btnMarkAllHadir">Semua Hadir</button>' +
         '</div></div></div>' +
+        (function () {
+          var top5 = (global.SimGateScanner && typeof global.SimGateScanner.computeTopDisciplined === "function")
+            ? global.SimGateScanner.computeTopDisciplined(30, 5)
+            : [];
+          if (!top5.length) return "";
+          return '<div class="sub-card" style="margin-bottom:12px;border-color:rgba(245,158,11,0.45);background:color-mix(in srgb,#f59e0b 7%,var(--surface));">' +
+            '<div style="font-size:0.78rem;font-weight:800;margin-bottom:6px;color:#d97706;">&#127942; Apresiasi Siswa Paling Disiplin (Top 5 Hadir Paling Awal — 30 Hari Terakhir)</div>' +
+            '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+            top5.map(function (t, i) {
+              return '<span class="badge badge-ok" style="font-size:0.72rem;padding:4px 9px;">#' + (i + 1) + ' ' + S.esc(t.name) + ' (' + S.esc(t.className) + ') • ' + t.onTimeDays + ' hr' + (t.avgHm !== "-" ? (' • rata ' + t.avgHm) : '') + '</span>';
+            }).join("") + '</div></div>';
+        })() +
         '<div class="table-wrap"><table class="data-table"><thead><tr><th>NIS</th><th>Nama Siswa</th><th>Kelas</th><th>Status Hari Ini</th><th>Catatan &amp; Aksi</th></tr></thead><tbody>' +
         (scopedAttStudents.length ? scopedAttStudents.map(function (stu) {
           var rec = st.attendance.find(function (a) { return a.studentId === stu.id && a.date === dateIso; });
@@ -1197,6 +1239,29 @@
         }
         ui().toast("Rekap WA Disalin (" + rep.count + " siswa)", "Dikelompokkan per kelas — siap ditempel ke grup WA Wali Kelas.", "WA");
       }
+    });
+    var btnPrintGate = root.querySelector("#btnPrintGatePdf");
+    if (btnPrintGate) btnPrintGate.addEventListener("click", function () {
+      var rows = (global.SimGateScanner && typeof global.SimGateScanner.getDailyGateRows === "function")
+        ? global.SimGateScanner.getDailyGateRows(dateIso, attClsFilter === "__SCOPE__" ? "ALL" : attClsFilter)
+        : [];
+      if (!rows.length) { ui().toast("Belum Ada Data", "Belum ada catatan kehadiran pada tanggal " + dateIso + ".", "INFO"); return; }
+      var tbl = '<table class="rpt"><thead><tr><th>No</th><th>Jam Tiba</th><th>Nama Siswa</th><th>NIS</th><th>NISN</th><th>Kelas</th><th>Status</th><th>Metode</th><th>Keterangan</th></tr></thead><tbody>' +
+        rows.map(function (r, idx) {
+          return '<tr><td>' + (idx + 1) + '</td><td>' + S.esc(r.checkInTime) + '</td><td><strong>' + S.esc(r.name) + '</strong></td><td>' + S.esc(r.nis) + '</td><td>' + S.esc(r.nisn) + '</td><td>' + S.esc(r.className) + '</td><td>' + S.esc(r.status) + '</td><td>' + S.esc(r.method) + '</td><td>' + S.esc(r.note) + '</td></tr>';
+        }).join("") + '</tbody></table>';
+      S.openPrintReport({ title: "Rekap Harian Absensi Gerbang Pagi — " + dateIso, docType: "REKAP GERBANG PAGI", bodyHtml: tbl });
+    });
+    var btnCsvGate = root.querySelector("#btnCsvGateDaily");
+    if (btnCsvGate) btnCsvGate.addEventListener("click", function () {
+      var rows = (global.SimGateScanner && typeof global.SimGateScanner.getDailyGateRows === "function")
+        ? global.SimGateScanner.getDailyGateRows(dateIso, attClsFilter === "__SCOPE__" ? "ALL" : attClsFilter)
+        : [];
+      if (!rows.length) { ui().toast("Belum Ada Data", "Belum ada catatan kehadiran pada tanggal " + dateIso + ".", "INFO"); return; }
+      S.exportCsv("rekap_gerbang_pagi_" + dateIso + ".csv", ["JamTiba", "Nama", "NIS", "NISN", "Kelas", "Status", "Metode", "Keterangan"], rows.map(function (r) {
+        return [r.checkInTime, r.name, r.nis, r.nisn, r.className, r.status, r.method, r.note];
+      }));
+      ui().toast("Ekspor Selesai", rows.length + " baris rekap gerbang pagi diunduh.", "CSV");
     });
     var btnFlushQ = root.querySelector("#btnFlushGateQueue");
     if (btnFlushQ) btnFlushQ.addEventListener("click", function () {

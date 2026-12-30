@@ -484,12 +484,15 @@
     return { ok: true, record: rec, student: stu, lateMinutes: lateMin, offline: isOffline, tatibLogged: tatibLogged };
   }
 
-  function computeMorningRecap(dateIso) {
+  function computeMorningRecap(dateIso, classFilter) {
     var store = S();
     if (!store) return { total: 0, onTime: 0, late: 0, absent: 0, absentList: [] };
     var st = store.getState();
     var targetDate = dateIso || store.todayIso();
-    var students = Array.isArray(st.students) ? st.students : [];
+    var cls = classFilter && classFilter !== "ALL" ? String(classFilter) : "";
+    var students = (Array.isArray(st.students) ? st.students : []).filter(function (s) {
+      return !cls || String(s.className || "") === cls;
+    });
     var attMap = {};
     (st.attendance || []).forEach(function (a) {
       if (a && a.date === targetDate && a.studentId) attMap[a.studentId] = a;
@@ -505,16 +508,17 @@
     return { total: students.length, onTime: onTime, late: late, absent: absentList.length, absentList: absentList };
   }
 
-  function buildAbsentWaRecap(dateIso) {
-    var recap = computeMorningRecap(dateIso);
-    if (!recap.absentList.length) return { count: 0, text: "Semua siswa sudah tercatat hadir pada " + (dateIso || "") + "." };
+  function buildAbsentWaRecap(dateIso, classFilter) {
+    var recap = computeMorningRecap(dateIso, classFilter);
+    var clsLbl = classFilter && classFilter !== "ALL" ? (" (Kelas " + classFilter + ")") : "";
+    if (!recap.absentList.length) return { count: 0, text: "Semua siswa" + clsLbl + " sudah tercatat hadir pada " + (dateIso || "") + "." };
     var byCls = {};
     recap.absentList.forEach(function (s) {
       var c = s.className || "Tanpa Kelas";
       if (!byCls[c]) byCls[c] = [];
       byCls[c].push(s);
     });
-    var lines = ["*REKAP SISWA BELUM ABSEN PAGI*", "Tanggal: " + (dateIso || ""), "Total belum tercatat: " + recap.absent + " siswa", ""];
+    var lines = ["*REKAP SISWA BELUM ABSEN PAGI*" + clsLbl, "Tanggal: " + (dateIso || ""), "Total belum tercatat: " + recap.absent + " siswa", ""];
     Object.keys(byCls).sort().forEach(function (cls) {
       lines.push("*Kelas " + cls + " (" + byCls[cls].length + "):*");
       byCls[cls].forEach(function (s, idx) {
@@ -524,6 +528,69 @@
     });
     lines.push("_Mohon tindak lanjut wali kelas / petugas piket._");
     return { count: recap.absent, text: lines.join("\n") };
+  }
+
+  function timeHmToSec(t) {
+    var m = String(t || "").match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+    if (!m) return 99999;
+    return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3] || 0);
+  }
+
+  function getDailyGateRows(dateIso, classFilter) {
+    var store = S();
+    if (!store) return [];
+    var st = store.getState();
+    var targetDate = dateIso || store.todayIso();
+    var cls = classFilter && classFilter !== "ALL" ? String(classFilter) : "";
+    var stuMap = {};
+    (st.students || []).forEach(function (s) { if (s && s.id) stuMap[s.id] = s; });
+    return (st.attendance || []).filter(function (a) {
+      if (!a || a.date !== targetDate) return false;
+      var s = stuMap[a.studentId];
+      var cname = a.className || (s ? s.className : "");
+      return !cls || cname === cls;
+    }).map(function (a) {
+      var s = stuMap[a.studentId] || {};
+      return {
+        checkInTime: a.checkInTime || "-",
+        name: a.name || s.name || "-",
+        nis: a.nis || s.nis || "-",
+        nisn: a.nisn || s.nisn || "-",
+        className: a.className || s.className || "-",
+        status: a.status || "-",
+        method: a.method || "MANUAL",
+        note: a.note || "",
+        _sec: timeHmToSec(a.checkInTime)
+      };
+    }).sort(function (a, b) { return a._sec - b._sec || a.name.localeCompare(b.name); });
+  }
+
+  function computeTopDisciplined(daysBack, limit) {
+    var store = S();
+    if (!store) return [];
+    var st = store.getState();
+    var days = Number(daysBack) || 30;
+    var maxN = Number(limit) || 5;
+    var cutoff = new Date(Date.now() - days * 86400000);
+    var cutoffIso = cutoff.getFullYear() + "-" + String(cutoff.getMonth() + 1).padStart(2, "0") + "-" + String(cutoff.getDate()).padStart(2, "0");
+    var stats = {};
+    (st.attendance || []).forEach(function (a) {
+      if (!a || !a.studentId || a.date < cutoffIso || a.status !== "H") return;
+      if (!stats[a.studentId]) {
+        stats[a.studentId] = { studentId: a.studentId, name: a.name || "-", className: a.className || "-", nis: a.nis || "-", onTimeDays: 0, secSum: 0, secCnt: 0 };
+      }
+      stats[a.studentId].onTimeDays++;
+      var sec = timeHmToSec(a.checkInTime);
+      if (sec < 90000) { stats[a.studentId].secSum += sec; stats[a.studentId].secCnt++; }
+    });
+    return Object.keys(stats).map(function (k) {
+      var it = stats[k];
+      var avgSec = it.secCnt ? Math.round(it.secSum / it.secCnt) : 99999;
+      var avgHm = avgSec < 90000 ? (String(Math.floor(avgSec / 3600)).padStart(2, "0") + ":" + String(Math.floor((avgSec % 3600) / 60)).padStart(2, "0")) : "-";
+      return { studentId: it.studentId, name: it.name, className: it.className, nis: it.nis, onTimeDays: it.onTimeDays, avgSec: avgSec, avgHm: avgHm };
+    }).sort(function (a, b) {
+      return (b.onTimeDays - a.onTimeDays) || (a.avgSec - b.avgSec);
+    }).slice(0, maxN);
   }
 
   function findStudentByCode(raw) {
@@ -579,6 +646,8 @@
     _fillLightOn = Boolean(gCfg.fillLightDefault);
     var _lockPin = "";
     var _isFullscreen = false;
+    var _watchClass = String(opts.classFilter || "ALL");
+    var allClasses = Array.from(new Set((store.getState().students || []).map(function (x) { return x.className; }).filter(Boolean))).sort();
 
     var ov = document.createElement("div");
     ov.id = "simGateScannerModal";
@@ -593,6 +662,13 @@
             '<button type="button" class="btn-outline btn-sm" id="btnGatePinLock">Kunci PIN</button>' +
             '<button type="button" class="btn-outline btn-sm" id="btnGateClose">&times; Tutup</button>' +
           '</div>' +
+        '</div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">' +
+          '<span style="font-size:0.74rem;font-weight:700;color:var(--text-muted);">Pantauan Rekap Pagi:</span>' +
+          '<select id="selGateClassFilter" class="select" style="width:auto;min-width:150px;font-size:0.75rem;padding:4px 8px;">' +
+            '<option value="ALL">Semua Kelas</option>' +
+            allClasses.map(function (c) { return '<option value="' + esc(c) + '"' + (_watchClass === c ? ' selected' : '') + '>Kelas ' + esc(c) + '</option>'; }).join("") +
+          '</select>' +
         '</div>' +
         '<div id="gateRecapStrip" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px;">' +
           '<div style="padding:8px 10px;border-radius:10px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);text-align:center;"><div style="font-size:0.68rem;font-weight:700;color:var(--text-muted);">TEPAT WAKTU</div><div id="gateCntOnTime" style="font-size:1.25rem;font-weight:800;color:#10b981;">0</div></div>' +
@@ -648,7 +724,7 @@
       netStatus.innerHTML = (online ? '<span style="color:var(--ok,#10b981);font-weight:700;">&#9679; Online (Auto-Sync)</span>' : '<span style="color:#f59e0b;font-weight:700;">&#9679; Offline (Antrean Lokal Aktif)</span>') +
         ' &bull; Wajah biometrik siap: <strong>' + faceCnt + '</strong> siswa' +
         (qLen ? (' &bull; Antrean kirim: <strong>' + qLen + '</strong>') : '');
-      var rc = computeMorningRecap(dateIso);
+      var rc = computeMorningRecap(dateIso, _watchClass);
       var cOn = ov.querySelector("#gateCntOnTime"); if (cOn) cOn.textContent = String(rc.onTime);
       var cLt = ov.querySelector("#gateCntLate"); if (cLt) cLt.textContent = String(rc.late);
       var cAb = ov.querySelector("#gateCntAbsent"); if (cAb) cAb.textContent = String(rc.absent);
@@ -924,8 +1000,13 @@
         document.exitFullscreen().then(function () { _isFullscreen = false; }).catch(function () {});
       }
     });
+    var clsWatchSel = ov.querySelector("#selGateClassFilter");
+    if (clsWatchSel) clsWatchSel.addEventListener("change", function () {
+      _watchClass = clsWatchSel.value || "ALL";
+      updateNetBadge();
+    });
     ov.querySelector("#btnGateWaAbsent").addEventListener("click", function () {
-      var rep = buildAbsentWaRecap(dateIso);
+      var rep = buildAbsentWaRecap(dateIso, _watchClass);
       if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
         navigator.clipboard.writeText(rep.text).catch(function () {});
       }
@@ -995,7 +1076,7 @@
   }
 
   global.SimGateScanner = {
-    version: "3.37.7",
+    version: "3.37.8",
     FACE_MATCH_THRESHOLD: FACE_MATCH_THRESHOLD,
     extractFaceFromCanvas: extractFaceFromCanvas,
     extractFaceFromImageFile: extractFaceFromImageFile,
@@ -1006,6 +1087,8 @@
     recordGateCheckIn: recordGateCheckIn,
     computeMorningRecap: computeMorningRecap,
     buildAbsentWaRecap: buildAbsentWaRecap,
+    getDailyGateRows: getDailyGateRows,
+    computeTopDisciplined: computeTopDisciplined,
     getOfflineQueue: getOfflineQueue,
     flushOfflineQueue: flushOfflineQueue,
     openGateModal: openGateModal,
