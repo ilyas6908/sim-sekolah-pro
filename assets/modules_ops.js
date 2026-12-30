@@ -4170,10 +4170,12 @@
     } else if (sub === "mitra") {
       var canManagePartners = roleNow === "ADMIN" || (typeof S.canRole === "function" && S.canRole("manageSchoolIdentity"));
       var mitraList = typeof S.getVisiblePartnerLinks === "function" ? S.getVisiblePartnerLinks(roleNow, canManagePartners) : [];
+      var mitraAiCount = mitraList.filter(function (p) { return p.category === "AI Gratis 2026"; }).length;
+      var mitraEduCount = mitraList.length - mitraAiCount;
       html += '<div class="panel-card" style="margin-bottom:12px;">' +
         '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">' +
-          '<div><h4 style="margin:0;">Mitra &amp; Tautan Resmi Pendidikan (' + mitraList.length + ')</h4>' +
-          '<p class="muted-note" style="margin:3px 0 0;">Sekali klik langsung menuju portal resmi (SIPINTAR PIP, Kemendikdasmen, Rumah Pendidikan, NISN, SIBI, dll.).' + (roleNow === "SISWA_ORTU" ? ' Ditampilkan khusus layanan yang relevan bagi Siswa &amp; Orang Tua.' : '') + '</p></div>' +
+          '<div><h4 style="margin:0;">Mitra, Tautan Pendidikan &amp; Alat AI Gratis 2026 (' + mitraList.length + ')</h4>' +
+          '<p class="muted-note" style="margin:3px 0 0;">Sekali klik langsung menuju portal resmi (SIPINTAR PIP, Kemendikdasmen, Rumah Pendidikan, NISN, SIBI) serta <strong>10 Alat AI Gratis 2026</strong> lengkap dengan tombol <em>Petunjuk Fitur</em>.' + (roleNow === "SISWA_ORTU" ? ' Ditampilkan khusus layanan yang relevan bagi Siswa &amp; Orang Tua.' : '') + '</p></div>' +
           (canManagePartners
             ? '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
                 '<button type="button" class="btn-primary btn-sm" id="btnAddPartnerLink">' + ico("plus", 14) + ' Tambah Mitra</button>' +
@@ -4181,19 +4183,33 @@
               '</div>'
             : '<span class="badge">' + S.esc(S.roleDisplayLabel()) + '</span>') +
         '</div>' +
-        '<div class="partner-cards-grid">' +
+        (mitraAiCount > 0
+          ? '<div class="partner-filter-bar" role="tablist" aria-label="Filter kategori mitra">' +
+              '<button type="button" class="partner-filter-chip is-active" data-ws-mitra-filter="all">Semua (' + mitraList.length + ')</button>' +
+              '<button type="button" class="partner-filter-chip" data-ws-mitra-filter="edu">Resmi &amp; Pendidikan (' + mitraEduCount + ')</button>' +
+              '<button type="button" class="partner-filter-chip" data-ws-mitra-filter="ai">Alat AI Gratis 2026 (' + mitraAiCount + ')</button>' +
+            '</div>'
+          : '') +
+        '<div class="partner-cards-grid" id="wsMitraCardsGrid">' +
         mitraList.map(function (p) {
           var isOff = p.enabled === false;
+          var isAi = p.category === "AI Gratis 2026";
+          var hasFeat = Array.isArray(p.features) && p.features.length > 0;
+          var featHtml = hasFeat
+            ? '<details class="partner-features"><summary>Petunjuk Fitur (' + p.features.length + ')</summary><ul>' +
+              p.features.map(function (f) { return '<li>' + S.esc(f) + '</li>'; }).join("") +
+              '</ul></details>'
+            : '';
           var roleHint = (!Array.isArray(p.roles) || p.roles.indexOf("ALL") >= 0) ? "Semua Peran" : "Khusus " + p.roles.join("/");
           var actionBtn = (p.isExternal && p.resolvedUrl)
             ? '<a class="btn-primary btn-sm" href="' + S.esc(p.resolvedUrl) + '" target="_blank" rel="noopener noreferrer">Buka &#8599;</a>'
             : (p.isInternal ? '<button type="button" class="btn-primary btn-sm" data-open-partner-ws="' + S.esc(p.ws) + '" data-open-partner-sub="' + S.esc(p.sub || "") + '">Buka &#8594;</button>'
               : (p.resolvedUrl ? '<a class="btn-primary btn-sm" href="' + S.esc(p.resolvedUrl) + '" target="_blank" rel="noopener noreferrer">Buka &#8599;</a>' : '<span class="badge">Isi di Atur Sekolah</span>'));
-          return '<div class="partner-card-tile"' + (isOff ? ' style="opacity:0.55;"' : '') + '>' +
+          return '<div class="partner-card-tile" data-mitra-grp="' + (isAi ? "ai" : "edu") + '"' + (isOff ? ' style="opacity:0.55;"' : '') + '>' +
             '<div><strong><span class="partner-dot" style="background:' + S.esc(p.color || "#0ea5e9") + ';color:' + S.esc(p.color || "#0ea5e9") + ';"></span>' + S.esc(p.label) + (isOff ? ' <span class="badge">Nonaktif</span>' : '') + '</strong>' +
-            '<p style="margin-top:5px;">' + S.esc(p.desc || "") + '</p></div>' +
+            '<p style="margin-top:5px;">' + S.esc(p.desc || "") + '</p>' + featHtml + '</div>' +
             '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-top:6px;">' +
-              '<div style="display:flex;gap:4px;flex-wrap:wrap;"><span class="badge">' + S.esc(p.category || "Mitra") + '</span>' + (p.clicks > 0 ? '<span class="badge badge-ok" style="font-size:0.62rem;">' + p.clicks + '&times; dibuka</span>' : '') + (canManagePartners ? '<span class="badge" style="font-size:0.62rem;">' + S.esc(roleHint) + '</span>' : '') + '</div>' +
+              '<div style="display:flex;gap:4px;flex-wrap:wrap;"><span class="badge' + (isAi ? ' partner-badge-ai' : '') + '">' + S.esc(p.category || "Mitra") + '</span>' + (p.clicks > 0 ? '<span class="badge badge-ok" style="font-size:0.62rem;">' + p.clicks + '&times; dibuka</span>' : '') + (canManagePartners ? '<span class="badge" style="font-size:0.62rem;">' + S.esc(roleHint) + '</span>' : '') + '</div>' +
               actionBtn +
             '</div>' +
             (canManagePartners && p.id !== "sekolah"
@@ -5016,6 +5032,17 @@
       });
     });
 
+    root.querySelectorAll("[data-ws-mitra-filter]").forEach(function (chip) {
+      chip.addEventListener("click", function () {
+        var mode = chip.getAttribute("data-ws-mitra-filter") || "all";
+        root.querySelectorAll("[data-ws-mitra-filter]").forEach(function (c) { c.classList.toggle("is-active", c === chip); });
+        root.querySelectorAll("#wsMitraCardsGrid [data-mitra-grp]").forEach(function (card) {
+          var g = card.getAttribute("data-mitra-grp");
+          card.style.display = (mode === "all" || g === mode) ? "" : "none";
+        });
+      });
+    });
+
     var canManagePartnersBtn = roleNow === "ADMIN" || (typeof S.canRole === "function" && S.canRole("manageSchoolIdentity"));
     var btnResetPartners = root.querySelector("#btnResetPartnerLinks");
     if (btnResetPartners && canManagePartnersBtn) btnResetPartners.addEventListener("click", function () {
@@ -5052,6 +5079,7 @@
             label: vals.label,
             category: vals.category || "Mitra",
             desc: vals.desc || "",
+            features: (existing && Array.isArray(existing.features)) ? existing.features.slice() : undefined,
             mode: "external",
             url: cleanUrl,
             ws: "",
@@ -5225,7 +5253,7 @@
         { title: "Atur Jadwal Waka, Preset Bel & SK JTM", desc: "Pisahkan bel Senin–Kamis/Jumat/Ramadan, jalankan Auto-Solver bebas bentrok, dan cetak SK JTM PDF.", ws: "waka", sub: "bel", btn: "Buka Waka Akademik" },
         { title: "Kunci Otoritas, PIN 5 Portal & PUK Darurat", desc: "Pastikan data inti Siswa, GTK (Guru/TAS) & Jadwal dikelola Admin, wajibkan PIN portal bila perlu, dan terbitkan hash PUK cadangan.", ws: "governance", sub: "otoritas", btn: "Atur Otoritas" },
         { title: "Hubungkan Cloud GAS & Bagikan 9 Link Resmi", desc: "Login Cloud GAS, tekan Kirim Update ke Semua Device, lalu salin/kirim link WA per penerima (Kepsek, Guru, TU/TAS, Siswa CBT, Ortu & Lapor PIP).", ws: "governance", sub: "cloud", btn: "Buka Pusat Link" },
-        { title: "Kelola Mitra Pendidikan, SIPINTAR PIP & Laporan PIP", desc: "Atur tautan mitra resmi (SIPINTAR PIP, Rumah Pendidikan, Dapodik, Info GTK, iPusnas, belajar.id), pantau klik populer, serta kelola hub Laporan PIP 2 arah.", ws: "governance", sub: "mitra", btn: "Kelola Mitra & PIP" }
+        { title: "Kelola Mitra Pendidikan, SIPINTAR PIP, Laporan PIP & Alat AI 2026", desc: "Atur tautan mitra resmi (SIPINTAR PIP, Rumah Pendidikan, Dapodik, Info GTK, iPusnas, belajar.id) serta 10 Alat AI Gratis 2026 (Arena.ai, NotebookLM, Ollama, ImageFree, JellyKit, FramePack, Chotu-TTS, AutoClip, ClaudeSkills, OpenVibes) lengkap dengan Petunjuk Fitur.", ws: "governance", sub: "mitra", btn: "Kelola Mitra & AI" }
       ],
       can: ["Memegang kendali penuh Data Inti: Identitas Sekolah, Logo, Siswa, GTK (Guru & TAS), Jadwal Waka, Bobot KKTP, Mitra Pendidikan & Otoritas", "Hubungkan Cloud GAS, Putar Kunci Undangan & bagikan 9 Link Resmi (termasuk Link Lapor PIP)", "Cetak Kartu Pegawai/GTK ukuran KTP (2 kolom berkop), pantau analitik klik mitra & backup/restore AES-256"],
       cant: ["Pengesahan resmi dokumen PDF (SK JTM, Supervisi, Leger, 8 SNP, BOS) tetap eksklusif di Portal Kepala Sekolah bila aturan Wajib Sah aktif"]
@@ -5269,7 +5297,7 @@
         { title: "Catat Presensi Harian, Kiosk QR & Izin Ortu", desc: "Lakukan absensi H/T/I/S/A, nyalakan Kiosk suara TTS, dan setujui pengajuan izin online orang tua.", ws: "attendance", sub: "daily", btn: "Buka Presensi QR" },
         { title: "Input Nilai, Scan LJK OMR & Bank Soal CBT", desc: "Catat nilai formatif, jalankan katrol nilai, pindai LJK kamera, atau rilis ujian CBT dari Bank Soal.", ws: "gradebook", sub: "omr", btn: "Buka Nilai & LJK" },
         { title: "Isi Jurnal Harian, 7 Kebiasaan, BK & Cetak Rapor", desc: "Catat jurnal mengajar SKP (form otomatis menyimpan draft lokal & sinkron sesudah klik Simpan), ceklis 7 Kebiasaan, pantau poin BK serta cetak Label & Tanda Terima Rapor.", ws: "habits_wali", sub: "jurnal", btn: "Buka Jurnal & Wali" },
-        { title: "Akses Mitra Pendidikan, Info GTK & Notif WA", desc: "Gunakan pita mitra berjalan di bawah Hero (Dapodik, Info GTK, Rapor Pendidikan, ASN Digital, iPusnas, belajar.id) & cek gelembung WA untuk agenda hari ini/H-x.", ws: "governance", sub: "mitra", btn: "Lihat Semua Mitra" }
+        { title: "Akses Mitra Pendidikan, Alat AI Gratis 2026 & Notif WA", desc: "Gunakan pita mitra berjalan di bawah Hero (Dapodik, Info GTK, Rapor Pendidikan, ASN Digital, iPusnas, belajar.id + 10 Alat AI Gratis 2026 seperti NotebookLM, Arena.ai, Ollama, ImageFree & JellyKit lengkap dengan Petunjuk Fitur) serta cek gelembung WA.", ws: "governance", sub: "mitra", btn: "Lihat Semua Mitra" }
       ],
       can: ["Pakai langsung daftar Siswa, GTK (Guru/TAS) & Jadwal dari Admin + perbarui No. WA aktif pribadi ke Direktori GTK", "Kelola penuh Studio RPP+, Pustaka 57 Modul & Impor Perangkat Ajar", "Kelola Presensi QR, Persetujuan Izin Siswa, Nilai, LJK/OMR, Bank Soal CBT & Wali Kelas", "Tarik update terbaru dari Admin otomatis tanpa menimpa jurnal/nilai pribadi"],
       cant: ["Tidak dapat masuk sebelum Nama & No. WA aktif Guru terisi lengkap", "Tidak dapat mengubah/menghapus Data Inti Sekolah: Data Siswa, Data Guru/TAS lain, Identitas/Logo Sekolah, Jadwal Waka Induk, Bobot KKTP & Pengaturan Cloud Admin"]

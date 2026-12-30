@@ -568,6 +568,15 @@
           if (foundDef) base.partnerLinks.splice(did === "laporan_pip" ? 2 : 1, 0, foundDef);
         }
       });
+      [
+        "ai_arena", "ai_notebooklm", "ai_ollama", "ai_imagefree", "ai_jellykit",
+        "ai_framepack", "ai_chotutts", "ai_autoclip", "ai_claudeskills", "ai_openvibes"
+      ].forEach(function (aid) {
+        if (!pIds[aid]) {
+          var foundAi = defs.find(function (d) { return d.id === aid; });
+          if (foundAi) base.partnerLinks.push(foundAi);
+        }
+      });
     }
     bindScheduleTeacherRefs(base);
     syncCurrentStateIntoVault(base, { skipDl: true });
@@ -895,7 +904,117 @@
       { id: "rapor_pendidikan", label: "Rapor Pendidikan", category: "Mutu Sekolah", desc: "Evaluasi mutu satuan pendidikan & perencanaan berbasis data.", mode: "external", url: "https://raporpendidikan.kemendikdasmen.go.id/", ws: "", sub: "", color: "#6366f1", roles: STAFF_ONLY, enabled: true },
       { id: "asn_digital", label: "ASN Digital (BKN)", category: "Kepegawaian", desc: "Portal layanan kepegawaian ASN & MyASN Badan Kepegawaian Negara.", mode: "external", url: "https://asndigital.bkn.go.id/", ws: "", sub: "", color: "#0f766e", roles: STAFF_ONLY, enabled: true },
       { id: "cloud_gas", label: "Google Workspace / GAS", category: "Cloud", desc: "Sinkronisasi data lintas perangkat & generator Gemini AI sekolah.", mode: "internal", url: "", ws: "governance", sub: "cloud", color: "#10b981", roles: STAFF_ONLY, enabled: true },
-      { id: "pdf_kop", label: "PDF Kop Resmi A4", category: "Tata Naskah", desc: "Generator persuratan dinas resmi nasional & PDF berkop sekolah.", mode: "internal", url: "", ws: "tu_ops", sub: "surat", color: "#3b82f6", roles: ADMIN_TAS, enabled: true }
+      { id: "pdf_kop", label: "PDF Kop Resmi A4", category: "Tata Naskah", desc: "Generator persuratan dinas resmi nasional & PDF berkop sekolah.", mode: "internal", url: "", ws: "tu_ops", sub: "surat", color: "#3b82f6", roles: ADMIN_TAS, enabled: true },
+      {
+        id: "ai_arena", label: "Arena.ai (LMArena)", category: "AI Gratis 2026",
+        desc: "Uji & bandingkan jawaban berbagai model AI terbaik dunia (chat, koding, gambar, video) gratis lewat blind-test & leaderboard.",
+        features: [
+          "Blind Battle: ketik 1 prompt, 2 AI anonim menjawab berdampingan, lalu pilih yang terbaik.",
+          "Leaderboard Elo: cek peringkat AI terkuat untuk Chat, Coding, WebDev, Vision, Gambar & Video.",
+          "Direct Chat: pilih langsung model AI favorit untuk eksperimen tanpa biaya langganan.",
+          "Cocok di sekolah: bandingkan mutu draf modul ajar, kuis, & penjelasan materi."
+        ],
+        mode: "external", url: "https://arena.ai/", ws: "", sub: "", color: "#6366f1", roles: ["ALL"], enabled: true
+      },
+      {
+        id: "ai_notebooklm", label: "NotebookLM (Google)", category: "AI Gratis 2026",
+        desc: "Asisten riset AI berbasis sumber sendiri (PDF, DOCX, Google Docs, YouTube, web) dengan ringkasan, FAQ & Audio Overview.",
+        features: [
+          "Berbasis sumber (anti-halusinasi): jawaban selalu disertai sitasi ke dokumen yang diunggah.",
+          "Audio Overview: ubah modul/materi PDF panjang menjadi podcast diskusi suara otomatis.",
+          "Panduan belajar instan: buat ringkasan, glosarium, FAQ, mind map & latihan soal.",
+          "Cocok di sekolah: olah buku teks, CP/ATP, SK dinas & bahan presentasi rapat guru."
+        ],
+        mode: "external", url: "https://notebooklm.google.com/", ws: "", sub: "", color: "#0ea5e9", roles: ["ALL"], enabled: true
+      },
+      {
+        id: "ai_ollama", label: "Ollama (AI Lokal)", category: "AI Gratis 2026",
+        desc: "Jalankan model AI open-source langsung di laptop/PC secara offline & gratis tanpa mengirim data ke cloud.",
+        features: [
+          "100% lokal & privat: data siswa maupun administrasi sekolah tetap di perangkat sendiri.",
+          "Dukung banyak model gratis: Llama, Gemma, Qwen, DeepSeek, Mistral & model coding.",
+          "Mudah dipakai: instal di Windows/Mac/Linux lalu jalankan lewat perintah \"ollama run <model>\".",
+          "API lokal kompatibel: bisa dihubungkan ke editor kode, Open WebUI & skrip otomasi."
+        ],
+        mode: "external", url: "https://ollama.com/", ws: "", sub: "", color: "#64748b", roles: ["ALL"], enabled: true
+      },
+      {
+        id: "ai_imagefree", label: "ImageFree.net", category: "AI Gratis 2026",
+        desc: "Generator gambar AI teks-ke-gambar gratis tanpa login, tanpa daftar akun & tanpa batas kredit rumit.",
+        features: [
+          "Tanpa akun / tanpa login: langsung ketik prompt, buat gambar & unduh hasilnya.",
+          "Pilihan rasio aspek: sesuaikan ukuran untuk sampul modul, slide, poster & media sosial.",
+          "Cocok di sekolah: bikin ilustrasi bahan ajar, LKPD & spanduk kegiatan dengan cepat.",
+          "Tips prompt: tulis gaya (kartun/3D/foto), objek utama, pencahayaan & warna latar."
+        ],
+        mode: "external", url: "https://imagefree.net/", ws: "", sub: "", color: "#ec4899", roles: ["ALL"], enabled: true
+      },
+      {
+        id: "ai_jellykit", label: "JellyKit (Toolkit Lokal)", category: "AI Gratis 2026",
+        desc: "Ratusan utilitas gratis berbasis browser (PDF, gambar, teks, data & kode) yang diproses lokal tanpa unggah file.",
+        features: [
+          "Zero Upload (privasi tinggi): file tidak dikirim ke server, semua diproses di browser.",
+          "Utilitas serbaguna: gabung/pisah/kompres PDF, edit/resize gambar, format teks & JSON/CSV.",
+          "Gratis tanpa daftar: langsung pakai di HP maupun laptop tanpa instal aplikasi tambahan.",
+          "Cocok di sekolah: rapikan scan berkas PIP, kompres foto KTP/KK & olah dokumen TU."
+        ],
+        mode: "external", url: "https://jellykit.site/", ws: "", sub: "", color: "#14b8a6", roles: ["ALL"], enabled: true
+      },
+      {
+        id: "ai_framepack", label: "FramePack (Video AI)", category: "AI Gratis 2026",
+        desc: "Framework open-source dari lllyasviel untuk membuat video AI panjang (image-to-video) di GPU hemat mulai 6 GB VRAM.",
+        features: [
+          "Hemat VRAM (mulai 6 GB): dirancang berjalan di GPU laptop gaming/PC kelas menengah.",
+          "Frame Context Packing: mencegah penurunan kualitas pada video panjang (puluhan detik–menit).",
+          "Antarmuka Gradio lokal: unggah gambar awal lalu atur prompt gerak & pratinjau hasil.",
+          "Catatan teknis: repo kode terbuka di GitHub (membutuhkan Python & GPU NVIDIA lokal)."
+        ],
+        mode: "external", url: "https://github.com/lllyasviel/FramePack", ws: "", sub: "", color: "#8b5cf6", roles: ["ALL"], enabled: true
+      },
+      {
+        id: "ai_chotutts", label: "Chotu-TTS (Suara AI)", category: "AI Gratis 2026",
+        desc: "Model Text-to-Speech (TTS) super ringan (~1–2 MB ONNX) latensi rendah dengan dukungan multi-suara & voice cloning (Inggris).",
+        features: [
+          "Ukuran super mini (~1–2 MB INT8 ONNX): ideal untuk browser, aplikasi web & perangkat ringan.",
+          "Streaming cepat: inferensi audio sangat cepat bahkan pada 1 thread CPU.",
+          "Multi-suara & zero-shot cloning: pilih suara bawaan atau kloning dari file embedding kecil.",
+          "Lisensi terbuka (Apache 2.0): mudah disematkan ke media belajar & asisten suara."
+        ],
+        mode: "external", url: "https://huggingface.co/KingNish/Chotu-TTS", ws: "", sub: "", color: "#f59e0b", roles: ["ALL"], enabled: true
+      },
+      {
+        id: "ai_autoclip", label: "AutoClip (Klip Video)", category: "AI Gratis 2026",
+        desc: "Alat open-source pemotong video panjang otomatis menjadi klip vertikal (Shorts/Reels/TikTok) lengkap highlight & subtitle AI.",
+        features: [
+          "Alternatif gratis OpusClip: ubah podcast, webinar & video materi panjang jadi klip pendek.",
+          "Deteksi highlight otomatis: AI menyaring momen menarik, membuat transkrip, caption & sampul.",
+          "Format siap unggah: rasio vertikal untuk YouTube Shorts, Instagram Reels & TikTok.",
+          "Mendukung Desktop, CLI & MCP server untuk integrasi ke agen AI."
+        ],
+        mode: "external", url: "https://github.com/zhouxiaoka/autoclip", ws: "", sub: "", color: "#ef4444", roles: ["ALL"], enabled: true
+      },
+      {
+        id: "ai_claudeskills", label: "ClaudeSkills.info", category: "AI Gratis 2026",
+        desc: "Direktori & hub ribuan skill agen AI (SKILL.md), template prompt & alur kerja siap pakai untuk Claude Code, Cursor & agen AI.",
+        features: [
+          "Katalog terkurasi: saring skill per kategori (koding, dokumen, produktivitas, desain, SEO, otomasi).",
+          "Format SKILL.md siap pakai: salin instruksi terstruktur untuk meningkatkan kemampuan agen AI.",
+          "Ringkasan bahasa mudah: cek fungsi & contoh sebelum mengunduh dari GitHub.",
+          "Cocok untuk pengembang & guru inovatif: percepat pembuatan aplikasi, laporan & template."
+        ],
+        mode: "external", url: "https://claudeskills.info/", ws: "", sub: "", color: "#d97706", roles: ["ALL"], enabled: true
+      },
+      {
+        id: "ai_openvibes", label: "OpenVibes.si", category: "AI Gratis 2026",
+        desc: "Direktori kurasi alat AI gratis, model open-weight, kredit cloud harian, VPS/hosting gratis & materi belajar keamanan siber.",
+        features: [
+          "Daftar terverifikasi: koleksi alat AI gratis (LLM, gambar, video, kode) yang rutin diperbarui.",
+          "Kredit cloud & hosting gratis: info kuota API harian serta layanan cloud/VPS gratis.",
+          "Sumber belajar gratis: rangkuman kursus daring termasuk dasar keamanan siber.",
+          "Hemat waktu: satu pintu menemukan alternatif AI gratis terbaru tahun 2026."
+        ],
+        mode: "external", url: "https://openvibes.si/", ws: "", sub: "", color: "#22c55e", roles: ["ALL"], enabled: true
+      }
     ];
   }
 

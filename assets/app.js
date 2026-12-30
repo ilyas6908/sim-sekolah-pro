@@ -3621,26 +3621,63 @@
     backdrop.className = "imp-preview-backdrop";
     backdrop.setAttribute("role", "dialog");
     backdrop.setAttribute("aria-modal", "true");
+    var aiItems = items.filter(function (p) { return p.category === "AI Gratis 2026"; });
+    var eduItems = items.filter(function (p) { return p.category !== "AI Gratis 2026"; });
+    var renderModalCards = function (filterMode) {
+      var list = filterMode === "ai" ? aiItems : (filterMode === "edu" ? eduItems : items);
+      return list.map(function (p) {
+        var hasFeat = Array.isArray(p.features) && p.features.length > 0;
+        var isAi = p.category === "AI Gratis 2026";
+        var featHtml = hasFeat
+          ? '<details class="partner-features"><summary>Petunjuk Fitur (' + p.features.length + ')</summary><ul>' +
+            p.features.map(function (f) { return '<li>' + S.esc(f) + '</li>'; }).join("") +
+            '</ul></details>'
+          : '';
+        var badgeHtml = '<span class="badge' + (isAi ? ' partner-badge-ai' : '') + '">' + S.esc(p.category || "Mitra") + '</span>';
+        var footBtn = (p.isExternal && p.resolvedUrl)
+          ? (hasFeat
+            ? '<a class="btn-primary btn-sm" data-modal-ext-id="' + S.esc(p.id) + '" href="' + S.esc(p.resolvedUrl) + '" target="_blank" rel="noopener noreferrer">Buka &#8599;</a>'
+            : '<span style="color:var(--accent);font-weight:700;">Buka &#8599;</span>')
+          : '<span style="color:var(--accent);font-weight:700;">' + (p.isInternal ? "Buka Modul &#8594;" : (p.resolvedUrl ? "Buka &#8599;" : "Atur URL")) + '</span>';
+        var inner = '<div><strong><span class="partner-dot" style="background:' + S.esc(p.color || "#0ea5e9") + ';color:' + S.esc(p.color || "#0ea5e9") + ';"></span>' + S.esc(p.label) + '</strong><p style="margin-top:5px;">' + S.esc(p.desc || "") + '</p>' + featHtml + '</div>' +
+          '<div class="partner-card-foot">' + badgeHtml + footBtn + '</div>';
+        if (p.isExternal && p.resolvedUrl) {
+          if (hasFeat) return '<div class="partner-card-tile">' + inner + '</div>';
+          return '<a class="partner-card-tile" data-modal-ext-id="' + S.esc(p.id) + '" href="' + S.esc(p.resolvedUrl) + '" target="_blank" rel="noopener noreferrer">' + inner + '</a>';
+        }
+        return '<button type="button" class="partner-card-tile" style="text-align:left;cursor:pointer;" data-modal-partner-id="' + S.esc(p.id) + '">' + inner + '</button>';
+      }).join("");
+    };
+    var bindModalCardEvents = function () {
+      backdrop.querySelectorAll("[data-modal-partner-id]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var pid = btn.getAttribute("data-modal-partner-id");
+          var chosen = items.find(function (x) { return x.id === pid; });
+          closeM();
+          handlePartnerClick(chosen);
+        });
+      });
+      backdrop.querySelectorAll("a[data-modal-ext-id]").forEach(function (lnk) {
+        lnk.addEventListener("click", function () {
+          if (typeof S.recordPartnerClick === "function") S.recordPartnerClick(lnk.getAttribute("data-modal-ext-id"));
+        });
+      });
+    };
     backdrop.innerHTML =
       '<div class="imp-preview-modal">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
-        '<div><h3 style="margin:0;font-size:1.05rem;">Mitra &amp; Tautan Resmi Pendidikan (' + items.length + ')</h3>' +
-        '<div style="font-size:0.78rem;color:var(--text-muted);">Ditampilkan sesuai peran aktif: <strong>' + S.esc(roleLbl) + '</strong>' + (roleNow === "SISWA_ORTU" ? " (fokus belajar, cek NISN, SIPINTAR PIP &amp; verifikasi rapor)." : ".") + '</div></div>' +
+        '<div><h3 style="margin:0;font-size:1.05rem;">Mitra, Tautan Pendidikan &amp; Alat AI Gratis 2026 (' + items.length + ')</h3>' +
+        '<div style="font-size:0.78rem;color:var(--text-muted);">Ditampilkan sesuai peran aktif: <strong>' + S.esc(roleLbl) + '</strong>' + (roleNow === "SISWA_ORTU" ? " (fokus belajar, cek NISN, SIPINTAR PIP, verifikasi rapor &amp; AI belajar)." : ".") + '</div></div>' +
         '<button type="button" class="btn-outline btn-sm" id="allPartnersCloseBtn">&times; Tutup</button>' +
       '</div>' +
-      '<div class="partner-cards-grid">' +
-      items.map(function (p) {
-        var footBtn = (p.isExternal && p.resolvedUrl)
-          ? '<span style="color:var(--accent);font-weight:700;">Buka &#8599;</span>'
-          : '<span style="color:var(--accent);font-weight:700;">' + (p.isInternal ? "Buka Modul &#8594;" : (p.resolvedUrl ? "Buka &#8599;" : "Atur URL")) + '</span>';
-        var inner = '<div><strong><span class="partner-dot" style="background:' + S.esc(p.color || "#0ea5e9") + ';color:' + S.esc(p.color || "#0ea5e9") + ';"></span>' + S.esc(p.label) + '</strong><p style="margin-top:5px;">' + S.esc(p.desc || "") + '</p></div>' +
-          '<div class="partner-card-foot"><span class="badge">' + S.esc(p.category || "Mitra") + '</span>' + footBtn + '</div>';
-        if (p.isExternal && p.resolvedUrl) {
-          return '<a class="partner-card-tile" href="' + S.esc(p.resolvedUrl) + '" target="_blank" rel="noopener noreferrer">' + inner + '</a>';
-        }
-        return '<button type="button" class="partner-card-tile" style="text-align:left;cursor:pointer;" data-modal-partner-id="' + S.esc(p.id) + '">' + inner + '</button>';
-      }).join("") +
-      '</div>' +
+      (aiItems.length
+        ? '<div class="partner-filter-bar" role="tablist" aria-label="Filter kategori mitra">' +
+            '<button type="button" class="partner-filter-chip is-active" data-pm-filter="all">Semua (' + items.length + ')</button>' +
+            '<button type="button" class="partner-filter-chip" data-pm-filter="edu">Resmi &amp; Pendidikan (' + eduItems.length + ')</button>' +
+            '<button type="button" class="partner-filter-chip" data-pm-filter="ai">Alat AI Gratis 2026 (' + aiItems.length + ')</button>' +
+          '</div>'
+        : '') +
+      '<div class="partner-cards-grid" id="allPartnersGrid">' + renderModalCards("all") + '</div>' +
       '<div class="imp-foot-row">' +
         '<button type="button" class="btn-outline btn-sm" id="allPartnersManageBtn">Buka Daftar Lengkap / Kelola Mitra</button>' +
         '<button type="button" class="btn-primary btn-sm" id="allPartnersDoneBtn">Selesai</button>' +
@@ -3651,14 +3688,15 @@
     backdrop.querySelector("#allPartnersCloseBtn")?.addEventListener("click", closeM);
     backdrop.querySelector("#allPartnersDoneBtn")?.addEventListener("click", closeM);
     backdrop.querySelector("#allPartnersManageBtn")?.addEventListener("click", function () { closeM(); openWorkspace("governance", "mitra", true); });
-    backdrop.querySelectorAll("[data-modal-partner-id]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var pid = btn.getAttribute("data-modal-partner-id");
-        var chosen = items.find(function (x) { return x.id === pid; });
-        closeM();
-        handlePartnerClick(chosen);
+    backdrop.querySelectorAll("[data-pm-filter]").forEach(function (chip) {
+      chip.addEventListener("click", function () {
+        var mode = chip.getAttribute("data-pm-filter") || "all";
+        backdrop.querySelectorAll("[data-pm-filter]").forEach(function (c) { c.classList.toggle("is-active", c === chip); });
+        var grid = backdrop.querySelector("#allPartnersGrid");
+        if (grid) { grid.innerHTML = renderModalCards(mode); bindModalCardEvents(); }
       });
     });
+    bindModalCardEvents();
   }
   document.getElementById("btnOpenAllPartners")?.addEventListener("click", openAllPartnersModal);
   global.SimRenderPartners = renderPartnerMarquee;
