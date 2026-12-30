@@ -64,6 +64,297 @@
     { no: 10, kategori: "Barang tidak sesuai ketentuan sekolah", konsekuensi: "HP, CD Porno, Senjata Tajam, petasan, Vapor, Rokok, dan alat make up diamankan sekolah (HP 2 minggu; selain itu dimusnahkan)", pelaksana: "Petugas TATIB & Sekolah" }
   ];
 
+  // Master resmi dari PDF "Undangan Wali Murid & Daftar Penanggung Jawab Tatib + 24 Wali Kelas"
+  var DEFAULT_WAKA_KESISWAAN = {
+    name: "Ahmad Sukrisno A.H., S.Pd., M.H.",
+    nip: "19910222 202012 1 006",
+    jabatan: "Waka Kesiswaan"
+  };
+
+  var DEFAULT_PENANGGUNG_JAWAB_TATIB = [
+    { name: "Ratna Hastuti, S.Pd.", nip: "19930424 202012 2 015", role: "Koordinator Tatib" },
+    { name: "Ani Rosidah, S.Pd.", nip: "19791227 202121 2 006", role: "Penanggung Jawab Tatib" },
+    { name: "Rizqi Puspita Dewi, S.Pd.", nip: "19940625 202012 2 014", role: "Guru BK" },
+    { name: "Supa'at, S.Pd.", nip: "19690726 200604 1 003", role: "Penanggung Jawab Tatib" },
+    { name: "Ema Mufidatus S., S.Pd.", nip: "19830112 202421 2 009", role: "Penanggung Jawab Tatib" }
+  ];
+
+  var DEFAULT_WALI_KELAS_24 = [
+    { no: 1, className: "VII-A", name: "Sumartiyah, S.Pd.", nip: "19710716 199803 2 002", gol: "IV/b" },
+    { no: 2, className: "VII-B", name: "Ani Rosidah, S.Pd.", nip: "19791227 202121 2 006", gol: "III/a" },
+    { no: 3, className: "VII-C", name: "Ema Mufidatus S, S.Pd.", nip: "19830112 202421 2 009", gol: "III/a" },
+    { no: 4, className: "VII-D", name: "Millah Arikatul Antikah, S.E.", nip: "19950103 202521 2 078", gol: "-" },
+    { no: 5, className: "VII-E", name: "Luqman Rahmanto, S.Pd.", nip: "19950829 202521 1 066", gol: "-" },
+    { no: 6, className: "VII-F", name: "Auliya Maghfiroh, S. PdI.", nip: "19930620 202012 2 015", gol: "III/a" },
+    { no: 7, className: "VII-G", name: "Rizqi Puspita Dewi, S. Pd.", nip: "19940625 202012 2 014", gol: "III/a" },
+    { no: 8, className: "VII-H", name: "Setyo Purwantini, S.Pd.", nip: "19700330 200701 2 009", gol: "IV/a" },
+    { no: 9, className: "VIII-A", name: "Dewi Neny Triana, M.Pd.", nip: "19741006 200701 2 014", gol: "IV/b" },
+    { no: 10, className: "VIII-B", name: "Meineni Prihartini, S.Pd.", nip: "19680530 199801 1 001", gol: "IV/b" },
+    { no: 11, className: "VIII-C", name: "Andik Susanto, S.Pd.", nip: "19680506 199802 1 002", gol: "IV/b" },
+    { no: 12, className: "VIII-D", name: "Nurul Fikriyah, S. Pd.", nip: "19940102 202012 2 013", gol: "III/b" },
+    { no: 13, className: "VIII-E", name: "Umi Nadia, S.Pd.", nip: "19730420 202521 2 003", gol: "III/a" },
+    { no: 14, className: "VIII-F", name: "Umi Masriatin, S.Pd.", nip: "19700825 200801 2 011", gol: "IV/a" },
+    { no: 15, className: "VIII-G", name: "Erni Puji Lestari, S.Pd.", nip: "19690722 199412 2 003", gol: "IV/b" },
+    { no: 16, className: "VIII-H", name: "Kasminingsih, S.Pd.", nip: "19800629 200701 2 005", gol: "IV/b" },
+    { no: 17, className: "IX-A", name: "Masripah Farikah, S.Pd.", nip: "19690813 202221 2 002", gol: "III/a" },
+    { no: 18, className: "IX-B", name: "Ummu Hanik, S.Pd.", nip: "19721207 199802 2 003", gol: "IV/b" },
+    { no: 19, className: "IX-C", name: "Purnomo, S.Pd.", nip: "19690803 199802 1 004", gol: "IV/b" },
+    { no: 20, className: "IX-D", name: "Yayuk Purwantini, S.Pd.", nip: "19700910 200012 2 002", gol: "IV/b" },
+    { no: 21, className: "IX-E", name: "Sopi'i, S.Pd.", nip: "19680405 198904 1 001", gol: "III/c" },
+    { no: 22, className: "IX-F", name: "Firmansyah Adi W., S. Kom.", nip: "19841031 202221 1 002", gol: "III/a" },
+    { no: 23, className: "IX-G", name: "Iwan Winardi, S.Pd.", nip: "19750528 200701 1 011", gol: "IV/b" },
+    { no: 24, className: "IX-H", name: "Retno Anggraeni, S.Pd.", nip: "19760415 200801 2 015", gol: "IV/a" }
+  ];
+
+  function normClassKey(cn) {
+    return String(cn || "").toUpperCase().replace(/[^A-Z0-9]+/g, "").replace(/^KELAS/, "");
+  }
+
+  function getHomeroomForClass(className, tCfg, staffList) {
+    var key = normClassKey(className);
+    if (!key) return null;
+    if (Array.isArray(staffList)) {
+      var stMatch = staffList.find(function (m) {
+        if (!m) return false;
+        var hr = m.homeroomClass || m.waliKelas || "";
+        return hr && normClassKey(hr) === key;
+      });
+      if (stMatch) return { name: stMatch.name || "", nip: stMatch.nip || "", className: className };
+    }
+    var customWali = (tCfg && Array.isArray(tCfg.waliList) && tCfg.waliList.length) ? tCfg.waliList : DEFAULT_WALI_KELAS_24;
+    var found = customWali.find(function (w) { return normClassKey(w.className) === key; });
+    if (found) return { name: found.name, nip: found.nip, gol: found.gol || "-", className: found.className };
+    return null;
+  }
+
+  function formatNextLetterNumber(tCfg, year) {
+    var yr = String(year || new Date().getFullYear());
+    var cnt = Math.max(1, Number((tCfg && tCfg.letterCounter) || 0) + 1);
+    var p3 = String(cnt);
+    while (p3.length < 3) p3 = "0" + p3;
+    return "420/" + p3 + "/416-101.47/" + yr;
+  }
+
+  function computeDashboardCharts(records, students, semesterName) {
+    var arr = Array.isArray(records) ? records : [];
+    var stuArr = Array.isArray(students) ? students : [];
+    var isGenap = /genap/i.test(String(semesterName || ""));
+    var months = isGenap
+      ? [{ m: "01", lbl: "Jan" }, { m: "02", lbl: "Feb" }, { m: "03", lbl: "Mar" }, { m: "04", lbl: "Apr" }, { m: "05", lbl: "Mei" }, { m: "06", lbl: "Jun" }]
+      : [{ m: "07", lbl: "Jul" }, { m: "08", lbl: "Agu" }, { m: "09", lbl: "Sep" }, { m: "10", lbl: "Okt" }, { m: "11", lbl: "Nov" }, { m: "12", lbl: "Des" }];
+    var mCounts = {};
+    months.forEach(function (x) { mCounts[x.m] = { label: x.lbl, monthNum: x.m, cases: 0, points: 0 }; });
+
+    var codeMap = {};
+    var stuNegMap = {};
+    var clsStuSet = {};
+    var clsPtsMap = {};
+    var catalog = getCatalog([]);
+    var catLookup = {};
+    catalog.forEach(function (it) { catLookup[String(it.code || "").toUpperCase()] = it.label || it.violationLabel || ""; });
+
+    var totalCases = 0, totalNeg = 0, totalPos = 0;
+    arr.forEach(function (p) {
+      if (!p) return;
+      var pts = Number(p.points || 0);
+      if (p.type === "PRESTASI") { totalPos += pts; return; }
+      totalCases += 1;
+      totalNeg += pts;
+
+      var ds = String(p.date || "").slice(0, 10);
+      var mm = ds.slice(5, 7);
+      if (mCounts[mm]) { mCounts[mm].cases += 1; mCounts[mm].points += pts; }
+
+      var cCode = String(p.code || "LAIN").trim().toUpperCase() || "LAIN";
+      if (!codeMap[cCode]) {
+        codeMap[cCode] = { code: cCode, label: catLookup[cCode] || p.desc || p.category || "Lainnya", cases: 0, points: 0 };
+      }
+      codeMap[cCode].cases += 1;
+      codeMap[cCode].points += pts;
+
+      var cn = String(p.className || "-").trim() || "-";
+      var sKey = String(p.studentId || p.studentName || "").trim().toLowerCase() + "|" + cn;
+      if (!stuNegMap[sKey]) stuNegMap[sKey] = 0;
+      stuNegMap[sKey] += pts;
+      if (!clsStuSet[cn]) clsStuSet[cn] = {};
+      clsStuSet[cn][sKey] = 1;
+      clsPtsMap[cn] = (clsPtsMap[cn] || 0) + pts;
+    });
+
+    var perMonth = months.map(function (x) { return mCounts[x.m]; });
+    var perCode = Object.keys(codeMap).map(function (k) { return codeMap[k]; }).sort(function (a, b) { return b.cases - a.cases || b.points - a.points; });
+    var perClassStudents = Object.keys(clsStuSet).map(function (cn) { return { className: cn, count: Object.keys(clsStuSet[cn]).length }; }).sort(function (a, b) { return b.count - a.count || a.className.localeCompare(b.className, "id", { numeric: true }); });
+    var perClassPoints = Object.keys(clsPtsMap).map(function (cn) { return { className: cn, points: clsPtsMap[cn] }; }).sort(function (a, b) { return b.points - a.points || a.className.localeCompare(b.className, "id", { numeric: true }); });
+
+    var attentionCount = Object.keys(stuNegMap).filter(function (k) { return stuNegMap[k] >= 20; }).length;
+    var denom = Math.max(stuArr.length, Object.keys(stuNegMap).length, 1);
+    var avgPoints = totalNeg > 0 ? Math.round(-totalNeg / denom) : 0;
+
+    return {
+      totalCases: totalCases,
+      totalNeg: totalNeg,
+      totalPos: totalPos,
+      attentionCount: attentionCount,
+      avgPoints: avgPoints,
+      perMonth: perMonth,
+      perCode: perCode,
+      perClassStudents: perClassStudents,
+      perClassPoints: perClassPoints,
+      stuNegMap: stuNegMap
+    };
+  }
+
+  function buildMonthlyTrendChartSvg(perMonth) {
+    var rows = Array.isArray(perMonth) ? perMonth : [];
+    var maxVal = Math.max(1, rows.reduce(function (m, r) { return Math.max(m, r.cases); }, 0));
+    var W = 520, H = 205, base = 168, ch = 128;
+    var colW = rows.length ? (W - 40) / rows.length : 70;
+    var barW = Math.min(48, Math.max(26, colW - 22));
+    var bars = rows.map(function (r, idx) {
+      var bh = r.cases > 0 ? Math.max(12, Math.round((r.cases / maxVal) * ch)) : 4;
+      var x = 20 + idx * colW + (colW - barW) / 2;
+      var y = base - bh;
+      var fill = r.cases > 0 ? "#162f4f" : "rgba(148,163,184,0.28)";
+      return '<g>' +
+        '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW + '" height="' + bh + '" rx="6" fill="' + fill + '">' +
+        '<title>' + esc(r.label) + ': ' + r.cases + ' pelanggaran (-' + r.points + ' poin)</title></rect>' +
+        '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + Math.max(16, y - 7).toFixed(1) + '" text-anchor="middle" font-size="11.5" font-weight="800" fill="currentColor">' + r.cases + '</text>' +
+        '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + (base + 20) + '" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.72">' + esc(r.label) + '</text>' +
+      '</g>';
+    }).join("");
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block;color:var(--text);">' +
+      '<line x1="16" y1="' + base + '" x2="' + (W - 16) + '" y2="' + base + '" stroke="currentColor" stroke-opacity="0.16" stroke-width="1"/>' +
+      bars + '</svg>';
+  }
+
+  function buildCodeDistBarsHtml(perCode) {
+    var rows = (Array.isArray(perCode) ? perCode : []).slice(0, 6);
+    if (!rows.length) return '<div class="tatib-empty-chart">Belum ada kode pelanggaran tercatat.</div>';
+    var maxC = Math.max(1, rows[0].cases);
+    return rows.map(function (r) {
+      var pct = Math.max(4, Math.round((r.cases / maxC) * 100));
+      var shortLbl = String(r.label || "").slice(0, 38) + (String(r.label || "").length > 38 ? "…" : "");
+      return '<button type="button" class="tatib-hbar-row" data-tatib-jump-code="' + esc(r.code) + '" title="Klik untuk filter riwayat kode ' + esc(r.code) + '">' +
+        '<div class="tatib-hbar-meta"><span><strong>' + esc(r.code) + '</strong> — ' + esc(shortLbl) + '</span><strong>' + r.cases + '</strong></div>' +
+        '<div class="tatib-hbar-track"><div class="tatib-hbar-fill is-amber" style="width:' + pct + '%;"></div></div>' +
+      '</button>';
+    }).join("");
+  }
+
+  function buildClassStudentsBarsHtml(perClassStudents) {
+    var rows = (Array.isArray(perClassStudents) ? perClassStudents : []).slice(0, 8);
+    if (!rows.length) return '<div class="tatib-empty-chart">Belum ada siswa tercatat melanggar.</div>';
+    var maxC = Math.max(1, rows[0].count);
+    return rows.map(function (r) {
+      var pct = Math.max(5, Math.round((r.count / maxC) * 100));
+      return '<button type="button" class="tatib-hbar-row is-inline" data-tatib-jump-cls="' + esc(r.className) + '" title="Klik untuk filter riwayat kelas ' + esc(r.className) + '">' +
+        '<span class="tatib-hbar-cls">' + esc(r.className) + '</span>' +
+        '<div class="tatib-hbar-track"><div class="tatib-hbar-fill is-navy" style="width:' + pct + '%;"></div></div>' +
+        '<strong class="tatib-hbar-val">' + r.count + '</strong>' +
+      '</button>';
+    }).join("");
+  }
+
+  function buildClassPointsBarsHtml(perClassPoints) {
+    var rows = (Array.isArray(perClassPoints) ? perClassPoints : []).slice(0, 8);
+    if (!rows.length) return '<div class="tatib-empty-chart">Belum ada akumulasi poin minus kelas.</div>';
+    var maxP = Math.max(1, rows[0].points);
+    return rows.map(function (r) {
+      var pct = Math.max(5, Math.round((r.points / maxP) * 100));
+      return '<button type="button" class="tatib-hbar-row is-inline" data-tatib-jump-cls="' + esc(r.className) + '" title="Klik untuk filter riwayat kelas ' + esc(r.className) + '">' +
+        '<span class="tatib-hbar-cls">' + esc(r.className) + '</span>' +
+        '<div class="tatib-hbar-track"><div class="tatib-hbar-fill is-red" style="width:' + pct + '%;"></div></div>' +
+        '<strong class="tatib-hbar-val is-red">-' + r.points + '</strong>' +
+      '</button>';
+    }).join("");
+  }
+
+  // Draf Surat Undangan Wali Murid (PDF Hal. 1: BK & Wali Kelas, PDF Hal. 4: Pengembalian HP / Tatib)
+  function buildUndanganWaliMuridHtml(opts) {
+    opts = opts || {};
+    var school = opts.school || {};
+    var isTatibHp = opts.draftType === "tatib_hp";
+    var nomor = String(opts.nomor || "420/    /416-101.47/" + new Date().getFullYear());
+    var hal = String(opts.hal || "Undangan Wali Murid");
+    var stuName = String(opts.studentName || "................................").trim() || "................................";
+    var stuClass = String(opts.className || "........").trim() || "........";
+    var meetObj = formatLongDateId(opts.meetDateIso || "");
+    var meetDateDisplay = opts.meetDateIso ? (meetObj.day + ", " + meetObj.date) : "........................................";
+    var meetTime = String(opts.meetTime || (isTatibHp ? "08.00 WIB" : "10.00 WIB"));
+    var meetPlace = String(opts.meetPlace || (isTatibHp ? "Ruang Tatib" : "Ruang Kepala Sekolah"));
+    var meetWith = String(opts.meetWith || (isTatibHp ? "Koordinator Tatib & Wali Kelas" : "Guru BK & Wali Kelas"));
+    var purpose = String(opts.purpose || (isTatibHp ? "Pengembalian HP" : "Koordinasi tentang perkembangan putra/putri"));
+    var signCity = String(opts.signPlace || school.schoolCity || "Gondang").trim() || "Gondang";
+    var signObj = formatLongDateId(opts.signDateIso || "");
+    var signDateDisplay = signCity + ", " + (opts.signDateIso ? signObj.date : "....................");
+    var waliName = String(opts.homeroomName || "................................");
+    var waliNip = String(opts.homeroomNip || "-");
+    var picName = String(opts.picName || (isTatibHp ? "Ratna Hastuti, S.Pd." : "Rizqi Puspita Dewi, S.Pd."));
+    var picNip = String(opts.picNip || (isTatibHp ? "19930424 202012 2 015" : "19940625 202012 2 014"));
+    var picRole = String(opts.picRole || (isTatibHp ? "Koordinator Tatib" : "Guru BK"));
+    var wakaName = String(opts.wakaName || DEFAULT_WAKA_KESISWAAN.name);
+    var wakaNip = String(opts.wakaNip || DEFAULT_WAKA_KESISWAAN.nip);
+    var tembusan = String(opts.tembusan !== undefined ? opts.tembusan : (isTatibHp ? "Penanggung Jawab Tatib" : ""));
+    var schName = String(school.schoolName || "SMPN 1 GONDANG").toUpperCase();
+    var logoKab = school.logoKabUrl || "assets/logo-kab.png";
+
+    return '<div style="font-family:\'Times New Roman\',Times,serif;font-size:11pt;line-height:1.5;color:#0f172a;">' +
+      '<div style="display:flex;align-items:center;gap:12px;border-bottom:3.5px double #0f172a;padding-bottom:8px;margin-bottom:14px;">' +
+        '<img src="' + esc(logoKab) + '" alt="Logo" onerror="this.style.visibility=\'hidden\'" style="width:62px;height:68px;object-fit:contain;flex-shrink:0;" />' +
+        '<div style="flex:1;text-align:center;line-height:1.22;">' +
+          '<div style="font-size:12pt;font-weight:700;">PEMERINTAH KABUPATEN ' + esc((school.city || "MOJOKERTO").toUpperCase()) + '</div>' +
+          '<div style="font-size:11.5pt;font-weight:700;">DINAS PENDIDIKAN</div>' +
+          '<div style="font-size:15.5pt;font-weight:900;letter-spacing:.4px;">' + esc(schName) + '</div>' +
+          '<div style="font-size:8.8pt;">Jalan Raya Karangkuten Gondang – Mojokerto Telp. (0321) 510041 KP. 61372</div>' +
+          '<div style="font-size:8.3pt;">E-Mail : smpn1gondangmojokerto@gmail.com &nbsp; Facebook : http://facebook.com/smpn1gondangmojokerto</div>' +
+          '<div style="font-size:8.5pt;font-weight:700;">NPSN. ' + esc(school.npsn || "20502646") + ' &nbsp;&nbsp;&nbsp; NSS. 201050316048 &nbsp;&nbsp;&nbsp; NIS. 200480</div>' +
+        '</div>' +
+      '</div>' +
+      '<table style="border:0;border-collapse:collapse;font-size:11pt;margin-bottom:16px;">' +
+        '<tr><td style="border:0;padding:1px 16px 1px 0;width:82px;">Nomor</td><td style="border:0;padding:1px 6px;">:</td><td style="border:0;padding:1px 0;">' + esc(nomor) + '</td></tr>' +
+        '<tr><td style="border:0;padding:1px 16px 1px 0;">Hal</td><td style="border:0;padding:1px 6px;">:</td><td style="border:0;padding:1px 0;"><strong>' + esc(hal) + '</strong></td></tr>' +
+      '</table>' +
+      '<div style="margin-left:52%;margin-bottom:18px;">' +
+        'Kepada<br>Yth. Bapak dan Ibu Orang Tua dari<br>' +
+        '<div style="font-weight:800;text-decoration:underline;margin:4px 0;">' + esc(stuName.toUpperCase()) + '</div>' +
+        'Kelas ' + esc(stuClass) +
+      '</div>' +
+      '<p style="margin:0 0 8px;">Mengharap dengan hormat kehadiran Bapak/Ibu pada :</p>' +
+      '<table style="border:0;border-collapse:collapse;font-size:11pt;margin:0 0 14px 36px;">' +
+        '<tr><td style="border:0;padding:2.5px 12px 2.5px 0;width:130px;">Hari dan Tanggal</td><td style="border:0;padding:2.5px 6px;">:</td><td style="border:0;padding:2.5px 0;"><strong>' + esc(meetDateDisplay) + '</strong></td></tr>' +
+        '<tr><td style="border:0;padding:2.5px 12px 2.5px 0;">Pukul</td><td style="border:0;padding:2.5px 6px;">:</td><td style="border:0;padding:2.5px 0;">' + esc(meetTime) + '</td></tr>' +
+        '<tr><td style="border:0;padding:2.5px 12px 2.5px 0;">Tempat</td><td style="border:0;padding:2.5px 6px;">:</td><td style="border:0;padding:2.5px 0;">' + esc(meetPlace) + '</td></tr>' +
+        '<tr><td style="border:0;padding:2.5px 12px 2.5px 0;">Untuk menemui</td><td style="border:0;padding:2.5px 6px;">:</td><td style="border:0;padding:2.5px 0;">' + esc(meetWith) + '</td></tr>' +
+        '<tr><td style="border:0;padding:2.5px 12px 2.5px 0;">Keperluan</td><td style="border:0;padding:2.5px 6px;">:</td><td style="border:0;padding:2.5px 0;"><strong>' + esc(purpose) + '</strong></td></tr>' +
+      '</table>' +
+      '<p style="text-align:justify;margin:0 0 26px;">Demikian surat undangan ini, atas perhatian dan kehadiran Bapak / Ibu kami sampaikan terima kasih.</p>' +
+      '<table style="width:100%;border:0;border-collapse:collapse;table-layout:fixed;font-size:10.5pt;page-break-inside:avoid;">' +
+        '<tr>' +
+          '<td style="border:0;width:52%;vertical-align:top;padding-right:12px;">' +
+            '<br>' + (isTatibHp ? '<br>' : '') + 'Wali Kelas' +
+            '<div style="height:58px;"></div>' +
+            '<strong><u>' + esc(waliName) + '</u></strong><br>NIP. ' + esc(waliNip) +
+          '</td>' +
+          '<td style="border:0;width:48%;vertical-align:top;padding-left:12px;">' +
+            '<span class="sim-sig-date" data-city="' + esc(signCity + ', ') + '">' + esc(signDateDisplay) + '</span><br>' +
+            (isTatibHp ? 'A.n. Kepala ' + esc(schName) + '<br>' : '') +
+            esc(picRole) +
+            '<div style="height:58px;"></div>' +
+            '<strong><u>' + esc(picName) + '</u></strong><br>NIP. ' + esc(picNip) +
+          '</td>' +
+        '</tr>' +
+      '</table>' +
+      (!isTatibHp ? (
+        '<div style="text-align:center;margin-top:24px;font-size:10.5pt;page-break-inside:avoid;">' +
+          'Mengetahui<br>A.n. Kepala ' + esc(schName) + '<br>Waka Kesiswaan' +
+          '<div style="height:58px;"></div>' +
+          '<strong><u>' + esc(wakaName) + '</u></strong><br>NIP. ' + esc(wakaNip) +
+        '</div>'
+      ) : '') +
+      '<div style="margin-top:26px;font-size:10pt;">Tembusan :' + (tembusan ? '<br>' + esc(tembusan) : '') + '</div>' +
+    '</div>';
+  }
+
   function esc(v) {
     return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
@@ -355,13 +646,24 @@
     DEFAULT_PRESTASI_ITEMS: DEFAULT_PRESTASI_ITEMS,
     KONSEKUENSI_TABLE: KONSEKUENSI_TABLE,
     SPECIAL_RULES: SPECIAL_RULES,
+    DEFAULT_WAKA_KESISWAAN: DEFAULT_WAKA_KESISWAAN,
+    DEFAULT_PENANGGUNG_JAWAB_TATIB: DEFAULT_PENANGGUNG_JAWAB_TATIB,
+    DEFAULT_WALI_KELAS_24: DEFAULT_WALI_KELAS_24,
+    getHomeroomForClass: getHomeroomForClass,
+    formatNextLetterNumber: formatNextLetterNumber,
     getKonsekuensiForPoints: getKonsekuensiForPoints,
     getCatalog: getCatalog,
     filterRecordsByPeriod: filterRecordsByPeriod,
     computeAnalytics: computeAnalytics,
+    computeDashboardCharts: computeDashboardCharts,
+    buildMonthlyTrendChartSvg: buildMonthlyTrendChartSvg,
+    buildCodeDistBarsHtml: buildCodeDistBarsHtml,
+    buildClassStudentsBarsHtml: buildClassStudentsBarsHtml,
+    buildClassPointsBarsHtml: buildClassPointsBarsHtml,
     buildClassBarChartSvg: buildClassBarChartSvg,
     buildCategoryDonutSvg: buildCategoryDonutSvg,
     buildSuratPernyataanHtml: buildSuratPernyataanHtml,
+    buildUndanganWaliMuridHtml: buildUndanganWaliMuridHtml,
     buildLaporanAkhirTatibHtml: buildLaporanAkhirTatibHtml
   };
 })(window);

@@ -1577,6 +1577,108 @@ footer { margin-top: 24px; border-top: 1px solid var(--border); padding: 24px 0 
   .cv-tpl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cv-preview-stage { padding: 8px; }
 }
+
+/* Dashboard E-Poin TATIB bergaya tatatertib.cipta.app */
+.tatib-nav-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 10px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+}
+.tatib-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.tatib-nav-btn:hover { color: var(--text); background: var(--surface); border-color: var(--border); }
+.tatib-nav-btn.is-active {
+  background: #162f4f;
+  color: #ffffff;
+  border-color: #162f4f;
+  box-shadow: 0 3px 10px rgba(22, 47, 79, 0.25);
+}
+.tatib-nav-btn .tatib-dot {
+  width: 6px; height: 6px; border-radius: 50%; background: #f97316; display: none;
+}
+.tatib-nav-btn.is-active .tatib-dot { display: inline-block; }
+.tatib-section.is-hidden { display: none !important; }
+.tatib-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.tatib-kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+.tatib-kpi-label { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.05em; color: var(--text-muted); text-transform: uppercase; }
+.tatib-kpi-val { font-size: 1.9rem; font-weight: 900; margin: 4px 0 2px; line-height: 1.1; color: var(--text); }
+.tatib-kpi-val.is-warn { color: #d97706; }
+.tatib-kpi-val.is-red { color: #dc2626; }
+.tatib-kpi-sub { font-size: 0.74rem; color: var(--text-muted); }
+.tatib-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.tatib-hbar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 5px 4px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--text);
+}
+.tatib-hbar-row:hover { background: var(--surface-soft); }
+.tatib-hbar-row.is-inline {
+  display: grid;
+  grid-template-columns: 62px 1fr 48px;
+  align-items: center;
+  gap: 8px;
+}
+.tatib-hbar-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.76rem; }
+.tatib-hbar-cls { font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
+.tatib-hbar-val { font-size: 0.78rem; text-align: right; }
+.tatib-hbar-val.is-red { color: #dc2626; }
+.tatib-hbar-track {
+  width: 100%;
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.22);
+  overflow: hidden;
+}
+.tatib-hbar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+.tatib-hbar-fill.is-amber { background: #ea580c; }
+.tatib-hbar-fill.is-navy { background: #162f4f; }
+.tatib-hbar-fill.is-red { background: #dc2626; }
+.tatib-empty-chart { font-size: 0.8rem; color: var(--text-muted); text-align: center; padding: 18px 8px; }
+@media (max-width: 900px) {
+  .tatib-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tatib-charts-grid { grid-template-columns: 1fr; }
+}
 .version-pill-btn { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface-soft); color: var(--text); font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700; cursor: pointer; }
 
 /* Navigasi Dock Bar Multi-Device + Drawer "Lainnya" (gaya #bnav Foto Referensi) */

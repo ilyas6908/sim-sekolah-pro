@@ -131,10 +131,14 @@
       ljkSessions: [],
       questions: [],
       bkPoints: [],
+      tatibLetters: [],
       tatibConfig: {
-        coordinatorName: "",
-        coordinatorNip: "",
+        coordinatorName: "Ratna Hastuti, S.Pd.",
+        coordinatorNip: "19930424 202012 2 015",
         coordinatorStaffId: "",
+        wakaName: "Ahmad Sukrisno A.H., S.Pd., M.H.",
+        wakaNip: "19910222 202012 1 006",
+        letterCounter: 0,
         customItems: []
       },
       anecdotes: [],
@@ -195,7 +199,7 @@
   var YEAR_SCOPED_KEYS = ["students", "sarpras"];
   var PERIOD_SCOPED_KEYS = [
     "kktpThreshold", "weights", "attendance", "leaveRequests", "habits",
-    "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes",
+    "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "tatibLetters", "anecdotes",
     "journals", "dispositions", "outgoingLetters", "outgoingMailSeq", "financeEntries",
     "wakaBell", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes",
     "wakaConfig", "announcements", "agendas", "effectiveWeeks", "kepsekApprovals"
@@ -513,7 +517,7 @@
     base.version = "3.37.1";
     base.build = 61;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
-    ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements", "agendas"].forEach(function (colKey) {
+    ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "tatibLetters", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements", "agendas"].forEach(function (colKey) {
       if (!Array.isArray(base[colKey])) base[colKey] = [];
       var seenIds = {};
       base[colKey].forEach(function (item, idx) {
