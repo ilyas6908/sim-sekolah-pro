@@ -892,9 +892,11 @@
       return;
     }
     if (isUserEditingWorkspace() && typeof global.confirm === "function") {
-      var okProceed = global.confirm("Ada draft belum disimpan pada formulir aktif. Simpan dulu agar ketikan aman — tetap sinkronkan sekarang?");
+      var dirtyLbl = (_dirtyFormInfo && _dirtyFormInfo.label) ? (" \"" + _dirtyFormInfo.label + "\"" + (_dirtyFormInfo.fieldLabel ? " (" + _dirtyFormInfo.fieldLabel + ")" : "")) : "";
+      var okProceed = global.confirm("Ada draft belum disimpan pada" + (dirtyLbl || " formulir aktif") + ". Simpan dulu agar ketikan aman — tetap sinkronkan sekarang?");
       if (!okProceed) return;
       _wsFormDirty = false;
+      _dirtyFormInfo = null;
     }
     var btnNow = document.getElementById("wsSyncNowBtn");
     var origLbl = btnNow ? btnNow.textContent : "Sinkron Sekarang";
@@ -3095,6 +3097,7 @@
   // DIRTY FORM GUARD, AUTO-SAVE DRAFT LOKAL & POST-SAVE SYNC
   // =========================================================================
   var _wsFormDirty = false;
+  var _dirtyFormInfo = null;
   var _deferredWsSyncRender = false;
   var _lastLocalMutateMs = 0;
   var _draftSaveTimer = null;
@@ -3102,7 +3105,117 @@
   var _lastDeferredToastRev = 0;
   var DRAFT_PREFIX = "sim_form_draft_v1:";
   try { _lastSyncToastRev = Number(sessionStorage.getItem("sim_last_sync_toast_rev") || 0) || 0; } catch (e) {}
-  var FILTER_ID_RE = /^(?:stuSearchInp|stuClsFilter|stuReadyFilter|jrnFilter|gtkReadyFilter|attDatePick|attClsFilter|grdClsFilter|rekapMonthSel|menuSearchInput|cmdPaletteInput|gtkImportMode|stuImportMode|gtkCsvInput|stuCsvInput|wkImportFile|inpRestoreJson|inpRestoreAes|cbtResImport)/i;
+  var FILTER_ID_RE = /^(?:stuSearchInp|stuClsFilter|stuReadyFilter|jrnFilter|gtkReadyFilter|attDatePick|attClsFilter|grdClsFilter|rekapMonthSel|menuSearchInput|cmdPaletteInput|gtkImportMode|stuImportMode|gtkCsvInput|stuCsvInput|wkImportFile|inpRestoreJson|inpRestoreAes|cbtResImport|tatibGlobalSearch|bkStuSearch|bkTblSearch|bkTblCls|bkTblType|tatibChartMode|tatibRefDay|tatibRefMonth)/i;
+
+  var FRIENDLY_FORM_NAMES = {
+    authorityPolicyForm: "Kebijakan Kewenangan",
+    recoveryPukForm: "Kode PUK Darurat",
+    bkForm: "Catat E-Poin TATIB",
+    jurnalForm: "Jurnal Mengajar",
+    studentForm: "Data Siswa",
+    gtkForm: "Data GTK / Guru",
+    schoolForm: "Profil Sekolah",
+    financeForm: "Kas BOS",
+    sarprasForm: "Sarpras",
+    rppForm: "Studio RPP+",
+    srForm: "Surat Resmi",
+    agendaForm: "Agenda & Pengumuman",
+    annForm: "Pengumuman Sekolah",
+    dispForm: "E-Disposisi",
+    leaveForm: "Izin / Cuti",
+    habForm: "Jurnal 7 Kebiasaan",
+    ewForm: "Minggu Efektif",
+    wakaForm: "Jadwal Waka",
+    partnerForm: "Mitra Pendidikan",
+    qForm: "Bank Soal CBT"
+  };
+
+  function getReadableFormLabel(form) {
+    if (!form) return "Formulir Aktif";
+    var explicit = form.getAttribute && form.getAttribute("data-draft-label");
+    if (explicit) return String(explicit).trim();
+    if (form.id && FRIENDLY_FORM_NAMES[form.id]) return FRIENDLY_FORM_NAMES[form.id];
+    var h = form.querySelector && form.querySelector("h4, h3, legend, .edit-banner span");
+    if (h && h.textContent) {
+      var txt = h.textContent.replace(/\s+/g, " ").trim();
+      if (txt) return txt.length > 42 ? (txt.slice(0, 41) + "…") : txt;
+    }
+    var wt = document.getElementById("wsTitle");
+    if (wt && wt.textContent) return wt.textContent.trim();
+    return form.id || "Formulir Aktif";
+  }
+
+  function getReadableFieldLabel(el, form) {
+    if (!el) return "";
+    var txt = "";
+    try {
+      if (el.id && form && form.querySelector) {
+        var lf = form.querySelector('label[for="' + el.id + '"]');
+        if (lf && lf.textContent) txt = lf.textContent;
+      }
+      if (!txt && el.closest) {
+        var grp = el.closest(".field-group");
+        var gl = grp && grp.querySelector(".field-label, label");
+        if (gl && gl.textContent) txt = gl.textContent;
+        if (!txt) {
+          var lbl = el.closest("label");
+          if (lbl && lbl.textContent) txt = lbl.textContent;
+        }
+      }
+      if (!txt) txt = el.getAttribute("placeholder") || el.getAttribute("aria-label") || "";
+    } catch (e) {}
+    txt = String(txt || "").replace(/\s+/g, " ").replace(/[:*]+$/, "").trim();
+    return txt.length > 32 ? (txt.slice(0, 31) + "…") : txt;
+  }
+
+  function recordDirtySource(form, targetEl) {
+    var f = form || (targetEl && targetEl.closest && targetEl.closest("form")) || null;
+    var fId = (f && f.id) || "";
+    var secEl = targetEl && targetEl.closest ? targetEl.closest("[data-tatib-sec]") : null;
+    var tatibSec = secEl ? secEl.getAttribute("data-tatib-sec") : (wsCtx.activeId === "habits_wali" && wsCtx.subTab === "bk" ? (wsCtx.tatibView || "") : "");
+    _dirtyFormInfo = {
+      formId: fId,
+      label: getReadableFormLabel(f),
+      fieldId: (targetEl && targetEl.id) || "",
+      fieldLabel: getReadableFieldLabel(targetEl, f),
+      wsId: wsCtx.activeId || "",
+      subTab: wsCtx.subTab || "",
+      tatibView: tatibSec || "",
+      updatedAt: Date.now()
+    };
+  }
+
+  function jumpToDirtyForm() {
+    var info = _dirtyFormInfo;
+    if (!info) return;
+    var focusTarget = function () {
+      if (info.tatibView) {
+        var tvBtn = document.querySelector('[data-tatib-view="' + info.tatibView + '"]');
+        if (tvBtn) tvBtn.click();
+      }
+      var targetForm = info.formId ? document.getElementById(info.formId) : null;
+      var targetField = info.fieldId ? document.getElementById(info.fieldId) : null;
+      var scrollNode = targetForm || targetField;
+      if (scrollNode && typeof scrollNode.scrollIntoView === "function") {
+        scrollNode.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      if (targetForm && targetForm.classList) {
+        targetForm.classList.remove("ws-dirty-jump-focus");
+        void targetForm.offsetWidth;
+        targetForm.classList.add("ws-dirty-jump-focus");
+        setTimeout(function () { targetForm.classList.remove("ws-dirty-jump-focus"); }, 2800);
+      }
+      if (targetField && typeof targetField.focus === "function") {
+        setTimeout(function () { try { targetField.focus({ preventScroll: true }); } catch (e) { try { targetField.focus(); } catch (e2) {} } }, 280);
+      }
+    };
+    if (info.wsId && (wsCtx.activeId !== info.wsId || (info.subTab && wsCtx.subTab !== info.subTab))) {
+      openWorkspace(info.wsId, info.subTab, true);
+      setTimeout(focusTarget, 160);
+    } else {
+      focusTarget();
+    }
+  }
 
   function isDraftEligibleForm(form) {
     if (!form || !form.tagName || String(form.tagName).toUpperCase() !== "FORM") return false;
@@ -3277,6 +3390,13 @@
     var draftBadge = document.getElementById("wsDraftStatusBadge");
     if (draftBadge) {
       draftBadge.style.display = _wsFormDirty ? "inline-flex" : "none";
+      if (_wsFormDirty) {
+        var dName = (_dirtyFormInfo && _dirtyFormInfo.label) ? _dirtyFormInfo.label : "Formulir Aktif";
+        var fName = (_dirtyFormInfo && _dirtyFormInfo.fieldLabel) ? (" (" + _dirtyFormInfo.fieldLabel + ")") : "";
+        draftBadge.textContent = "Belum disimpan: " + dName + " ↗";
+        draftBadge.title = "Bagian belum disimpan: " + dName + fName + " — klik untuk langsung menuju formulir ini.";
+        draftBadge.setAttribute("aria-label", draftBadge.title);
+      }
     }
     var deferBar = document.getElementById("wsSyncDeferredBanner");
     if (!deferBar) return;
@@ -3327,6 +3447,7 @@
   function clearWsFormDirty(opts) {
     opts = opts || {};
     _wsFormDirty = false;
+    _dirtyFormInfo = null;
     if (opts.clearDraftId) clearFormDraft(opts.clearDraftId);
     if (_draftSaveTimer) { clearTimeout(_draftSaveTimer); _draftSaveTimer = null; }
     var hadDefer = _deferredWsSyncRender;
@@ -3363,15 +3484,22 @@
       var form = (t.closest && t.closest("form")) || null;
       if ((tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") && form) {
         _wsFormDirty = true;
+        recordDirtySource(form, t);
         updateDraftAndSyncBadges();
         scheduleFormDraftSave(form);
       } else if (t.getAttribute && (t.getAttribute("data-jatt-code") || t.hasAttribute("data-jatt-note"))) {
         _wsFormDirty = true;
-        updateDraftAndSyncBadges();
         var jf = document.getElementById("jurnalForm");
+        recordDirtySource(jf, t);
+        updateDraftAndSyncBadges();
         if (jf) scheduleFormDraftSave(jf);
       }
     };
+    var draftBadgeBtn = document.getElementById("wsDraftStatusBadge");
+    if (draftBadgeBtn && !draftBadgeBtn.dataset.jumpBound) {
+      draftBadgeBtn.dataset.jumpBound = "1";
+      draftBadgeBtn.addEventListener("click", jumpToDirtyForm);
+    }
     wsEl.addEventListener("input", markIfEntry);
     wsEl.addEventListener("change", markIfEntry);
     wsEl.addEventListener("click", function (e) {
@@ -3379,8 +3507,9 @@
       if (!t || !t.closest) return;
       if (t.closest("[data-jatt-code]") || t.closest("#btnJrnAllHadir") || t.closest("[data-jrn-tp-idx]")) {
         _wsFormDirty = true;
-        updateDraftAndSyncBadges();
         var jf = document.getElementById("jurnalForm");
+        recordDirtySource(jf, t);
+        updateDraftAndSyncBadges();
         if (jf) scheduleFormDraftSave(jf);
       }
       if (t.closest("#btnCancelEditJrn") || t.closest("#btnCancelEditStu") || t.closest("#btnCancelEditGtk") || t.closest("#btnCancelEditFin") || t.closest("#btnCancelEditSr")) {
