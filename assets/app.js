@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.37.1";
-  var APP_BUILD = 91;
+  var APP_VERSION = "3.37.5";
+  var APP_BUILD = 95;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -3010,7 +3010,8 @@
   document.getElementById("footerVersionLabel").textContent = APP_SERIES;
 
   var _lastNotifiedRemoteVer = "";
-  function forceReloadToLatestApp() {
+  function forceReloadToLatestApp(targetKey) {
+    try { if (targetKey) sessionStorage.setItem("sim_reloaded_ver", String(targetKey)); } catch (e) {}
     var finish = function () {
       try {
         var u = new URL(location.href);
@@ -3024,7 +3025,9 @@
       }).catch(function () {}).then(function () {
         if ("serviceWorker" in navigator && navigator.serviceWorker.getRegistrations) {
           return navigator.serviceWorker.getRegistrations().then(function (regs) {
-            return Promise.all(regs.map(function (r) { return r.update().catch(function () {}); }));
+            return Promise.all(regs.map(function (r) {
+              return r.unregister().catch(function () {});
+            }));
           }).catch(function () {});
         }
       }).then(finish);
@@ -3058,7 +3061,8 @@
       aEl.style.gap = "8px";
       aEl.innerHTML = '<button type="button" class="btn-primary btn-sm" id="btnReloadNewVer">Muat Ulang ke Versi Baru</button>';
       var btn = document.getElementById("btnReloadNewVer");
-      if (btn) btn.addEventListener("click", forceReloadToLatestApp);
+      var key = (d.version || "") + "#" + (d.build || "");
+      if (btn) btn.addEventListener("click", function () { forceReloadToLatestApp(key); });
     }
     if (updateToast) {
       clearTimeout(toastTimer);
@@ -3072,14 +3076,20 @@
       .then(function (d) {
         if (isNewerRemoteVersion(d)) {
           var key = (d.version || "") + "#" + (d.build || "");
+          var justReloaded = "";
+          try { justReloaded = sessionStorage.getItem("sim_reloaded_ver") || ""; } catch (e) {}
+          if (!manual && justReloaded === key) return;
           if (manual || _lastNotifiedRemoteVer !== key) {
             _lastNotifiedRemoteVer = key;
             showUpdateBannerPrompt(d);
           }
-        } else if (manual) {
-          var aEl = document.getElementById("updateToastActions");
-          if (aEl) aEl.style.display = "none";
-          showToast("v" + (d.version || APP_VERSION), "Sudah Versi Terbaru ✓", d.notes || "Anda menjalankan " + APP_SERIES);
+        } else {
+          try { sessionStorage.removeItem("sim_reloaded_ver"); } catch (e) {}
+          if (manual) {
+            var aEl = document.getElementById("updateToastActions");
+            if (aEl) aEl.style.display = "none";
+            showToast("v" + (d.version || APP_VERSION), "Sudah Versi Terbaru ✓", d.notes || "Anda menjalankan " + APP_SERIES);
+          }
         }
       })
       .catch(function () {
