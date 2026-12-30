@@ -1,21 +1,21 @@
 {
-  "version": "3.37.4",
-  "build": 94,
+  "version": "3.37.5",
+  "build": 95,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-30",
   "releaseDate": "2026-12-30",
   "highlights": [
-    "**Jumat Bersih, Jumat Beribadah & Builder Pengumuman Kustom (`v3.37.4`)**: 2 tombol siaran khusus Trilingual baru (`Jumat Bersih`, `Jumat Beribadah`) serta tombol **`+ Tambah Pengumuman (Isi Sendiri)`** lengkap pilihan suara Wanita/Pria khusus, nada pembuka, jadwal otomatis (Hari + Jam), upload MP3/WAV per pengumuman, uji putar, edit & hapus."
+    "**Panggil Cepat, Ulang 1–3x, Banner Kiosk/TV, Ekspor/Impor Paket & Log Siaran (`v3.37.5`)**: lengkapilah Bel Sekolah Otomatis dengan mode siaran langsung tanpa simpan, opsi pengulangan 1x/2x/3x, banner aktif *SEDANG DISIARKAN* di layar Kiosk/TV, ekspor/impor `.json` paket pengumuman, dan riwayat siaran bel."
   ],
   "history": [
     {
-      "version": "3.37.4",
-      "build": 94,
+      "version": "3.37.5",
+      "build": 95,
       "date": "2026-12-30",
-      "notes": "Tambah tombol Jumat Bersih & Jumat Beribadah (ID+EN+Jawa Halus + deteksi jadwal otomatis) dan form + Tambah Pengumuman (Isi Sendiri) dengan pilihan suara Pria/Wanita, nada pembuka, upload MP3/WAV, jadwal otomatis HH:MM, uji putar, edit & hapus (store.js, pro-addons.js)."
+      "notes": "Terapkan 5 saran lanjutan Bel Sekolah Otomatis: (1) Mode Panggil Cepat / Siaran Langsung; (2) Ekspor/Impor paket pengumuman .json; (3) Pengulangan suara 1x/2x/3x; (4) Banner visual SEDANG DISIARKAN di layar Kiosk/TV; (5) Riwayat Log Siaran Bel & Pengumuman (store.js, pro-addons.js)."
     },
     {
-      "version": "3.37.3",
+      "version": "3.37.4",
       "build": 91,
       "date": "2026-12-29",
       "notes": "Fix Agenda/Pengumuman kalender agar selalu tembus ke gelembung WA (#waNotifBadge) & lonceng bar atas baru (#topbarNotifBtn + #topbarNotifBadge di kiri tombol Lainnya): lookback 30 hari untuk pengumuman kalender + horizon 30 hari agenda (store.js), badge menampilkan total aktif (1=1, 2=2, dst) & animasi merah berkedip + lonceng bergoyang (app.css, app.js, index.html)."

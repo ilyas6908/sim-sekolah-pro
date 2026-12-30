@@ -413,8 +413,15 @@
       var baseRate = Math.min(1.2, Math.max(0.75, Number(cfg.voiceRate) || 0.94));
       var vVol = clamp01(cfg.voiceVolume, 1.0);
       if (vVol <= 0.001) return true;
-      var list = Array.isArray(segments) ? segments.filter(function (s) { return s && s.text; }) : [];
-      if (!list.length) return false;
+      var baseList = Array.isArray(segments) ? segments.filter(function (s) { return s && s.text; }) : [];
+      if (!baseList.length) return false;
+      var repeats = Math.min(3, Math.max(1, Number(cfg.repeatCount) || 1));
+      var list = [];
+      for (var rp = 0; rp < repeats; rp++) {
+        baseList.forEach(function (item, idx2) {
+          list.push(Object.assign({}, item, { _pauseBefore: (rp > 0 && idx2 === 0) ? 900 : 420 }));
+        });
+      }
 
       _speechSeqToken++;
       var myToken = _speechSeqToken;
@@ -434,7 +441,8 @@
         utter.volume = vVol;
         utter.onend = function () {
           if (myToken !== _speechSeqToken || idx + 1 >= list.length) return;
-          setTimeout(function () { playIdx(idx + 1); }, 420);
+          var nextPause = list[idx + 1]._pauseBefore || 420;
+          setTimeout(function () { playIdx(idx + 1); }, nextPause);
         };
         utter.onerror = function () {
           if (myToken !== _speechSeqToken || idx + 1 >= list.length) return;
@@ -453,10 +461,66 @@
     return speakSegments([{ lang: "id-ID", prefix: "id", text: String(text || "") }], cfgOverride);
   }
 
-  function pushBellNotification(title, body) {
+  function recordBroadcastLog(kind, title, text) {
+    try {
+      var store = S();
+      if (!store || typeof store.mutate !== "function") return;
+      var d = new Date();
+      var hhmmss = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") + ":" + String(d.getSeconds()).padStart(2, "0");
+      var dtIso = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      var entry = {
+        id: "bl_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+        date: dtIso,
+        time: hhmmss,
+        kind: String(kind || "bell"),
+        title: String(title || "Siaran Bel"),
+        text: String(text || "").slice(0, 180)
+      };
+      store.mutate(function (s) {
+        var bc = Object.assign({}, s.bellConfig || {});
+        var arr = Array.isArray(bc.broadcastLog) ? bc.broadcastLog.slice() : [];
+        arr.unshift(entry);
+        bc.broadcastLog = arr.slice(0, 40);
+        s.bellConfig = bc;
+      });
+    } catch (e) {}
+  }
+
+  var _liveBannerTimer = null;
+  function showLiveBroadcastBanner(title, body) {
+    try {
+      if (typeof document === "undefined" || !document.body) return;
+      var old = document.getElementById("simLiveBroadcastBanner");
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+      var kOv = document.getElementById("kioskOverlay");
+      var tvOv = document.getElementById("tvDisplayOverlay");
+      var mountHost = (kOv && kOv.style.display !== "none") ? kOv : ((tvOv && tvOv.style.display !== "none") ? tvOv : null);
+      if (!mountHost) return; // keep normal pages clean (toast handles it)
+      var bar = document.createElement("div");
+      bar.id = "simLiveBroadcastBanner";
+      bar.style.cssText = "position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:13000;max-width:92vw;min-width:280px;padding:10px 18px;border-radius:999px;background:linear-gradient(90deg,#0f766e,#0284c7,#0f766e);color:#fff;box-shadow:0 12px 32px rgba(2,6,23,.55);border:1.5px solid rgba(153,246,228,.75);display:flex;align-items:center;gap:10px;font-size:0.86rem;font-weight:700;animation:pulse 1.6s ease-in-out infinite;";
+      var dot = document.createElement("span");
+      dot.style.cssText = "width:10px;height:10px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 4px rgba(239,68,68,.35);flex-shrink:0;";
+      var txt = document.createElement("span");
+      txt.style.cssText = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+      txt.textContent = "SEDANG DISIARKAN • " + String(title || "Bel Sekolah") + (body ? (": " + String(body).slice(0, 120)) : "");
+      bar.appendChild(dot);
+      bar.appendChild(txt);
+      document.body.appendChild(bar);
+      if (_liveBannerTimer) clearTimeout(_liveBannerTimer);
+      _liveBannerTimer = setTimeout(function () {
+        var el = document.getElementById("simLiveBroadcastBanner");
+        if (el && el.parentNode) el.parentNode.removeChild(el);
+      }, 12000);
+    } catch (e) {}
+  }
+
+  function pushBellNotification(title, body, kind) {
     if (Ui() && typeof Ui().toast === "function") {
       Ui().toast(title, body, "BEL SEKOLAH");
     }
+    showLiveBroadcastBanner(title, body);
+    recordBroadcastLog(kind || "bell", title, body);
     var st = S() && S().getState ? S().getState() : null;
     if (st && st.bellConfig && st.bellConfig.desktopNotify && global.Notification && global.Notification.permission === "granted") {
       try { new global.Notification(title, { body: body }); } catch (e) {}
@@ -507,7 +571,7 @@
     } else {
       triggerSpeech(60);
     }
-    pushBellNotification(title || "Bel Sekolah", built.combined || String(spokenInput || title));
+    pushBellNotification(title || "Bel Sekolah", built.combined || String(spokenInput || title), kind || "bell");
   }
 
   function tickBellEngine(testNow) {
@@ -597,6 +661,7 @@
     var baseCfg = st.bellConfig || {};
     var effCfg = Object.assign({}, baseCfg);
     if (ann.voiceGender === "female" || ann.voiceGender === "male") effCfg.voiceGender = ann.voiceGender;
+    if (ann.repeatCount) effCfg.repeatCount = Math.min(3, Math.max(1, Number(ann.repeatCount) || 1));
     var mode = baseCfg.voiceLangMode || "bilingual";
     var gId = String(baseCfg.customGreetingId || "").trim();
     var cId = String(baseCfg.customClosingId || "").trim();
@@ -644,7 +709,29 @@
     } else {
       triggerSpeech(60);
     }
-    pushBellNotification("Pengumuman: " + (ann.title || "Khusus"), combined || ann.title || "Siaran Pengumuman");
+    pushBellNotification("Pengumuman: " + (ann.title || "Khusus"), combined || ann.title || "Siaran Pengumuman", "custom");
+    return true;
+  }
+
+  function quickBroadcast(text, opts) {
+    opts = opts || {};
+    var cleanTxt = String(text || "").trim();
+    if (!cleanTxt) return false;
+    var st = S() && S().getState ? S().getState() : {};
+    var baseCfg = st.bellConfig || {};
+    var effCfg = Object.assign({}, baseCfg);
+    if (opts.voiceGender === "female" || opts.voiceGender === "male") effCfg.voiceGender = opts.voiceGender;
+    effCfg.repeatCount = Math.min(3, Math.max(1, Number(opts.repeatCount) || Number(baseCfg.repeatCount) || 1));
+    var cVol = clamp01(baseCfg.chimeVolume, 0.85);
+    var cStyle = (opts.chimeStyle && opts.chimeStyle !== "default") ? opts.chimeStyle : (baseCfg.chimeStyle || "westminster");
+    var segs = [{ lang: opts.lang || "id-ID", prefix: (opts.lang && /^en/i.test(opts.lang)) ? "en" : "id", text: cleanTxt }];
+    if (baseCfg.chimeSound !== false && cStyle !== "none") {
+      playChimePattern("warning", cStyle, cVol);
+      setTimeout(function () { speakSegments(segs, effCfg); }, 950);
+    } else {
+      speakSegments(segs, effCfg);
+    }
+    pushBellNotification("Panggil Cepat / Siaran Langsung", cleanTxt, "quick");
     return true;
   }
 
@@ -1134,6 +1221,12 @@
       '<input id="rngBellVoiceVol" type="range" min="0" max="100" step="5" value="' + Math.round(vVol * 100) + '" style="width:100%;" /></div>' +
       '<div><label class="field-label" style="font-size:0.74rem;margin-bottom:4px;display:block;">Kecepatan Bicara: <strong id="lblBellRate">' + vRate.toFixed(2) + 'x</strong></label>' +
       '<input id="rngBellRate" type="range" min="0.80" max="1.15" step="0.02" value="' + vRate.toFixed(2) + '" style="width:100%;" /></div>' +
+      '<div><label class="field-label" style="font-size:0.74rem;margin-bottom:4px;display:block;">Pengulangan Suara</label>' +
+      '<select id="selBellRepeat" class="input" style="padding:6px 8px;font-size:0.81rem;">' +
+      '<option value="1" ' + ((Number(cfg.repeatCount) || 1) === 1 ? "selected" : "") + '>1x Putar (Normal)</option>' +
+      '<option value="2" ' + (Number(cfg.repeatCount) === 2 ? "selected" : "") + '>2x Ulang (Jelas &amp; Tegas)</option>' +
+      '<option value="3" ' + (Number(cfg.repeatCount) === 3 ? "selected" : "") + '>3x Ulang (Pesan Penting)</option>' +
+      '</select></div>' +
       '<div><label class="field-label" style="font-size:0.74rem;margin-bottom:4px;display:block;">Suara Perangkat (Indonesia)</label>' +
       '<select id="selBellVoiceId" class="input" style="padding:6px 8px;font-size:0.78rem;"><option value="">Otomatis Terbaik (Rekomendasi)</option></select></div>' +
       '<div><label class="field-label" style="font-size:0.74rem;margin-bottom:4px;display:block;">Suara Perangkat (English)</label>' +
@@ -1153,11 +1246,24 @@
       '<button type="button" class="btn-outline btn-sm" id="btnPermBellNotify">Izin Notifikasi Desktop/HP</button>' +
       '<button type="button" class="btn-primary btn-sm" id="btnOpenKioskFromBel">Buka Layar Kiosk Piket</button>' +
       '</div>' +
+      '<div class="sub-card" style="margin-bottom:10px;border-color:color-mix(in srgb,var(--accent) 42%,var(--border));">' +
+      '<div style="font-size:0.78rem;font-weight:800;margin-bottom:6px;">Panggil Cepat / Siaran Langsung (Tanpa Simpan):</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">' +
+      '<input id="inpQuickCastText" class="input" style="flex:1;min-width:220px;font-size:0.8rem;" placeholder="Misal: Dimohon kepada siswa kelas VII-A menuju ruang UKS..." />' +
+      '<select id="selQuickCastGender" class="input" style="width:auto;font-size:0.76rem;padding:6px 8px;">' +
+      '<option value="default">Suara Utama</option><option value="female">Wanita Merdu</option><option value="male">Pria Berwibawa</option></select>' +
+      '<select id="selQuickCastRepeat" class="input" style="width:auto;font-size:0.76rem;padding:6px 8px;">' +
+      '<option value="1">1x</option><option value="2" selected>2x</option><option value="3">3x</option></select>' +
+      '<button type="button" class="btn-primary btn-sm" id="btnQuickCastSpeak">Siarkan Sekarang</button>' +
+      '</div></div>' +
       '<div class="sub-card" style="margin-bottom:10px;">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
       '<div style="font-size:0.78rem;font-weight:700;">Siaran Pengumuman Khusus 1-Klik (Otomatis juga saat slot jadwal cocok):</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:5px;">' +
+      '<button type="button" class="btn-outline btn-sm" id="btnExportBellPack" style="font-size:0.72rem;">Ekspor .json</button>' +
+      '<label class="btn-outline btn-sm" style="cursor:pointer;font-size:0.72rem;">Impor .json<input type="file" id="inpImportBellPack" accept=".json,application/json" style="display:none;" /></label>' +
       '<button type="button" class="btn-primary btn-sm" id="btnToggleCustomAnnForm">+ Tambah Pengumuman (Isi Sendiri)</button>' +
-      '</div>' +
+      '</div></div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
       '<button type="button" class="btn-outline btn-sm" data-bell-special="upacara">Upacara Senin</button>' +
       '<button type="button" class="btn-outline btn-sm" data-bell-special="tadarus">Tadarus / Literasi</button>' +
@@ -1242,7 +1348,22 @@
       '<div style="grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;">' +
       '<button type="button" class="btn-primary btn-sm" id="btnSaveBellCustomText">Simpan Teks Kustom</button>' +
       '<button type="button" class="btn-outline btn-sm" id="btnResetBellCustomText">Reset ke Default</button>' +
-      '</div></div></details>';
+      '</div></div></details>' +
+      (function () {
+        var logs = Array.isArray(cfg.broadcastLog) ? cfg.broadcastLog : [];
+        return '<details class="sub-card" style="margin-top:10px;"><summary style="cursor:pointer;font-size:0.8rem;font-weight:700;color:var(--accent);">Riwayat Siaran Bel &amp; Pengumuman (' + logs.length + ')</summary>' +
+          '<div style="margin-top:8px;">' +
+          (logs.length
+            ? ('<div style="display:flex;justify-content:flex-end;margin-bottom:6px;"><button type="button" class="btn-outline btn-sm" id="btnClearBellLog" style="font-size:0.7rem;padding:2px 8px;">Bersihkan Log</button></div>' +
+               '<div style="max-height:180px;overflow-y:auto;display:grid;gap:4px;">' +
+               logs.slice(0, 20).map(function (lg) {
+                 return '<div style="font-size:0.73rem;padding:5px 8px;border-radius:8px;background:var(--surface-soft);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+                   '<div><strong>' + store.esc(lg.title || "Bel") + '</strong> — <span style="color:var(--text-muted);">' + store.esc(lg.text || "") + '</span></div>' +
+                   '<span class="badge" style="font-size:0.65rem;">' + store.esc((lg.date || "") + " " + (lg.time || "")) + '</span></div>';
+               }).join("") + '</div>')
+            : '<div style="font-size:0.74rem;color:var(--text-muted);">Belum ada riwayat siaran bel/pengumuman tercatat.</div>') +
+          '</div></details>';
+      })();
 
     root.appendChild(host);
 
@@ -1303,6 +1424,7 @@
         chimeStyle: host.querySelector("#selBellChimeStyle").value || "westminster",
         chimeVolume: clamp01(isFinite(cvPct) ? cvPct / 100 : 0.85, 0.85),
         voiceVolume: clamp01(isFinite(vvPct) ? vvPct / 100 : 1.0, 1.0),
+        repeatCount: Math.min(3, Math.max(1, Number(host.querySelector("#selBellRepeat").value) || 1)),
         voiceRate: Math.min(1.15, Math.max(0.8, rateVal)),
         voiceIdUri: host.querySelector("#selBellVoiceId").value || "",
         voiceEnUri: host.querySelector("#selBellVoiceEn").value || "",
@@ -1332,7 +1454,7 @@
     [
       "#chkBellAuto", "#chkBellChime", "#chkBellSpeech", "#chkBellTeacherWarn", "#inpBellWarnMin",
       "#selBellLangMode", "#selBellVoiceGender", "#selBellTone", "#selBellChimeStyle", "#rngBellRate",
-      "#rngBellChimeVol", "#rngBellVoiceVol", "#selBellVoiceId", "#selBellVoiceEn"
+      "#rngBellChimeVol", "#rngBellVoiceVol", "#selBellRepeat", "#selBellVoiceId", "#selBellVoiceEn"
     ].forEach(function (sel) {
       var el = host.querySelector(sel);
       if (el) el.addEventListener("change", saveCfgPatch);
@@ -1360,6 +1482,86 @@
       });
       saveCfgPatch();
       if (Ui()) Ui().toast("Naskah Direset", "Kembali ke naskah pengumuman bawaan modern.", "INFO");
+    });
+
+    var btnQuickCast = host.querySelector("#btnQuickCastSpeak");
+    if (btnQuickCast) btnQuickCast.addEventListener("click", function () {
+      var inpQ = host.querySelector("#inpQuickCastText");
+      var qTxt = (inpQ ? inpQ.value : "").trim();
+      if (!qTxt) { if (Ui()) Ui().toast("Teks Kosong", "Ketik pengumuman cepat yang ingin disiarkan.", "PERINGATAN"); return; }
+      quickBroadcast(qTxt, {
+        voiceGender: host.querySelector("#selQuickCastGender").value || "default",
+        repeatCount: Number(host.querySelector("#selQuickCastRepeat").value) || 2
+      });
+    });
+
+    var btnExportPack = host.querySelector("#btnExportBellPack");
+    if (btnExportPack) btnExportPack.addEventListener("click", function () {
+      var curCfg = store.getState().bellConfig || {};
+      var payload = JSON.stringify({
+        type: "sim_bell_pack_v1",
+        exportedAt: new Date().toISOString(),
+        customGreetingId: curCfg.customGreetingId || "",
+        customGreetingEn: curCfg.customGreetingEn || "",
+        customClosingId: curCfg.customClosingId || "",
+        customClosingEn: curCfg.customClosingEn || "",
+        customScripts: curCfg.customScripts || {},
+        customAnnouncements: Array.isArray(curCfg.customAnnouncements) ? curCfg.customAnnouncements : []
+      }, null, 2);
+      if (store.downloadText) store.downloadText("paket-pengumuman-bel.json", payload, "application/json");
+      else if (Ui() && typeof Ui().download === "function") Ui().download("paket-pengumuman-bel.json", payload, "application/json");
+      else {
+        var blob = new Blob([payload], { type: "application/json" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a"); a.href = url; a.download = "paket-pengumuman-bel.json";
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      }
+      if (Ui()) Ui().toast("Paket Diekspor", "paket-pengumuman-bel.json siap dibagikan ke perangkat piket.", "SUKSES");
+    });
+
+    var inpImportPack = host.querySelector("#inpImportBellPack");
+    if (inpImportPack) inpImportPack.addEventListener("change", function () {
+      var f = inpImportPack.files && inpImportPack.files[0];
+      if (!f) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        try {
+          var d = JSON.parse(String(reader.result || "{}"));
+          if (!d || !Array.isArray(d.customAnnouncements)) throw new Error("Format paket tidak sesuai.");
+          store.mutate(function (s) {
+            var bc = Object.assign({}, s.bellConfig || {});
+            var existing = Array.isArray(bc.customAnnouncements) ? bc.customAnnouncements.slice() : [];
+            var byId = {}; existing.forEach(function (x, i) { if (x && x.id) byId[x.id] = i; });
+            d.customAnnouncements.forEach(function (it) {
+              if (!it || !it.title || !it.textId) return;
+              var cid = String(it.id || ("cann_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)));
+              var rec = Object.assign({}, it, { id: cid, audioMeta: null });
+              if (byId[cid] !== undefined) existing[byId[cid]] = rec;
+              else existing.push(rec);
+            });
+            bc.customAnnouncements = existing;
+            if (d.customGreetingId) bc.customGreetingId = String(d.customGreetingId);
+            if (d.customGreetingEn) bc.customGreetingEn = String(d.customGreetingEn);
+            if (d.customClosingId) bc.customClosingId = String(d.customClosingId);
+            if (d.customClosingEn) bc.customClosingEn = String(d.customClosingEn);
+            s.bellConfig = bc;
+          }, "Impor Paket Pengumuman Bel", d.customAnnouncements.length + " item");
+          if (Ui()) Ui().toast("Impor Berhasil", d.customAnnouncements.length + " pengumuman dimuat ke perangkat ini.", "SUKSES");
+        } catch (err) {
+          if (Ui()) Ui().toast("Gagal Impor", String(err && err.message || err), "ERROR");
+        }
+        inpImportPack.value = "";
+      };
+      reader.readAsText(f);
+    });
+
+    var btnClearLog = host.querySelector("#btnClearBellLog");
+    if (btnClearLog) btnClearLog.addEventListener("click", function () {
+      store.mutate(function (s) {
+        s.bellConfig = Object.assign({}, s.bellConfig || {}, { broadcastLog: [] });
+      }, "Bersihkan Log Siaran Bel");
+      if (Ui()) Ui().toast("Log Dibersihkan", "Riwayat siaran bel telah dikosongkan.", "INFO");
     });
 
     host.querySelectorAll("[data-bell-special]").forEach(function (btn) {
@@ -1777,12 +1979,13 @@
   ensureBellDaemon();
 
   global.SimProAddons = {
-    version: "3.37.4",
+    version: "3.37.5",
     playChimePattern: playChimePattern,
     ringBellEvent: ringBellEvent,
     tickBellEngine: tickBellEngine,
     buildBellAnnouncement: buildBellAnnouncement,
     playCustomAnnouncement: playCustomAnnouncement,
+    quickBroadcast: quickBroadcast,
     pickBestVoice: pickBestVoice,
     stopBellSpeech: stopBellSpeech,
     BellAudioVault: BellAudioVault,

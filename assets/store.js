@@ -100,6 +100,8 @@
       customScripts: {},
       customAudioMeta: {},
       customAnnouncements: [],
+      repeatCount: 1,
+      broadcastLog: [],
       warnBeforeMin: 5,
       teacherReminder: true,
       desktopNotify: false
