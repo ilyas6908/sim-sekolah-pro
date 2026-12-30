@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.37.5";
-  var APP_BUILD = 95;
+  var APP_VERSION = "3.37.6";
+  var APP_BUILD = 96;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -1360,6 +1360,9 @@
   var stuGateStudent = null;
   var stuGateStream = null;
   var stuGateCapturedHash = "";
+  var stuGateCapturedDescs = [];
+  var stuGateCapturedThumb = "";
+  var stuGateCapturedEngine = "";
   var stuGateExistingWa = "";
   var portalTeacherTarget = null;
   var pgGateExistingWa = "";
@@ -1381,18 +1384,35 @@
 
   function refreshStudentStep2Ui() {
     if (!stuGateStudent) return;
-    var hasFaceNow = Boolean(stuGateStudent.faceEnrolled || stuGateStudent.faceTemplateHash || stuGateStudent.faceTemplateJson || stuGateCapturedHash);
+    var hasFaceNow = Boolean(stuGateStudent.faceEnrolled || stuGateStudent.faceTemplateHash || stuGateStudent.faceTemplateJson || stuGateCapturedHash || stuGateCapturedDescs.length);
+    var previewWrap = document.getElementById("stuFacePreviewWrap");
+    var previewImg = document.getElementById("stuFacePreviewImg");
+    var poseLbl = document.getElementById("stuFacePoseLabel");
+    var activeThumb = stuGateCapturedThumb || stuGateStudent.faceThumb || "";
+    var poseCount = stuGateCapturedDescs.length || (Array.isArray(stuGateStudent.faceDescriptors) ? stuGateStudent.faceDescriptors.length : (Array.isArray(stuGateStudent.faceDescriptor) && stuGateStudent.faceDescriptor.length ? 1 : 0));
     if (stuFaceStatusBadge) {
       stuFaceStatusBadge.textContent = hasFaceNow ? "Wajah Anda sudah tersimpan ✓" : "Belum pernah melakukan verifikasi wajah";
       stuFaceStatusBadge.style.background = hasFaceNow ? "rgba(15,118,110,0.14)" : "var(--warn-soft)";
       stuFaceStatusBadge.style.color = hasFaceNow ? "var(--accent)" : "#b45309";
     }
+    if (previewWrap && previewImg) {
+      if (hasFaceNow && activeThumb) {
+        previewImg.src = activeThumb;
+        previewWrap.style.display = "flex";
+        if (poseLbl) poseLbl.textContent = "Wajah tersimpan (" + Math.max(1, poseCount) + "/2 pose biometrik)" + (stuGateCapturedDescs.length ? " • Baru diperbarui" : "");
+      } else {
+        previewWrap.style.display = "none";
+      }
+    }
+    if (btnStuOpenFaceCam) {
+      btnStuOpenFaceCam.textContent = hasFaceNow ? "Edit / Rekam Ulang Wajah" : "Rekam Wajah Sekarang";
+    }
     if (stuFaceStatusDesc) {
       stuFaceStatusDesc.textContent = hasFaceNow
         ? (stuGateCapturedHash
-          ? "Foto verifikasi wajah baru berhasil direkam untuk sesi ini. Anda dapat lanjut memakai verifikasi wajah atau jalur alternatif."
-          : "Tersimpan pada " + (stuGateStudent.faceEnrolledAt || "Buku Induk") + ". Anda bisa langsung masuk atau rekam ulang wajah.")
-        : "Wajah belum pernah direkam di sekolah. Klik 'Rekam / Verifikasi Wajah' / 'Kamera HP', atau pilih Akses Alternatif (Selain Verifikasi Wajah).";
+          ? "Foto & ciri wajah baru berhasil direkam (" + Math.max(1, poseCount) + "/2 pose). Klik 'Simpan & Lanjut' atau tambah pose ke-2 agar makin akurat di gerbang pagi."
+          : "Tersimpan pada " + (stuGateStudent.faceEnrolledAt || "Buku Induk") + ". Anda bisa langsung lanjut ke langkah berikutnya atau pilih Edit / Rekam Ulang Wajah.")
+        : "Wajah belum pernah direkam di sekolah. Klik 'Rekam Wajah Sekarang' / 'Kamera HP', atau pilih Akses Alternatif (Selain Verifikasi Wajah).";
     }
     var waVal = stuActiveWaInp ? stuActiveWaInp.value : "";
     var waValid = typeof S.isValidWaNumber === "function" ? S.isValidWaNumber(waVal) : Boolean(waVal.trim());
@@ -1405,6 +1425,9 @@
   function populateStudentStep2(stu) {
     stuGateStudent = stu;
     stuGateCapturedHash = "";
+    stuGateCapturedDescs = [];
+    stuGateCapturedThumb = "";
+    stuGateCapturedEngine = "";
     stopStuFaceCam();
     if (stuStep1Area) stuStep1Area.style.display = "none";
     if (stuStep2Area) stuStep2Area.style.display = "flex";
@@ -1961,19 +1984,38 @@
     var ctx2d = cvs.getContext("2d");
     if (ctx2d) ctx2d.drawImage(stuFaceVideo, 0, 0, cvs.width, cvs.height);
     var dataUrl = cvs.toDataURL("image/jpeg", 0.55);
+    var extracted = (global.SimGateScanner && typeof global.SimGateScanner.extractFaceFromCanvas === "function")
+      ? await global.SimGateScanner.extractFaceFromCanvas(cvs)
+      : null;
+    if (extracted && Array.isArray(extracted.descriptor)) {
+      if (stuGateCapturedDescs.length >= 2) stuGateCapturedDescs.shift();
+      stuGateCapturedDescs.push(extracted.descriptor);
+      stuGateCapturedThumb = extracted.thumb || dataUrl;
+      stuGateCapturedEngine = extracted.engine || "local96d";
+    }
     stuGateCapturedHash = (await sha256Hex("FACE:" + dataUrl.slice(0, 1200) + ":" + Date.now())).slice(0, 24);
     stopStuFaceCam();
     if (stuAccessMethodSel) stuAccessMethodSel.value = "face";
     refreshStudentStep2Ui();
-    showToast("VERIFIKASI WAJAH", "Wajah Tersimpan", "Status verifikasi wajah berhasil direkam.");
+    showToast("VERIFIKASI WAJAH", "Wajah Tersimpan (" + Math.max(1, stuGateCapturedDescs.length) + "/2 pose)", "Ciri wajah siap dicocokkan saat absensi gerbang pagi.");
   });
   stuFaceFileFallback?.addEventListener("change", async function (e) {
     var file = e.target && e.target.files && e.target.files[0];
     if (!file) return;
+    var extracted = null;
+    if (global.SimGateScanner && typeof global.SimGateScanner.extractFaceFromImageFile === "function") {
+      try { extracted = await global.SimGateScanner.extractFaceFromImageFile(file); } catch (err) { extracted = null; }
+    }
+    if (extracted && Array.isArray(extracted.descriptor)) {
+      if (stuGateCapturedDescs.length >= 2) stuGateCapturedDescs.shift();
+      stuGateCapturedDescs.push(extracted.descriptor);
+      stuGateCapturedThumb = extracted.thumb || "";
+      stuGateCapturedEngine = extracted.engine || "local96d";
+    }
     stuGateCapturedHash = (await sha256Hex("FACEFILE:" + file.name + ":" + file.size + ":" + Date.now())).slice(0, 24);
     if (stuAccessMethodSel) stuAccessMethodSel.value = "face";
     refreshStudentStep2Ui();
-    showToast("VERIFIKASI WAJAH", "Foto Wajah Tersimpan", "Status verifikasi wajah berhasil direkam.");
+    showToast("VERIFIKASI WAJAH", "Foto Wajah Tersimpan", "Wajah siap dipakai absen gerbang pagi & bisa diedit kapan saja.");
     e.target.value = "";
   });
 
@@ -1989,8 +2031,12 @@
       ? S.completeStudentPortalAccess(stuGateStudent.id, {
           waNumber: stuActiveWaInp ? stuActiveWaInp.value : "",
           accessMethod: stuAccessMethodSel ? stuAccessMethodSel.value : "alt",
-          faceCaptured: Boolean(stuGateCapturedHash),
-          faceTemplateHash: stuGateCapturedHash
+          faceCaptured: Boolean(stuGateCapturedHash || stuGateCapturedDescs.length),
+          faceTemplateHash: stuGateCapturedHash,
+          faceDescriptor: stuGateCapturedDescs.length ? stuGateCapturedDescs[stuGateCapturedDescs.length - 1] : null,
+          faceDescriptors: stuGateCapturedDescs.slice(0, 2),
+          faceThumb: stuGateCapturedThumb,
+          faceEngine: stuGateCapturedEngine
         })
       : { ok: false, error: "Modul validasi akses siswa tidak tersedia." };
     if (!res.ok) {

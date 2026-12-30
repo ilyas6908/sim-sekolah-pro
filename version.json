@@ -1,21 +1,21 @@
 {
-  "version": "3.37.5",
-  "build": 95,
+  "version": "3.37.6",
+  "build": 96,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-30",
   "releaseDate": "2026-12-30",
   "highlights": [
-    "**Panggil Cepat, Ulang 1–3x, Banner Kiosk/TV, Ekspor/Impor Paket & Log Siaran (`v3.37.5`)**: lengkapilah Bel Sekolah Otomatis dengan mode siaran langsung tanpa simpan, opsi pengulangan 1x/2x/3x, banner aktif *SEDANG DISIARKAN* di layar Kiosk/TV, ekspor/impor `.json` paket pengumuman, dan riwayat siaran bel."
+    "**Absensi Gerbang Pagi Hybrid: Deteksi Wajah + QR Kartu Pelajar Asli (`v3.37.6`)**: kamera multi-perangkat (Android, iOS/iPad, Tablet, Laptop, Mac), pencocokan wajah 96-D offline + native crop + 2-pose + preview foto & Edit/Lanjut di Portal Siswa, QR ISO asli memuat `NAMA/NIS/NISN/KELAS/NPSN` via `qrcode.min.js` & `jsqr.min.js`, antrean offline auto-sync, lampu layar, sapaan TTS ID+EN, WA Ortu tiba, & opsional auto-poin TATIB."
   ],
   "history": [
     {
-      "version": "3.37.5",
-      "build": 95,
+      "version": "3.37.6",
+      "build": 96,
       "date": "2026-12-30",
-      "notes": "Terapkan 5 saran lanjutan Bel Sekolah Otomatis: (1) Mode Panggil Cepat / Siaran Langsung; (2) Ekspor/Impor paket pengumuman .json; (3) Pengulangan suara 1x/2x/3x; (4) Banner visual SEDANG DISIARKAN di layar Kiosk/TV; (5) Riwayat Log Siaran Bel & Pengumuman (store.js, pro-addons.js)."
+      "notes": "Tambah assets/gate-scanner.js + lib/jsqr.min.js (offline QR iOS/Firefox/Mac), real scannable QR Kartu Pelajar (NIS+NISN+NAMA+KELAS+NPSN) via lib/qrcode.min.js, Portal Siswa preview/edit multi-pose wajah + Kartu QR Digital, antrean offline auto-sync saat online, lampu layar, sapaan ID+EN, WA Ortu tiba, opsi auto-poin TATIB, serta sync faceDescriptor/faceThumb ke GAS (store.js, app.js, modules_core.js, modules_ops.js, gas/code.gs, gas/split/3_SuratDanSync.gs)."
     },
     {
-      "version": "3.37.4",
+      "version": "3.37.5",
       "build": 91,
       "date": "2026-12-29",
       "notes": "Fix Agenda/Pengumuman kalender agar selalu tembus ke gelembung WA (#waNotifBadge) & lonceng bar atas baru (#topbarNotifBtn + #topbarNotifBadge di kiri tombol Lainnya): lookback 30 hari untuk pengumuman kalender + horizon 30 hari agenda (store.js), badge menampilkan total aktif (1=1, 2=2, dst) & animasi merah berkedip + lonceng bergoyang (app.css, app.js, index.html)."

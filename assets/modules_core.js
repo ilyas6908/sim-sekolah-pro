@@ -875,12 +875,15 @@
       if (!st.students.length) { ui().toast("Data Kosong", "Tambahkan siswa terlebih dahulu sebelum mencetak kartu QR.", "INFO"); return; }
       var cardsHtml = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">' +
         filtered.map(function (x) {
-          var qr = "SIMSEKOLAH|NIS:" + (x.nis || x.nisn || "-") + "|NAMA:" + x.name + "|KELAS:" + x.className + "|NPSN:" + (st.school.npsn || "-");
+          var qr = typeof S.buildStudentQrPayload === "function"
+            ? S.buildStudentQrPayload(x)
+            : ("SIMSEKOLAH|NIS:" + (x.nis || "-") + "|NISN:" + (x.nisn || "-") + "|NAMA:" + x.name + "|KELAS:" + x.className + "|NPSN:" + (st.school.npsn || "-"));
+          var qrSvg = typeof S.buildRealQrSvg === "function" ? S.buildRealQrSvg(qr, 68) : S.buildQrMatrixSvg(qr, 68);
           return '<div style="border:1.5px solid #0d6e66;border-radius:10px;padding:10px;page-break-inside:avoid;">' +
             '<div style="background:#0d6e66;color:#fff;padding:5px 8px;border-radius:6px;font-weight:bold;font-size:9pt;">KARTU PELAJAR • ' + S.esc(st.school.schoolName || "SIM Sekolah") + '</div>' +
             '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px;">' +
-            '<div style="font-size:8.5pt;"><strong>' + S.esc(x.name) + '</strong><br>NIS: ' + S.esc(x.nis || "-") + '<br>NISN: ' + S.esc(x.nisn || "-") + '<br>Kelas: ' + S.esc(x.className) + '</div>' +
-            S.buildQrMatrixSvg(qr, 60) +
+            '<div style="font-size:8.5pt;line-height:1.45;"><strong>' + S.esc(x.name) + '</strong><br>NIS: ' + S.esc(x.nis || "-") + '<br>NISN: ' + S.esc(x.nisn || "-") + '<br>Kelas: ' + S.esc(x.className) + '</div>' +
+            '<div style="background:#fff;padding:3px;border-radius:6px;border:1px solid #cbd5e1;flex-shrink:0;">' + qrSvg + '</div>' +
             '</div></div>';
         }).join("") + '</div>';
       S.openPrintReport({ title: "Cetak Batch Kartu Pelajar QR (2x4 A4)", docType: "KARTU PELAJAR QR", bodyHtml: cardsHtml });
@@ -1072,10 +1075,27 @@
         }).join("") : '<div class="sub-card">Belum ada pengajuan izin/sakit. Orang tua dapat mengirimnya melalui Portal Siswa / Orang Tua.</div>') +
         '</div>';
     } else {
-      html += '<div class="grid-2" style="margin-bottom:14px;">' +
-        '<div class="sub-card"><h4>Mode Kiosk Gerbang (Scan QR / Input NIS + Suara TTS)</h4>' +
+      var gCfg = st.gateConfig || {};
+      var offlineQLen = (global.SimGateScanner && typeof global.SimGateScanner.getOfflineQueue === "function") ? global.SimGateScanner.getOfflineQueue().length : 0;
+      html += '<div class="panel-card" style="margin-bottom:12px;border-color:color-mix(in srgb,var(--accent) 45%,var(--border));">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">' +
+          '<div><h4 style="margin:0;">Absensi Gerbang Pagi — Deteksi Wajah &amp; QR Kartu Pelajar (Semua Perangkat)</h4>' +
+          '<div style="font-size:0.78rem;color:var(--text-muted);margin-top:3px;">Mendukung kamera HP Android, iPhone/iPad (iOS), Tablet, Laptop &amp; Mac. Bila jaringan mati, absensi masuk <strong>antrean offline otomatis</strong> dan tersinkron saat online kembali.</div></div>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+            '<button type="button" class="btn-primary btn-sm" id="btnOpenGateFace">' + ico("camera", 14) + ' Kamera Wajah (Pagi)</button>' +
+            '<button type="button" class="btn-outline btn-sm" id="btnOpenGateQr">' + ico("idCard", 14) + ' Scan QR Kartu Pelajar</button>' +
+            (offlineQLen > 0 ? '<button type="button" class="btn-outline btn-sm" id="btnFlushGateQueue">Sinkron Antrean (' + offlineQLen + ')</button>' : '') +
+          '</div>' +
+        '</div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:10px;padding-top:8px;border-top:1px dashed var(--border);font-size:0.78rem;">' +
+          '<label style="display:inline-flex;align-items:center;gap:5px;"><input type="checkbox" id="chkGateBilingualTts" ' + (gCfg.ttsBilingual !== false ? "checked" : "") + ' /> Sapaan Suara ID + EN</label>' +
+          '<label style="display:inline-flex;align-items:center;gap:5px;"><input type="checkbox" id="chkGateFillLight" ' + (gCfg.fillLightDefault ? "checked" : "") + ' /> Lampu Layar Otomatis</label>' +
+          '<label style="display:inline-flex;align-items:center;gap:5px;"><input type="checkbox" id="chkGateTatibLate" ' + (gCfg.tatibAutoLate ? "checked" : "") + ' /> Auto-Catat Poin TATIB jika telat &ge; <input id="inpGateTatibGrace" type="number" min="1" max="60" class="input" style="width:52px;padding:2px 6px;" value="' + (Number(gCfg.tatibLateGraceMin) || 10) + '" /> mnt</label>' +
+        '</div></div>' +
+        '<div class="grid-2" style="margin-bottom:14px;">' +
+        '<div class="sub-card"><h4>Mode Kiosk Gerbang (Scan QR / USB / Input NIS + Suara TTS)</h4>' +
         '<div style="display:flex;gap:8px;margin:8px 0;">' +
-        '<input id="kioskInput" class="input" placeholder="Ketik/Scan NIS atau Payload QR (SIMSEKOLAH|NIS:...)" />' +
+        '<input id="kioskInput" class="input" placeholder="Ketik/Scan NIS, NISN, atau Payload QR Kartu Pelajar..." />' +
         '<button type="button" class="btn-primary btn-sm" id="btnKioskCheckIn">' + ico("volume", 14) + ' Absen</button>' +
         '</div><div id="kioskStatus" style="font-size:0.8rem;color:var(--accent);font-weight:700;">Siap mencatat kehadiran &amp; menyapa suara siswa.</div></div>' +
         '<div class="sub-card"><h4>Tanggal Presensi &amp; Filter Kelas</h4>' +
@@ -1148,16 +1168,54 @@
       });
     }
 
+    var btnOpenGF = root.querySelector("#btnOpenGateFace");
+    if (btnOpenGF) btnOpenGF.addEventListener("click", function () {
+      if (!canEditAtt) return;
+      if (global.SimGateScanner && typeof global.SimGateScanner.openGateModal === "function") {
+        global.SimGateScanner.openGateModal({ mode: "face", dateIso: dateIso, onDone: function () { ctx.render(); } });
+      }
+    });
+    var btnOpenGQ = root.querySelector("#btnOpenGateQr");
+    if (btnOpenGQ) btnOpenGQ.addEventListener("click", function () {
+      if (!canEditAtt) return;
+      if (global.SimGateScanner && typeof global.SimGateScanner.openGateModal === "function") {
+        global.SimGateScanner.openGateModal({ mode: "qr", dateIso: dateIso, onDone: function () { ctx.render(); } });
+      }
+    });
+    var btnFlushQ = root.querySelector("#btnFlushGateQueue");
+    if (btnFlushQ) btnFlushQ.addEventListener("click", function () {
+      if (global.SimGateScanner && typeof global.SimGateScanner.flushOfflineQueue === "function") {
+        global.SimGateScanner.flushOfflineQueue({ force: true }).then(function () { ctx.render(); });
+      }
+    });
+    var saveGateCfg = function () {
+      S.mutate(function (s) {
+        s.gateConfig = Object.assign({}, s.gateConfig || {}, {
+          ttsBilingual: Boolean(root.querySelector("#chkGateBilingualTts") && root.querySelector("#chkGateBilingualTts").checked),
+          fillLightDefault: Boolean(root.querySelector("#chkGateFillLight") && root.querySelector("#chkGateFillLight").checked),
+          tatibAutoLate: Boolean(root.querySelector("#chkGateTatibLate") && root.querySelector("#chkGateTatibLate").checked),
+          tatibLateGraceMin: Math.min(60, Math.max(1, Number(root.querySelector("#inpGateTatibGrace") && root.querySelector("#inpGateTatibGrace").value) || 10))
+        });
+      }, "Pengaturan Gerbang Pagi");
+    };
+    ["#chkGateBilingualTts", "#chkGateFillLight", "#chkGateTatibLate", "#inpGateTatibGrace"].forEach(function (sel) {
+      var el = root.querySelector(sel); if (el) el.addEventListener("change", saveGateCfg);
+    });
+
     var btnKiosk = root.querySelector("#btnKioskCheckIn");
     if (btnKiosk) {
       btnKiosk.addEventListener("click", function () {
         if (!canEditAtt) return;
         var raw = (root.querySelector("#kioskInput").value || "").trim();
-        var m = raw.match(/NIS:([^|]+)/i);
-        var key = (m ? m[1] : raw).toLowerCase();
-        var stu = st.students.find(function (x) {
-          return (x.nis && x.nis.toLowerCase() === key) || (x.nisn && x.nisn.toLowerCase() === key) || x.name.toLowerCase().indexOf(key) >= 0;
-        });
+        var stu = (global.SimGateScanner && typeof global.SimGateScanner.findStudentByCode === "function")
+          ? global.SimGateScanner.findStudentByCode(raw)
+          : (function () {
+              var parsed = typeof S.parseStudentQrPayload === "function" ? S.parseStudentQrPayload(raw) : { nis: "", nisn: "", raw: raw };
+              var key = (parsed.nis || parsed.nisn || raw).toLowerCase();
+              return st.students.find(function (x) {
+                return (x.nis && x.nis.toLowerCase() === key) || (x.nisn && x.nisn.toLowerCase() === key) || x.name.toLowerCase().indexOf(key) >= 0;
+              });
+            })();
         if (!stu) { ui().toast("Siswa Tidak Ditemukan", "Tidak ada siswa cocok dengan kode: " + raw, "INFO"); return; }
         var now = new Date();
         var startParts = (st.school.schoolStartHm || "07:00").split(":");

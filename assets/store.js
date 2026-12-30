@@ -110,10 +110,17 @@
 
   function defaultState() {
     return {
-      version: "3.37.5",
+      version: "3.37.6",
       build: 53,
       accentTheme: "teal",
       kktpThreshold: 75,
+      gateConfig: {
+        tatibAutoLate: false,
+        tatibLateGraceMin: 10,
+        tatibLatePoints: 5,
+        ttsBilingual: true,
+        fillLightDefault: false
+      },
       weights: { formatif: 25, tugas: 15, praktik: 15, sts: 20, sas: 20, proyek: 5 },
       school: {
         schoolName: "",
@@ -532,7 +539,7 @@
         }
       });
     }
-    base.version = "3.37.5";
+    base.version = "3.37.6";
     base.build = 61;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "tatibLetters", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements", "agendas"].forEach(function (colKey) {
@@ -1401,6 +1408,16 @@
     var stamp = todayIso();
     var nextFaceDate = (opts.faceCaptured || opts.faceTemplateHash) ? stamp : (stu.faceEnrolledAt || (hasStoredFace ? stamp : ""));
     var nextFaceHash = String(opts.faceTemplateHash || stu.faceTemplateHash || "");
+    var nextFaceDesc = Array.isArray(opts.faceDescriptor) && opts.faceDescriptor.length
+      ? opts.faceDescriptor.slice()
+      : (Array.isArray(stu.faceDescriptor) ? stu.faceDescriptor.slice() : null);
+    var nextFaceDescs = Array.isArray(opts.faceDescriptors) && opts.faceDescriptors.length
+      ? opts.faceDescriptors.slice(0, 2)
+      : (nextFaceDesc ? [nextFaceDesc] : (Array.isArray(stu.faceDescriptors) ? stu.faceDescriptors.slice(0, 2) : []));
+    var nextFaceThumb = typeof opts.faceThumb === "string" && opts.faceThumb.indexOf("data:image/") === 0
+      ? opts.faceThumb
+      : (stu.faceThumb || "");
+    var nextFaceEngine = String(opts.faceEngine || stu.faceEngine || (nextFaceDesc ? "local96d" : ""));
     mutate(function (s) {
       s.students = (s.students || []).map(function (x) {
         if (x.id !== stu.id) return x;
@@ -1409,7 +1426,11 @@
           parentPhoneUpdatedAt: stamp,
           faceEnrolled: nextFaceEnrolled,
           faceEnrolledAt: nextFaceDate,
-          faceTemplateHash: nextFaceHash
+          faceTemplateHash: nextFaceHash,
+          faceDescriptor: nextFaceDesc,
+          faceDescriptors: nextFaceDescs,
+          faceThumb: nextFaceThumb,
+          faceEngine: nextFaceEngine
         });
       });
     }, "Verifikasi Akses & WA Ortu", stu.name + " (" + waNorm + ")");
@@ -3235,6 +3256,50 @@
     return (rec(num) + " rupiah").replace(/\s+/g, " ").trim();
   }
 
+  function buildStudentQrPayload(stu) {
+    stu = stu || {};
+    var npsn = (state && state.school && state.school.npsn) || "-";
+    return "SIMSEKOLAH|NIS:" + String(stu.nis || "-").trim() +
+      "|NISN:" + String(stu.nisn || "-").trim() +
+      "|NAMA:" + String(stu.name || "-").replace(/[|\r\n]+/g, " ").trim() +
+      "|KELAS:" + String(stu.className || "-").replace(/[|\r\n]+/g, " ").trim() +
+      "|NPSN:" + String(npsn).trim();
+  }
+
+  function parseStudentQrPayload(raw) {
+    var s = String(raw || "").trim();
+    var out = { nis: "", nisn: "", name: "", className: "", npsn: "", raw: s };
+    if (!s) return out;
+    var mNis = s.match(/(?:^|\|)NIS:([^|]+)/i);
+    var mNisn = s.match(/(?:^|\|)NISN:([^|]+)/i);
+    var mNama = s.match(/(?:^|\|)NAMA:([^|]+)/i);
+    var mKelas = s.match(/(?:^|\|)KELAS:([^|]+)/i);
+    var mNpsn = s.match(/(?:^|\|)NPSN:([^|]+)/i);
+    if (mNis) out.nis = mNis[1].trim() === "-" ? "" : mNis[1].trim();
+    if (mNisn) out.nisn = mNisn[1].trim() === "-" ? "" : mNisn[1].trim();
+    if (mNama) out.name = mNama[1].trim() === "-" ? "" : mNama[1].trim();
+    if (mKelas) out.className = mKelas[1].trim() === "-" ? "" : mKelas[1].trim();
+    if (mNpsn) out.npsn = mNpsn[1].trim() === "-" ? "" : mNpsn[1].trim();
+    return out;
+  }
+
+  function buildRealQrSvg(payload, px) {
+    var size = px || 72;
+    var txt = String(payload || "");
+    try {
+      if (typeof global.qrcode === "function" && txt) {
+        var qr = global.qrcode(0, "M");
+        qr.addData(txt);
+        qr.make();
+        if (typeof qr.createSvgTag === "function") {
+          return qr.createSvgTag({ cellSize: 3, margin: 2, scalable: true })
+            .replace("<svg ", '<svg style="width:' + size + 'px;height:' + size + 'px;display:block;border-radius:4px;background:#fff;" ');
+        }
+      }
+    } catch (e) {}
+    return buildQrMatrixSvg(txt, size);
+  }
+
   function buildQrMatrixSvg(seed, px) {
     var size = px || 76;
     var cells = 15;
@@ -4733,6 +4798,9 @@
     formatRupiah: formatRupiah,
     terbilang: terbilang,
     buildQrMatrixSvg: buildQrMatrixSvg,
+    buildRealQrSvg: buildRealQrSvg,
+    buildStudentQrPayload: buildStudentQrPayload,
+    parseStudentQrPayload: parseStudentQrPayload,
     DOC_SIGN_PREFS_KEY: DOC_SIGN_PREFS_KEY,
     getDocSignPrefs: getDocSignPrefs,
     setDocSignPrefs: setDocSignPrefs,

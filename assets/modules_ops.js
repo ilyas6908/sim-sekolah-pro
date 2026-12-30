@@ -4065,13 +4065,27 @@
         var attStu = st.attendance.filter(function (a) { return a.studentId === stuForCard.id; });
         var hCnt = attStu.filter(function (a) { return a.status === "H" || a.status === "T"; }).length;
         var siCnt = attStu.filter(function (a) { return a.status === "S" || a.status === "I"; }).length;
-        var qrStu = "SIMSEKOLAH|LAPORAN|NIS:" + stuForCard.nis + "|RATA:" + scoreStu;
+        var qrStu = typeof S.buildStudentQrPayload === "function"
+          ? S.buildStudentQrPayload(stuForCard)
+          : ("SIMSEKOLAH|NIS:" + stuForCard.nis + "|NISN:" + (stuForCard.nisn || "-") + "|NAMA:" + stuForCard.name + "|KELAS:" + stuForCard.className);
+        var qrStuSvg = typeof S.buildRealQrSvg === "function" ? S.buildRealQrSvg(qrStu, 88) : S.buildQrMatrixSvg(qrStu, 88);
         var hasFaceStu = Boolean(stuForCard.faceEnrolled || stuForCard.faceTemplateHash || stuForCard.faceTemplateJson);
         var hasWaStu = typeof S.isValidWaNumber === "function" ? S.isValidWaNumber(stuForCard.parentPhone) : Boolean(stuForCard.parentPhone);
         cardHtml = '<div class="panel-card" style="margin-bottom:14px;border-color:var(--ok);">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
-          '<div><span class="badge badge-ok">Terverifikasi NIS • ' + S.esc(stuForCard.nis) + '</span> <h4 style="display:inline-block;margin:0 0 0 6px;">' + S.esc(stuForCard.name) + ' (' + S.esc(stuForCard.className) + ')</h4></div>' +
+          '<div style="display:flex;align-items:center;gap:10px;">' +
+          (stuForCard.faceThumb ? ('<img src="' + S.esc(stuForCard.faceThumb) + '" alt="Foto Wajah" style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);" />') : '') +
+          '<div><span class="badge badge-ok">Terverifikasi NIS • ' + S.esc(stuForCard.nis) + '</span> <h4 style="display:inline-block;margin:0 0 0 6px;">' + S.esc(stuForCard.name) + ' (' + S.esc(stuForCard.className) + ')</h4></div></div>' +
           '<div style="display:flex;gap:6px;flex-wrap:wrap;"><a class="btn-outline btn-sm" href="ujian.html">Buka Ujian CBT</a><button type="button" class="btn-outline btn-sm" id="btnStuPortalLogout">Keluar Akun Siswa</button></div>' +
+          '</div>' +
+          '<div class="sub-card" style="margin-bottom:10px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center;font-size:0.8rem;border-color:color-mix(in srgb,var(--accent) 40%,var(--border));">' +
+            '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">' +
+              '<div style="background:#fff;padding:4px;border-radius:8px;border:1px solid #cbd5e1;">' + qrStuSvg + '</div>' +
+              '<div><div style="font-weight:800;font-size:0.88rem;color:var(--accent);">Kartu Pelajar QR Digital (Siap Scan Gerbang Pagi)</div>' +
+              '<div><strong>Nama:</strong> ' + S.esc(stuForCard.name) + ' &bull; <strong>Kelas:</strong> ' + S.esc(stuForCard.className) + '</div>' +
+              '<div><strong>NIS:</strong> ' + S.esc(stuForCard.nis || "-") + ' &bull; <strong>NISN:</strong> ' + S.esc(stuForCard.nisn || "-") + '</div>' +
+              '<div style="font-size:0.72rem;color:var(--text-muted);margin-top:2px;">Tunjukkan QR ini ke kamera absensi gerbang sekolah bila deteksi wajah terkendala.</div></div>' +
+            '</div>' +
           '</div>' +
           '<div class="sub-card" style="margin-bottom:10px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;font-size:0.8rem;">' +
           '<div>' +

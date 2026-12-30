@@ -845,7 +845,11 @@ function simUpdateContactProfile_(p, ctx, token) {
             parentPhoneUpdatedAt: contact.parentPhoneUpdatedAt || stamp.slice(0, 10),
             faceEnrolled: Boolean(st.faceEnrolled || contact.faceEnrolled),
             faceEnrolledAt: contact.faceEnrolledAt || st.faceEnrolledAt || '',
-            faceTemplateHash: contact.faceTemplateHash || st.faceTemplateHash || ''
+            faceTemplateHash: contact.faceTemplateHash || st.faceTemplateHash || '',
+            faceDescriptor: Array.isArray(contact.faceDescriptor) ? contact.faceDescriptor : (Array.isArray(st.faceDescriptor) ? st.faceDescriptor : null),
+            faceDescriptors: Array.isArray(contact.faceDescriptors) ? contact.faceDescriptors.slice(0, 2) : (Array.isArray(st.faceDescriptors) ? st.faceDescriptors.slice(0, 2) : []),
+            faceThumb: (typeof contact.faceThumb === 'string' && contact.faceThumb.indexOf('data:image/') === 0) ? contact.faceThumb : (st.faceThumb || ''),
+            faceEngine: contact.faceEngine || st.faceEngine || ''
           });
         });
       };
