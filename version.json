@@ -1,13 +1,19 @@
 {
-  "version": "3.37.1",
-  "build": 91,
+  "version": "3.37.2",
+  "build": 92,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
-  "releasedAt": "2026-12-29",
-  "releaseDate": "2026-12-29",
+  "releasedAt": "2026-12-30",
+  "releaseDate": "2026-12-30",
   "highlights": [
-    "**Lonceng Bar Atas & Notifikasi Merah Berkedip WA (`v3.37.1`)**: seluruh Agenda & Pengumuman kalender (termasuk pengumuman yang terbit hingga 30 hari terakhir seperti `2026-12-27`) kini **tembus otomatis** ke **gelembung WA (`#waNotifBadge`)** dan **ikon lonceng bar atas (`#topbarNotifBtn` tepat di sebelah kiri `Lainnya`)** dengan **badge merah berkedip + angka pasti (`1`, `2`, ..., `9+`)**."
+    "**Bel Sekolah Bilingual Modern ID + EN (`v3.37.2`)**: suara pengumuman otomatis kini mendukung **Bahasa Indonesia + English (Bilingual)** dengan pilihan **Suara Wanita (Merdu & Jernih)** / **Suara Pria (Hangat & Berwibawa)**, 3 gaya pembawaan, 3 nada lonceng harmonis (*Westminster / Modern Harp / Soft Piano*), slider kecepatan, pemilihan suara natural perangkat, serta pratinjau teks langsung."
   ],
   "history": [
+    {
+      "version": "3.37.2",
+      "build": 92,
+      "date": "2026-12-30",
+      "notes": "Upgrade Bel Sekolah Otomatis menjadi Bilingual (Bahasa Indonesia + English), pilihan suara Pria/Wanita merdu & natural voice picker, 3 gaya pembawaan (Merdu/Resmi/Ramah), 3 nada lonceng harmonis Web Audio (Westminster/Modern Harp/Soft Piano), slider tempo, tombol Hentikan Suara, dan pratinjau teks langsung (store.js, pro-addons.js, app.js)."
+    },
     {
       "version": "3.37.1",
       "build": 91,

@@ -3847,7 +3847,7 @@
         run: function () { if (global.SimProAddons && typeof global.SimProAddons.openKiosk === "function") global.SimProAddons.openKiosk(); }
       });
       list.push({
-        kind: "MODUL", title: "Bel Sekolah Otomatis & Pengingat Guru", sub: "Nada bel Westminster + suara pengumuman ID & notifikasi 5 menit sebelum mengajar",
+        kind: "MODUL", title: "Bel Sekolah Otomatis & Pengingat Guru", sub: "Nada bel harmonis (Westminster/Harp/Piano) + suara bilingual ID & EN (Wanita/Pria merdu) + pengingat mengajar",
         run: function () { openWorkspace("waka", "bel", true); }
       });
       list.push({

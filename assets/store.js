@@ -84,6 +84,13 @@
       enabled: false,
       chimeSound: true,
       voiceSpeech: true,
+      voiceLangMode: "bilingual",
+      voiceGender: "female",
+      voiceTone: "melodious",
+      voiceRate: 0.94,
+      chimeStyle: "westminster",
+      voiceIdUri: "",
+      voiceEnUri: "",
       warnBeforeMin: 5,
       teacherReminder: true,
       desktopNotify: false
