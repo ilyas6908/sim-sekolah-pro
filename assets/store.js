@@ -99,6 +99,7 @@
       customClosingEn: "",
       customScripts: {},
       customAudioMeta: {},
+      customAnnouncements: [],
       warnBeforeMin: 5,
       teacherReminder: true,
       desktopNotify: false

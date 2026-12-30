@@ -200,6 +200,14 @@
       idText = "Perhatian. Saatnya pembiasaan pagi, literasi, dan tadarus sesuai agama dan kepercayaan masing-masing. Mari mengawali hari dengan penuh ketenangan.";
       enText = "Attention, please. It is time for our morning literacy, prayer, and character reflection session. Let us begin the day calmly and positively.";
       jvText = "Nuwun sewu, sugeng enjang. Wekdal pembiasaan enjang, literasi, lan ndedonga sesarengan sampun dipunwiwiti. Mugi dinten menika pinaringan berkah.";
+    } else if (kind === "jumat_bersih") {
+      idText = "Perhatian. Saatnya kegiatan Jumat Bersih. Seluruh peserta didik, guru, dan karyawan dimohon bersama-sama membersihkan ruang kelas, halaman, dan lingkungan sekolah agar tetap sehat dan nyaman.";
+      enText = "Attention, please. It is time for Clean Friday. All students, teachers, and staff are invited to clean our classrooms, yard, and campus together so we can keep a healthy and pleasant school.";
+      jvText = "Nuwun sewu, sugeng enjang. Wekdal kegiatan Jumat Bersih sampun dipunwiwiti. Sedaya siswa, bapak ibu guru, lan karyawan kasuwun sesarengan ngresiki kelas saha lingkungan sekolah.";
+    } else if (kind === "jumat_beribadah") {
+      idText = "Perhatian. Saatnya kegiatan Jumat Beribadah sesuai agama dan kepercayaan masing-masing. Mari mengikuti dengan tertib, khusyuk, dan penuh rasa syukur.";
+      enText = "Attention, please. It is time for Friday Worship according to your faith and beliefs. Let us participate respectfully, calmly, and with gratitude.";
+      jvText = "Nuwun sewu. Wekdal kegiatan Jumat Beribadah miturut agami saha kapitadosan piyambak-piyambak sampun dipunwiwiti. Mangga dipundhereki kanthi tertib lan khusyuk.";
     } else if (kind === "jumat") {
       idText = "Perhatian. Waktu istirahat dan persiapan ibadah Sholat Jumat maupun kegiatan Imtaq telah tiba. Dimohon menjaga ketertiban dan kekhusyukan.";
       enText = "Attention, please. It is time to prepare for Friday prayers and character reflection. Kindly proceed calmly and respectfully.";
@@ -525,9 +533,11 @@
           firedBellKeys[fKey] = true;
           var kind = sl.type === "ISTIRAHAT" ? "istirahat"
             : /upacara/i.test(sl.label || "") ? "upacara"
-              : /tadarus|literasi|pembiasaan/i.test(sl.label || "") ? "tadarus"
-                : /sholat|shalat|jumat|imtaq/i.test(sl.label || "") ? "jumat"
-                  : "masuk";
+              : /jumat\s*bersih/i.test(sl.label || "") ? "jumat_bersih"
+                : /jumat\s*beribadah/i.test(sl.label || "") ? "jumat_beribadah"
+                  : /tadarus|literasi|pembiasaan/i.test(sl.label || "") ? "tadarus"
+                    : /sholat|shalat|jumat|imtaq/i.test(sl.label || "") ? "jumat"
+                      : "masuk";
           var built = buildBellAnnouncement(kind, { label: sl.label, hhmm: sl.startHm }, cfg);
           if (!testNow) ringBellEvent(kind, sl.label + " (" + sl.startHm + ")", built);
           fired.push({ key: fKey, kind: kind, label: sl.label, msg: built.combined });
@@ -562,7 +572,80 @@
         }
       });
     }
+
+    // Scheduled custom announcements (day: "ALL" | "1".."6", time: "HH:MM")
+    var dayIdxStr = String(d.getDay()); // 0=Sun..6=Sat
+    var customAnns = Array.isArray(cfg.customAnnouncements) ? cfg.customAnnouncements : [];
+    customAnns.forEach(function (ann) {
+      if (!ann || !ann.id || !ann.time || ann.enabled === false) return;
+      if (ann.time !== hhmm) return;
+      var targetDay = String(ann.day || "ALL");
+      if (targetDay !== "ALL" && targetDay !== dayIdxStr) return;
+      var cKey = dateKey + "|" + hhmm + "|CUSTOM|" + ann.id;
+      if (!firedBellKeys[cKey]) {
+        firedBellKeys[cKey] = true;
+        if (!testNow) playCustomAnnouncement(ann);
+        fired.push({ key: cKey, kind: "custom", label: ann.title || "Pengumuman", msg: ann.textId || ann.textEn || ann.title || "" });
+      }
+    });
     return fired;
+  }
+
+  function playCustomAnnouncement(ann) {
+    if (!ann) return false;
+    var st = S() && S().getState ? S().getState() : {};
+    var baseCfg = st.bellConfig || {};
+    var effCfg = Object.assign({}, baseCfg);
+    if (ann.voiceGender === "female" || ann.voiceGender === "male") effCfg.voiceGender = ann.voiceGender;
+    var mode = baseCfg.voiceLangMode || "bilingual";
+    var gId = String(baseCfg.customGreetingId || "").trim();
+    var cId = String(baseCfg.customClosingId || "").trim();
+    var gEn = String(baseCfg.customGreetingEn || "").trim();
+    var cEn = String(baseCfg.customClosingEn || "").trim();
+
+    var segs = [];
+    var tId = String(ann.textId || "").trim();
+    var tEn = String(ann.textEn || "").trim();
+    var tJv = String(ann.textJv || "").trim();
+    if (tId && (mode === "id" || mode === "bilingual" || mode === "trilingual" || (!tEn && !tJv))) {
+      segs.push({ lang: "id-ID", prefix: "id", text: [gId, tId, cId].filter(Boolean).join(" ") });
+    }
+    if (tEn && (mode === "en" || mode === "bilingual" || mode === "trilingual")) {
+      segs.push({ lang: "en-US", prefix: "en", text: [gEn, tEn, cEn].filter(Boolean).join(" ") });
+    }
+    if (tJv && (mode === "jv" || mode === "trilingual")) {
+      segs.push({ lang: "id-ID", prefix: "id", text: tJv, isJv: true });
+    }
+    if (!segs.length && (tId || tEn || tJv)) {
+      segs.push({ lang: "id-ID", prefix: "id", text: tId || tEn || tJv });
+    }
+    var combined = segs.map(function (s) { return s.text; }).join("  •  ");
+    var cVol = clamp01(baseCfg.chimeVolume, 0.85);
+    var cStyle = (ann.chimeStyle && ann.chimeStyle !== "default") ? ann.chimeStyle : (baseCfg.chimeStyle || "westminster");
+    var audioSlot = "custom_" + ann.id;
+    var hasClip = Boolean(ann.audioMeta && ann.audioMeta.name);
+
+    var triggerSpeech = function (delayMs) {
+      if (baseCfg.voiceSpeech !== false && segs.length) {
+        setTimeout(function () { speakSegments(segs, effCfg); }, delayMs);
+      }
+    };
+
+    if (baseCfg.chimeSound !== false && cStyle !== "none") {
+      if (hasClip) {
+        playCustomAudioClip(audioSlot, cVol, function (played) {
+          if (!played) { playChimePattern("masuk", cStyle, cVol); triggerSpeech(1050); }
+          else { triggerSpeech(250); }
+        });
+      } else {
+        playChimePattern("masuk", cStyle, cVol);
+        triggerSpeech(1050);
+      }
+    } else {
+      triggerSpeech(60);
+    }
+    pushBellNotification("Pengumuman: " + (ann.title || "Khusus"), combined || ann.title || "Siaran Pengumuman");
+    return true;
   }
 
   function ensureBellDaemon() {
@@ -1071,14 +1154,75 @@
       '<button type="button" class="btn-primary btn-sm" id="btnOpenKioskFromBel">Buka Layar Kiosk Piket</button>' +
       '</div>' +
       '<div class="sub-card" style="margin-bottom:10px;">' +
-      '<div style="font-size:0.78rem;font-weight:700;margin-bottom:6px;">Siaran Pengumuman Khusus 1-Klik (Otomatis juga saat slot jadwal cocok):</div>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+      '<div style="font-size:0.78rem;font-weight:700;">Siaran Pengumuman Khusus 1-Klik (Otomatis juga saat slot jadwal cocok):</div>' +
+      '<button type="button" class="btn-primary btn-sm" id="btnToggleCustomAnnForm">+ Tambah Pengumuman (Isi Sendiri)</button>' +
+      '</div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
       '<button type="button" class="btn-outline btn-sm" data-bell-special="upacara">Upacara Senin</button>' +
       '<button type="button" class="btn-outline btn-sm" data-bell-special="tadarus">Tadarus / Literasi</button>' +
       '<button type="button" class="btn-outline btn-sm" data-bell-special="jumat">Sholat Jumat / Imtaq</button>' +
+      '<button type="button" class="btn-outline btn-sm" data-bell-special="jumat_bersih">Jumat Bersih</button>' +
+      '<button type="button" class="btn-outline btn-sm" data-bell-special="jumat_beribadah">Jumat Beribadah</button>' +
       '<button type="button" class="btn-outline btn-sm" data-bell-special="ramadan">Sapaan Ramadan</button>' +
       '<button type="button" class="btn-outline btn-sm" data-bell-special="ujian">Pengumuman Ujian</button>' +
+      '</div>' +
+      (function () {
+        var cList = Array.isArray(cfg.customAnnouncements) ? cfg.customAnnouncements : [];
+        if (!cList.length) return "";
+        var dayLbl = { ALL: "Setiap Hari", "1": "Sen", "2": "Sel", "3": "Rab", "4": "Kam", "5": "Jum", "6": "Sab" };
+        return '<div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--border);">' +
+          '<div style="font-size:0.72rem;font-weight:700;color:var(--text-muted);margin-bottom:6px;">Pengumuman Buatan Sendiri (' + cList.length + '):</div>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+          cList.map(function (a) {
+            var metaTag = [];
+            if (a.voiceGender === "female") metaTag.push("Wanita");
+            else if (a.voiceGender === "male") metaTag.push("Pria");
+            if (a.time) metaTag.push((dayLbl[a.day || "ALL"] || "Harian") + " " + a.time);
+            if (a.audioMeta && a.audioMeta.name) metaTag.push("MP3");
+            return '<div style="display:inline-flex;align-items:center;gap:3px;border:1px solid var(--border);border-radius:10px;padding:3px 5px;background:var(--surface-soft);">' +
+              '<button type="button" class="btn-outline btn-sm" style="padding:3px 8px;font-size:0.76rem;border:none;" data-bell-custom-play="' + store.esc(a.id) + '">' + store.esc(a.title || "Pengumuman") + (metaTag.length ? (' <span style="opacity:0.72;font-size:0.68rem;">(' + store.esc(metaTag.join(" • ")) + ')</span>') : '') + '</button>' +
+              '<button type="button" class="btn-outline btn-sm" style="padding:2px 6px;font-size:0.68rem;" title="Edit pengumuman" data-bell-custom-edit="' + store.esc(a.id) + '">Edit</button>' +
+              '<button type="button" class="btn-danger btn-sm" style="padding:2px 6px;font-size:0.68rem;" title="Hapus pengumuman" data-bell-custom-del="' + store.esc(a.id) + '">&times;</button>' +
+              '</div>';
+          }).join("") +
+          '</div></div>';
+      })() +
+      '<div id="bellCustomAnnFormWrap" style="display:none;margin-top:10px;padding:12px;border:1px solid var(--accent);border-radius:12px;background:var(--surface-soft);">' +
+      '<input type="hidden" id="inpCannId" value="" />' +
+      '<div style="font-size:0.8rem;font-weight:800;margin-bottom:8px;" id="lblCannFormTitle">Tambah Pengumuman Kustom (Siapkan Suara Sesuai Kebutuhan)</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;">' +
+      '<div><label class="field-label" style="font-size:0.72rem;">Judul / Nama Tombol *</label><input id="inpCannTitle" class="input" style="font-size:0.79rem;" placeholder="Misal: Senam Sehat Pagi / Rapat Guru" /></div>' +
+      '<div><label class="field-label" style="font-size:0.72rem;">Suara Khusus</label><select id="selCannGender" class="input" style="font-size:0.79rem;padding:6px 8px;">' +
+      '<option value="default">Ikuti Pengaturan Utama</option>' +
+      '<option value="female">Wanita — Merdu &amp; Jernih</option>' +
+      '<option value="male">Pria — Hangat &amp; Berwibawa</option>' +
+      '</select></div>' +
+      '<div><label class="field-label" style="font-size:0.72rem;">Nada Pembuka</label><select id="selCannChime" class="input" style="font-size:0.79rem;padding:6px 8px;">' +
+      '<option value="default">Ikuti Pengaturan Utama</option>' +
+      '<option value="westminster">Westminster Klasik</option>' +
+      '<option value="modern_harp">Modern Harp (Kekinian)</option>' +
+      '<option value="soft_piano">Soft Piano (Hangat)</option>' +
+      '<option value="none">Tanpa Nada Pembuka</option>' +
+      '</select></div>' +
+      '<div><label class="field-label" style="font-size:0.72rem;">Jadwal Otomatis (Opsional)</label><div style="display:flex;gap:5px;">' +
+      '<select id="selCannDay" class="input" style="font-size:0.76rem;padding:5px 6px;flex:1;">' +
+      '<option value="ALL">Setiap Hari</option><option value="1">Senin</option><option value="2">Selasa</option><option value="3">Rabu</option><option value="4">Kamis</option><option value="5">Jumat</option><option value="6">Sabtu</option>' +
+      '</select>' +
+      '<input id="inpCannTime" type="time" class="input" style="font-size:0.76rem;padding:5px 6px;width:105px;" />' +
       '</div></div>' +
+      '<div style="grid-column:1/-1;"><label class="field-label" style="font-size:0.72rem;">Teks Pengumuman Bahasa Indonesia *</label><textarea id="inpCannTextId" class="input" rows="2" style="font-size:0.79rem;min-height:58px;" placeholder="Contoh: Perhatian. Seluruh siswa menuju lapangan untuk senam sehat pagi bersama..."></textarea></div>' +
+      '<div><label class="field-label" style="font-size:0.72rem;">Teks English (Opsional — untuk Bilingual/Trilingual)</label><textarea id="inpCannTextEn" class="input" rows="2" style="font-size:0.79rem;min-height:54px;" placeholder="Optional English announcement text..."></textarea></div>' +
+      '<div><label class="field-label" style="font-size:0.72rem;">Teks Jawa Halus / Krama (Opsional)</label><textarea id="inpCannTextJv" class="input" rows="2" style="font-size:0.79rem;min-height:54px;" placeholder="Opsional basa Jawi alus..."></textarea></div>' +
+      '<div style="grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">' +
+      '<label class="btn-outline btn-sm" style="cursor:pointer;font-size:0.75rem;">Upload Audio MP3/WAV Khusus (Opsional)<input id="inpCannAudioFile" type="file" accept="audio/mpeg,audio/wav,audio/ogg,audio/mp4,.mp3,.wav,.ogg,.m4a" style="display:none;" /></label>' +
+      '<span id="lblCannAudioPicked" style="font-size:0.73rem;color:var(--text-muted);">Belum ada file audio dipilih.</span>' +
+      '</div>' +
+      '<div style="grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;">' +
+      '<button type="button" class="btn-primary btn-sm" id="btnSaveCustomAnn">Simpan Pengumuman</button>' +
+      '<button type="button" class="btn-outline btn-sm" id="btnPreviewCustomAnn">Uji Putar Suara</button>' +
+      '<button type="button" class="btn-outline btn-sm" id="btnCancelCustomAnn">Tutup</button>' +
+      '</div></div></div></div>' +
       '<details class="sub-card" style="margin-bottom:10px;"><summary style="cursor:pointer;font-size:0.8rem;font-weight:700;color:var(--accent);">Upload Audio Bel Sendiri (MP3 / WAV / OGG — Disimpan Lokal di Perangkat)</summary>' +
       '<div style="display:grid;gap:6px;margin-top:8px;">' +
       '<div style="font-size:0.72rem;color:var(--text-muted);">Maks. 12 MB per file. Disimpan di IndexedDB perangkat piket; otomatis kembali ke nada harmonis jika kosong.</div>' +
@@ -1222,6 +1366,143 @@
       btn.addEventListener("click", function () {
         var sk = btn.getAttribute("data-bell-special");
         ringBellEvent(sk, "Pengumuman Khusus: " + btn.textContent, null, { label: btn.textContent, hhmm: "" });
+      });
+    });
+
+    // --- Custom Self-Filled Announcement Builder ---
+    var cFormWrap = host.querySelector("#bellCustomAnnFormWrap");
+    var cAudioPending = null;
+    var cAudioLbl = host.querySelector("#lblCannAudioPicked");
+    var resetCannForm = function (item) {
+      host.querySelector("#inpCannId").value = item ? item.id : "";
+      host.querySelector("#lblCannFormTitle").textContent = item ? ("Edit Pengumuman: " + (item.title || "")) : "Tambah Pengumuman Kustom (Siapkan Suara Sesuai Kebutuhan)";
+      host.querySelector("#inpCannTitle").value = item ? (item.title || "") : "";
+      host.querySelector("#selCannGender").value = item ? (item.voiceGender || "default") : "default";
+      host.querySelector("#selCannChime").value = item ? (item.chimeStyle || "default") : "default";
+      host.querySelector("#selCannDay").value = item ? (item.day || "ALL") : "ALL";
+      host.querySelector("#inpCannTime").value = item ? (item.time || "") : "";
+      host.querySelector("#inpCannTextId").value = item ? (item.textId || "") : "";
+      host.querySelector("#inpCannTextEn").value = item ? (item.textEn || "") : "";
+      host.querySelector("#inpCannTextJv").value = item ? (item.textJv || "") : "";
+      cAudioPending = null;
+      var fi = host.querySelector("#inpCannAudioFile"); if (fi) fi.value = "";
+      if (cAudioLbl) cAudioLbl.textContent = (item && item.audioMeta && item.audioMeta.name) ? ("Audio aktif: " + item.audioMeta.name) : "Belum ada file audio dipilih.";
+    };
+    var btnToggleCann = host.querySelector("#btnToggleCustomAnnForm");
+    if (btnToggleCann && cFormWrap) btnToggleCann.addEventListener("click", function () {
+      var opening = cFormWrap.style.display === "none";
+      if (opening) { resetCannForm(null); cFormWrap.style.display = "block"; host.querySelector("#inpCannTitle").focus(); }
+      else { cFormWrap.style.display = "none"; }
+    });
+    var btnCancelCann = host.querySelector("#btnCancelCustomAnn");
+    if (btnCancelCann && cFormWrap) btnCancelCann.addEventListener("click", function () { cFormWrap.style.display = "none"; });
+    var inpCannFile = host.querySelector("#inpCannAudioFile");
+    if (inpCannFile) inpCannFile.addEventListener("change", function () {
+      var f = inpCannFile.files && inpCannFile.files[0];
+      if (!f) { cAudioPending = null; return; }
+      if (f.size > 12 * 1024 * 1024) {
+        if (Ui()) Ui().toast("File Terlalu Besar", "Ukuran maksimal audio 12 MB.", "PERINGATAN");
+        inpCannFile.value = ""; cAudioPending = null; return;
+      }
+      cAudioPending = f;
+      if (cAudioLbl) cAudioLbl.textContent = "Siap disimpan: " + f.name + " (" + Math.max(1, Math.round(f.size / 1024)) + " KB)";
+    });
+    var btnPreviewCann = host.querySelector("#btnPreviewCustomAnn");
+    if (btnPreviewCann) btnPreviewCann.addEventListener("click", function () {
+      var tId = (host.querySelector("#inpCannTextId").value || "").trim();
+      var tEn = (host.querySelector("#inpCannTextEn").value || "").trim();
+      var tJv = (host.querySelector("#inpCannTextJv").value || "").trim();
+      if (!tId && !tEn && !tJv) {
+        if (Ui()) Ui().toast("Teks Kosong", "Isi minimal teks pengumuman Bahasa Indonesia untuk uji putar.", "PERINGATAN");
+        return;
+      }
+      playCustomAnnouncement({
+        id: (host.querySelector("#inpCannId").value || "preview"),
+        title: (host.querySelector("#inpCannTitle").value || "Uji Pengumuman").trim(),
+        textId: tId, textEn: tEn, textJv: tJv,
+        voiceGender: host.querySelector("#selCannGender").value || "default",
+        chimeStyle: host.querySelector("#selCannChime").value || "default"
+      });
+    });
+    var btnSaveCann = host.querySelector("#btnSaveCustomAnn");
+    if (btnSaveCann) btnSaveCann.addEventListener("click", function () {
+      var title = (host.querySelector("#inpCannTitle").value || "").trim();
+      var textId = (host.querySelector("#inpCannTextId").value || "").trim();
+      if (!title) { if (Ui()) Ui().toast("Judul Wajib", "Isi judul / nama tombol pengumuman terlebih dahulu.", "PERINGATAN"); return; }
+      if (!textId) { if (Ui()) Ui().toast("Teks Wajib", "Isi teks pengumuman Bahasa Indonesia.", "PERINGATAN"); return; }
+      var editId = (host.querySelector("#inpCannId").value || "").trim();
+      var recId = editId || ("cann_" + Date.now().toString(36));
+      var curList = ((store.getState().bellConfig || {}).customAnnouncements) || [];
+      var prev = editId ? curList.find(function (x) { return x.id === editId; }) : null;
+      var saveMeta = function (audioMetaObj) {
+        var rec = {
+          id: recId,
+          title: title,
+          textId: textId,
+          textEn: (host.querySelector("#inpCannTextEn").value || "").trim(),
+          textJv: (host.querySelector("#inpCannTextJv").value || "").trim(),
+          voiceGender: host.querySelector("#selCannGender").value || "default",
+          chimeStyle: host.querySelector("#selCannChime").value || "default",
+          day: host.querySelector("#selCannDay").value || "ALL",
+          time: (host.querySelector("#inpCannTime").value || "").trim(),
+          audioMeta: audioMetaObj !== undefined ? audioMetaObj : (prev ? prev.audioMeta : null),
+          enabled: true
+        };
+        store.mutate(function (s) {
+          var bc = Object.assign({}, s.bellConfig || {});
+          var arr = Array.isArray(bc.customAnnouncements) ? bc.customAnnouncements.slice() : [];
+          var ix = arr.findIndex(function (x) { return x.id === recId; });
+          if (ix >= 0) arr[ix] = rec; else arr.push(rec);
+          bc.customAnnouncements = arr;
+          s.bellConfig = bc;
+        }, editId ? "Edit Pengumuman Bel" : "Tambah Pengumuman Bel", title);
+        ensureBellDaemon();
+        if (Ui()) Ui().toast("Pengumuman Tersimpan", "\"" + title + "\" siap disiarkan 1-klik" + (rec.time ? (" & otomatis pukul " + rec.time) : "") + ".", "TERSIMPAN");
+      };
+      if (cAudioPending) {
+        BellAudioVault.save("custom_" + recId, cAudioPending).then(function () {
+          saveMeta({ name: cAudioPending.name, size: cAudioPending.size, type: cAudioPending.type || "audio/mpeg", at: new Date().toISOString() });
+        }).catch(function () { saveMeta(null); });
+      } else {
+        saveMeta(undefined);
+      }
+    });
+    host.querySelectorAll("[data-bell-custom-play]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var cid = btn.getAttribute("data-bell-custom-play");
+        var list = ((store.getState().bellConfig || {}).customAnnouncements) || [];
+        var found = list.find(function (x) { return x.id === cid; });
+        if (found) playCustomAnnouncement(found);
+      });
+    });
+    host.querySelectorAll("[data-bell-custom-edit]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var cid = btn.getAttribute("data-bell-custom-edit");
+        var list = ((store.getState().bellConfig || {}).customAnnouncements) || [];
+        var found = list.find(function (x) { return x.id === cid; });
+        if (found && cFormWrap) {
+          resetCannForm(found);
+          cFormWrap.style.display = "block";
+          cFormWrap.scrollIntoView && cFormWrap.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+      });
+    });
+    host.querySelectorAll("[data-bell-custom-del]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var cid = btn.getAttribute("data-bell-custom-del");
+        var list = ((store.getState().bellConfig || {}).customAnnouncements) || [];
+        var found = list.find(function (x) { return x.id === cid; });
+        var doDel = function () {
+          BellAudioVault.remove("custom_" + cid);
+          store.mutate(function (s) {
+            var bc = Object.assign({}, s.bellConfig || {});
+            bc.customAnnouncements = (Array.isArray(bc.customAnnouncements) ? bc.customAnnouncements : []).filter(function (x) { return x.id !== cid; });
+            s.bellConfig = bc;
+          }, "Hapus Pengumuman Bel", found ? found.title : cid);
+          if (Ui()) Ui().toast("Pengumuman Dihapus", (found ? found.title : "Item") + " telah dihapus.", "INFO");
+        };
+        if (Ui() && typeof Ui().confirm === "function") Ui().confirm("Hapus Pengumuman", "Hapus pengumuman \"" + (found ? found.title : cid) + "\"?", doDel);
+        else doDel();
       });
     });
 
@@ -1496,11 +1777,12 @@
   ensureBellDaemon();
 
   global.SimProAddons = {
-    version: "3.37.3",
+    version: "3.37.4",
     playChimePattern: playChimePattern,
     ringBellEvent: ringBellEvent,
     tickBellEngine: tickBellEngine,
     buildBellAnnouncement: buildBellAnnouncement,
+    playCustomAnnouncement: playCustomAnnouncement,
     pickBestVoice: pickBestVoice,
     stopBellSpeech: stopBellSpeech,
     BellAudioVault: BellAudioVault,
