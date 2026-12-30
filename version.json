@@ -1,13 +1,19 @@
 {
-  "version": "3.37.9",
-  "build": 99,
+  "version": "3.38.0",
+  "build": 100,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-30",
   "releaseDate": "2026-12-30",
   "highlights": [
-    "**Optimasi Kecepatan Scan & Senter Kamera Belakang (`v3.37.9`)**: menambahkan `{ willReadFrequently: true }` pada pemindai canvas QR/Wajah agar jauh lebih ringan di HP spek rendah serta tombol **`Senter: ON/OFF`** (`torch`) otomatis untuk kamera belakang Android saat pagi redup/mendung."
+    "**Absensi Gerbang Auto-ON, Wajah+QR Paralel & Wake Lock (`v3.38.0`)**: kamera otomatis ON saat jam absensi aktif (dengan opt-in Kiosk per perangkat demi privasi), auto-OFF saat selesai, lewati Minggu/libur, mode **Wajah + QR Paralel**, bingkai oval hidup (teal → kuning → hijau), jeda antrean 1,6 dtk, Screen Wake Lock, Auto-Retry kamera 5 dtk, serta opsi **Hybrid Neural 128-D + Fallback 96-D**."
   ],
   "history": [
+    {
+      "version": "3.38.0",
+      "build": 100,
+      "date": "2026-12-30",
+      "notes": "Terapkan seluruh fitur hands-free gerbang pagi: (1) Jadwal Auto-ON/OFF kamera (mulai/tutup/Sen–Jum atau Sen–Sab) + countdown; (2) Mode Hybrid Wajah + QR paralel; (3) Screen Wake Lock anti-mati; (4) Bingkai oval hidup (teal/kuning/hijau) + jeda antrean 1,6 dtk + progress bar; (5) Auto-retry kamera 5 dtk + lewati Minggu & hari libur kalender; (6) Opsi lazy Hybrid Neural 128-D + fallback otomatis Local 96-D offline; (7) Privasi opt-in per perangkat Kiosk Auto-ON (localStorage). Petunjuk Peran Guru diperbarui."
+    },
     {
       "version": "3.37.9",
       "build": 99,

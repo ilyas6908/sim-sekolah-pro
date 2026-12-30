@@ -108,19 +108,30 @@
     };
   }
 
+  function defaultGateConfig() {
+    return {
+      tatibAutoLate: false,
+      tatibLateGraceMin: 10,
+      tatibLatePoints: 5,
+      ttsBilingual: true,
+      fillLightDefault: false,
+      autoScheduleEnabled: false,
+      autoStartHm: "06:15",
+      autoEndHm: "07:30",
+      autoDays: [1, 2, 3, 4, 5, 6],
+      autoCloseOnEnd: true,
+      skipHolidays: true,
+      faceEngineMode: "local96d"
+    };
+  }
+
   function defaultState() {
     return {
-      version: "3.37.9",
+      version: "3.38.0",
       build: 53,
       accentTheme: "teal",
       kktpThreshold: 75,
-      gateConfig: {
-        tatibAutoLate: false,
-        tatibLateGraceMin: 10,
-        tatibLatePoints: 5,
-        ttsBilingual: true,
-        fillLightDefault: false
-      },
+      gateConfig: defaultGateConfig(),
       weights: { formatif: 25, tugas: 15, praktik: 15, sts: 20, sas: 20, proyek: 5 },
       school: {
         schoolName: "",
@@ -532,6 +543,9 @@
           } else if (k === "archivePolicy" && saved[k] && typeof saved[k] === "object") {
             base.archivePolicy = Object.assign(defaultState().archivePolicy, saved[k]);
           } else if (k === "bellConfig" && saved[k] && typeof saved[k] === "object") {
+          } else if (k === "gateConfig" && saved[k] && typeof saved[k] === "object") {
+            base.gateConfig = Object.assign(defaultGateConfig(), saved[k]);
+          } else if (k === "bellConfig" && saved[k] && typeof saved[k] === "object") {
             base.bellConfig = Object.assign(defaultBellConfig(), saved[k]);
           } else {
             base[k] = saved[k];
@@ -539,7 +553,7 @@
         }
       });
     }
-    base.version = "3.37.9";
+    base.version = "3.38.0";
     base.build = 61;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "tatibLetters", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements", "agendas"].forEach(function (colKey) {

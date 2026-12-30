@@ -1109,15 +1109,20 @@
         '</div>';
     } else {
       var gCfg = st.gateConfig || {};
-      var offlineQLen = (global.SimGateScanner && typeof global.SimGateScanner.getOfflineQueue === "function") ? global.SimGateScanner.getOfflineQueue().length : 0;
+      var GSRef = global.SimGateScanner;
+      var offlineQLen = (GSRef && typeof GSRef.getOfflineQueue === "function") ? GSRef.getOfflineQueue().length : 0;
+      var devOptIn = (GSRef && typeof GSRef.isDeviceAutoOn === "function") ? GSRef.isDeviceAutoOn() : false;
+      var schedInfo = (GSRef && typeof GSRef.getScheduleStatus === "function") ? GSRef.getScheduleStatus() : { label: "Jadwal Auto-ON non-aktif (manual).", active: false, enabled: false };
+      var daysIsSix = !Array.isArray(gCfg.autoDays) || gCfg.autoDays.indexOf(6) >= 0;
       html += '<div class="panel-card" style="margin-bottom:12px;border-color:color-mix(in srgb,var(--accent) 45%,var(--border));">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">' +
           '<div><h4 style="margin:0;">Absensi Gerbang Pagi — Deteksi Wajah &amp; QR Kartu Pelajar (Semua Perangkat)</h4>' +
-          '<div style="font-size:0.78rem;color:var(--text-muted);margin-top:3px;">Mendukung kamera HP Android, iPhone/iPad (iOS), Tablet, Laptop &amp; Mac. Bila jaringan mati, absensi masuk <strong>antrean offline otomatis</strong> dan tersinkron saat online kembali.</div></div>' +
+          '<div style="font-size:0.78rem;color:var(--text-muted);margin-top:3px;">Real-time otomatis tanpa klik ambil foto. Mendukung Android, iPhone/iPad, Tablet, Laptop &amp; Mac. Bila jaringan mati, masuk <strong>antrean offline otomatis</strong> &amp; sinkron saat online.</div></div>' +
           '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-            '<button type="button" class="btn-primary btn-sm" id="btnOpenGateFace">' + ico("camera", 14) + ' Kamera Wajah (Pagi)</button>' +
-            '<button type="button" class="btn-outline btn-sm" id="btnOpenGateQr">' + ico("idCard", 14) + ' Scan QR Kartu Pelajar</button>' +
-            '<button type="button" class="btn-outline btn-sm" id="btnCopyAbsentPerClass">' + ico("message", 14) + ' WA Belum Hadir (Per Kelas)</button>' +
+            '<button type="button" class="btn-primary btn-sm" id="btnOpenGateHybrid">' + ico("camera", 14) + ' Wajah &amp; QR Paralel</button>' +
+            '<button type="button" class="btn-outline btn-sm" id="btnOpenGateFace">Kamera Wajah</button>' +
+            '<button type="button" class="btn-outline btn-sm" id="btnOpenGateQr">' + ico("idCard", 14) + ' Scan QR Kartu</button>' +
+            '<button type="button" class="btn-outline btn-sm" id="btnCopyAbsentPerClass">' + ico("message", 14) + ' WA Belum Hadir</button>' +
             '<button type="button" class="btn-outline btn-sm" id="btnPrintGatePdf">' + ico("printer", 14) + ' Rekap Pagi PDF</button>' +
             '<button type="button" class="btn-outline btn-sm" id="btnCsvGateDaily">Rekap Pagi CSV</button>' +
             (offlineQLen > 0 ? '<button type="button" class="btn-outline btn-sm" id="btnFlushGateQueue">Sinkron Antrean (' + offlineQLen + ')</button>' : '') +
@@ -1127,6 +1132,30 @@
           '<label style="display:inline-flex;align-items:center;gap:5px;"><input type="checkbox" id="chkGateBilingualTts" ' + (gCfg.ttsBilingual !== false ? "checked" : "") + ' /> Sapaan Suara ID + EN</label>' +
           '<label style="display:inline-flex;align-items:center;gap:5px;"><input type="checkbox" id="chkGateFillLight" ' + (gCfg.fillLightDefault ? "checked" : "") + ' /> Lampu Layar Otomatis</label>' +
           '<label style="display:inline-flex;align-items:center;gap:5px;"><input type="checkbox" id="chkGateTatibLate" ' + (gCfg.tatibAutoLate ? "checked" : "") + ' /> Auto-Catat Poin TATIB jika telat &ge; <input id="inpGateTatibGrace" type="number" min="1" max="60" class="input" style="width:52px;padding:2px 6px;" value="' + (Number(gCfg.tatibLateGraceMin) || 10) + '" /> mnt</label>' +
+        '</div>' +
+        '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--accent) 6%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 26%,var(--border));font-size:0.77rem;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+            '<strong>Jadwal Kamera Auto-ON &amp; Privasi Perangkat Kiosk</strong>' +
+            '<span id="gateSchedStatusBadge" class="badge ' + (schedInfo.active ? "badge-ok" : (schedInfo.enabled && devOptIn ? "badge-warn" : "")) + '" style="font-size:0.7rem;">' + S.esc(schedInfo.label) + '</span>' +
+          '</div>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">' +
+            '<label style="display:inline-flex;align-items:center;gap:5px;font-weight:700;"><input type="checkbox" id="chkGateAutoSched" ' + (gCfg.autoScheduleEnabled ? "checked" : "") + ' /> Aktifkan Jadwal Auto-ON</label>' +
+            '<label style="display:inline-flex;align-items:center;gap:4px;">Mulai <input type="time" id="inpGateAutoStart" class="input" style="width:104px;padding:2px 6px;" value="' + S.esc(gCfg.autoStartHm || "06:15") + '" /></label>' +
+            '<label style="display:inline-flex;align-items:center;gap:4px;">Tutup <input type="time" id="inpGateAutoEnd" class="input" style="width:104px;padding:2px 6px;" value="' + S.esc(gCfg.autoEndHm || "07:30") + '" /></label>' +
+            '<select id="selGateAutoDays" class="select" style="width:auto;padding:3px 8px;font-size:0.76rem;"><option value="6"' + (daysIsSix ? " selected" : "") + '>Sen–Sab</option><option value="5"' + (!daysIsSix ? " selected" : "") + '>Sen–Jum</option></select>' +
+            '<label style="display:inline-flex;align-items:center;gap:5px;"><input type="checkbox" id="chkGateAutoClose" ' + (gCfg.autoCloseOnEnd !== false ? "checked" : "") + ' /> Auto-OFF saat selesai</label>' +
+            '<label style="display:inline-flex;align-items:center;gap:5px;"><input type="checkbox" id="chkGateSkipHoliday" ' + (gCfg.skipHolidays !== false ? "checked" : "") + ' /> Lewati Minggu &amp; Libur</label>' +
+          '</div>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);">' +
+            '<label style="display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--accent);"><input type="checkbox" id="chkGateDeviceOptIn" ' + (devOptIn ? "checked" : "") + ' /> Jadikan Perangkat Ini Kiosk Auto-ON Gerbang</label>' +
+            '<span id="gateDeviceBadge" style="font-size:0.72rem;color:var(--text-muted);">' + (devOptIn ? "Aktif di perangkat ini saja (izin kamera 1× di browser)." : "Perangkat biasa — kamera tidak akan menyala sendiri.") + '</span>' +
+            '<label style="display:inline-flex;align-items:center;gap:5px;margin-left:auto;">Engine Wajah: ' +
+              '<select id="selGateFaceEngine" class="select" style="width:auto;padding:3px 8px;font-size:0.74rem;">' +
+                '<option value="local96d"' + ((gCfg.faceEngineMode || "local96d") === "local96d" ? " selected" : "") + '>Local 96-D (100% Offline, Cepat)</option>' +
+                '<option value="hybrid-neural"' + (gCfg.faceEngineMode === "hybrid-neural" ? " selected" : "") + '>Hybrid Neural 128-D + Fallback 96-D</option>' +
+              '</select>' +
+            '</label>' +
+          '</div>' +
         '</div></div>' +
         '<div class="grid-2" style="margin-bottom:14px;">' +
         '<div class="sub-card"><h4>Mode Kiosk Gerbang (Scan QR / USB / Input NIS + Suara TTS)</h4>' +
@@ -1216,6 +1245,13 @@
       });
     }
 
+    var btnOpenGH = root.querySelector("#btnOpenGateHybrid");
+    if (btnOpenGH) btnOpenGH.addEventListener("click", function () {
+      if (!canEditAtt) return;
+      if (global.SimGateScanner && typeof global.SimGateScanner.openGateModal === "function") {
+        global.SimGateScanner.openGateModal({ mode: "hybrid", dateIso: dateIso, onDone: function () { ctx.render(); } });
+      }
+    });
     var btnOpenGF = root.querySelector("#btnOpenGateFace");
     if (btnOpenGF) btnOpenGF.addEventListener("click", function () {
       if (!canEditAtt) return;
@@ -1269,18 +1305,62 @@
         global.SimGateScanner.flushOfflineQueue({ force: true }).then(function () { ctx.render(); });
       }
     });
+    var refreshSchedBadge = function () {
+      var GSNow = global.SimGateScanner;
+      var badge = root.querySelector("#gateSchedStatusBadge");
+      var devB = root.querySelector("#gateDeviceBadge");
+      if (!GSNow || typeof GSNow.getScheduleStatus !== "function") return;
+      var ss = GSNow.getScheduleStatus();
+      if (badge) {
+        badge.textContent = ss.label;
+        badge.className = "badge " + (ss.active ? "badge-ok" : (ss.enabled && ss.deviceOn ? "badge-warn" : ""));
+      }
+      if (devB) {
+        devB.textContent = ss.deviceOn ? "Aktif di perangkat ini saja (izin kamera 1× di browser)." : "Perangkat biasa — kamera tidak akan menyala sendiri.";
+      }
+    };
     var saveGateCfg = function () {
+      var daysVal = root.querySelector("#selGateAutoDays") ? root.querySelector("#selGateAutoDays").value : "6";
+      var engVal = root.querySelector("#selGateFaceEngine") ? root.querySelector("#selGateFaceEngine").value : "local96d";
       S.mutate(function (s) {
         s.gateConfig = Object.assign({}, s.gateConfig || {}, {
           ttsBilingual: Boolean(root.querySelector("#chkGateBilingualTts") && root.querySelector("#chkGateBilingualTts").checked),
           fillLightDefault: Boolean(root.querySelector("#chkGateFillLight") && root.querySelector("#chkGateFillLight").checked),
           tatibAutoLate: Boolean(root.querySelector("#chkGateTatibLate") && root.querySelector("#chkGateTatibLate").checked),
-          tatibLateGraceMin: Math.min(60, Math.max(1, Number(root.querySelector("#inpGateTatibGrace") && root.querySelector("#inpGateTatibGrace").value) || 10))
+          tatibLateGraceMin: Math.min(60, Math.max(1, Number(root.querySelector("#inpGateTatibGrace") && root.querySelector("#inpGateTatibGrace").value) || 10)),
+          autoScheduleEnabled: Boolean(root.querySelector("#chkGateAutoSched") && root.querySelector("#chkGateAutoSched").checked),
+          autoStartHm: (root.querySelector("#inpGateAutoStart") && root.querySelector("#inpGateAutoStart").value) || "06:15",
+          autoEndHm: (root.querySelector("#inpGateAutoEnd") && root.querySelector("#inpGateAutoEnd").value) || "07:30",
+          autoDays: daysVal === "5" ? [1, 2, 3, 4, 5] : [1, 2, 3, 4, 5, 6],
+          autoCloseOnEnd: Boolean(root.querySelector("#chkGateAutoClose") && root.querySelector("#chkGateAutoClose").checked),
+          skipHolidays: Boolean(root.querySelector("#chkGateSkipHoliday") && root.querySelector("#chkGateSkipHoliday").checked),
+          faceEngineMode: engVal === "hybrid-neural" ? "hybrid-neural" : "local96d"
         });
       }, "Pengaturan Gerbang Pagi");
+      if (engVal === "hybrid-neural" && global.SimGateScanner && typeof global.SimGateScanner.tryLoadNeuralEngine === "function") {
+        global.SimGateScanner.tryLoadNeuralEngine();
+      }
+      refreshSchedBadge();
+      if (global.SimGateScanner && typeof global.SimGateScanner.checkAutoScheduleTick === "function") {
+        global.SimGateScanner.checkAutoScheduleTick();
+      }
     };
-    ["#chkGateBilingualTts", "#chkGateFillLight", "#chkGateTatibLate", "#inpGateTatibGrace"].forEach(function (sel) {
+    ["#chkGateBilingualTts", "#chkGateFillLight", "#chkGateTatibLate", "#inpGateTatibGrace", "#chkGateAutoSched", "#inpGateAutoStart", "#inpGateAutoEnd", "#selGateAutoDays", "#chkGateAutoClose", "#chkGateSkipHoliday", "#selGateFaceEngine"].forEach(function (sel) {
       var el = root.querySelector(sel); if (el) el.addEventListener("change", saveGateCfg);
+    });
+    var chkDevOpt = root.querySelector("#chkGateDeviceOptIn");
+    if (chkDevOpt) chkDevOpt.addEventListener("change", function () {
+      if (global.SimGateScanner && typeof global.SimGateScanner.setDeviceAutoOn === "function") {
+        global.SimGateScanner.setDeviceAutoOn(Boolean(chkDevOpt.checked));
+        if (chkDevOpt.checked && typeof global.SimGateScanner.startAutoScheduler === "function") {
+          global.SimGateScanner.startAutoScheduler();
+        }
+      }
+      refreshSchedBadge();
+      ui().toast(chkDevOpt.checked ? "Kiosk Auto-ON Aktif" : "Kiosk Auto-ON Dimatikan", chkDevOpt.checked ? "Perangkat ini akan otomatis menyalakan kamera saat jadwal absensi aktif (izin kamera 1× di browser)." : "Kamera tidak akan menyala otomatis di perangkat ini.", chkDevOpt.checked ? "SUKSES" : "INFO");
+      if (global.SimGateScanner && typeof global.SimGateScanner.checkAutoScheduleTick === "function") {
+        global.SimGateScanner.checkAutoScheduleTick();
+      }
     });
 
     var btnKiosk = root.querySelector("#btnKioskCheckIn");

@@ -1,23 +1,30 @@
 /* =========================================================================
- * SIM SEKOLAH PRO — MORNING GATE FACE & QR SCANNER (v3.37.6)
- * Complementary dual engine:
+ * SIM SEKOLAH PRO — MORNING GATE FACE & QR SCANNER (v3.38.0)
+ * Hands-free dual engine:
+ *  - Mode Hybrid (Wajah + QR Paralel), Face Only, or QR Only.
  *  - Face Detection/Matching: Native FaceDetector (crop) + 96-D local
  *    luminance/gradient/color descriptor (100% offline on ALL devices)
+ *    + optional lazy neural 128-D loader with automatic 96-D fallback
  *    + multi-pose averaging + 2-frame confirmation + 30s cooldown.
- *  - QR Scanning (Alt #2): Native BarcodeDetector -> Offline jsQR fallback
+ *  - QR Scanning: Native BarcodeDetector -> Offline jsQR fallback
  *    (iOS Safari / Firefox / Mac) -> USB/Bluetooth / Manual input.
+ *  - Auto-ON Attendance Schedule + per-device Kiosk opt-in + holiday skip
+ *    + Screen Wake Lock + live frame indicator + queue pause + auto-retry.
  *  - Offline Queue: Auto-queues check-ins when offline/network fails and
  *    auto-flushes to Cloud GAS immediately on reconnect.
- *  - All-device camera support: playsinline/muted/autoplay, camera picker,
- *    front/back flip, screen fill-light, native capture/upload fallback.
  * ========================================================================= */
 (function (global) {
   "use strict";
 
   var QUEUE_KEY = "sim_gate_offline_queue_v1";
+  var DEVICE_AUTO_KEY = "sim_gate_device_auto_on_v1";
   var COOLDOWN_MS = 30000;
+  var QUEUE_PAUSE_MS = 1600;
+  var CAM_RETRY_MS = 5000;
+  var CAM_MAX_RETRIES = 12;
   var FACE_MATCH_THRESHOLD = 0.84;
   var FACE_STABLE_FRAMES = 2;
+  var NEURAL_CDN_URL = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.14/dist/face-api.js";
 
   var _cooldownMap = {};
   var _activeModal = null;
@@ -31,7 +38,15 @@
   var _currentDeviceId = "";
   var _fillLightOn = false;
   var _torchOn = false;
-  var _mode = "face"; // "face" | "qr"
+  var _mode = "hybrid"; // "hybrid" | "face" | "qr"
+  var _pauseUntilMs = 0;
+  var _wakeLock = null;
+  var _camRetryTimer = null;
+  var _camRetryCount = 0;
+  var _schedulerTimer = null;
+  var _autoOpened = false;
+  var _dismissedWindowKey = "";
+  var _neuralState = { status: "idle", tried: false }; // idle | loading | ready | fallback
 
   function S() { return global.SimStore; }
   function Ui() { return global.SimUi; }
@@ -618,8 +633,190 @@
     }) || null;
   }
 
+  // --- Per-Device Kiosk Opt-In, Schedule, Holidays, Wake Lock & Neural Fallback ---
+  function isDeviceAutoOn() {
+    try { return localStorage.getItem(DEVICE_AUTO_KEY) === "1"; } catch (e) { return false; }
+  }
+
+  function setDeviceAutoOn(flag) {
+    try { localStorage.setItem(DEVICE_AUTO_KEY, flag ? "1" : "0"); } catch (e) {}
+    return isDeviceAutoOn();
+  }
+
+  function parseHmToMin(hm, fallbackMin) {
+    var m = String(hm || "").trim().match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return Number(fallbackMin) || 0;
+    var h = Math.max(0, Math.min(23, Number(m[1])));
+    var mm = Math.max(0, Math.min(59, Number(m[2])));
+    return h * 60 + mm;
+  }
+
+  function formatMinDiff(mins) {
+    var m = Math.max(0, Math.round(mins));
+    var h = Math.floor(m / 60);
+    var r = m % 60;
+    if (h > 0 && r > 0) return h + " jam " + r + " mnt";
+    if (h > 0) return h + " jam";
+    return r + " mnt";
+  }
+
+  function isHolidayDate(st, dateIso) {
+    if (!st || !dateIso) return false;
+    var rx = /\b(libur|hari raya|cuti bersama|idul\s*fitri|idul\s*adha|natal|nyepi|waisak|imlek|tahun baru|isra\s*mi'?raj|maulid|wafat yesus|kenaikan yesus)\b/i;
+    var list = Array.isArray(st.agendas) ? st.agendas : [];
+    return list.some(function (it) {
+      if (!it || typeof it !== "object") return false;
+      var d = String(it.date || it.dateIso || it.startDate || "").slice(0, 10);
+      if (d !== dateIso) return false;
+      var typ = String(it.type || it.category || "").toLowerCase();
+      if (typ === "libur" || typ === "holiday") return true;
+      return rx.test(String(it.title || ""));
+    });
+  }
+
+  function getScheduleStatus(nowDate) {
+    var store = S();
+    var st = (store && typeof store.getState === "function") ? store.getState() : {};
+    var gCfg = st.gateConfig || {};
+    var now = nowDate instanceof Date ? nowDate : new Date();
+    var dateIso = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+    var startHm = /^\d{1,2}:\d{2}$/.test(String(gCfg.autoStartHm || "")) ? String(gCfg.autoStartHm) : "06:15";
+    var endHm = /^\d{1,2}:\d{2}$/.test(String(gCfg.autoEndHm || "")) ? String(gCfg.autoEndHm) : "07:30";
+    var days = Array.isArray(gCfg.autoDays) && gCfg.autoDays.length ? gCfg.autoDays.map(Number) : [1, 2, 3, 4, 5, 6];
+    var dow = now.getDay(); // 0=Min .. 6=Sab
+    var dayAllowed = days.indexOf(dow) >= 0;
+    var skipHol = gCfg.skipHolidays !== false;
+    var isHol = skipHol && isHolidayDate(st, dateIso);
+    var enabled = Boolean(gCfg.autoScheduleEnabled);
+    var deviceOn = isDeviceAutoOn();
+    var startMin = parseHmToMin(startHm, 375);
+    var endMin = parseHmToMin(endHm, 450);
+    if (endMin <= startMin) endMin = startMin + 60;
+    var nowMin = now.getHours() * 60 + now.getMinutes();
+    var inRange = nowMin >= startMin && nowMin < endMin;
+    var active = enabled && deviceOn && dayAllowed && !isHol && inRange;
+    var minsToStart = nowMin < startMin ? (startMin - nowMin) : 0;
+    var minsToEnd = inRange ? (endMin - nowMin) : 0;
+    var windowKey = dateIso + "|" + startHm + "-" + endHm;
+
+    var label = "";
+    if (!enabled) label = "Jadwal Auto-ON non-aktif (manual).";
+    else if (!deviceOn) label = "Jadwal aktif (" + startHm + "–" + endHm + "), perangkat ini belum di-set sebagai Kiosk Auto-ON.";
+    else if (isHol) label = "Hari ini libur kalender — kamera Auto-ON dilewati.";
+    else if (!dayAllowed) label = "Hari ini di luar jadwal aktif (" + (days.indexOf(6) >= 0 ? "Sen–Sab" : "Sen–Jum") + ").";
+    else if (active) label = "Auto-ON AKTIF • Sisa waktu absensi: " + formatMinDiff(minsToEnd) + " (tutup " + endHm + ")";
+    else if (nowMin < startMin) label = "Kamera otomatis aktif dalam " + formatMinDiff(minsToStart) + " (" + startHm + "–" + endHm + ").";
+    else label = "Jam absensi hari ini (" + startHm + "–" + endHm + ") sudah selesai.";
+
+    return {
+      enabled: enabled,
+      deviceOn: deviceOn,
+      active: active,
+      dayAllowed: dayAllowed,
+      isHoliday: isHol,
+      inRange: inRange,
+      startHm: startHm,
+      endHm: endHm,
+      days: days,
+      dateIso: dateIso,
+      windowKey: windowKey,
+      minsToStart: minsToStart,
+      minsToEnd: minsToEnd,
+      label: label
+    };
+  }
+
+  function requestWakeLock(onStatus) {
+    try {
+      if (typeof navigator === "undefined" || !navigator.wakeLock || typeof navigator.wakeLock.request !== "function") {
+        if (typeof onStatus === "function") onStatus(false);
+        return Promise.resolve(false);
+      }
+      if (_wakeLock) { if (typeof onStatus === "function") onStatus(true); return Promise.resolve(true); }
+      return navigator.wakeLock.request("screen").then(function (wl) {
+        _wakeLock = wl;
+        if (wl && typeof wl.addEventListener === "function") {
+          wl.addEventListener("release", function () {
+            _wakeLock = null;
+            if (typeof onStatus === "function") onStatus(false);
+          });
+        }
+        if (typeof onStatus === "function") onStatus(true);
+        return true;
+      }).catch(function () {
+        if (typeof onStatus === "function") onStatus(false);
+        return false;
+      });
+    } catch (e) {
+      if (typeof onStatus === "function") onStatus(false);
+      return Promise.resolve(false);
+    }
+  }
+
+  function releaseWakeLock() {
+    try {
+      if (_wakeLock && typeof _wakeLock.release === "function") {
+        _wakeLock.release().catch(function () {});
+      }
+    } catch (e) {}
+    _wakeLock = null;
+  }
+
+  function tryLoadNeuralEngine() {
+    var store = S();
+    var gCfg = (store && typeof store.getState === "function" && store.getState().gateConfig) || {};
+    if (gCfg.faceEngineMode !== "hybrid-neural") {
+      _neuralState = { status: "idle", tried: false };
+      return Promise.resolve(_neuralState);
+    }
+    if (global.faceapi && global.faceapi.nets) {
+      _neuralState = { status: "ready", tried: true };
+      return Promise.resolve(_neuralState);
+    }
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      _neuralState = { status: "fallback", tried: true };
+      return Promise.resolve(_neuralState);
+    }
+    if (_neuralState.status === "loading") return Promise.resolve(_neuralState);
+    if (_neuralState.tried && _neuralState.status === "fallback") return Promise.resolve(_neuralState);
+    if (typeof document === "undefined" || !document.head) return Promise.resolve(_neuralState);
+
+    _neuralState = { status: "loading", tried: true };
+    return new Promise(function (resolve) {
+      var settled = false;
+      var done = function (status) {
+        if (settled) return;
+        settled = true;
+        _neuralState = { status: status, tried: true };
+        resolve(_neuralState);
+      };
+      var timer = setTimeout(function () { done("fallback"); }, 6000);
+      var sc = document.createElement("script");
+      sc.src = NEURAL_CDN_URL;
+      sc.async = true;
+      sc.crossOrigin = "anonymous";
+      sc.onload = function () { clearTimeout(timer); done(global.faceapi ? "ready" : "fallback"); };
+      sc.onerror = function () { clearTimeout(timer); done("fallback"); };
+      document.head.appendChild(sc);
+    });
+  }
+
+  function getEngineStatusLabel() {
+    var store = S();
+    var gCfg = (store && typeof store.getState === "function" && store.getState().gateConfig) || {};
+    if (gCfg.faceEngineMode !== "hybrid-neural") return "Local 96-D (100% Offline)";
+    if (_neuralState.status === "ready") return "Neural 128-D + Fallback 96-D";
+    if (_neuralState.status === "loading") return "Memuat Neural... (96-D aktif)";
+    return "Fallback Local 96-D (Offline/CDN)";
+  }
+
   // --- Fullscreen Morning Gate Camera Modal ---
+  function clearCamRetry() {
+    if (_camRetryTimer) { clearTimeout(_camRetryTimer); _camRetryTimer = null; }
+  }
+
   function stopActiveCam() {
+    clearCamRetry();
     if (_scanRaf) { cancelAnimationFrame(_scanRaf); _scanRaf = null; }
     if (_activeStream && _activeStream.getTracks) {
       _activeStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
@@ -631,10 +828,15 @@
     _stableCount = 0;
   }
 
-  function closeGateModal() {
+  function closeGateModal(reason) {
     stopActiveCam();
+    releaseWakeLock();
     if (_activeModal && _activeModal.parentNode) _activeModal.parentNode.removeChild(_activeModal);
     _activeModal = null;
+    _autoOpened = false;
+    if (reason === "auto-end" && Ui() && typeof Ui().toast === "function") {
+      Ui().toast("Jam Absensi Selesai", "Kamera gerbang dimatikan otomatis sesuai jadwal.", "INFO");
+    }
   }
 
   function openGateModal(opts) {
@@ -642,10 +844,14 @@
     var store = S();
     if (!store || typeof document === "undefined" || !document.body) return;
     closeGateModal();
-    _mode = opts.mode === "qr" ? "qr" : "face";
+    _autoOpened = Boolean(opts.autoOpened);
+    _mode = (opts.mode === "qr" || opts.mode === "face" || opts.mode === "hybrid") ? opts.mode : "hybrid";
+    _pauseUntilMs = 0;
+    _camRetryCount = 0;
     var dateIso = opts.dateIso || store.todayIso();
     var gCfg = (store.getState().gateConfig) || {};
     _fillLightOn = Boolean(gCfg.fillLightDefault);
+    if (gCfg.faceEngineMode === "hybrid-neural") tryLoadNeuralEngine();
     var _lockPin = "";
     var _isFullscreen = false;
     var _watchClass = String(opts.classFilter || "ALL");
@@ -659,8 +865,10 @@
       '<div id="gateCardBox" class="imp-preview-modal" style="max-width:740px;width:100%;max-height:95vh;overflow-y:auto;padding:16px;transition:box-shadow 0.25s ease,border-color 0.25s ease;">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
           '<div><h3 style="margin:0;font-size:1.05rem;">Absensi Gerbang Pagi — Wajah &amp; QR Kartu Pelajar</h3>' +
-          '<div id="gateNetStatus" style="font-size:0.75rem;color:var(--text-muted);margin-top:2px;"></div></div>' +
-          '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+          '<div id="gateNetStatus" style="font-size:0.75rem;color:var(--text-muted);margin-top:2px;"></div>' +
+          '<div id="gateSchedPill" style="font-size:0.72rem;color:var(--accent);font-weight:700;margin-top:2px;"></div></div>' +
+          '<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">' +
+            '<span id="gateWakePill" style="display:none;font-size:0.68rem;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(16,185,129,0.14);color:#10b981;border:1px solid rgba(16,185,129,0.35);">Layar Tetap Menyala</span>' +
             '<button type="button" class="btn-outline btn-sm" id="btnGatePinLock">Kunci PIN</button>' +
             '<button type="button" class="btn-outline btn-sm" id="btnGateClose">&times; Tutup</button>' +
           '</div>' +
@@ -678,8 +886,9 @@
           '<div style="padding:8px 10px;border-radius:10px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);text-align:center;"><div style="font-size:0.68rem;font-weight:700;color:var(--text-muted);">BELUM ABSEN</div><div id="gateCntAbsent" style="font-size:1.25rem;font-weight:800;color:#ef4444;">0</div></div>' +
         '</div>' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">' +
-          '<button type="button" class="btn-sm ' + (_mode === "face" ? "btn-primary" : "btn-outline") + '" id="btnGateModeFace">Deteksi Wajah (Utama)</button>' +
-          '<button type="button" class="btn-sm ' + (_mode === "qr" ? "btn-primary" : "btn-outline") + '" id="btnGateModeQr">Scan QR Kartu Pelajar (Alternatif)</button>' +
+          '<button type="button" class="btn-sm ' + (_mode === "hybrid" ? "btn-primary" : "btn-outline") + '" id="btnGateModeHybrid">Wajah + QR Paralel</button>' +
+          '<button type="button" class="btn-sm ' + (_mode === "face" ? "btn-primary" : "btn-outline") + '" id="btnGateModeFace">Deteksi Wajah</button>' +
+          '<button type="button" class="btn-sm ' + (_mode === "qr" ? "btn-primary" : "btn-outline") + '" id="btnGateModeQr">Scan QR Kartu</button>' +
           '<button type="button" class="btn-outline btn-sm" id="btnGateFlipCam">Balik Kamera</button>' +
           '<button type="button" class="btn-outline btn-sm" id="btnGateFillLight">Lampu Layar: ' + (_fillLightOn ? "ON" : "OFF") + '</button>' +
           '<button type="button" class="btn-outline btn-sm" id="btnGateTorch" style="display:none;">Senter: OFF</button>' +
@@ -693,7 +902,7 @@
         '<div id="gateVideoStage" style="position:relative;border-radius:14px;overflow:hidden;background:#0b1220;aspect-ratio:4/3;max-height:360px;margin:0 auto;display:flex;align-items:center;justify-content:center;">' +
           '<video id="gateVideoEl" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover;"></video>' +
           '<div id="gateGuideOverlay" style="position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center;">' +
-            '<div id="gateGuideFrame" style="width:52%;height:72%;border:3px dashed rgba(45,212,191,0.9);border-radius:50%;box-shadow:0 0 0 9999px rgba(2,6,23,0.38);"></div>' +
+            '<div id="gateGuideFrame" style="width:52%;height:72%;border:3px dashed rgba(45,212,191,0.92);border-radius:50%;box-shadow:0 0 0 9999px rgba(2,6,23,0.38);transition:border-color 0.2s ease,border-style 0.2s ease,box-shadow 0.2s ease;"></div>' +
           '</div>' +
           '<div id="gateSuccessOverlay" style="display:none;position:absolute;inset:0;background:rgba(6,78,59,0.88);backdrop-filter:blur(4px);color:#fff;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;z-index:4;"></div>' +
           '<div id="gateLivePill" style="position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.84);color:#f8fafc;padding:5px 14px;border-radius:999px;font-size:0.76rem;font-weight:700;max-width:92%;text-align:center;">Menyiapkan kamera...</div>' +
@@ -713,10 +922,33 @@
     var livePill = ov.querySelector("#gateLivePill");
     var resultCard = ov.querySelector("#gateResultCard");
     var netStatus = ov.querySelector("#gateNetStatus");
+    var schedPill = ov.querySelector("#gateSchedPill");
+    var wakePill = ov.querySelector("#gateWakePill");
     var camSel = ov.querySelector("#selGateCamera");
     var cardBox = ov.querySelector("#gateCardBox");
     var cvs = document.createElement("canvas");
     var ctx = cvs.getContext("2d", { willReadFrequently: true });
+
+    function setGuideState(kind) {
+      if (!guideFrame) return;
+      if (kind === "success") {
+        guideFrame.style.borderStyle = "solid";
+        guideFrame.style.borderColor = "#10b981";
+        guideFrame.style.boxShadow = "0 0 0 9999px rgba(2,6,23,0.34), 0 0 28px rgba(16,185,129,0.85)";
+      } else if (kind === "locking") {
+        guideFrame.style.borderStyle = "solid";
+        guideFrame.style.borderColor = "#f59e0b";
+        guideFrame.style.boxShadow = "0 0 0 9999px rgba(2,6,23,0.34), 0 0 24px rgba(245,158,11,0.75)";
+      } else if (kind === "warn") {
+        guideFrame.style.borderStyle = "dashed";
+        guideFrame.style.borderColor = "#fb923c";
+        guideFrame.style.boxShadow = "0 0 0 9999px rgba(2,6,23,0.42)";
+      } else {
+        guideFrame.style.borderStyle = "dashed";
+        guideFrame.style.borderColor = _mode === "qr" ? "rgba(56,189,248,0.92)" : (_mode === "hybrid" ? "rgba(52,211,153,0.92)" : "rgba(45,212,191,0.92)");
+        guideFrame.style.boxShadow = "0 0 0 9999px rgba(2,6,23,0.38)";
+      }
+    }
 
     function updateNetBadge() {
       var qLen = getOfflineQueue().length;
@@ -725,8 +957,13 @@
         return x && (Array.isArray(x.faceDescriptors) && x.faceDescriptors.length || Array.isArray(x.faceDescriptor) && x.faceDescriptor.length);
       }).length;
       netStatus.innerHTML = (online ? '<span style="color:var(--ok,#10b981);font-weight:700;">&#9679; Online (Auto-Sync)</span>' : '<span style="color:#f59e0b;font-weight:700;">&#9679; Offline (Antrean Lokal Aktif)</span>') +
-        ' &bull; Wajah biometrik siap: <strong>' + faceCnt + '</strong> siswa' +
-        (qLen ? (' &bull; Antrean kirim: <strong>' + qLen + '</strong>') : '');
+        ' &bull; Engine: <strong>' + esc(getEngineStatusLabel()) + '</strong>' +
+        ' &bull; Wajah siap: <strong>' + faceCnt + '</strong> siswa' +
+        (qLen ? (' &bull; Antrean: <strong>' + qLen + '</strong>') : '');
+      if (schedPill) {
+        var ss = getScheduleStatus();
+        schedPill.textContent = (_autoOpened ? "Dibuka otomatis oleh jadwal • " : "") + ss.label;
+      }
       var rc = computeMorningRecap(dateIso, _watchClass);
       var cOn = ov.querySelector("#gateCntOnTime"); if (cOn) cOn.textContent = String(rc.onTime);
       var cLt = ov.querySelector("#gateCntLate"); if (cLt) cLt.textContent = String(rc.late);
@@ -747,8 +984,10 @@
     }
 
     function syncModeUi() {
+      var bh = ov.querySelector("#btnGateModeHybrid");
       var bf = ov.querySelector("#btnGateModeFace");
       var bq = ov.querySelector("#btnGateModeQr");
+      if (bh) bh.className = "btn-sm " + (_mode === "hybrid" ? "btn-primary" : "btn-outline");
       if (bf) bf.className = "btn-sm " + (_mode === "face" ? "btn-primary" : "btn-outline");
       if (bq) bq.className = "btn-sm " + (_mode === "qr" ? "btn-primary" : "btn-outline");
       if (guideFrame) {
@@ -756,24 +995,33 @@
           guideFrame.style.borderRadius = "14px";
           guideFrame.style.width = "58%";
           guideFrame.style.height = "62%";
-          guideFrame.style.borderColor = "rgba(56,189,248,0.92)";
+        } else if (_mode === "hybrid") {
+          guideFrame.style.borderRadius = "28%";
+          guideFrame.style.width = "56%";
+          guideFrame.style.height = "72%";
         } else {
           guideFrame.style.borderRadius = "50%";
           guideFrame.style.width = "48%";
           guideFrame.style.height = "72%";
-          guideFrame.style.borderColor = "rgba(45,212,191,0.92)";
         }
       }
+      setGuideState("idle");
       _stableCandidateId = "";
       _stableCount = 0;
       _qrLastHintAt = Date.now();
-      if (livePill) livePill.textContent = _mode === "qr" ? "Arahkan QR Kartu Pelajar ke dalam kotak..." : "Posisikan wajah di dalam bingkai oval...";
+      if (livePill) {
+        livePill.textContent = _mode === "qr"
+          ? "Arahkan QR Kartu Pelajar ke dalam kotak..."
+          : (_mode === "hybrid" ? "Wajah & QR aktif paralel — hadapkan wajah atau kartu..." : "Posisikan wajah di dalam bingkai oval...");
+      }
     }
 
     var _succOverlayTimer = null;
     function flashSuccessOverlay(stu, rec) {
       var sov = ov.querySelector("#gateSuccessOverlay");
       if (!sov) return;
+      _pauseUntilMs = Date.now() + QUEUE_PAUSE_MS;
+      setGuideState("success");
       var isLate = rec.status === "T";
       sov.style.background = isLate ? "rgba(146,64,14,0.9)" : "rgba(6,78,59,0.9)";
       sov.innerHTML =
@@ -786,10 +1034,19 @@
         '</div>' +
         '<div style="margin-top:8px;font-size:0.8rem;font-weight:700;padding:4px 12px;border-radius:999px;background:rgba(0,0,0,0.25);">' +
           (isLate ? ('HADIR TERLAMBAT (' + rec.lateMinutes + ' mnt)') : 'HADIR TEPAT WAKTU') +
-        '</div>';
+        '</div>' +
+        '<div style="margin-top:10px;width:64%;height:4px;border-radius:999px;background:rgba(255,255,255,0.24);overflow:hidden;"><div id="gateNextBar" style="height:100%;width:100%;background:#fff;transition:width ' + QUEUE_PAUSE_MS + 'ms linear;"></div></div>' +
+        '<div style="font-size:0.68rem;opacity:0.85;margin-top:4px;">Siap siswa berikutnya...</div>';
       sov.style.display = "flex";
+      setTimeout(function () {
+        var bar = sov.querySelector("#gateNextBar");
+        if (bar) bar.style.width = "0%";
+      }, 30);
       if (_succOverlayTimer) clearTimeout(_succOverlayTimer);
-      _succOverlayTimer = setTimeout(function () { sov.style.display = "none"; }, 2800);
+      _succOverlayTimer = setTimeout(function () {
+        sov.style.display = "none";
+        setGuideState("idle");
+      }, Math.max(QUEUE_PAUSE_MS + 400, 2400));
     }
 
     function renderResult(res) {
@@ -871,8 +1128,51 @@
       }).catch(function () {});
     }
 
+    function runFaceProbe() {
+      return extractFaceFromCanvas(cvs).then(function (probe) {
+        if (!probe) {
+          setGuideState("warn");
+          livePill.textContent = "Pencahayaan kurang — aktifkan Lampu Layar atau arahkan QR.";
+          _stableCandidateId = "";
+          _stableCount = 0;
+          return false;
+        }
+        var students = store.getState().students || [];
+        var match = matchFaceDescriptor(probe.descriptor, students, FACE_MATCH_THRESHOLD);
+        if (match && match.matched) {
+          if (_stableCandidateId === match.student.id) _stableCount++;
+          else { _stableCandidateId = match.student.id; _stableCount = 1; }
+          setGuideState("locking");
+          livePill.textContent = "Mengenali: " + match.student.name + " (" + Math.round(match.score * 100) + "% • " + _stableCount + "/" + FACE_STABLE_FRAMES + ") — tahan sebentar...";
+          if (_stableCount >= FACE_STABLE_FRAMES) {
+            var res = recordGateCheckIn(match.student, "FACE", { dateIso: dateIso, confidence: match.score });
+            renderResult(res);
+            if (res.ok) livePill.textContent = "Wajah Cocok: " + match.student.name + " ✓";
+            _stableCount = 0;
+            return Boolean(res.ok);
+          }
+          return false;
+        }
+        setGuideState("idle");
+        _stableCandidateId = "";
+        _stableCount = 0;
+        var hintSec = Math.round((Date.now() - _qrLastHintAt) / 1000);
+        livePill.textContent = _mode === "hybrid"
+          ? (match && match.ambiguous ? "Wajah mirip >1 siswa — geser sedikit atau arahkan QR." : "Wajah & QR aktif — posisikan wajah atau kartu pelajar...")
+          : (hintSec >= 5
+            ? "Sulit cocok? Klik 'Wajah + QR Paralel' atau 'Scan QR Kartu'!"
+            : (match && match.ambiguous ? "Wajah mirip >1 siswa — geser sedikit atau pakai QR." : "Mencari kecocokan wajah siswa..."));
+        return false;
+      });
+    }
+
     function scanTick() {
       if (!_activeModal || !_activeStream) return;
+      var nowMs = Date.now();
+      if (nowMs < _pauseUntilMs) {
+        _scanRaf = requestAnimationFrame(function () { setTimeout(scanTick, 200); });
+        return;
+      }
       if (!_scanBusy && videoEl && videoEl.readyState >= 2 && videoEl.videoWidth > 0) {
         _scanBusy = true;
         var vw = Math.min(640, videoEl.videoWidth);
@@ -892,46 +1192,44 @@
                   renderResult(r);
                 }
               } else {
+                setGuideState("warn");
                 livePill.textContent = "QR terbaca, siswa belum terdaftar.";
               }
             }
             _scanBusy = false;
           }).catch(function () { _scanBusy = false; });
-        } else {
-          extractFaceFromCanvas(cvs).then(function (probe) {
-            if (!probe) {
-              livePill.textContent = "Pencahayaan kurang — coba aktifkan Lampu Layar atau pakai QR.";
-              _stableCandidateId = "";
-              _stableCount = 0;
-            } else {
-              var students = store.getState().students || [];
-              var match = matchFaceDescriptor(probe.descriptor, students, FACE_MATCH_THRESHOLD);
-              if (match && match.matched) {
-                if (_stableCandidateId === match.student.id) _stableCount++;
-                else { _stableCandidateId = match.student.id; _stableCount = 1; }
-                livePill.textContent = "Mengenali: " + match.student.name + " (" + Math.round(match.score * 100) + "%)...";
-                if (_stableCount >= FACE_STABLE_FRAMES) {
-                  var res = recordGateCheckIn(match.student, "FACE", { dateIso: dateIso, confidence: match.score });
-                  renderResult(res);
-                  if (res.ok) livePill.textContent = "Wajah Cocok: " + match.student.name + " ✓";
-                  _stableCount = 0;
+        } else if (_mode === "hybrid") {
+          decodeQrFromCanvas(cvs).then(function (qrText) {
+            if (qrText) {
+              var stuQr = findStudentByCode(qrText);
+              if (stuQr) {
+                var rQr = recordGateCheckIn(stuQr, "QR", { dateIso: dateIso });
+                if (rQr.ok) {
+                  livePill.textContent = "QR OK: " + stuQr.name + " (" + rQr.record.checkInTime + ")";
+                  renderResult(rQr);
                 }
-              } else {
-                _stableCandidateId = "";
-                _stableCount = 0;
-                var hintSec = Math.round((Date.now() - _qrLastHintAt) / 1000);
-                livePill.textContent = hintSec >= 5
-                  ? "Sulit cocok? Klik 'Scan QR Kartu Pelajar' sebagai alternatif!"
-                  : (match && match.ambiguous ? "Wajah mirip >1 siswa — geser sedikit atau pakai QR." : "Mencari kecocokan wajah siswa...");
+                return;
               }
             }
-            _scanBusy = false;
-          }).catch(function () { _scanBusy = false; });
+            return runFaceProbe();
+          }).then(function () { _scanBusy = false; }).catch(function () { _scanBusy = false; });
+        } else {
+          runFaceProbe().then(function () { _scanBusy = false; }).catch(function () { _scanBusy = false; });
         }
       }
       _scanRaf = requestAnimationFrame(function () {
-        setTimeout(scanTick, _mode === "qr" ? 180 : 280);
+        setTimeout(scanTick, _mode === "qr" ? 180 : (_mode === "hybrid" ? 230 : 280));
       });
+    }
+
+    function scheduleCamRetry() {
+      clearCamRetry();
+      if (!_activeModal || _camRetryCount >= CAM_MAX_RETRIES) return;
+      _camRetryCount++;
+      livePill.textContent = "Kamera sibuk / menunggu siap — coba ulang otomatis (" + _camRetryCount + "/" + CAM_MAX_RETRIES + ", 5 dtk)...";
+      _camRetryTimer = setTimeout(function () {
+        if (_activeModal && !_activeStream) startCamera();
+      }, CAM_RETRY_MS);
     }
 
     function startCamera() {
@@ -944,6 +1242,8 @@
         ? { deviceId: { exact: _currentDeviceId }, width: { ideal: 640 }, height: { ideal: 480 } }
         : { facingMode: { ideal: _currentFacing }, width: { ideal: 640 }, height: { ideal: 480 } };
       navigator.mediaDevices.getUserMedia({ video: videoCfg, audio: false }).then(function (stream) {
+        _camRetryCount = 0;
+        clearCamRetry();
         _activeStream = stream;
         if (videoEl) {
           videoEl.srcObject = stream;
@@ -951,6 +1251,9 @@
         }
         listCameras();
         syncModeUi();
+        requestWakeLock(function (active) {
+          if (wakePill) wakePill.style.display = active ? "inline-flex" : "none";
+        });
         // Rear LED torch support (Android Chrome / supported rear cameras)
         var torchBtn = ov.querySelector("#btnGateTorch");
         if (torchBtn) {
@@ -974,7 +1277,7 @@
         }
         scanTick();
       }).catch(function () {
-        livePill.textContent = "Izin kamera ditolak / sibuk. Pakai 'Ambil Foto / Upload' atau ketik NIS/QR.";
+        scheduleCamRetry();
       });
     }
 
@@ -987,13 +1290,16 @@
         }
         _lockPin = "";
       }
+      if (_autoOpened) {
+        _dismissedWindowKey = getScheduleStatus().windowKey;
+      }
       if (_isFullscreen && document.fullscreenElement && typeof document.exitFullscreen === "function") {
         document.exitFullscreen().catch(function () {});
       }
-      closeGateModal();
+      closeGateModal("manual");
     };
     ov.querySelector("#btnGateClose").addEventListener("click", tryCloseGate);
-    ov.addEventListener("click", function (ev) { if (ev.target === ov && !_lockPin) closeGateModal(); });
+    ov.addEventListener("click", function (ev) { if (ev.target === ov && !_lockPin) tryCloseGate(); });
     ov.querySelector("#btnGatePinLock").addEventListener("click", function () {
       var btnLock = ov.querySelector("#btnGatePinLock");
       if (_lockPin) {
@@ -1036,6 +1342,7 @@
       }
       if (Ui()) Ui().toast("Rekap WA Disalin (" + rep.count + " siswa)", "Siap ditempel ke grup WA Wali Kelas / Piket.", "WA");
     });
+    ov.querySelector("#btnGateModeHybrid").addEventListener("click", function () { _mode = "hybrid"; _currentFacing = "user"; _currentDeviceId = ""; startCamera(); });
     ov.querySelector("#btnGateModeFace").addEventListener("click", function () { _mode = "face"; _currentFacing = "user"; _currentDeviceId = ""; startCamera(); });
     ov.querySelector("#btnGateModeQr").addEventListener("click", function () { _mode = "qr"; _currentFacing = "environment"; _currentDeviceId = ""; startCamera(); });
     ov.querySelector("#btnGateFlipCam").addEventListener("click", function () {
@@ -1099,8 +1406,57 @@
     startCamera();
   }
 
+  // --- Auto-ON Scheduler (Only triggers when global schedule AND per-device Kiosk opt-in are ON) ---
+  function checkAutoScheduleTick(nowDate) {
+    var store = S();
+    if (!store || typeof store.getState !== "function") return { action: "noop" };
+    var st = store.getState();
+    var gCfg = st.gateConfig || {};
+    var sched = getScheduleStatus(nowDate);
+
+    if (sched.active) {
+      if (!_activeModal && _dismissedWindowKey !== sched.windowKey) {
+        if (typeof document !== "undefined" && document.body) {
+          openGateModal({ mode: "hybrid", dateIso: sched.dateIso, autoOpened: true });
+        }
+        return { action: "opened", sched: sched };
+      }
+      var pill = _activeModal && _activeModal.querySelector ? _activeModal.querySelector("#gateSchedPill") : null;
+      if (pill) pill.textContent = (_autoOpened ? "Dibuka otomatis oleh jadwal • " : "") + sched.label;
+      return { action: "active", sched: sched };
+    }
+    if (_activeModal && _autoOpened && gCfg.autoCloseOnEnd !== false) {
+      closeGateModal("auto-end");
+      return { action: "closed", sched: sched };
+    }
+    return { action: "idle", sched: sched };
+  }
+
+  function startAutoScheduler() {
+    if (_schedulerTimer) return;
+    _schedulerTimer = setInterval(function () { checkAutoScheduleTick(); }, 10000);
+    setTimeout(function () { checkAutoScheduleTick(); }, 1500);
+  }
+
+  function stopAutoScheduler() {
+    if (_schedulerTimer) { clearInterval(_schedulerTimer); _schedulerTimer = null; }
+  }
+
+  if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible" && _activeModal && _activeStream) {
+        requestWakeLock();
+      }
+    });
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", function () { setTimeout(startAutoScheduler, 2500); });
+    } else {
+      setTimeout(startAutoScheduler, 2500);
+    }
+  }
+
   global.SimGateScanner = {
-    version: "3.37.9",
+    version: "3.38.0",
     FACE_MATCH_THRESHOLD: FACE_MATCH_THRESHOLD,
     extractFaceFromCanvas: extractFaceFromCanvas,
     extractFaceFromImageFile: extractFaceFromImageFile,
@@ -1115,6 +1471,15 @@
     computeTopDisciplined: computeTopDisciplined,
     getOfflineQueue: getOfflineQueue,
     flushOfflineQueue: flushOfflineQueue,
+    isDeviceAutoOn: isDeviceAutoOn,
+    setDeviceAutoOn: setDeviceAutoOn,
+    isHolidayDate: isHolidayDate,
+    getScheduleStatus: getScheduleStatus,
+    getEngineStatusLabel: getEngineStatusLabel,
+    tryLoadNeuralEngine: tryLoadNeuralEngine,
+    checkAutoScheduleTick: checkAutoScheduleTick,
+    startAutoScheduler: startAutoScheduler,
+    stopAutoScheduler: stopAutoScheduler,
     openGateModal: openGateModal,
     closeGateModal: closeGateModal
   };
