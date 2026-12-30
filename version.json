@@ -1,21 +1,21 @@
 {
-  "version": "3.37.8",
-  "build": 98,
+  "version": "3.37.9",
+  "build": 99,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-30",
   "releaseDate": "2026-12-30",
   "highlights": [
-    "**4 Upgrade Gerbang Pagi (`v3.37.8`)**: Ekspor **Rekap Pagi PDF & CSV** (urut jam tiba + metode), **Top 5 Siswa Paling Disiplin** otomatis, tombol **`Reset Wajah`** oleh Admin di Buku Induk, serta **Filter Kelas Pos Kamera** di modal absensi gerbang."
+    "**Optimasi Kecepatan Scan & Senter Kamera Belakang (`v3.37.9`)**: menambahkan `{ willReadFrequently: true }` pada pemindai canvas QR/Wajah agar jauh lebih ringan di HP spek rendah serta tombol **`Senter: ON/OFF`** (`torch`) otomatis untuk kamera belakang Android saat pagi redup/mendung."
   ],
   "history": [
     {
-      "version": "3.37.8",
-      "build": 98,
+      "version": "3.37.9",
+      "build": 99,
       "date": "2026-12-30",
-      "notes": "Tambah ekspor Rekap Harian Gerbang Pagi PDF & CSV (urut jam tiba + kolom metode), kartu apresiasi Top 5 Siswa Paling Disiplin otomatis (30 hari), tombol Reset Wajah Admin di Buku Induk siswa, filter kelas pos kamera (#selGateClassFilter), serta pembaruan Petunjuk Peran (gate-scanner.js, modules_core.js, modules_ops.js)."
+      "notes": "Optimasi canvas getContext('2d', { willReadFrequently: true }) untuk percepatan scan QR/Wajah di HP spek rendah, tambah tombol Senter/Torch (#btnGateTorch) otomatis pada kamera belakang yang mendukung, serta pembaruan Petunjuk Peran (gate-scanner.js, modules_ops.js)."
     },
     {
-      "version": "3.37.7",
+      "version": "3.37.8",
       "build": 91,
       "date": "2026-12-29",
       "notes": "Fix Agenda/Pengumuman kalender agar selalu tembus ke gelembung WA (#waNotifBadge) & lonceng bar atas baru (#topbarNotifBtn + #topbarNotifBadge di kiri tombol Lainnya): lookback 30 hari untuk pengumuman kalender + horizon 30 hari agenda (store.js), badge menampilkan total aktif (1=1, 2=2, dst) & animasi merah berkedip + lonceng bergoyang (app.css, app.js, index.html)."

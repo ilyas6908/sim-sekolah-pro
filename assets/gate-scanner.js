@@ -30,6 +30,7 @@
   var _currentFacing = "user";
   var _currentDeviceId = "";
   var _fillLightOn = false;
+  var _torchOn = false;
   var _mode = "face"; // "face" | "qr"
 
   function S() { return global.SimStore; }
@@ -142,7 +143,7 @@
     var tmp = document.createElement("canvas");
     tmp.width = SZ;
     tmp.height = SZ;
-    var tctx = tmp.getContext("2d");
+    var tctx = tmp.getContext("2d", { willReadFrequently: true });
     if (!tctx) return null;
     tctx.drawImage(sourceCanvas, sx, sy, cw, ch, 0, 0, SZ, SZ);
     var data = tctx.getImageData(0, 0, SZ, SZ).data;
@@ -214,7 +215,7 @@
     var t = document.createElement("canvas");
     t.width = 128;
     t.height = 128;
-    var ctx = t.getContext("2d");
+    var ctx = t.getContext("2d", { willReadFrequently: true });
     if (!ctx) return "";
     ctx.drawImage(sourceCanvas, sx, sy, cw, ch, 0, 0, 128, 128);
     try { return t.toDataURL("image/jpeg", 0.65); } catch (e) { return ""; }
@@ -267,7 +268,7 @@
           var cvs = document.createElement("canvas");
           cvs.width = w;
           cvs.height = h;
-          var ctx = cvs.getContext("2d");
+          var ctx = cvs.getContext("2d", { willReadFrequently: true });
           if (ctx) ctx.drawImage(img, 0, 0, w, h);
           extractFaceFromCanvas(cvs).then(resolve).catch(reject);
         };
@@ -322,7 +323,7 @@
     var tryJsQr = function () {
       try {
         if (typeof global.jsQR !== "function") return null;
-        var ctx = canvas.getContext("2d");
+        var ctx = canvas.getContext("2d", { willReadFrequently: true });
         if (!ctx || !canvas.width || !canvas.height) return null;
         var imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
         var res = global.jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: "attemptBoth" });
@@ -624,6 +625,7 @@
       _activeStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
     }
     _activeStream = null;
+    _torchOn = false;
     _scanBusy = false;
     _stableCandidateId = "";
     _stableCount = 0;
@@ -680,6 +682,7 @@
           '<button type="button" class="btn-sm ' + (_mode === "qr" ? "btn-primary" : "btn-outline") + '" id="btnGateModeQr">Scan QR Kartu Pelajar (Alternatif)</button>' +
           '<button type="button" class="btn-outline btn-sm" id="btnGateFlipCam">Balik Kamera</button>' +
           '<button type="button" class="btn-outline btn-sm" id="btnGateFillLight">Lampu Layar: ' + (_fillLightOn ? "ON" : "OFF") + '</button>' +
+          '<button type="button" class="btn-outline btn-sm" id="btnGateTorch" style="display:none;">Senter: OFF</button>' +
           '<button type="button" class="btn-outline btn-sm" id="btnGateFullscreen">Layar Penuh</button>' +
           '<button type="button" class="btn-outline btn-sm" id="btnGateWaAbsent">Salin WA Belum Hadir</button>' +
         '</div>' +
@@ -713,7 +716,7 @@
     var camSel = ov.querySelector("#selGateCamera");
     var cardBox = ov.querySelector("#gateCardBox");
     var cvs = document.createElement("canvas");
-    var ctx = cvs.getContext("2d");
+    var ctx = cvs.getContext("2d", { willReadFrequently: true });
 
     function updateNetBadge() {
       var qLen = getOfflineQueue().length;
@@ -948,6 +951,27 @@
         }
         listCameras();
         syncModeUi();
+        // Rear LED torch support (Android Chrome / supported rear cameras)
+        var torchBtn = ov.querySelector("#btnGateTorch");
+        if (torchBtn) {
+          var vTrack = stream.getVideoTracks && stream.getVideoTracks()[0];
+          var caps = (vTrack && typeof vTrack.getCapabilities === "function") ? vTrack.getCapabilities() : null;
+          if (caps && caps.torch) {
+            torchBtn.style.display = "inline-flex";
+            torchBtn.textContent = "Senter: OFF";
+            torchBtn.onclick = function () {
+              _torchOn = !_torchOn;
+              vTrack.applyConstraints({ advanced: [{ torch: _torchOn }] }).then(function () {
+                torchBtn.textContent = "Senter: " + (_torchOn ? "ON" : "OFF");
+              }).catch(function () {
+                _torchOn = false;
+                torchBtn.textContent = "Senter: OFF";
+              });
+            };
+          } else {
+            torchBtn.style.display = "none";
+          }
+        }
         scanTick();
       }).catch(function () {
         livePill.textContent = "Izin kamera ditolak / sibuk. Pakai 'Ambil Foto / Upload' atau ketik NIS/QR.";
@@ -1076,7 +1100,7 @@
   }
 
   global.SimGateScanner = {
-    version: "3.37.8",
+    version: "3.37.9",
     FACE_MATCH_THRESHOLD: FACE_MATCH_THRESHOLD,
     extractFaceFromCanvas: extractFaceFromCanvas,
     extractFaceFromImageFile: extractFaceFromImageFile,
