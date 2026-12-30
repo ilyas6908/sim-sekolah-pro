@@ -1561,6 +1561,7 @@
       (canEditAny ? '<button type="button" class="btn btn-sky sm" id="bindl_gen_pp"><i class="fa-solid fa-wand-magic-sparkles"></i> Prota/Promes Otomatis</button>' : '') +
       (canEditAny ? '<button type="button" class="btn btn-p sm" id="bindl_add"><i class="fa-solid fa-plus"></i> Tambah Modul</button>' : '') +
       '<button type="button" class="btn sm" id="bindl_export"><i class="fa-solid fa-download"></i> Ekspor JSON</button>' +
+      (global.SimCoverTemplates ? '<button type="button" class="btn sm btn-sky" id="bindl_open_cover" title="Buka Studio Template Sampul (1–6) sesuai mapel &amp; guru"><i class="fa-solid fa-book"></i> Cetak Sampul</button>' : '') +
       (canEditAny ? '<button type="button" class="btn sm" id="bindl_import"><i class="fa-solid fa-upload"></i> Impor JSON</button>' : '') +
       (canResetDel ? '<button type="button" class="btn sm" id="bindl_trash" title="Kotak Sampah 30 Hari &amp; Riwayat Hapus (Admin, Kepsek &amp; Waka)"><i class="fa-solid fa-trash-can-arrow-up"></i> Kotak Sampah (<span id="bindl_trash_cnt">' + trashCntInit + '</span>)</button>' : '') +
       (canResetDel
@@ -1772,6 +1773,7 @@
         '<div class="row-wrap" style="gap:6px;">' +
         '<button type="button" class="btn sm btn-sky" id="bm_pr_orig" style="display:none;"><i class="fa-solid fa-file-arrow-down"></i> Unduh File Asli</button>' +
         '<button type="button" class="btn btn-p sm" id="bm_pr_print"><i class="fa-solid fa-print"></i> Cetak / Unduh PDF</button>' +
+        (global.SimCoverTemplates ? '<label style="display:inline-flex;align-items:center;gap:4px;font-size:.76rem;margin:0;cursor:pointer;" title="Tambahkan halaman sampul mapel otomatis di halaman 1 saat mencetak"><input type="checkbox" id="bm_pr_cover"> Sampul Hal. 1</label>' : '') +
         '<button type="button" class="btn sm" id="bm_pr_word"><i class="fa-solid fa-download"></i> Unduh Word (.doc)</button>' +
         ((doc.jenisDokumen === 'Prota' || doc.jenisDokumen === 'Promes') ? '<button type="button" class="btn sm btn-sky" id="bm_pr_xlsx"><i class="fa-solid fa-file-excel"></i> Unduh Excel (.xlsx)</button>' : '') +
         '<button type="button" class="btn sm" id="bm_pr_fs"><i class="fa-solid fa-grid"></i> Layar Penuh</button>' +
@@ -1902,6 +1904,21 @@
               var slug = safeSlug(doc.kodeDokumen + '_' + doc.kelas + '_' + doc.jenisDokumen);
               var curSp = getDocSignPrefs(sch);
               var htmlToPrint = (paperEl && !paperEl.querySelector('iframe')) ? paperEl.innerHTML : previewBody;
+              var incCover = Boolean(el.querySelector('#bm_pr_cover') && el.querySelector('#bm_pr_cover').checked);
+              if (incCover && global.SimCoverTemplates && typeof global.SimCoverTemplates.buildCoverPageHtml === 'function') {
+                var cvDocType = doc.jenisDokumen === 'Prota' || doc.jenisDokumen === 'Promes' ? 'PROGRAM TAHUNAN & SEMESTER' : (doc.jenisDokumen === 'ATP' || doc.jenisDokumen === 'CP' ? 'CAPAIAN & ALUR TUJUAN (CP–ATP)' : 'MODUL AJAR DEEP LEARNING');
+                htmlToPrint = '<div style="page-break-after:always;">' + global.SimCoverTemplates.buildCoverPageHtml({
+                  docType: cvDocType,
+                  mapel: doc.mapel || sch.teacher_mapel || 'Bahasa Indonesia',
+                  kelas: doc.kelas || 'VII',
+                  semester: doc.semester || sch.semester || 'Genap',
+                  academicYear: sch.academic_year || '2026/2027',
+                  teacherName: doc.penyusunNama || sch.teacher_name || '',
+                  teacherNip: doc.penyusunNip || sch.teacher_nip || '',
+                  signCity: curSp.city,
+                  dateIso: curSp.dateIso
+                }) + '</div>' + htmlToPrint;
+              }
               ctx.printHtml(htmlToPrint, isDocLandscape(doc), slug, {
                 sub: doc.kodeDokumen + ' · Kelas ' + doc.kelas + ' · ' + doc.jenisDokumen,
                 city: curSp.city,
@@ -2725,6 +2742,28 @@
 
     var trashBtn = container.querySelector('#bindl_trash');
     if (trashBtn) trashBtn.onclick = openTrashModal;
+
+    var openCoverBtn = container.querySelector('#bindl_open_cover');
+    if (openCoverBtn) {
+      openCoverBtn.onclick = function () {
+        var tabBtn = document.querySelector('.ws-subtab[data-sub="sampul"]');
+        if (tabBtn) { tabBtn.click(); return; }
+        if (global.SimCoverTemplates && typeof global.SimCoverTemplates.mountCoverStudio === 'function') {
+          ctx.modal({
+            title: 'Studio Template Sampul Perangkat Ajar (1–6)',
+            wide: true, hideOk: true, cancelText: 'Tutup',
+            body: '<div id="bindl_cover_modal_host"></div>',
+            onOpen: function (h) {
+              var b = (h && h.body) || (h && h.el) || document;
+              global.SimCoverTemplates.mountCoverStudio(b.querySelector('#bindl_cover_modal_host'), {
+                defaultMapel: state.mapel !== 'ALL' ? state.mapel : undefined,
+                defaultKelas: state.kelas !== 'ALL' ? state.kelas : 'VII'
+              });
+            }
+          });
+        }
+      };
+    }
 
     var rstBtn = container.querySelector('#bindl_reset');
     if (rstBtn) {

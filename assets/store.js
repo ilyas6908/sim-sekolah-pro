@@ -835,7 +835,7 @@
       return subTab === "exec" || subTab === "pengumuman" || subTab === "ortu" || subTab === "mitra";
     }
     if (role === "KEPALA_SEKOLAH" && wsId === "rpp" && subTab) {
-      return subTab === "koleksi" || subTab === "bin" || subTab === "cpbank";
+      return subTab === "koleksi" || subTab === "bin" || subTab === "cpbank" || subTab === "sampul";
     }
     return true;
   }

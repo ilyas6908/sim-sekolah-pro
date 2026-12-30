@@ -40,6 +40,7 @@
     var html = '<div class="ws-subtabs">' +
       (canEditRpp ? '<button type="button" class="ws-subtab ' + (sub === "editor" ? "is-active" : "") + '" data-sub="editor">Studio RPP+ / LKPD / KKA</button>' : '') +
       '<button type="button" class="ws-subtab ' + (sub === "bin" ? "is-active" : "") + '" data-sub="bin">Bank Perangkat Semua Mapel (' + totalDlCount + ')</button>' +
+      '<button type="button" class="ws-subtab ' + (sub === "sampul" ? "is-active" : "") + '" data-sub="sampul">Template Sampul (1–6)</button>' +
       (canEditRpp ? '<button type="button" class="ws-subtab ' + (sub === "impor" ? "is-active" : "") + '" data-sub="impor">Impor PDF / DOCX / Excel</button>' : '') +
       '<button type="button" class="ws-subtab ' + (sub === "cpbank" ? "is-active" : "") + '" data-sub="cpbank">Bank CP BSKAP 046/2025 (' + S.CP_BANK.length + ')</button>' +
       '<button type="button" class="ws-subtab ' + (sub === "koleksi" ? "is-active" : "") + '" data-sub="koleksi">Koleksi &amp; Supervisi (' + (st.documents.length + customDlDocs.length) + ')</button>' +
@@ -48,6 +49,8 @@
 
     if (sub === "bin") {
       html += '<div id="binDlMountHost"><div class="sub-card">Menyiapkan Pustaka Modul Ajar &amp; ATP Deep Learning Lintas Mapel...</div></div>';
+    } else if (sub === "sampul") {
+      html += '<div id="coverStudioHost"><div class="sub-card">Menyiapkan Studio Template Sampul Perangkat Ajar (Template 1–6)...</div></div>';
     } else if (sub === "impor") {
       html += '<div id="rppImporHost"></div>' +
         '<div class="panel-card" style="margin-top:14px;">' +
@@ -83,10 +86,11 @@
         }).join("") +
         '</div>';
     } else if (sub === "koleksi") {
-      html += '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">' +
+      html += '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;">' +
         '<button type="button" class="btn-primary btn-sm" id="btnNewDoc">' + ico("plus", 14) + ' Buat Perangkat Baru</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnGoImporKoleksi">' + ico("upload", 14) + ' Impor PDF / DOCX / Excel</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnSupervisiBundle">' + ico("printer", 14) + ' Cetak Bundel Supervisi PDF</button>' +
+        '<label style="display:inline-flex;align-items:center;gap:5px;font-size:0.78rem;margin:0;cursor:pointer;"><input type="checkbox" id="chkCoverBundle" checked /> Sertakan Sampul di Hal. 1</label>' +
         '</div>';
       if (customDlDocs.length) {
         html += '<div class="sub-card" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
@@ -185,6 +189,11 @@
 
     if (sub === "bin" && global.UnifiedBridge) {
       global.UnifiedBridge.mountBinLibrary(root.querySelector("#binDlMountHost"));
+    }
+    if (sub === "sampul" && global.SimCoverTemplates && typeof global.SimCoverTemplates.mountCoverStudio === "function") {
+      global.SimCoverTemplates.mountCoverStudio(root.querySelector("#coverStudioHost"), {
+        toast: function (t, m) { ui().toast(t, m, "SAMPUL"); }
+      });
     }
     if (sub === "impor" && global.SimPerangkatImporter) {
       global.SimPerangkatImporter.renderInlinePanel(root.querySelector("#rppImporHost"), {
@@ -347,7 +356,14 @@
             return '<tr><td>' + (i + 1) + '</td><td>' + S.esc(d.jenis) + '</td><td>' + S.esc(d.judul) + '</td><td>' + S.esc(d.mapelKelas) + '</td><td>' + S.esc(d.tgl) + '</td></tr>';
           }).join("") : '<tr><td colspan="5">Belum ada dokumen tersimpan.</td></tr>') +
           '</tbody></table><p style="margin-top:10px;">Data Nilai Siswa Tercatat: <strong>' + st.grades.length + '</strong> • Catatan Kehadiran: <strong>' + st.attendance.length + '</strong> • Jurnal 7 Kebiasaan: <strong>' + st.habits.length + '</strong></p>';
-        S.openPrintReport({ title: "Bundel Supervisi Akademik & Bukti Dukung", docType: "SUPERVISI AKADEMIK", approvalKey: "supervisi", bodyHtml: body });
+        var incCover = Boolean(root.querySelector("#chkCoverBundle") && root.querySelector("#chkCoverBundle").checked);
+        var coverPrefix = "";
+        if (incCover && global.SimCoverTemplates && typeof global.SimCoverTemplates.buildCoverPageHtml === "function") {
+          coverPrefix = '<div style="page-break-after:always;margin-bottom:18px;">' +
+            global.SimCoverTemplates.buildCoverPageHtml({ docType: "BUNDEL SUPERVISI AKADEMIK", mapel: (st.school && st.school.teacherMapel) || "Bahasa Indonesia" }) +
+            '</div>';
+        }
+        S.openPrintReport({ title: "Bundel Supervisi Akademik & Bukti Dukung", docType: "SUPERVISI AKADEMIK", approvalKey: "supervisi", bodyHtml: coverPrefix + body });
       });
     }
 

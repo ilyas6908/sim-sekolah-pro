@@ -1522,6 +1522,61 @@ section { padding: 24px 0; }
 }
 
 footer { margin-top: 24px; border-top: 1px solid var(--border); padding: 24px 0 calc(96px + env(safe-area-inset-bottom)); text-align: center; color: var(--text-muted); font-size: 0.84rem; }
+
+/* Studio Template Sampul Perangkat Ajar (Template 1–6) */
+.cv-studio { display: flex; flex-direction: column; gap: 2px; }
+.cv-tpl-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+.cv-tpl-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 3px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.cv-tpl-btn strong { font-size: 0.84rem; color: var(--text); }
+.cv-tpl-btn span { font-size: 0.7rem; color: var(--text-muted); line-height: 1.25; }
+.cv-tpl-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+.cv-tpl-btn.is-active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.cv-tpl-btn.is-active strong { color: var(--accent); }
+.cv-layout {
+  display: grid;
+  grid-template-columns: minmax(300px, 1fr) minmax(340px, 1.15fr);
+  gap: 14px;
+  align-items: start;
+}
+.cv-preview-stage {
+  background: #e2e8f0;
+  padding: 14px;
+  border-radius: 12px;
+  overflow: auto;
+  max-height: 820px;
+}
+.cv-preview-stage .sim-cover-sheet > div {
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.2);
+}
+@media (max-width: 1100px) {
+  .cv-tpl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cv-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .cv-tpl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cv-preview-stage { padding: 8px; }
+}
 .version-pill-btn { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface-soft); color: var(--text); font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700; cursor: pointer; }
 
 /* Navigasi Dock Bar Multi-Device + Drawer "Lainnya" (gaya #bnav Foto Referensi) */

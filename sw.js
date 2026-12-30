@@ -36,6 +36,7 @@ const APP_SHELL = [
   "./src/modules/rapor-prints.js",
   "./src/modules/phosphor-gallery.js",
   "./src/modules/surat-resmi.js",
+  "./src/modules/cover-templates.js",
   "./src/modules/tatib-data.js",
   "./src/modules/smartedu-views.js",
   "./src/main.js",
