@@ -4005,6 +4005,403 @@
   if (bootInviteNav && bootInviteNav.tid && global.UnifiedBridge && typeof global.UnifiedBridge.applyTeacherIdFromInvite === "function") {
     global.UnifiedBridge.applyTeacherIdFromInvite(bootInviteNav.tid);
   }
+  // =========================================================================
+  // SMART FLOATING MENU TOOLTIP ENGINE (Hover Guide for All Menus)
+  // =========================================================================
+  (function initSmartMenuTooltips() {
+    var TIP_STORE_KEY = "sim_menu_tooltip_v1";
+    var enabled = true;
+    try {
+      var saved = localStorage.getItem(TIP_STORE_KEY);
+      if (saved === "0") enabled = false;
+    } catch (e) {}
+
+    var WS_TIPS = {
+      rpp: ["RPP+ & Perangkat Ajar", "Susun Modul Ajar, LKPD, Prota/Promes JP otomatis, bank 267 perangkat (14 mapel VII–IX), Template Sampul (1–6), dan impor PDF/DOCX/Excel."],
+      students: ["Siswa & Buku Induk", "Kelola data induk siswa (aktif/PPDB/alumni), impor CSV/Excel dengan pratinjau, cetak Kartu Pelajar QR, & surat mutasi."],
+      attendance: ["Presensi Harian & QR", "Absensi H/T/I/S/A per kelas, Mode Kiosk QR dengan suara TTS, matriks kehadiran 1–31 + WA, serta persetujuan izin online ortu."],
+      gradebook: ["Nilai, Katrol & LJK", "Input nilai harian/formatif, rekap ketuntasan KKTP, 5 metode katrol nilai, koreksi LJK kamera OMR, & analisis remedial."],
+      questionbank: ["Bank Soal & CBT", "Kelola bank soal rahasia guru/admin, paket ujian CBT online, ekspor/impor soal, dan analisis butir soal."],
+      habits_wali: ["7 Kebiasaan, TATIB & Wali", "Jurnal 7 Kebiasaan Anak Indonesia Hebat, Jurnal Mengajar SKP, E-Poin TATIB (9 menu + grafik + surat ortu), Label & Tanda Terima Rapor."],
+      waka: ["Waka Akademik", "Kelola jadwal pelajaran, preset bel (Senin–Kamis/Jumat/Ramadan), Auto-Solver bebas bentrok, minggu efektif, & SK JTM PDF."],
+      tu_ops: ["GTK, Surat, BOS & PIP", "Direktori Guru/TAS + Kartu Pegawai KTP, 10 template persuratan resmi & E-Disposisi, Kas BOS/BKU, Sarpras, dan Hub Laporan PIP."],
+      toolkit: ["Alat Kelas Interaktif", "Roda acak nama siswa, timer pembelajaran layar penuh, pembagi kelompok otomatis, serta galeri ikon navigasi."],
+      governance: ["Tata Kelola & Backup", "Dasbor Eksekutif 8 SNP, Otoritas & Pengesahan Kepsek, Cloud GAS & AI Gemini, Portal Ortu, Pengumuman, Mitra/AI Gratis, & Backup AES-256."],
+      guide: ["Petunjuk Peran", "Panduan langkah demi langkah penggunaan aplikasi sesuai peran aktif (Admin, Kepsek, TAS, Guru, atau Siswa/Orang Tua)."]
+    };
+
+    var SUB_TIPS = {
+      editor: ["Studio RPP+ / LKPD / KKA", "Buat dan sunting RPP Deep Learning, LKPD, atau modul Koding & AI dengan pratinjau siap cetak."],
+      bin: ["Bank Perangkat Semua Mapel", "Pustaka lengkap 267 dokumen (14 mapel kelas VII–IX: CP, ATP, Prota, Promes, KKTP, Modul Ajar) + generator JP otomatis."],
+      sampul: ["Template Sampul (1–6)", "Pilih 6 desain sampul resmi lengkap dengan 16 ilustrasi mapel SMP, kode QR, mode Eco-Print, dan ekspor PDF/Word."],
+      impor: ["Impor PDF / DOCX / Excel", "Unggah perangkat ajar asli untuk disimpan rapi dengan format utuh (Mode Asli & Mode Editabel)."],
+      cpbank: ["Bank CP BSKAP 046/2025", "Lihat referensi Capaian Pembelajaran resmi terbaru lintas mata pelajaran Fase D."],
+      koleksi: ["Koleksi & Supervisi", "Pantau seluruh dokumen tersimpan, sunting ulang, cetak PDF/Word, atau lakukan supervisi Kepala Sekolah."],
+      daily: ["Presensi Harian & Kiosk QR", "Catat kehadiran harian cepat atau jalankan pemindai kartu QR siswa dengan pembacaan suara TTS."],
+      matrix: ["Matriks 1–31 & WA", "Rekap bulanan per siswa dalam tabel 1–31 serta kirim notifikasi WA otomatis bagi siswa belum hadir."],
+      leave: ["Izin & Sakit Online", "Tinjau, setujui, atau tolak pengajuan izin/sakit yang dikirim orang tua melalui Portal Siswa."],
+      rekap: ["Rekap KKTP & Multi-Kolom", "Ringkasan nilai akhir multi-kolom dengan status tuntas/remedial terhadap ambang KKTP."],
+      harian: ["Nilai Harian (Formatif)", "Input dan sunting nilai ulangan harian, tugas, maupun praktik per mata pelajaran."],
+      katrol: ["Katrol Nilai (5 Metode)", "Terapkan penyesuaian nilai otomatis (linear, akar, batas minimum, dsb.) dengan pratinjau sebelum disimpan."],
+      ljk: ["Koreksi LJK & Remedial", "Kunci jawaban cepat, rekap skor LJK, analisis daya serap soal, dan daftar siswa wajib remedial."],
+      omr: ["Scanner LJK OMR Kamera", "Pindai lembar jawaban komputer langsung lewat kamera HP/laptop secara otomatis."],
+      habits: ["7 Kebiasaan Hebat", "Ceklis harian 7 Kebiasaan Anak Indonesia Hebat per kelas dengan rekap otomatis."],
+      bk: ["E-Poin TATIB & Surat Ortu", "9 menu tata tertib: Dashboard 4 grafik, Data Siswa, Input Pelanggaran, Riwayat, Konsekuensi, Surat Undangan/Pernyataan, Laporan & Master."],
+      jurnal: ["Jurnal Mengajar SKP", "Catat materi, TP, kehadiran kelas, dan foto bukti mengajar untuk rekap JP & SKP guru."],
+      wali: ["Panel Wali Kelas", "Ringkasan siswa perwalian, catatan pembinaan, dan pemantauan ketidakhadiran/poin."],
+      labelrapor: ["Cetak Label Rapor", "Cetak label identitas sampul rapor rapi siap tempel per kelas."],
+      tandaterima: ["Tanda Terima Rapor", "Cetak daftar tanda tangan pengambilan rapor siswa dengan kop sekolah."],
+      jadwal: ["Jadwal Pelajaran", "Lihat & atur jadwal mengajar mingguan per kelas maupun per guru."],
+      bel: ["Preset Bel Sekolah", "Konfigurasi jam pelajaran & bel terpisah untuk Senin–Kamis, Jumat, dan Ramadan."],
+      solver: ["Auto-Solver Bebas Bentrok", "Susun jadwal pelajaran otomatis menghindari bentrok guru, ruang, dan kelas."],
+      jtm: ["SK Pembagian Tugas & JTM", "Hitung beban jam tatap muka (JTM) guru dan cetak SK resmi berkop sekolah."],
+      minggu: ["Minggu Efektif", "Hitung minggu efektif per semester sebagai dasar distribusi JP Prota & Promes."],
+      gtk: ["Data GTK & Kartu Pegawai", "Kelola data Guru & TAS, impor CSV/Excel, dan cetak Kartu Pegawai ukuran KTP (2 kolom berkop)."],
+      surat: ["Surat Resmi & E-Disposisi", "10 template surat nasional, sisip template DOCX/PDF kustom, penomoran otomatis & E-Disposisi PDF."],
+      bos: ["Buku Kas Umum BOS", "Catat pemasukan/pengeluaran dana BOS dan cetak kuitansi terbilang otomatis ber-QR."],
+      sarpras: ["Inventaris Sarpras", "Pendataan aset/barang sekolah beserta kondisi (Baik/Rusak Ringan/Berat) & laporan."],
+      pip: ["Hub Laporan PIP (2 Arah)", "Checklist 6 berkas wajib PIP, SK Aktivasi SimPel, dan sinkronisasi 2 arah dengan 28. LAPORAN PIP."],
+      wheel: ["Roda Acak Siswa", "Pilih siswa secara acak dan seru untuk kuis, presentasi, atau tanya jawab kelas."],
+      timer: ["Timer Kelas", "Penghitung waktu mundur layar penuh untuk ujian, diskusi, maupun ice breaking."],
+      groups: ["Pembagi Kelompok", "Bagi daftar siswa kelas menjadi kelompok adil & acak dalam sekali klik."],
+      phosphor: ["Galeri Ikon Menu", "Jelajahi ikon navigasi & sesuaikan tampilan dock bar bawah aplikasi."],
+      exec: ["Eksekutif & Kesiapan 8 SNP", "Pantau kesehatan data sekolah, duplikat NIS/NIP, bentrok jadwal, serta bukti 8 SNP."],
+      otoritas: ["Otoritas, PIN & Pengesahan", "Atur hak akses peran (Admin/Kepsek/Guru/TAS), izin hapus perangkat, PUK darurat, dan pengesahan QR Kepsek."],
+      cloud: ["Cloud GAS & AI Gemini", "Hubungkan Google Apps Script, sinkronisasi multi-device, bagikan 9 link undangan resmi & status ekosistem."],
+      ortu: ["Portal Siswa & Orang Tua", "Cek status wajah, wajib simpan/update No. WA aktif (+628...), nilai, absensi, izin online, & akses PIP."],
+      pengumuman: ["Pengumuman & Audit Log", "Terbitkan agenda/pengumuman (muncul di lonceng & gelembung WA merah berkedip) serta tinjau log aktivitas."],
+      mitra: ["Mitra & 10 Alat AI Gratis", "Akses portal resmi pendidikan (SIPINTAR PIP, Dapodik, Info GTK, iPusnas) & 10 Alat AI Gratis 2026 lengkap dengan Petunjuk Fitur."],
+      backup: ["Backup AES-256 & Periode", "Cadangkan/pulihkan database JSON terenkripsi AES-256 serta kelola arsip lintas semester/tahun pelajaran."]
+    };
+
+    var TATIB_TIPS = {
+      dashboard: ["Dashboard TATIB", "Ringkasan 4 KPI dan 4 grafik pelanggaran (per bulan, per kode, per kelas, & per total poin). Klik batang grafik untuk memfilter."],
+      siswa: ["Data Siswa TATIB", "Daftar seluruh siswa dengan akumulasi poin pelanggaran/prestasi & tombol aksi cepat catat kasus/cetak surat."],
+      input: ["Input Pelanggaran / Prestasi", "Catat pelanggaran baru dari dropdown kategori A/B resmi lengkap dengan poin otomatis dan deskripsi."],
+      riwayat: ["Riwayat Pelanggaran", "Cari, filter per kelas/jenis, sunting, hapus, atau cetak ulang rekap seluruh catatan poin siswa."],
+      konsekuensi: ["Konsekuensi & Tindak Lanjut", "Daftar siswa yang mencapai ambang batas pembinaan beserta rekomendasi konsekuensi disiplin positif."],
+      surat: ["Surat Undangan & Pernyataan", "Buat Surat Undangan Wali Murid (BK 3-TTD / TATIB HP 2-TTD) & Surat Pernyataan Siswa + kirim WA Ortu."],
+      laporan: ["Laporan Akhir TATIB", "Cetak laporan resmi lengkap dengan nama Kepala Sekolah, Waka Kesiswaan, & Koordinator TATIB."],
+      log: ["Log Aktivitas TATIB", "Jejak audit perubahan data poin, penerbitan surat, dan pembaruan master tata tertib."],
+      master: ["Master Data TATIB", "Kelola daftar Penanggung Jawab TATIB (5 PIC), 24 Wali Kelas, pejabat penandatangan, & item poin kustom."]
+    };
+
+    var ID_TIPS = {
+      topbarCmdBtn: ["Pencarian Cepat", "Cari menu, siswa, guru, atau fitur dalam sekejap tanpa menggulir halaman.", "Ctrl+K"],
+      themeToggleBtn: ["Ganti Tema Tampilan", "Beralih antara Mode Gelap yang nyaman di mata dan Mode Terang yang bersih untuk ruang kelas."],
+      topbarRoleBadge: ["Portal Peran Aktif", "Menunjukkan peran yang sedang login. Klik untuk berpindah portal (Admin, Kepsek, TAS, Guru, Siswa/Ortu)."],
+      topbarNotifBtn: ["Notifikasi Agenda & Pengumuman", "Tampilkan seluruh agenda & pengumuman terbaru. Angka merah berkedip menandakan item belum dibaca."],
+      navOverflowBtn: ["Menu Lainnya", "Akses pintasan tambahan seperti Impor Perangkat, Identitas Sekolah, Instal PWA, dan Sakelar Petunjuk Hover."],
+      overflowSchoolBtn: ["Atur Identitas Sekolah", "Ubah nama sekolah, NPSN, alamat, kepala sekolah, website resmi, serta unggah logo kop surat."],
+      overflowInstallBtn: ["Instal Aplikasi (PWA)", "Pasang SIM Sekolah Pro di layar utama HP atau desktop agar bisa dibuka cepat seperti aplikasi native."],
+      overflowThemeBtn: ["Ganti Tema", "Ubah tampilan antara Mode Gelap dan Mode Terang."],
+      overflowTooltipBtn: ["Sakelar Petunjuk Hover", "Aktifkan atau matikan kartu petunjuk otomatis saat kursor diarahkan ke menu aplikasi."],
+      sidebarCollapseBtn: ["Ciutkan / Lebarkan Sidebar", "Sembunyikan teks label sidebar agar area kerja lebih luas di layar laptop."],
+      wsKioskBtn: ["Mode Kiosk Piket", "Buka layar monitor piket kehadiran real-time dengan pembacaan QR & suara TTS."],
+      wsGuideBtn: ["Petunjuk Pemakaian Per Peran", "Baca alur kerja lengkap dan batas akses sesuai peran yang sedang aktif."],
+      wsSyncNowBtn: ["Sinkron Sekarang", "Kirim perubahan lokal lalu tarik pembaruan terbaru dari Admin melalui Cloud GAS."],
+      wsSyncStatusBtn: ["Status Cloud GAS", "Menunjukkan apakah aplikasi sedang mode Lokal atau terhubung ke Cloud. Klik untuk membuka pengaturan Cloud."],
+      wsPeriodSelect: ["Pilih Semester / Tahun Ajaran", "Lihat atau aktifkan arsip lintas waktu (Ganjil/Genap & Tahun Pelajaran lain) tanpa kehilangan data."],
+      wsPeriodManageBtn: ["Kelola Periode Arsip", "Buat tahun pelajaran baru, pindah semester aktif, atau kunci arsip periode lampau."],
+      btnOpenAllPartners: ["Semua Mitra & AI Gratis 2026", "Buka daftar lengkap tautan resmi Kemendikdasmen + 10 Alat AI Gratis 2026 beserta filter & Petunjuk Fitur."],
+      btnOpenTvDisplay: ["Layar Display TV / Proyektor", "Tampilkan ringkasan agenda & pengumuman hari ini dalam mode layar penuh untuk ruang guru/lobi."],
+      wsTabPrev: ["Geser Tab ke Kiri", "Tampilkan daftar tab workspace sebelumnya."],
+      wsTabNext: ["Geser Tab ke Kanan", "Tampilkan daftar tab workspace berikutnya."],
+      wsDraftStatusBadge: ["Bagian Belum Disimpan", "Klik untuk langsung melompat ke formulir/kolom yang masih memiliki perubahan belum disimpan."]
+    };
+
+    var HREF_TIPS = {
+      "#workspace-aktif": ["Ruang Kerja Aktif", "Lompat langsung ke panel kerja utama tempat Anda mengolah data sekolah & perangkat ajar."],
+      "#portal-akses": ["Pusat 5 Portal Peran", "Pilih portal login sesuai peran: Admin, Kepala Sekolah, TAS/TU, Guru, atau Siswa & Orang Tua."],
+      "#semua-menu": ["Katalog 50 Menu", "Jelajahi seluruh 50 fitur sekolah dengan kotak pencarian & filter kategori."],
+      "#agenda": ["Kalender & Agenda Sekolah", "Pantau jadwal penting, pengumuman, serta tenggat PIP yang terhubung ke notifikasi WA."],
+      "ujian.html": ["Portal Ujian Online CBT", "Buka ruang ujian siswa mandiri/paket CBT di halaman khusus yang ringan & fokus."],
+      "cek.html": ["Verifikasi Dokumen QR", "Validasi keaslian rapor, SK, dan surat resmi sekolah menggunakan kode QR atau payload |SAH:."],
+      "cloud.html": ["SmartEdu Cloud GAS & AI", "Buka antarmuka khusus sinkronisasi Cloud Google Apps Script & generator AI Gemini."]
+    };
+
+    var CAT_TIPS = {
+      "Semua": ["Tampilkan Semua Menu", "Menampilkan seluruh katalog menu aktif yang diizinkan untuk peran Anda."]
+    };
+
+    var tipEl = null;
+    var showTimer = null;
+    var hideTimer = null;
+    var currentTarget = null;
+    var lastShownAt = 0;
+    var savedTitle = "";
+    var savedTitleEl = null;
+
+    function ensureTipEl() {
+      if (tipEl && tipEl.isConnected) return tipEl;
+      if (!document || !document.body || !document.createElement) return null;
+      tipEl = document.createElement("div");
+      tipEl.id = "simMenuHoverTip";
+      tipEl.className = "sim-hover-tip";
+      tipEl.setAttribute("role", "tooltip");
+      tipEl.setAttribute("aria-hidden", "true");
+      document.body.appendChild(tipEl);
+      return tipEl;
+    }
+
+    function restoreNativeTitle() {
+      if (savedTitleEl && savedTitle) {
+        try { savedTitleEl.setAttribute("title", savedTitle); } catch (e) {}
+      }
+      savedTitleEl = null;
+      savedTitle = "";
+    }
+
+    function cleanLabel(str) {
+      return String(str || "").replace(/\s+/g, " ").replace(/[↗→‹›×]/g, "").trim();
+    }
+
+    function resolveInfo(el) {
+      if (!el || !el.getAttribute) return null;
+      if (el.id === "simMenuHoverTip") return null;
+
+      // 1. Explicit data-tip attribute
+      var customTip = el.getAttribute("data-tip");
+      if (customTip) {
+        return { title: el.getAttribute("data-tip-title") || cleanLabel(el.textContent) || "Menu", desc: customTip, tag: el.getAttribute("data-tip-tag") || "Petunjuk", hint: el.getAttribute("data-tip-hint") || "" };
+      }
+
+      // 2. Known element IDs
+      if (el.id && ID_TIPS[el.id]) {
+        var idt = ID_TIPS[el.id];
+        return { title: idt[0], desc: idt[1], tag: "Aksi Cepat", hint: idt[2] ? ("Pintasan: " + idt[2]) : "" };
+      }
+
+      // 3. Sidebar & Workspace main tabs
+      var wsKey = el.getAttribute("data-sb-ws") || el.getAttribute("data-ws-id") || el.getAttribute("data-jump-ws");
+      if (wsKey && WS_TIPS[wsKey]) {
+        var jSub = el.getAttribute("data-jump-sub");
+        if (jSub && SUB_TIPS[jSub]) {
+          return { title: SUB_TIPS[jSub][0], desc: SUB_TIPS[jSub][1], tag: "Pintasan Menu", hint: "Klik untuk langsung membuka sub-menu ini" };
+        }
+        return { title: WS_TIPS[wsKey][0], desc: WS_TIPS[wsKey][1], tag: "Workspace", hint: "Klik untuk membuka ruang kerja" };
+      }
+
+      // 4. Workspace sub-tabs
+      var subKey = el.getAttribute("data-sub");
+      if (subKey && SUB_TIPS[subKey] && el.classList && el.classList.contains("ws-subtab")) {
+        return { title: SUB_TIPS[subKey][0], desc: SUB_TIPS[subKey][1], tag: "Sub-Menu", hint: "Klik untuk beralih tab" };
+      }
+
+      // 5. TATIB 9 tabs
+      var tatibKey = el.getAttribute("data-tatib-view");
+      if (tatibKey && TATIB_TIPS[tatibKey]) {
+        return { title: TATIB_TIPS[tatibKey][0], desc: TATIB_TIPS[tatibKey][1], tag: "TATIB", hint: "Klik untuk membuka panel" };
+      }
+
+      // 6. Portal cards
+      var portalId = el.getAttribute("data-portal-id");
+      if (portalId && typeof PORTALS !== "undefined") {
+        var pObj = PORTALS.find(function (p) { return p.id === portalId; });
+        if (pObj) {
+          return { title: pObj.title, desc: pObj.desc, tag: "Portal Peran", hint: pObj.requiresPin ? "Dilindungi PIN keamanan" : (pObj.studentLogin ? "Login NIS/NISN + Tgl Lahir + No. WA" : "Klik untuk mengaktifkan peran ini") };
+        }
+      }
+
+      // 7. Menu category tabs
+      var catKey = el.getAttribute("data-cat");
+      if (catKey && el.classList && el.classList.contains("menu-tab-btn")) {
+        var cInf = CAT_TIPS[catKey];
+        return { title: cInf ? cInf[0] : ("Kategori: " + catKey), desc: cInf ? cInf[1] : ("Saring katalog menu agar hanya menampilkan kelompok \"" + catKey + "\"."), tag: "Filter", hint: "Klik untuk memfilter menu" };
+      }
+
+      // 8. Bottom dock & Drawer items (SimPhosphorGallery)
+      if (el.getAttribute("data-ph-more")) {
+        return { title: "Semua Menu (Lainnya)", desc: "Buka laci daftar lengkap seluruh menu aplikasi sesuai hak akses peran Anda.", tag: "Dock Bawah", hint: "Klik untuk menampilkan semua menu" };
+      }
+      if (el.getAttribute("data-ph-dock") || el.classList && el.classList.contains("ph-drawer-item")) {
+        var phTitle = cleanLabel(el.getAttribute("title") || el.textContent) || "Menu Navigasi";
+        return { title: phTitle, desc: "Akses cepat langsung menuju fitur \"" + phTitle + "\".", tag: el.getAttribute("data-ph-dock") ? "Dock Bawah" : "Menu Laci", hint: "Klik untuk membuka" };
+      }
+
+      // 9. Partner marquee pills
+      if (el.classList && el.classList.contains("partner-pill")) {
+        var pid = el.getAttribute("data-ext-partner-id") || el.getAttribute("data-partner-id");
+        var pList = (typeof S.getVisiblePartnerLinks === "function") ? S.getVisiblePartnerLinks() : [];
+        var found = pList.find(function (x) { return x.id === pid; });
+        if (found) {
+          var fCount = (Array.isArray(found.features) && found.features.length) ? found.features.length : 0;
+          return {
+            title: found.label,
+            desc: found.desc || "Tautan mitra resmi.",
+            tag: found.category || "Mitra",
+            hint: fCount ? ("Klik \"Lihat Semua Mitra\" untuk baca " + fCount + " petunjuk fitur") : (found.isExternal ? "Klik untuk membuka di tab baru" : "Klik untuk membuka modul")
+          };
+        }
+      }
+
+      // 10. Topbar & overflow links by href
+      var href = el.getAttribute("href");
+      if (href && HREF_TIPS[href]) {
+        var ht = HREF_TIPS[href];
+        return { title: ht[0], desc: ht[1], tag: "Navigasi", hint: href.charAt(0) === "#" ? "Lompat ke bagian halaman" : "Buka halaman khusus" };
+      }
+
+      // 11. Generic fallback for nav buttons that already have a title
+      var rawTitle = el.getAttribute("title");
+      if (rawTitle && el.closest && el.closest("#appSidebar, .topbar, #wsNavStrip, #simDockNavHost, .ws-subtabs, .tatib-nav-bar")) {
+        return { title: cleanLabel(el.textContent) || "Aksi Menu", desc: rawTitle, tag: "Petunjuk", hint: "" };
+      }
+      return null;
+    }
+
+    function positionTip(target, tip) {
+      var r = target.getBoundingClientRect();
+      var vw = window.innerWidth || 1280;
+      var vh = window.innerHeight || 720;
+      tip.style.left = "0px";
+      tip.style.top = "0px";
+      var tw = tip.offsetWidth || 240;
+      var th = tip.offsetHeight || 80;
+      var gap = 10;
+
+      var left, top;
+      var inSidebar = target.closest && target.closest("#appSidebar");
+      var inDock = target.closest && target.closest(".ph-dock-fixed, #simDockNavHost");
+
+      if (inSidebar && r.right + gap + tw < vw - 8) {
+        left = r.right + gap;
+        top = r.top + (r.height / 2) - (th / 2);
+      } else if (inDock || r.top > vh - th - 60) {
+        left = r.left + (r.width / 2) - (tw / 2);
+        top = r.top - th - gap;
+        if (top < 8) top = r.bottom + gap;
+      } else {
+        left = r.left + (r.width / 2) - (tw / 2);
+        top = r.bottom + gap;
+        if (top + th > vh - 8) top = r.top - th - gap;
+      }
+
+      left = Math.max(8, Math.min(vw - tw - 8, left));
+      top = Math.max(8, Math.min(vh - th - 8, top));
+      tip.style.left = Math.round(left) + "px";
+      tip.style.top = Math.round(top) + "px";
+    }
+
+    function showTip(target) {
+      if (!enabled) return;
+      if (window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches) return;
+      var info = resolveInfo(target);
+      if (!info) return;
+      var tip = ensureTipEl();
+      if (!tip) return;
+
+      restoreNativeTitle();
+      var origTitle = target.getAttribute("title");
+      if (origTitle) {
+        savedTitleEl = target;
+        savedTitle = origTitle;
+        target.removeAttribute("title");
+      }
+
+      var hintHtml = info.hint
+        ? '<div class="sim-hover-tip-hint"><span>' + S.esc(info.hint.indexOf("Ctrl+K") >= 0 ? "Pintasan keyboard" : info.hint) + '</span>' + (info.hint.indexOf("Ctrl+K") >= 0 ? '<kbd>Ctrl+K</kbd>' : '') + '</div>'
+        : "";
+      tip.innerHTML =
+        '<div class="sim-hover-tip-head">' +
+          '<span class="sim-hover-tip-title">' + S.esc(info.title) + '</span>' +
+          '<span class="sim-hover-tip-tag">' + S.esc(info.tag || "Menu") + '</span>' +
+        '</div>' +
+        '<p class="sim-hover-tip-desc">' + S.esc(info.desc) + '</p>' +
+        hintHtml;
+
+      positionTip(target, tip);
+      tip.classList.add("is-visible");
+      tip.setAttribute("aria-hidden", "false");
+      lastShownAt = Date.now();
+    }
+
+    function hideTip(immediate) {
+      if (showTimer) { clearTimeout(showTimer); showTimer = null; }
+      if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+      var doHide = function () {
+        if (tipEl) {
+          tipEl.classList.remove("is-visible");
+          tipEl.setAttribute("aria-hidden", "true");
+        }
+        restoreNativeTitle();
+        currentTarget = null;
+      };
+      if (immediate) doHide();
+      else hideTimer = setTimeout(doHide, 60);
+    }
+
+    var SELECTOR = "[data-tip],[data-sb-ws],[data-ws-id],[data-jump-ws],.ws-subtab,.tatib-nav-btn,.portal-card,.menu-tab-btn,[data-ph-dock],[data-ph-more],.ph-drawer-item,.partner-pill,.topbar-primary-links .nav-link,#navOverflowMenu .overflow-item,#topbarCmdBtn,#themeToggleBtn,#topbarRoleBadge,#topbarNotifBtn,#navOverflowBtn,#sidebarCollapseBtn,#wsKioskBtn,#wsGuideBtn,#wsSyncNowBtn,#wsSyncStatusBtn,#wsPeriodSelect,#wsPeriodManageBtn,#btnOpenAllPartners,#btnOpenTvDisplay,#wsTabPrev,#wsTabNext,#wsDraftStatusBadge";
+
+    function findTarget(node) {
+      if (!node || !node.closest) return null;
+      return node.closest(SELECTOR);
+    }
+
+    function scheduleShow(target) {
+      if (!enabled || !target) return;
+      if (currentTarget === target && tipEl && tipEl.classList.contains("is-visible")) return;
+      if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+      if (showTimer) { clearTimeout(showTimer); showTimer = null; }
+      currentTarget = target;
+      var warm = (Date.now() - lastShownAt) < 550;
+      showTimer = setTimeout(function () { showTip(target); }, warm ? 40 : 170);
+    }
+
+    document.addEventListener("pointerover", function (ev) {
+      if (ev.pointerType === "touch") return;
+      var t = findTarget(ev.target);
+      if (t) scheduleShow(t);
+    }, true);
+    document.addEventListener("pointerout", function (ev) {
+      if (!currentTarget) return;
+      var rel = ev.relatedTarget;
+      if (rel && currentTarget.contains && currentTarget.contains(rel)) return;
+      var nextT = findTarget(rel);
+      if (!nextT) hideTip(false);
+    }, true);
+    document.addEventListener("focusin", function (ev) {
+      var t = findTarget(ev.target);
+      if (t) scheduleShow(t);
+    }, true);
+    document.addEventListener("focusout", function () { hideTip(true); }, true);
+    document.addEventListener("pointerdown", function () { hideTip(true); }, true);
+    document.addEventListener("scroll", function () { hideTip(true); }, true);
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape") hideTip(true);
+    });
+
+    function syncToggleLabel() {
+      var btn = document.getElementById("overflowTooltipBtn");
+      if (btn) btn.textContent = "Petunjuk Hover Menu: " + (enabled ? "Aktif" : "Nonaktif");
+    }
+    syncToggleLabel();
+    var toggleBtn = document.getElementById("overflowTooltipBtn");
+    if (toggleBtn) {
+      toggleBtn.addEventListener("click", function () {
+        enabled = !enabled;
+        try { localStorage.setItem(TIP_STORE_KEY, enabled ? "1" : "0"); } catch (e) {}
+        if (!enabled) hideTip(true);
+        syncToggleLabel();
+        if (typeof showToast === "function") {
+          showToast("PETUNJUK MENU", enabled ? "Petunjuk Hover Aktif" : "Petunjuk Hover Dimatikan", enabled ? "Arahkan kursor ke menu mana pun untuk melihat fungsinya." : "Aktifkan kembali kapan saja dari menu Lainnya.");
+        }
+      });
+    }
+
+    global.SimMenuTooltip = {
+      isEnabled: function () { return enabled; },
+      setEnabled: function (v) {
+        enabled = !!v;
+        try { localStorage.setItem(TIP_STORE_KEY, enabled ? "1" : "0"); } catch (e) {}
+        if (!enabled) hideTip(true);
+        syncToggleLabel();
+      },
+      hide: function () { hideTip(true); },
+      resolveInfo: resolveInfo
+    };
+  })();
+
   if (bootHash.indexOf("#ws=") === 0) {
     var qs = new URLSearchParams(bootHash.slice(1));
     openWorkspace(qs.get("ws") || "rpp", qs.get("sub") || null, false);
