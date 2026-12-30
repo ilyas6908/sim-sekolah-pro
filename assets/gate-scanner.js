@@ -477,7 +477,53 @@
 
     playGateChime(statusCode === "H");
     speakGreeting(stu, statusCode, hh + ":" + mm, gCfg.ttsBilingual !== false);
+    var toastMsg = "Nama: " + stu.name + " | NIS: " + (stu.nis || "-") + " | NISN: " + (stu.nisn || "-") + " | Kelas: " + (stu.className || "-") + " (" + timeStr + " • " + (statusCode === "T" ? ("Telat " + lateMin + " mnt") : "Tepat Waktu") + ")";
+    if (Ui() && typeof Ui().toast === "function") {
+      Ui().toast("ABSENSI BERHASIL ✓ (" + method + ")", toastMsg, statusCode === "T" ? "TERLAMBAT" : "SUKSES");
+    }
     return { ok: true, record: rec, student: stu, lateMinutes: lateMin, offline: isOffline, tatibLogged: tatibLogged };
+  }
+
+  function computeMorningRecap(dateIso) {
+    var store = S();
+    if (!store) return { total: 0, onTime: 0, late: 0, absent: 0, absentList: [] };
+    var st = store.getState();
+    var targetDate = dateIso || store.todayIso();
+    var students = Array.isArray(st.students) ? st.students : [];
+    var attMap = {};
+    (st.attendance || []).forEach(function (a) {
+      if (a && a.date === targetDate && a.studentId) attMap[a.studentId] = a;
+    });
+    var onTime = 0, late = 0, absentList = [];
+    students.forEach(function (s) {
+      var rec = attMap[s.id];
+      if (!rec) absentList.push(s);
+      else if (rec.status === "T") late++;
+      else if (rec.status === "H") onTime++;
+      else absentList.push(s);
+    });
+    return { total: students.length, onTime: onTime, late: late, absent: absentList.length, absentList: absentList };
+  }
+
+  function buildAbsentWaRecap(dateIso) {
+    var recap = computeMorningRecap(dateIso);
+    if (!recap.absentList.length) return { count: 0, text: "Semua siswa sudah tercatat hadir pada " + (dateIso || "") + "." };
+    var byCls = {};
+    recap.absentList.forEach(function (s) {
+      var c = s.className || "Tanpa Kelas";
+      if (!byCls[c]) byCls[c] = [];
+      byCls[c].push(s);
+    });
+    var lines = ["*REKAP SISWA BELUM ABSEN PAGI*", "Tanggal: " + (dateIso || ""), "Total belum tercatat: " + recap.absent + " siswa", ""];
+    Object.keys(byCls).sort().forEach(function (cls) {
+      lines.push("*Kelas " + cls + " (" + byCls[cls].length + "):*");
+      byCls[cls].forEach(function (s, idx) {
+        lines.push((idx + 1) + ". " + s.name + " (NIS: " + (s.nis || "-") + ")");
+      });
+      lines.push("");
+    });
+    lines.push("_Mohon tindak lanjut wali kelas / petugas piket._");
+    return { count: recap.absent, text: lines.join("\n") };
   }
 
   function findStudentByCode(raw) {
@@ -531,23 +577,35 @@
     var dateIso = opts.dateIso || store.todayIso();
     var gCfg = (store.getState().gateConfig) || {};
     _fillLightOn = Boolean(gCfg.fillLightDefault);
+    var _lockPin = "";
+    var _isFullscreen = false;
 
     var ov = document.createElement("div");
     ov.id = "simGateScannerModal";
     ov.className = "imp-preview-backdrop";
     ov.style.cssText = "z-index:11500;padding:12px;";
     ov.innerHTML =
-      '<div id="gateCardBox" class="imp-preview-modal" style="max-width:720px;width:100%;max-height:94vh;overflow-y:auto;padding:16px;transition:box-shadow 0.25s ease,border-color 0.25s ease;">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">' +
+      '<div id="gateCardBox" class="imp-preview-modal" style="max-width:740px;width:100%;max-height:95vh;overflow-y:auto;padding:16px;transition:box-shadow 0.25s ease,border-color 0.25s ease;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
           '<div><h3 style="margin:0;font-size:1.05rem;">Absensi Gerbang Pagi — Wajah &amp; QR Kartu Pelajar</h3>' +
           '<div id="gateNetStatus" style="font-size:0.75rem;color:var(--text-muted);margin-top:2px;"></div></div>' +
-          '<button type="button" class="btn-outline btn-sm" id="btnGateClose">&times; Tutup</button>' +
+          '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+            '<button type="button" class="btn-outline btn-sm" id="btnGatePinLock">Kunci PIN</button>' +
+            '<button type="button" class="btn-outline btn-sm" id="btnGateClose">&times; Tutup</button>' +
+          '</div>' +
         '</div>' +
-        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">' +
+        '<div id="gateRecapStrip" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px;">' +
+          '<div style="padding:8px 10px;border-radius:10px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);text-align:center;"><div style="font-size:0.68rem;font-weight:700;color:var(--text-muted);">TEPAT WAKTU</div><div id="gateCntOnTime" style="font-size:1.25rem;font-weight:800;color:#10b981;">0</div></div>' +
+          '<div style="padding:8px 10px;border-radius:10px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);text-align:center;"><div style="font-size:0.68rem;font-weight:700;color:var(--text-muted);">TERLAMBAT</div><div id="gateCntLate" style="font-size:1.25rem;font-weight:800;color:#f59e0b;">0</div></div>' +
+          '<div style="padding:8px 10px;border-radius:10px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);text-align:center;"><div style="font-size:0.68rem;font-weight:700;color:var(--text-muted);">BELUM ABSEN</div><div id="gateCntAbsent" style="font-size:1.25rem;font-weight:800;color:#ef4444;">0</div></div>' +
+        '</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">' +
           '<button type="button" class="btn-sm ' + (_mode === "face" ? "btn-primary" : "btn-outline") + '" id="btnGateModeFace">Deteksi Wajah (Utama)</button>' +
           '<button type="button" class="btn-sm ' + (_mode === "qr" ? "btn-primary" : "btn-outline") + '" id="btnGateModeQr">Scan QR Kartu Pelajar (Alternatif)</button>' +
           '<button type="button" class="btn-outline btn-sm" id="btnGateFlipCam">Balik Kamera</button>' +
           '<button type="button" class="btn-outline btn-sm" id="btnGateFillLight">Lampu Layar: ' + (_fillLightOn ? "ON" : "OFF") + '</button>' +
+          '<button type="button" class="btn-outline btn-sm" id="btnGateFullscreen">Layar Penuh</button>' +
+          '<button type="button" class="btn-outline btn-sm" id="btnGateWaAbsent">Salin WA Belum Hadir</button>' +
         '</div>' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">' +
           '<select id="selGateCamera" class="select" style="flex:1;min-width:190px;font-size:0.78rem;padding:5px 8px;"><option value="">Kamera Otomatis (Semua Perangkat)</option></select>' +
@@ -558,6 +616,7 @@
           '<div id="gateGuideOverlay" style="position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center;">' +
             '<div id="gateGuideFrame" style="width:52%;height:72%;border:3px dashed rgba(45,212,191,0.9);border-radius:50%;box-shadow:0 0 0 9999px rgba(2,6,23,0.38);"></div>' +
           '</div>' +
+          '<div id="gateSuccessOverlay" style="display:none;position:absolute;inset:0;background:rgba(6,78,59,0.88);backdrop-filter:blur(4px);color:#fff;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;z-index:4;"></div>' +
           '<div id="gateLivePill" style="position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.84);color:#f8fafc;padding:5px 14px;border-radius:999px;font-size:0.76rem;font-weight:700;max-width:92%;text-align:center;">Menyiapkan kamera...</div>' +
         '</div>' +
         '<div id="gateResultCard" style="margin-top:10px;"></div>' +
@@ -589,6 +648,10 @@
       netStatus.innerHTML = (online ? '<span style="color:var(--ok,#10b981);font-weight:700;">&#9679; Online (Auto-Sync)</span>' : '<span style="color:#f59e0b;font-weight:700;">&#9679; Offline (Antrean Lokal Aktif)</span>') +
         ' &bull; Wajah biometrik siap: <strong>' + faceCnt + '</strong> siswa' +
         (qLen ? (' &bull; Antrean kirim: <strong>' + qLen + '</strong>') : '');
+      var rc = computeMorningRecap(dateIso);
+      var cOn = ov.querySelector("#gateCntOnTime"); if (cOn) cOn.textContent = String(rc.onTime);
+      var cLt = ov.querySelector("#gateCntLate"); if (cLt) cLt.textContent = String(rc.late);
+      var cAb = ov.querySelector("#gateCntAbsent"); if (cAb) cAb.textContent = String(rc.absent);
     }
 
     function applyFillLight() {
@@ -628,6 +691,28 @@
       if (livePill) livePill.textContent = _mode === "qr" ? "Arahkan QR Kartu Pelajar ke dalam kotak..." : "Posisikan wajah di dalam bingkai oval...";
     }
 
+    var _succOverlayTimer = null;
+    function flashSuccessOverlay(stu, rec) {
+      var sov = ov.querySelector("#gateSuccessOverlay");
+      if (!sov) return;
+      var isLate = rec.status === "T";
+      sov.style.background = isLate ? "rgba(146,64,14,0.9)" : "rgba(6,78,59,0.9)";
+      sov.innerHTML =
+        '<div style="font-size:0.78rem;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;background:rgba(255,255,255,0.2);padding:3px 12px;border-radius:999px;margin-bottom:8px;">ABSENSI ' + esc(rec.method) + ' BERHASIL &#10003;</div>' +
+        (stu.faceThumb ? ('<img src="' + esc(stu.faceThumb) + '" alt="" style="width:68px;height:68px;border-radius:50%;object-fit:cover;border:3px solid #fff;margin-bottom:8px;" />') : '') +
+        '<div style="font-size:1.25rem;font-weight:800;line-height:1.2;">' + esc(stu.name || "-") + '</div>' +
+        '<div style="margin-top:6px;font-size:0.86rem;line-height:1.5;opacity:0.96;">' +
+          '<strong>NIS:</strong> ' + esc(stu.nis || "-") + ' &nbsp;|&nbsp; <strong>NISN:</strong> ' + esc(stu.nisn || "-") + '<br/>' +
+          '<strong>Kelas:</strong> ' + esc(stu.className || "-") + ' &nbsp;|&nbsp; <strong>Jam:</strong> ' + esc(rec.checkInTime || "-") +
+        '</div>' +
+        '<div style="margin-top:8px;font-size:0.8rem;font-weight:700;padding:4px 12px;border-radius:999px;background:rgba(0,0,0,0.25);">' +
+          (isLate ? ('HADIR TERLAMBAT (' + rec.lateMinutes + ' mnt)') : 'HADIR TEPAT WAKTU') +
+        '</div>';
+      sov.style.display = "flex";
+      if (_succOverlayTimer) clearTimeout(_succOverlayTimer);
+      _succOverlayTimer = setTimeout(function () { sov.style.display = "none"; }, 2800);
+    }
+
     function renderResult(res) {
       if (!resultCard) return;
       if (!res || !res.ok) {
@@ -638,19 +723,59 @@
       }
       var s = res.student;
       var r = res.record;
+      flashSuccessOverlay(s, r);
       var waNum = typeof store.normalizeWaNumber === "function" ? store.normalizeWaNumber(s.parentPhone || "") : "";
       var waDigits = waNum.replace(/\D/g, "");
-      var waMsg = encodeURIComponent("Assalamu'alaikum, Bapak/Ibu. Ananda " + s.name + " (" + (s.className || "-") + ") telah tiba di sekolah pukul " + r.checkInTime + " (" + (r.status === "T" ? ("Terlambat " + r.lateMinutes + " mnt") : "Tepat Waktu") + ") melalui " + r.method + ".");
+      var waMsg = encodeURIComponent("Assalamu'alaikum, Bapak/Ibu. Ananda " + s.name + " (NIS: " + (s.nis || "-") + ", NISN: " + (s.nisn || "-") + ", Kelas: " + (s.className || "-") + ") telah tiba di sekolah pukul " + r.checkInTime + " (" + (r.status === "T" ? ("Terlambat " + r.lateMinutes + " mnt") : "Tepat Waktu") + ") melalui " + r.method + ".");
       var waLink = waDigits.length >= 10 ? ('https://wa.me/' + waDigits + '?text=' + waMsg) : "";
       resultCard.innerHTML =
         '<div class="sub-card" style="border-color:' + (r.status === "T" ? "#f59e0b" : "#10b981") + ';background:color-mix(in srgb,' + (r.status === "T" ? "#f59e0b" : "#10b981") + ' 10%,var(--surface));display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">' +
           '<div style="display:flex;align-items:center;gap:10px;">' +
-            (s.faceThumb ? ('<img src="' + esc(s.faceThumb) + '" alt="" style="width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid #10b981;" />') : '') +
-            '<div><div style="font-weight:800;font-size:0.92rem;">' + esc(s.name) + ' <span class="badge ' + (r.status === "T" ? "badge-warn" : "badge-ok") + '">' + (r.status === "T" ? ("TERLAMBAT " + r.lateMinutes + " mnt") : "HADIR TEPAT WAKTU") + '</span></div>' +
-            '<div style="font-size:0.76rem;color:var(--text-muted);">NIS: ' + esc(s.nis || "-") + ' &bull; NISN: ' + esc(s.nisn || "-") + ' &bull; Kelas: ' + esc(s.className || "-") + ' &bull; ' + esc(r.checkInTime) + ' (' + esc(r.method) + (r.confidence ? (' ' + r.confidence + '%') : '') + (res.offline ? ' • Offline' : '') + (res.tatibLogged ? ' • +TATIB' : '') + ')</div></div>' +
+            (s.faceThumb ? ('<img src="' + esc(s.faceThumb) + '" alt="" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid #10b981;" />') : '') +
+            '<div>' +
+              '<div style="font-weight:800;font-size:0.9rem;color:' + (r.status === "T" ? "#d97706" : "#059669") + ';">ABSENSI ' + esc(r.method) + ' BERHASIL &#10003; <span class="badge ' + (r.status === "T" ? "badge-warn" : "badge-ok") + '">' + (r.status === "T" ? ("TERLAMBAT " + r.lateMinutes + " mnt") : "TEPAT WAKTU") + '</span></div>' +
+              '<div style="font-size:0.86rem;font-weight:700;margin-top:2px;">Nama: ' + esc(s.name || "-") + '</div>' +
+              '<div style="font-size:0.76rem;color:var(--text-muted);"><strong>NIS:</strong> ' + esc(s.nis || "-") + ' &bull; <strong>NISN:</strong> ' + esc(s.nisn || "-") + ' &bull; <strong>Kelas:</strong> ' + esc(s.className || "-") + ' &bull; ' + esc(r.checkInTime) + (r.confidence ? (' (' + r.confidence + '%)') : '') + (res.offline ? ' • Offline' : '') + (res.tatibLogged ? ' • +TATIB' : '') + '</div>' +
+            '</div>' +
           '</div>' +
-          (waLink ? ('<a href="' + esc(waLink) + '" target="_blank" rel="noopener noreferrer" class="btn-primary btn-sm">WA Ortu Tiba &#8599;</a>') : '') +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+            '<button type="button" class="btn-outline btn-sm" id="btnQuickEnrollFace">Simpan Wajah Siswa Ini</button>' +
+            (waLink ? ('<a href="' + esc(waLink) + '" target="_blank" rel="noopener noreferrer" class="btn-primary btn-sm">WA Ortu Tiba &#8599;</a>') : '') +
+          '</div>' +
         '</div>';
+      var qBtn = resultCard.querySelector("#btnQuickEnrollFace");
+      if (qBtn) qBtn.addEventListener("click", function () {
+        if (!videoEl || videoEl.readyState < 2 || !videoEl.videoWidth) {
+          if (Ui()) Ui().toast("Kamera Belum Siap", "Pastikan kamera menyala lalu posisikan wajah siswa di bingkai.", "INFO");
+          return;
+        }
+        cvs.width = Math.min(640, videoEl.videoWidth);
+        cvs.height = Math.round((videoEl.videoHeight / videoEl.videoWidth) * cvs.width);
+        ctx.drawImage(videoEl, 0, 0, cvs.width, cvs.height);
+        extractFaceFromCanvas(cvs).then(function (probe) {
+          if (!probe) {
+            if (Ui()) Ui().toast("Cahaya Kurang", "Aktifkan Lampu Layar atau arahkan siswa ke cahaya.", "PERINGATAN");
+            return;
+          }
+          store.mutate(function (stMut) {
+            stMut.students = (stMut.students || []).map(function (item) {
+              if (item.id !== s.id) return item;
+              var arr = Array.isArray(item.faceDescriptors) ? item.faceDescriptors.slice(-1) : [];
+              arr.push(probe.descriptor);
+              return Object.assign({}, item, {
+                faceEnrolled: true,
+                faceEnrolledAt: store.todayIso(),
+                faceDescriptor: probe.descriptor,
+                faceDescriptors: arr.slice(0, 2),
+                faceThumb: probe.thumb || item.faceThumb || "",
+                faceEngine: probe.engine || "local96d"
+              });
+            });
+          }, "Rekam Wajah Cepat Gerbang", s.name);
+          updateNetBadge();
+          if (Ui()) Ui().toast("Wajah Disimpan ✓", "Wajah " + s.name + " berhasil diperbarui untuk absensi pagi berikutnya.", "SUKSES");
+        });
+      });
       updateNetBadge();
       if (typeof opts.onDone === "function") opts.onDone(res);
     }
@@ -753,8 +878,59 @@
       });
     }
 
-    ov.querySelector("#btnGateClose").addEventListener("click", closeGateModal);
-    ov.addEventListener("click", function (ev) { if (ev.target === ov) closeGateModal(); });
+    var tryCloseGate = function () {
+      if (_lockPin) {
+        var entered = (typeof global.prompt === "function") ? global.prompt("Mode Kiosk Gerbang dikunci. Masukkan PIN untuk keluar:") : "";
+        if (String(entered || "").trim() !== _lockPin) {
+          if (Ui()) Ui().toast("PIN Salah", "Layar Gerbang tetap terkunci demi keamanan.", "PERINGATAN");
+          return;
+        }
+        _lockPin = "";
+      }
+      if (_isFullscreen && document.fullscreenElement && typeof document.exitFullscreen === "function") {
+        document.exitFullscreen().catch(function () {});
+      }
+      closeGateModal();
+    };
+    ov.querySelector("#btnGateClose").addEventListener("click", tryCloseGate);
+    ov.addEventListener("click", function (ev) { if (ev.target === ov && !_lockPin) closeGateModal(); });
+    ov.querySelector("#btnGatePinLock").addEventListener("click", function () {
+      var btnLock = ov.querySelector("#btnGatePinLock");
+      if (_lockPin) {
+        var chk = (typeof global.prompt === "function") ? global.prompt("Masukkan PIN untuk membuka kunci:") : "";
+        if (String(chk || "").trim() === _lockPin) {
+          _lockPin = "";
+          if (btnLock) btnLock.textContent = "Kunci PIN";
+          if (Ui()) Ui().toast("Kunci Dibuka", "Mode Kiosk Gerbang dapat ditutup kembali.", "INFO");
+        } else if (Ui()) {
+          Ui().toast("PIN Salah", "Kunci tetap aktif.", "PERINGATAN");
+        }
+        return;
+      }
+      var setPin = (typeof global.prompt === "function") ? global.prompt("Buat PIN sementara (4–6 digit) untuk mengunci layar gerbang:") : "";
+      setPin = String(setPin || "").trim();
+      if (setPin.length >= 4 && /^\d{4,6}$/.test(setPin)) {
+        _lockPin = setPin;
+        if (btnLock) btnLock.textContent = "Terkunci (Buka)";
+        if (Ui()) Ui().toast("Layar Dikunci", "Siswa tidak dapat menutup layar tanpa PIN.", "SUKSES");
+      } else if (setPin) {
+        if (Ui()) Ui().toast("Format PIN", "Masukkan 4–6 angka saja.", "PERINGATAN");
+      }
+    });
+    ov.querySelector("#btnGateFullscreen").addEventListener("click", function () {
+      if (!document.fullscreenElement && typeof cardBox.requestFullscreen === "function") {
+        cardBox.requestFullscreen().then(function () { _isFullscreen = true; }).catch(function () {});
+      } else if (document.fullscreenElement && typeof document.exitFullscreen === "function") {
+        document.exitFullscreen().then(function () { _isFullscreen = false; }).catch(function () {});
+      }
+    });
+    ov.querySelector("#btnGateWaAbsent").addEventListener("click", function () {
+      var rep = buildAbsentWaRecap(dateIso);
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        navigator.clipboard.writeText(rep.text).catch(function () {});
+      }
+      if (Ui()) Ui().toast("Rekap WA Disalin (" + rep.count + " siswa)", "Siap ditempel ke grup WA Wali Kelas / Piket.", "WA");
+    });
     ov.querySelector("#btnGateModeFace").addEventListener("click", function () { _mode = "face"; _currentFacing = "user"; _currentDeviceId = ""; startCamera(); });
     ov.querySelector("#btnGateModeQr").addEventListener("click", function () { _mode = "qr"; _currentFacing = "environment"; _currentDeviceId = ""; startCamera(); });
     ov.querySelector("#btnGateFlipCam").addEventListener("click", function () {
@@ -819,7 +995,7 @@
   }
 
   global.SimGateScanner = {
-    version: "3.37.6",
+    version: "3.37.7",
     FACE_MATCH_THRESHOLD: FACE_MATCH_THRESHOLD,
     extractFaceFromCanvas: extractFaceFromCanvas,
     extractFaceFromImageFile: extractFaceFromImageFile,
@@ -828,6 +1004,8 @@
     decodeQrFromCanvas: decodeQrFromCanvas,
     findStudentByCode: findStudentByCode,
     recordGateCheckIn: recordGateCheckIn,
+    computeMorningRecap: computeMorningRecap,
+    buildAbsentWaRecap: buildAbsentWaRecap,
     getOfflineQueue: getOfflineQueue,
     flushOfflineQueue: flushOfflineQueue,
     openGateModal: openGateModal,

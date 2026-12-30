@@ -878,11 +878,16 @@
           var qr = typeof S.buildStudentQrPayload === "function"
             ? S.buildStudentQrPayload(x)
             : ("SIMSEKOLAH|NIS:" + (x.nis || "-") + "|NISN:" + (x.nisn || "-") + "|NAMA:" + x.name + "|KELAS:" + x.className + "|NPSN:" + (st.school.npsn || "-"));
-          var qrSvg = typeof S.buildRealQrSvg === "function" ? S.buildRealQrSvg(qr, 68) : S.buildQrMatrixSvg(qr, 68);
+          var qrSvg = typeof S.buildRealQrSvg === "function" ? S.buildRealQrSvg(qr, 66) : S.buildQrMatrixSvg(qr, 66);
+          var initials = String(x.name || "?").trim().split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join("").toUpperCase() || "?";
+          var photoHtml = x.faceThumb
+            ? ('<img src="' + S.esc(x.faceThumb) + '" alt="" style="width:46px;height:54px;border-radius:6px;object-fit:cover;border:1px solid #0d6e66;flex-shrink:0;" />')
+            : ('<div style="width:46px;height:54px;border-radius:6px;background:linear-gradient(135deg,#0d6e66,#0284c7);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11pt;flex-shrink:0;">' + S.esc(initials) + '</div>');
           return '<div style="border:1.5px solid #0d6e66;border-radius:10px;padding:10px;page-break-inside:avoid;">' +
             '<div style="background:#0d6e66;color:#fff;padding:5px 8px;border-radius:6px;font-weight:bold;font-size:9pt;">KARTU PELAJAR • ' + S.esc(st.school.schoolName || "SIM Sekolah") + '</div>' +
             '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px;">' +
-            '<div style="font-size:8.5pt;line-height:1.45;"><strong>' + S.esc(x.name) + '</strong><br>NIS: ' + S.esc(x.nis || "-") + '<br>NISN: ' + S.esc(x.nisn || "-") + '<br>Kelas: ' + S.esc(x.className) + '</div>' +
+            photoHtml +
+            '<div style="flex:1;font-size:8.2pt;line-height:1.4;"><strong>' + S.esc(x.name) + '</strong><br>NIS: ' + S.esc(x.nis || "-") + '<br>NISN: ' + S.esc(x.nisn || "-") + '<br>Kelas: ' + S.esc(x.className) + '</div>' +
             '<div style="background:#fff;padding:3px;border-radius:6px;border:1px solid #cbd5e1;flex-shrink:0;">' + qrSvg + '</div>' +
             '</div></div>';
         }).join("") + '</div>';
@@ -1084,6 +1089,7 @@
           '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
             '<button type="button" class="btn-primary btn-sm" id="btnOpenGateFace">' + ico("camera", 14) + ' Kamera Wajah (Pagi)</button>' +
             '<button type="button" class="btn-outline btn-sm" id="btnOpenGateQr">' + ico("idCard", 14) + ' Scan QR Kartu Pelajar</button>' +
+            '<button type="button" class="btn-outline btn-sm" id="btnCopyAbsentPerClass">' + ico("message", 14) + ' WA Belum Hadir (Per Kelas)</button>' +
             (offlineQLen > 0 ? '<button type="button" class="btn-outline btn-sm" id="btnFlushGateQueue">Sinkron Antrean (' + offlineQLen + ')</button>' : '') +
           '</div>' +
         '</div>' +
@@ -1180,6 +1186,16 @@
       if (!canEditAtt) return;
       if (global.SimGateScanner && typeof global.SimGateScanner.openGateModal === "function") {
         global.SimGateScanner.openGateModal({ mode: "qr", dateIso: dateIso, onDone: function () { ctx.render(); } });
+      }
+    });
+    var btnCopyAbs = root.querySelector("#btnCopyAbsentPerClass");
+    if (btnCopyAbs) btnCopyAbs.addEventListener("click", function () {
+      if (global.SimGateScanner && typeof global.SimGateScanner.buildAbsentWaRecap === "function") {
+        var rep = global.SimGateScanner.buildAbsentWaRecap(dateIso);
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard.writeText(rep.text).catch(function () {});
+        }
+        ui().toast("Rekap WA Disalin (" + rep.count + " siswa)", "Dikelompokkan per kelas — siap ditempel ke grup WA Wali Kelas.", "WA");
       }
     });
     var btnFlushQ = root.querySelector("#btnFlushGateQueue");
