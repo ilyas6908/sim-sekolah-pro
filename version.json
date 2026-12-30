@@ -1,21 +1,21 @@
 {
-  "version": "3.37.2",
-  "build": 92,
+  "version": "3.37.3",
+  "build": 93,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-30",
   "releaseDate": "2026-12-30",
   "highlights": [
-    "**Bel Sekolah Bilingual Modern ID + EN (`v3.37.2`)**: suara pengumuman otomatis kini mendukung **Bahasa Indonesia + English (Bilingual)** dengan pilihan **Suara Wanita (Merdu & Jernih)** / **Suara Pria (Hangat & Berwibawa)**, 3 gaya pembawaan, 3 nada lonceng harmonis (*Westminster / Modern Harp / Soft Piano*), slider kecepatan, pemilihan suara natural perangkat, serta pratinjau teks langsung."
+    "**Bel Sekolah Pro Trilingual + 5 Upgrade (`v3.37.3`)**: Editor Kalimat Pengumuman Kustom (sapaan, slogan & override placeholder), Upload Audio MP3/WAV/OGG lokal (IndexedDB, 4 slot), 5 Siaran Pengumuman Khusus (Upacara Senin, Tadarus/Literasi, Sholat Jumat/Imtaq, Ramadan & Ujian), Slider Volume Terpisah (Nada Bel vs Suara), serta Mode Trilingual (**ID + EN + Jawa Halus / Krama**)."
   ],
   "history": [
     {
-      "version": "3.37.2",
-      "build": 92,
+      "version": "3.37.3",
+      "build": 93,
       "date": "2026-12-30",
-      "notes": "Upgrade Bel Sekolah Otomatis menjadi Bilingual (Bahasa Indonesia + English), pilihan suara Pria/Wanita merdu & natural voice picker, 3 gaya pembawaan (Merdu/Resmi/Ramah), 3 nada lonceng harmonis Web Audio (Westminster/Modern Harp/Soft Piano), slider tempo, tombol Hentikan Suara, dan pratinjau teks langsung (store.js, pro-addons.js, app.js)."
+      "notes": "Terapkan seluruh 5 saran Bel Sekolah Otomatis: (1) Editor sapaan/slogan/override naskah kustom; (2) Upload audio MP3/WAV/OGG lokal (IndexedDB 4 slot); (3) 5 pengumuman khusus otomatis & 1-klik (Upacara Senin, Tadarus/Literasi, Sholat Jumat/Imtaq, Ramadan, Ujian); (4) Pengatur volume terpisah chimeVolume & voiceVolume; (5) Mode Trilingual ID + EN + Jawa Halus (Krama)."
     },
     {
-      "version": "3.37.1",
+      "version": "3.37.2",
       "build": 91,
       "date": "2026-12-29",
       "notes": "Fix Agenda/Pengumuman kalender agar selalu tembus ke gelembung WA (#waNotifBadge) & lonceng bar atas baru (#topbarNotifBtn + #topbarNotifBadge di kiri tombol Lainnya): lookback 30 hari untuk pengumuman kalender + horizon 30 hari agenda (store.js), badge menampilkan total aktif (1=1, 2=2, dst) & animasi merah berkedip + lonceng bergoyang (app.css, app.js, index.html)."

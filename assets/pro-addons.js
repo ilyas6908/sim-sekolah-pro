@@ -14,6 +14,77 @@
   var firedBellKeys = {};
   var _bellIntervalId = null;
   var _speechSeqToken = 0;
+  var _activeAudioEl = null;
+
+  // --- IndexedDB Vault for Custom MP3/WAV/OGG School Bell Audio ---
+  var BELL_DB_NAME = "sim_bell_audio_v1";
+  var BELL_STORE_NAME = "audio_clips";
+  var _bellDbPromise = null;
+
+  function openBellDb() {
+    if (_bellDbPromise) return _bellDbPromise;
+    _bellDbPromise = new Promise(function (resolve, reject) {
+      if (!global.indexedDB || typeof global.indexedDB.open !== "function") {
+        reject(new Error("IndexedDB tidak tersedia"));
+        return;
+      }
+      var req = global.indexedDB.open(BELL_DB_NAME, 1);
+      req.onupgradeneeded = function () {
+        var db = req.result;
+        if (!db.objectStoreNames.contains(BELL_STORE_NAME)) {
+          db.createObjectStore(BELL_STORE_NAME);
+        }
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error || new Error("Gagal membuka DB audio")); };
+    });
+    return _bellDbPromise;
+  }
+
+  var BellAudioVault = {
+    save: function (slot, fileOrBlob) {
+      return openBellDb().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          var tx = db.transaction(BELL_STORE_NAME, "readwrite");
+          tx.objectStore(BELL_STORE_NAME).put(fileOrBlob, String(slot));
+          tx.oncomplete = function () { resolve(true); };
+          tx.onerror = function () { reject(tx.error || new Error("Gagal menyimpan audio")); };
+        });
+      });
+    },
+    get: function (slot) {
+      return openBellDb().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          var tx = db.transaction(BELL_STORE_NAME, "readonly");
+          var req = tx.objectStore(BELL_STORE_NAME).get(String(slot));
+          req.onsuccess = function () { resolve(req.result || null); };
+          req.onerror = function () { reject(req.error || new Error("Gagal membaca audio")); };
+        });
+      }).catch(function () { return null; });
+    },
+    remove: function (slot) {
+      return openBellDb().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          var tx = db.transaction(BELL_STORE_NAME, "readwrite");
+          tx.objectStore(BELL_STORE_NAME).delete(String(slot));
+          tx.oncomplete = function () { resolve(true); };
+          tx.onerror = function () { reject(tx.error || new Error("Gagal menghapus audio")); };
+        });
+      }).catch(function () { return false; });
+    }
+  };
+
+  function clamp01(v, fallback) {
+    var n = Number(v);
+    if (!isFinite(n)) return fallback;
+    return Math.min(1, Math.max(0, n));
+  }
+
+  function applyPlaceholders(tpl, vars) {
+    return String(tpl || "").replace(/\{(label|enLabel|hhmm|subject|className|warnMin)\}/g, function (_, k) {
+      return vars && vars[k] !== undefined ? String(vars[k]) : "";
+    });
+  }
 
   var FEMALE_VOICE_HINTS = /gadis|damayanti|aria|jenny|sonia|libby|samantha|victoria|karen|moira|tessa|fiona|zira|ava|emma|clara|maya|sari|female|woman|girl|indonesia female|english.*female|google bahasa indonesia|google uk english female|google us english/i;
   var MALE_VOICE_HINTS = /ardi|david|mark|george|ryan|guy|daniel|alex|oliver|thomas|lee|rishi|james|male|man|boy|google uk english male/i;
@@ -113,12 +184,34 @@
 
     var idText = "";
     var enText = "";
+    var jvText = "";
     if (kind === "warning") {
       var wm = meta.warnMin || 5;
       var subj = meta.subject || "mata pelajaran";
       var cls = meta.className || "kelas Anda";
       idText = "Pengingat " + wm + " menit lagi, jadwal mengajar " + subj + " di kelas " + cls + ".";
       enText = "Gentle reminder. In " + wm + " minutes, " + subj + " class begins in " + cls + ".";
+      jvText = "Nuwun sewu, " + wm + " menit malih wanci mulang " + subj + " wonten kelas " + cls + ".";
+    } else if (kind === "upacara") {
+      idText = "Perhatian. Seluruh peserta didik, guru, dan tenaga kependidikan dimohon segera menuju lapangan untuk mengikuti Upacara Bendera hari Senin dengan tertib.";
+      enText = "Attention, please. All students, teachers, and staff, please gather at the school yard for the Monday flag ceremony promptly and respectfully.";
+      jvText = "Nuwun sewu, sugeng enjang. Sedaya siswa, bapak ibu guru, lan karyawan kasuwun enggal tindak dhateng lapangan kangge ndherek Upacara Bendera kanthi tertib.";
+    } else if (kind === "tadarus") {
+      idText = "Perhatian. Saatnya pembiasaan pagi, literasi, dan tadarus sesuai agama dan kepercayaan masing-masing. Mari mengawali hari dengan penuh ketenangan.";
+      enText = "Attention, please. It is time for our morning literacy, prayer, and character reflection session. Let us begin the day calmly and positively.";
+      jvText = "Nuwun sewu, sugeng enjang. Wekdal pembiasaan enjang, literasi, lan ndedonga sesarengan sampun dipunwiwiti. Mugi dinten menika pinaringan berkah.";
+    } else if (kind === "jumat") {
+      idText = "Perhatian. Waktu istirahat dan persiapan ibadah Sholat Jumat maupun kegiatan Imtaq telah tiba. Dimohon menjaga ketertiban dan kekhusyukan.";
+      enText = "Attention, please. It is time to prepare for Friday prayers and character reflection. Kindly proceed calmly and respectfully.";
+      jvText = "Nuwun sewu. Sampun wekdalipun siap-siap nindakaken ibadah Sholat Jumat saha kegiatan Imtaq. Kasuwun tansah njagi ketertiban.";
+    } else if (kind === "ramadan") {
+      idText = "Marhaban ya Ramadan. Selamat menjalankan ibadah puasa. Tetap semangat belajar, saling menghormati, dan jaga kesehatan.";
+      enText = "Warm Ramadan greetings to everyone. May this blessed month bring peace, kindness, and steady focus to our studies.";
+      jvText = "Sugeng nindakaken ibadah siyam Ramadan. Mugi tansah pinaringan kesehatan, semangat sinau, lan katentreman.";
+    } else if (kind === "ujian") {
+      idText = "Perhatian. Asesmen atau ujian akan segera dimulai. Dimohon menjaga ketenangan di lingkungan sekolah dan siapkan perlengkapan ujian dengan jujur dan percaya diri.";
+      enText = "Attention, please. An assessment is about to begin. Please keep the school quiet and prepare your materials with honesty and confidence.";
+      jvText = "Nuwun sewu. Wekdal asesmen utawi ujian badhe dipunwiwiti. Kasuwun njagi katentreman sekolah lan nggarap kanthi jujur.";
     } else if (kind === "istirahat") {
       if (tone === "formal") {
         idText = "Perhatian. Waktu " + label + " telah dimulai" + timeId + ". Dimohon menjaga ketertiban dan kebersihan lingkungan sekolah.";
@@ -130,6 +223,7 @@
         idText = "Perhatian. Waktu " + label + " dimulai" + timeId + ". Selamat beristirahat dengan tertib dan ceria.";
         enText = "Attention, please. It is time for " + enLabel + timeEn + ". Have a refreshing and pleasant break.";
       }
+      jvText = "Nuwun sewu. Wekdal " + label + " sampun dipunwiwiti" + (hhmm ? (" pukul " + hhmm) : "") + ". Sugeng ngaso kanthi tertib lan tansah njagi karesikan.";
     } else if (kind === "pulang") {
       if (tone === "formal") {
         idText = "Perhatian. Kegiatan belajar mengajar hari ini telah berakhir" + timeId + ". Terima kasih, selamat pulang dan semoga selamat sampai tujuan.";
@@ -141,6 +235,7 @@
         idText = "Perhatian. Kegiatan belajar mengajar hari ini selesai" + timeId + ". Terima kasih atas kerja kerasnya, hati-hati di jalan.";
         enText = "Attention, please. Today's lessons have ended" + timeEn + ". Thank you for your great effort today. Have a safe trip home.";
       }
+      jvText = "Nuwun sewu. Pasinaon dinten menika sampun rampung" + (hhmm ? (" pukul " + hhmm) : "") + ". Sugeng kondur, ngatos-atos wonten margi.";
     } else {
       // masuk
       if (tone === "formal") {
@@ -153,21 +248,41 @@
         idText = "Perhatian. Bel masuk " + label + " dimulai" + timeId + ". Selamat belajar dan tetap semangat!";
         enText = "Attention, please. " + enLabel + " begins now" + timeEn + ". Stay focused and enjoy your lesson.";
       }
+      jvText = "Nuwun sewu, sugeng enjang. Bel mlebet " + label + " sampun mungel" + (hhmm ? (" pukul " + hhmm) : "") + ". Sugeng sinau kanthi semangat.";
     }
 
+    // Apply optional custom script overrides & school greeting/closing
+    var vars = { label: label, enLabel: enLabel, hhmm: hhmm, subject: meta.subject || "", className: meta.className || "", warnMin: meta.warnMin || 5 };
+    var customScripts = (cfg.customScripts && typeof cfg.customScripts === "object") ? cfg.customScripts : {};
+    if (customScripts[kind + "_id"]) idText = applyPlaceholders(customScripts[kind + "_id"], vars);
+    if (customScripts[kind + "_en"]) enText = applyPlaceholders(customScripts[kind + "_en"], vars);
+    if (customScripts[kind + "_jv"]) jvText = applyPlaceholders(customScripts[kind + "_jv"], vars);
+
+    var gId = String(cfg.customGreetingId || "").trim();
+    var cId = String(cfg.customClosingId || "").trim();
+    var gEn = String(cfg.customGreetingEn || "").trim();
+    var cEn = String(cfg.customClosingEn || "").trim();
+    if (gId && kind !== "warning") idText = gId + " " + idText;
+    if (cId && kind !== "warning") idText = idText + " " + cId;
+    if (gEn && kind !== "warning") enText = gEn + " " + enText;
+    if (cEn && kind !== "warning") enText = enText + " " + cEn;
+
     var segments = [];
-    if (mode === "id" || mode === "bilingual") segments.push({ lang: "id-ID", prefix: "id", text: idText });
-    if (mode === "en" || mode === "bilingual") segments.push({ lang: "en-US", prefix: "en", text: enText });
+    if (mode === "id" || mode === "bilingual" || mode === "trilingual") segments.push({ lang: "id-ID", prefix: "id", text: idText });
+    if (mode === "en" || mode === "bilingual" || mode === "trilingual") segments.push({ lang: "en-US", prefix: "en", text: enText });
+    if (mode === "jv" || mode === "trilingual") segments.push({ lang: "id-ID", prefix: "id", text: jvText, isJv: true });
     var combined = segments.map(function (seg) { return seg.text; }).join("  •  ");
-    return { idText: idText, enText: enText, segments: segments, combined: combined, mode: mode };
+    return { idText: idText, enText: enText, jvText: jvText, segments: segments, combined: combined, mode: mode };
   }
 
-  function playChimePattern(kind, styleOverride) {
+  function playChimePattern(kind, styleOverride, volOverride) {
     try {
       var AudioCtx = global.AudioContext || global.webkitAudioContext;
       if (!AudioCtx) return false;
       var st = S() && S().getState ? S().getState() : {};
       var style = styleOverride || (st.bellConfig && st.bellConfig.chimeStyle) || "westminster";
+      var vol = clamp01(volOverride !== undefined ? volOverride : (st.bellConfig && st.bellConfig.chimeVolume), 0.85);
+      if (vol <= 0.001) return true;
       var ctx = new AudioCtx();
       var notes;
       if (style === "modern_harp") {
@@ -212,7 +327,7 @@
         osc2.frequency.setValueAtTime(hz * 2, t0);
         subGain.gain.setValueAtTime(style === "modern_harp" ? 0.08 : 0.055, t0);
         gain.gain.setValueAtTime(0.0008, t0);
-        gain.gain.linearRampToValueAtTime(0.22, t0 + 0.03);
+        gain.gain.linearRampToValueAtTime(0.24 * vol, t0 + 0.03);
         gain.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
         osc1.connect(gain);
         osc2.connect(subGain);
@@ -233,10 +348,51 @@
   function stopBellSpeech() {
     _speechSeqToken++;
     try {
+      if (_activeAudioEl) {
+        _activeAudioEl.pause();
+        _activeAudioEl.currentTime = 0;
+        _activeAudioEl = null;
+      }
+    } catch (e) {}
+    try {
       if (global.speechSynthesis && typeof global.speechSynthesis.cancel === "function") {
         global.speechSynthesis.cancel();
       }
     } catch (e) {}
+  }
+
+  function playCustomAudioClip(slot, vol, onDone) {
+    return BellAudioVault.get(slot).then(function (blob) {
+      if (!blob || typeof global.Audio !== "function" || !global.URL || !global.URL.createObjectURL) {
+        if (typeof onDone === "function") onDone(false);
+        return false;
+      }
+      return new Promise(function (resolve) {
+        try {
+          if (_activeAudioEl) { try { _activeAudioEl.pause(); } catch (e) {} }
+          var url = global.URL.createObjectURL(blob);
+          var aud = new global.Audio(url);
+          aud.volume = clamp01(vol, 0.85);
+          _activeAudioEl = aud;
+          var done = false;
+          var finish = function (ok) {
+            if (done) return;
+            done = true;
+            try { global.URL.revokeObjectURL(url); } catch (e) {}
+            if (_activeAudioEl === aud) _activeAudioEl = null;
+            if (typeof onDone === "function") onDone(ok);
+            resolve(ok);
+          };
+          aud.onended = function () { finish(true); };
+          aud.onerror = function () { finish(false); };
+          var p = aud.play();
+          if (p && typeof p.catch === "function") p.catch(function () { finish(false); });
+        } catch (err) {
+          if (typeof onDone === "function") onDone(false);
+          resolve(false);
+        }
+      });
+    });
   }
 
   function speakSegments(segments, cfgOverride) {
@@ -247,6 +403,8 @@
       var gender = cfg.voiceGender || "female";
       var tone = cfg.voiceTone || "melodious";
       var baseRate = Math.min(1.2, Math.max(0.75, Number(cfg.voiceRate) || 0.94));
+      var vVol = clamp01(cfg.voiceVolume, 1.0);
+      if (vVol <= 0.001) return true;
       var list = Array.isArray(segments) ? segments.filter(function (s) { return s && s.text; }) : [];
       if (!list.length) return false;
 
@@ -263,9 +421,9 @@
         var utter = new global.SpeechSynthesisUtterance(String(seg.text));
         if (voice) utter.voice = voice;
         utter.lang = (voice && voice.lang) ? voice.lang : seg.lang;
-        utter.rate = seg.prefix === "en" ? Math.max(0.8, baseRate - 0.02) : baseRate;
+        utter.rate = seg.isJv ? Math.max(0.78, baseRate - 0.06) : (seg.prefix === "en" ? Math.max(0.8, baseRate - 0.02) : baseRate);
         utter.pitch = getPitchForVoice(gender, tone, Boolean(hasGenderHint));
-        utter.volume = 1.0;
+        utter.volume = vVol;
         utter.onend = function () {
           if (myToken !== _speechSeqToken || idx + 1 >= list.length) return;
           setTimeout(function () { playIdx(idx + 1); }, 420);
@@ -313,10 +471,33 @@
         built = { segments: [{ lang: "id-ID", prefix: "id", text: String(spokenInput) }], combined: String(spokenInput) };
       }
     }
-    if (cfg.chimeSound !== false) playChimePattern(kind || "masuk", cfg.chimeStyle);
-    if (cfg.voiceSpeech !== false && built.segments.length) {
-      var chimeDelay = cfg.chimeSound !== false ? 1050 : 60;
-      setTimeout(function () { speakSegments(built.segments, cfg); }, chimeDelay);
+    var cVol = clamp01(cfg.chimeVolume, 0.85);
+    var audioSlot = (kind === "istirahat" || kind === "pulang" || kind === "masuk") ? kind : (kind === "upacara" || kind === "tadarus" ? "jingle" : "");
+    var metaMap = (cfg.customAudioMeta && typeof cfg.customAudioMeta === "object") ? cfg.customAudioMeta : {};
+    var hasCustomClip = Boolean(audioSlot && metaMap[audioSlot]);
+
+    var triggerSpeech = function (delayMs) {
+      if (cfg.voiceSpeech !== false && built.segments.length) {
+        setTimeout(function () { speakSegments(built.segments, cfg); }, delayMs);
+      }
+    };
+
+    if (cfg.chimeSound !== false) {
+      if (hasCustomClip) {
+        playCustomAudioClip(audioSlot, cVol, function (played) {
+          if (!played) {
+            playChimePattern(kind || "masuk", cfg.chimeStyle, cVol);
+            triggerSpeech(1050);
+          } else {
+            triggerSpeech(250);
+          }
+        });
+      } else {
+        playChimePattern(kind || "masuk", cfg.chimeStyle, cVol);
+        triggerSpeech(1050);
+      }
+    } else {
+      triggerSpeech(60);
     }
     pushBellNotification(title || "Bel Sekolah", built.combined || String(spokenInput || title));
   }
@@ -342,7 +523,11 @@
         var fKey = dateKey + "|" + hhmm + "|START|" + sl.label;
         if (!firedBellKeys[fKey]) {
           firedBellKeys[fKey] = true;
-          var kind = sl.type === "ISTIRAHAT" ? "istirahat" : "masuk";
+          var kind = sl.type === "ISTIRAHAT" ? "istirahat"
+            : /upacara/i.test(sl.label || "") ? "upacara"
+              : /tadarus|literasi|pembiasaan/i.test(sl.label || "") ? "tadarus"
+                : /sholat|shalat|jumat|imtaq/i.test(sl.label || "") ? "jumat"
+                  : "masuk";
           var built = buildBellAnnouncement(kind, { label: sl.label, hhmm: sl.startHm }, cfg);
           if (!testNow) ringBellEvent(kind, sl.label + " (" + sl.startHm + ")", built);
           fired.push({ key: fKey, kind: kind, label: sl.label, msg: built.combined });
@@ -803,30 +988,45 @@
     var vTone = cfg.voiceTone || "melodious";
     var vRate = Number(cfg.voiceRate) || 0.94;
     var cStyle = cfg.chimeStyle || "westminster";
+    var cVol = clamp01(cfg.chimeVolume, 0.85);
+    var vVol = clamp01(cfg.voiceVolume, 1.0);
+    var aMeta = (cfg.customAudioMeta && typeof cfg.customAudioMeta === "object") ? cfg.customAudioMeta : {};
+    var cScripts = (cfg.customScripts && typeof cfg.customScripts === "object") ? cfg.customScripts : {};
     var previewBuilt = buildBellAnnouncement("masuk", { label: "Jam ke-1", hhmm: "07:00" }, cfg);
+    var audioSlotRow = function (slot, label) {
+      var info = aMeta[slot];
+      return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 8px;border:1px dashed var(--border);border-radius:10px;font-size:0.76rem;">' +
+        '<div><strong>' + store.esc(label) + ':</strong> ' + (info ? ('<span class="badge badge-ok">' + store.esc(info.name) + ' (' + Math.max(1, Math.round((info.size || 0) / 1024)) + ' KB)</span>') : '<span style="color:var(--text-muted);">Gunakan Nada Harmonis Bawaan</span>') + '</div>' +
+        '<div style="display:flex;gap:5px;align-items:center;">' +
+        '<label class="btn-outline btn-sm" style="cursor:pointer;padding:3px 8px;font-size:0.72rem;">Upload MP3/WAV<input type="file" data-bell-upload="' + slot + '" accept="audio/mpeg,audio/wav,audio/ogg,audio/mp4,.mp3,.wav,.ogg,.m4a" style="display:none;" /></label>' +
+        (info ? ('<button type="button" class="btn-outline btn-sm" style="padding:3px 8px;font-size:0.72rem;" data-bell-play="' + slot + '">Putar</button><button type="button" class="btn-danger btn-sm" style="padding:3px 8px;font-size:0.72rem;" data-bell-del="' + slot + '">Hapus</button>') : '') +
+        '</div></div>';
+    };
 
     var host = document.createElement("div");
     host.className = "panel-card";
     host.style.marginTop = "14px";
     host.id = "wakaAutoBellPanel";
-    host.innerHTML = '<h4>Bel Sekolah Otomatis &amp; Pengingat Pergantian Jam (Audio + Suara Bilingual ID / EN)</h4>' +
-      '<p style="font-size:0.8rem;color:var(--text-muted);margin:4px 0 10px;">Menggunakan <strong>' + store.esc(sched.presetLabel) + ' (' + store.esc(sched.dayName) + ')</strong> secara real-time dengan nada harmonis modern &amp; suara pengumuman <strong>Bahasa Indonesia + English</strong>.</p>' +
+    host.innerHTML = '<h4>Bel Sekolah Otomatis &amp; Pengingat Pergantian Jam (ID / EN / Jawa Halus)</h4>' +
+      '<p style="font-size:0.8rem;color:var(--text-muted);margin:4px 0 10px;">Menggunakan <strong>' + store.esc(sched.presetLabel) + ' (' + store.esc(sched.dayName) + ')</strong> • audio MP3/WAV kustom, volume terpisah, teks kustom, jadwal khusus &amp; mode <strong>Trilingual (ID + EN + Jawa Halus)</strong>.</p>' +
       (live ? '<div class="sub-card" style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">' +
         '<div><strong>Status Saat Ini (' + store.esc(live.clockStr) + '):</strong> ' + store.esc(live.statusText) + '</div>' +
         '<span class="badge ' + (live.currentSlot ? "badge-ok" : "badge-warn") + '">' + (live.nextSlot ? ("Bel berikut: " + store.esc(live.nextSlot.label) + " (" + live.minutesToNextBell + " mnt lagi)") : "Tidak ada bel tersisa") + '</span>' +
         '</div>' : "") +
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:12px;">' +
       '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;"><input type="checkbox" id="chkBellAuto" ' + (cfg.enabled ? "checked" : "") + ' /> <strong>Aktifkan Bel Sekolah Otomatis</strong></label>' +
-      '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;"><input type="checkbox" id="chkBellChime" ' + (cfg.chimeSound !== false ? "checked" : "") + ' /> Putar Nada Bel Harmonis (Audio)</label>' +
-      '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;"><input type="checkbox" id="chkBellSpeech" ' + (cfg.voiceSpeech !== false ? "checked" : "") + ' /> Suara Pengumuman (ID / EN)</label>' +
+      '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;"><input type="checkbox" id="chkBellChime" ' + (cfg.chimeSound !== false ? "checked" : "") + ' /> Putar Nada Bel / Audio Kustom</label>' +
+      '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;"><input type="checkbox" id="chkBellSpeech" ' + (cfg.voiceSpeech !== false ? "checked" : "") + ' /> Suara Pengumuman Otomatis</label>' +
       '<label style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap;white-space:nowrap;font-size:0.82rem;"><input type="checkbox" id="chkBellTeacherWarn" ' + (cfg.teacherReminder !== false ? "checked" : "") + ' /> Pengingat Guru <input id="inpBellWarnMin" type="number" min="1" max="30" class="input" style="width:54px;padding:3px 6px;" value="' + (Number(cfg.warnBeforeMin) || 5) + '" /> mnt sblm</label>' +
       '</div>' +
       '<div class="sub-card" style="margin-bottom:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;">' +
       '<div><label class="field-label" style="font-size:0.74rem;margin-bottom:4px;display:block;">Bahasa Pengumuman</label>' +
       '<select id="selBellLangMode" class="input" style="padding:6px 8px;font-size:0.81rem;">' +
       '<option value="bilingual" ' + (vMode === "bilingual" ? "selected" : "") + '>Indonesia + English (Bilingual)</option>' +
+      '<option value="trilingual" ' + (vMode === "trilingual" ? "selected" : "") + '>ID + EN + Jawa Halus (Trilingual)</option>' +
       '<option value="id" ' + (vMode === "id" ? "selected" : "") + '>Bahasa Indonesia Saja</option>' +
       '<option value="en" ' + (vMode === "en" ? "selected" : "") + '>English Only</option>' +
+      '<option value="jv" ' + (vMode === "jv" ? "selected" : "") + '>Bahasa Jawa Halus (Krama)</option>' +
       '</select></div>' +
       '<div><label class="field-label" style="font-size:0.74rem;margin-bottom:4px;display:block;">Karakter Suara Merdu</label>' +
       '<select id="selBellVoiceGender" class="input" style="padding:6px 8px;font-size:0.81rem;">' +
@@ -845,6 +1045,10 @@
       '<option value="modern_harp" ' + (cStyle === "modern_harp" ? "selected" : "") + '>Modern Harp (Kekinian)</option>' +
       '<option value="soft_piano" ' + (cStyle === "soft_piano" ? "selected" : "") + '>Soft Piano (Hangat)</option>' +
       '</select></div>' +
+      '<div><label class="field-label" style="font-size:0.74rem;margin-bottom:4px;display:block;">Volume Nada Bel / MP3: <strong id="lblBellChimeVol">' + Math.round(cVol * 100) + '%</strong></label>' +
+      '<input id="rngBellChimeVol" type="range" min="0" max="100" step="5" value="' + Math.round(cVol * 100) + '" style="width:100%;" /></div>' +
+      '<div><label class="field-label" style="font-size:0.74rem;margin-bottom:4px;display:block;">Volume Suara Pengumuman: <strong id="lblBellVoiceVol">' + Math.round(vVol * 100) + '%</strong></label>' +
+      '<input id="rngBellVoiceVol" type="range" min="0" max="100" step="5" value="' + Math.round(vVol * 100) + '" style="width:100%;" /></div>' +
       '<div><label class="field-label" style="font-size:0.74rem;margin-bottom:4px;display:block;">Kecepatan Bicara: <strong id="lblBellRate">' + vRate.toFixed(2) + 'x</strong></label>' +
       '<input id="rngBellRate" type="range" min="0.80" max="1.15" step="0.02" value="' + vRate.toFixed(2) + '" style="width:100%;" /></div>' +
       '<div><label class="field-label" style="font-size:0.74rem;margin-bottom:4px;display:block;">Suara Perangkat (Indonesia)</label>' +
@@ -852,19 +1056,49 @@
       '<div><label class="field-label" style="font-size:0.74rem;margin-bottom:4px;display:block;">Suara Perangkat (English)</label>' +
       '<select id="selBellVoiceEn" class="input" style="padding:6px 8px;font-size:0.78rem;"><option value="">Auto Best Natural Voice</option></select></div>' +
       '</div>' +
-      '<div id="bellScriptPreview" class="sub-card" style="margin-bottom:12px;font-size:0.77rem;line-height:1.5;color:var(--text-muted);">' +
+      '<div id="bellScriptPreview" class="sub-card" style="margin-bottom:10px;font-size:0.77rem;line-height:1.5;color:var(--text-muted);">' +
       '<strong style="color:var(--text);">Pratinjau Pengumuman:</strong><br/>' +
-      (previewBuilt.mode !== "en" ? ('<span><strong>ID:</strong> ' + store.esc(previewBuilt.idText) + '</span><br/>') : '') +
-      (previewBuilt.mode !== "id" ? ('<span><strong>EN:</strong> ' + store.esc(previewBuilt.enText) + '</span>') : '') +
+      (previewBuilt.mode === "id" || previewBuilt.mode === "bilingual" || previewBuilt.mode === "trilingual" ? ('<span><strong>ID:</strong> ' + store.esc(previewBuilt.idText) + '</span><br/>') : '') +
+      (previewBuilt.mode === "en" || previewBuilt.mode === "bilingual" || previewBuilt.mode === "trilingual" ? ('<span><strong>EN:</strong> ' + store.esc(previewBuilt.enText) + '</span><br/>') : '') +
+      (previewBuilt.mode === "jv" || previewBuilt.mode === "trilingual" ? ('<span><strong>JV:</strong> ' + store.esc(previewBuilt.jvText) + '</span>') : '') +
       '</div>' +
-      '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">' +
       '<button type="button" class="btn-outline btn-sm" id="btnTestBellMasuk">Uji Bel Masuk</button>' +
       '<button type="button" class="btn-outline btn-sm" id="btnTestBellIstirahat">Uji Bel Istirahat</button>' +
       '<button type="button" class="btn-outline btn-sm" id="btnTestBellPulang">Uji Bel Pulang</button>' +
       '<button type="button" class="btn-outline btn-sm" id="btnTestBellStop">Hentikan Suara</button>' +
       '<button type="button" class="btn-outline btn-sm" id="btnPermBellNotify">Izin Notifikasi Desktop/HP</button>' +
       '<button type="button" class="btn-primary btn-sm" id="btnOpenKioskFromBel">Buka Layar Kiosk Piket</button>' +
-      '</div>';
+      '</div>' +
+      '<div class="sub-card" style="margin-bottom:10px;">' +
+      '<div style="font-size:0.78rem;font-weight:700;margin-bottom:6px;">Siaran Pengumuman Khusus 1-Klik (Otomatis juga saat slot jadwal cocok):</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+      '<button type="button" class="btn-outline btn-sm" data-bell-special="upacara">Upacara Senin</button>' +
+      '<button type="button" class="btn-outline btn-sm" data-bell-special="tadarus">Tadarus / Literasi</button>' +
+      '<button type="button" class="btn-outline btn-sm" data-bell-special="jumat">Sholat Jumat / Imtaq</button>' +
+      '<button type="button" class="btn-outline btn-sm" data-bell-special="ramadan">Sapaan Ramadan</button>' +
+      '<button type="button" class="btn-outline btn-sm" data-bell-special="ujian">Pengumuman Ujian</button>' +
+      '</div></div>' +
+      '<details class="sub-card" style="margin-bottom:10px;"><summary style="cursor:pointer;font-size:0.8rem;font-weight:700;color:var(--accent);">Upload Audio Bel Sendiri (MP3 / WAV / OGG — Disimpan Lokal di Perangkat)</summary>' +
+      '<div style="display:grid;gap:6px;margin-top:8px;">' +
+      '<div style="font-size:0.72rem;color:var(--text-muted);">Maks. 12 MB per file. Disimpan di IndexedDB perangkat piket; otomatis kembali ke nada harmonis jika kosong.</div>' +
+      audioSlotRow("masuk", "Audio Bel Masuk") +
+      audioSlotRow("istirahat", "Audio Bel Istirahat") +
+      audioSlotRow("pulang", "Audio Bel Pulang") +
+      audioSlotRow("jingle", "Jingle Pagi / Upacara / Indonesia Raya") +
+      '</div></details>' +
+      '<details class="sub-card"><summary style="cursor:pointer;font-size:0.8rem;font-weight:700;color:var(--accent);">Editor Kalimat Pengumuman Kustom (Slogan Sekolah &amp; Override Naskah)</summary>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:8px;">' +
+      '<div><label class="field-label" style="font-size:0.72rem;">Sapaan Pembuka (ID)</label><input id="inpBellGreetId" class="input" style="font-size:0.78rem;" placeholder="Contoh: SMP Negeri 1 Gondang." value="' + store.esc(cfg.customGreetingId || "") + '" /></div>' +
+      '<div><label class="field-label" style="font-size:0.72rem;">Opening Greeting (EN)</label><input id="inpBellGreetEn" class="input" style="font-size:0.78rem;" placeholder="Example: SMP Negeri 1 Gondang." value="' + store.esc(cfg.customGreetingEn || "") + '" /></div>' +
+      '<div><label class="field-label" style="font-size:0.72rem;">Kalimat Penutup / Slogan (ID)</label><input id="inpBellCloseId" class="input" style="font-size:0.78rem;" placeholder="Contoh: Disiplin, peduli, berprestasi." value="' + store.esc(cfg.customClosingId || "") + '" /></div>' +
+      '<div><label class="field-label" style="font-size:0.72rem;">Closing Slogan (EN)</label><input id="inpBellCloseEn" class="input" style="font-size:0.78rem;" placeholder="Example: Stay kind and keep shining." value="' + store.esc(cfg.customClosingEn || "") + '" /></div>' +
+      '<div style="grid-column:1/-1;"><label class="field-label" style="font-size:0.72rem;">Override Naskah Bel Masuk (ID, opsional — placeholder: <code>{label}</code>, <code>{hhmm}</code>)</label><input id="inpBellScriptMasukId" class="input" style="font-size:0.78rem;" placeholder="Kosongkan untuk memakai naskah otomatis bawaan" value="' + store.esc(cScripts.masuk_id || "") + '" /></div>' +
+      '<div style="grid-column:1/-1;"><label class="field-label" style="font-size:0.72rem;">Override Naskah Bel Masuk (EN, opsional — placeholder: <code>{enLabel}</code>, <code>{hhmm}</code>)</label><input id="inpBellScriptMasukEn" class="input" style="font-size:0.78rem;" placeholder="Leave empty to use default English script" value="' + store.esc(cScripts.masuk_en || "") + '" /></div>' +
+      '<div style="grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;">' +
+      '<button type="button" class="btn-primary btn-sm" id="btnSaveBellCustomText">Simpan Teks Kustom</button>' +
+      '<button type="button" class="btn-outline btn-sm" id="btnResetBellCustomText">Reset ke Default</button>' +
+      '</div></div></details>';
 
     root.appendChild(host);
 
@@ -899,15 +1133,21 @@
       if (!pv) return;
       var built = buildBellAnnouncement("masuk", { label: "Jam ke-1", hhmm: "07:00" }, nextCfg);
       pv.innerHTML = '<strong style="color:var(--text);">Pratinjau Pengumuman:</strong><br/>' +
-        (built.mode !== "en" ? ('<span><strong>ID:</strong> ' + store.esc(built.idText) + '</span><br/>') : '') +
-        (built.mode !== "id" ? ('<span><strong>EN:</strong> ' + store.esc(built.enText) + '</span>') : '');
+        (built.mode === "id" || built.mode === "bilingual" || built.mode === "trilingual" ? ('<span><strong>ID:</strong> ' + store.esc(built.idText) + '</span><br/>') : '') +
+        (built.mode === "en" || built.mode === "bilingual" || built.mode === "trilingual" ? ('<span><strong>EN:</strong> ' + store.esc(built.enText) + '</span><br/>') : '') +
+        (built.mode === "jv" || built.mode === "trilingual" ? ('<span><strong>JV:</strong> ' + store.esc(built.jvText) + '</span>') : '');
     }
 
-    function saveCfgPatch() {
+    function readCurrentPatch() {
       var rateVal = Number(host.querySelector("#rngBellRate").value) || 0.94;
-      var lblR = host.querySelector("#lblBellRate");
-      if (lblR) lblR.textContent = rateVal.toFixed(2) + "x";
-      var patch = {
+      var cvPct = Number(host.querySelector("#rngBellChimeVol").value);
+      var vvPct = Number(host.querySelector("#rngBellVoiceVol").value);
+      var cur = (store.getState().bellConfig) || {};
+      var nextScripts = Object.assign({}, cur.customScripts || {}, {
+        masuk_id: (host.querySelector("#inpBellScriptMasukId").value || "").trim(),
+        masuk_en: (host.querySelector("#inpBellScriptMasukEn").value || "").trim()
+      });
+      return {
         enabled: Boolean(host.querySelector("#chkBellAuto").checked),
         chimeSound: Boolean(host.querySelector("#chkBellChime").checked),
         voiceSpeech: Boolean(host.querySelector("#chkBellSpeech").checked),
@@ -917,10 +1157,27 @@
         voiceGender: host.querySelector("#selBellVoiceGender").value || "female",
         voiceTone: host.querySelector("#selBellTone").value || "melodious",
         chimeStyle: host.querySelector("#selBellChimeStyle").value || "westminster",
+        chimeVolume: clamp01(isFinite(cvPct) ? cvPct / 100 : 0.85, 0.85),
+        voiceVolume: clamp01(isFinite(vvPct) ? vvPct / 100 : 1.0, 1.0),
         voiceRate: Math.min(1.15, Math.max(0.8, rateVal)),
         voiceIdUri: host.querySelector("#selBellVoiceId").value || "",
-        voiceEnUri: host.querySelector("#selBellVoiceEn").value || ""
+        voiceEnUri: host.querySelector("#selBellVoiceEn").value || "",
+        customGreetingId: (host.querySelector("#inpBellGreetId").value || "").trim(),
+        customGreetingEn: (host.querySelector("#inpBellGreetEn").value || "").trim(),
+        customClosingId: (host.querySelector("#inpBellCloseId").value || "").trim(),
+        customClosingEn: (host.querySelector("#inpBellCloseEn").value || "").trim(),
+        customScripts: nextScripts
       };
+    }
+
+    function saveCfgPatch() {
+      var patch = readCurrentPatch();
+      var lblR = host.querySelector("#lblBellRate");
+      if (lblR) lblR.textContent = patch.voiceRate.toFixed(2) + "x";
+      var lblCv = host.querySelector("#lblBellChimeVol");
+      if (lblCv) lblCv.textContent = Math.round(patch.chimeVolume * 100) + "%";
+      var lblVv = host.querySelector("#lblBellVoiceVol");
+      if (lblVv) lblVv.textContent = Math.round(patch.voiceVolume * 100) + "%";
       store.mutate(function (s) {
         s.bellConfig = Object.assign({}, s.bellConfig || {}, patch);
       }, "Ubah Pengaturan Bel Otomatis");
@@ -931,16 +1188,91 @@
     [
       "#chkBellAuto", "#chkBellChime", "#chkBellSpeech", "#chkBellTeacherWarn", "#inpBellWarnMin",
       "#selBellLangMode", "#selBellVoiceGender", "#selBellTone", "#selBellChimeStyle", "#rngBellRate",
-      "#selBellVoiceId", "#selBellVoiceEn"
+      "#rngBellChimeVol", "#rngBellVoiceVol", "#selBellVoiceId", "#selBellVoiceEn"
     ].forEach(function (sel) {
       var el = host.querySelector(sel);
       if (el) el.addEventListener("change", saveCfgPatch);
     });
-    var rngR = host.querySelector("#rngBellRate");
-    if (rngR) rngR.addEventListener("input", function () {
-      var lblR = host.querySelector("#lblBellRate");
-      if (lblR) lblR.textContent = (Number(rngR.value) || 0.94).toFixed(2) + "x";
+    var bindRangeLbl = function (id, lblId, fmt) {
+      var r = host.querySelector(id);
+      if (r) r.addEventListener("input", function () {
+        var l = host.querySelector(lblId);
+        if (l) l.textContent = fmt(Number(r.value));
+      });
+    };
+    bindRangeLbl("#rngBellRate", "#lblBellRate", function (v) { return (v || 0.94).toFixed(2) + "x"; });
+    bindRangeLbl("#rngBellChimeVol", "#lblBellChimeVol", function (v) { return Math.round(isFinite(v) ? v : 85) + "%"; });
+    bindRangeLbl("#rngBellVoiceVol", "#lblBellVoiceVol", function (v) { return Math.round(isFinite(v) ? v : 100) + "%"; });
+
+    var btnSaveTxt = host.querySelector("#btnSaveBellCustomText");
+    if (btnSaveTxt) btnSaveTxt.addEventListener("click", function () {
+      saveCfgPatch();
+      if (Ui()) Ui().toast("Teks Bel Tersimpan", "Sapaan, slogan & naskah kustom berhasil diterapkan.", "TERSIMPAN");
     });
+    var btnResetTxt = host.querySelector("#btnResetBellCustomText");
+    if (btnResetTxt) btnResetTxt.addEventListener("click", function () {
+      ["#inpBellGreetId", "#inpBellGreetEn", "#inpBellCloseId", "#inpBellCloseEn", "#inpBellScriptMasukId", "#inpBellScriptMasukEn"].forEach(function (sel) {
+        var el = host.querySelector(sel); if (el) el.value = "";
+      });
+      saveCfgPatch();
+      if (Ui()) Ui().toast("Naskah Direset", "Kembali ke naskah pengumuman bawaan modern.", "INFO");
+    });
+
+    host.querySelectorAll("[data-bell-special]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var sk = btn.getAttribute("data-bell-special");
+        ringBellEvent(sk, "Pengumuman Khusus: " + btn.textContent, null, { label: btn.textContent, hhmm: "" });
+      });
+    });
+
+    host.querySelectorAll("[data-bell-upload]").forEach(function (inp) {
+      inp.addEventListener("change", function () {
+        var file = inp.files && inp.files[0];
+        var slot = inp.getAttribute("data-bell-upload");
+        if (!file || !slot) return;
+        if (file.size > 12 * 1024 * 1024) {
+          if (Ui()) Ui().toast("File Terlalu Besar", "Ukuran maksimal audio 12 MB.", "PERINGATAN");
+          inp.value = "";
+          return;
+        }
+        BellAudioVault.save(slot, file).then(function () {
+          store.mutate(function (s) {
+            var bc = Object.assign({}, s.bellConfig || {});
+            bc.customAudioMeta = Object.assign({}, bc.customAudioMeta || {});
+            bc.customAudioMeta[slot] = { name: file.name, size: file.size, type: file.type || "audio/mpeg", at: new Date().toISOString() };
+            s.bellConfig = bc;
+          }, "Upload Audio Bel Kustom", slot + ": " + file.name);
+          if (Ui()) Ui().toast("Audio Tersimpan", file.name + " siap dipakai untuk slot " + slot + ".", "SUKSES");
+        }).catch(function (err) {
+          if (Ui()) Ui().toast("Gagal Menyimpan Audio", String(err && err.message || err), "ERROR");
+        });
+      });
+    });
+    host.querySelectorAll("[data-bell-play]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var slot = btn.getAttribute("data-bell-play");
+        var vol = clamp01((store.getState().bellConfig || {}).chimeVolume, 0.85);
+        playCustomAudioClip(slot, vol, function (ok) {
+          if (!ok && Ui()) Ui().toast("Audio Tidak Ditemukan", "File audio tidak dapat diputar di perangkat ini.", "INFO");
+        });
+      });
+    });
+    host.querySelectorAll("[data-bell-del]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var slot = btn.getAttribute("data-bell-del");
+        BellAudioVault.remove(slot).then(function () {
+          store.mutate(function (s) {
+            var bc = Object.assign({}, s.bellConfig || {});
+            var m = Object.assign({}, bc.customAudioMeta || {});
+            delete m[slot];
+            bc.customAudioMeta = m;
+            s.bellConfig = bc;
+          }, "Hapus Audio Bel Kustom", slot);
+          if (Ui()) Ui().toast("Audio Dihapus", "Slot " + slot + " kembali memakai nada harmonis bawaan.", "INFO");
+        });
+      });
+    });
+
     var btnTm = host.querySelector("#btnTestBellMasuk");
     if (btnTm) btnTm.addEventListener("click", function () {
       ringBellEvent("masuk", "Uji Bel Masuk Kelas", null, { label: "Jam ke-1", hhmm: "07:00" });
@@ -1164,13 +1496,14 @@
   ensureBellDaemon();
 
   global.SimProAddons = {
-    version: "3.37.2",
+    version: "3.37.3",
     playChimePattern: playChimePattern,
     ringBellEvent: ringBellEvent,
     tickBellEngine: tickBellEngine,
     buildBellAnnouncement: buildBellAnnouncement,
     pickBestVoice: pickBestVoice,
     stopBellSpeech: stopBellSpeech,
+    BellAudioVault: BellAudioVault,
     openKiosk: openKioskOverlay,
     closeKiosk: closeKioskOverlay,
     renderKioskContents: renderKioskContents,
