@@ -1,4 +1,4 @@
-const APP_VERSION = "3.38.4";
+const APP_VERSION = "3.38.5";
 const CACHE_NAME = "simsekolah-pro-pwa-v" + APP_VERSION;
 const APP_SHELL = [
   "./",

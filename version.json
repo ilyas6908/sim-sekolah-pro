@@ -1,13 +1,19 @@
 {
-  "version": "3.38.4",
-  "build": 104,
+  "version": "3.38.5",
+  "build": 105,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-31",
   "releaseDate": "2026-12-31",
   "highlights": [
-    "**Promes Minggu Efektif & Warna Merah Samar (`v3.38.4`)**: header minggu kosong/libur (contoh **Juli minggu ke-1 & ke-2**) otomatis ditandai **merah samar** (di Pratinjau, Cetak PDF, Word `.doc`, & Excel `.xlsx`) dan **seluruh JP otomatis bergeser ke minggu efektif berikutnya (Juli minggu ke-3)**. Dilengkapi **Grid Toggle minggu per bulan**, preset label (`L/MPLS/STS/SAS/ASAT/RPT`), **Preset Jul 1–2 Libur**, **Sinkron Kalender Sekolah**, & indikator kecukupan JP, serta sinkron ke **`26. SmartEdu One` (`v54`)**."
+    "**Promes Kunci Sel Merah + Auto-Shift Otomatis & Sampul Hal. 1 Live (`v3.38.5`)**: angka JP lama di dalam kolom merah (seperti **Juli 1–2**) otomatis digeser ke minggu efektif berikutnya (**Juli 3**) saat Pratinjau/Cetak/Word/Excel, sel merah dikunci dari angka (bebas isi teks keterangan *Libur Semester 1/2*, *MPLS*, *STS*, *SAS*, *ASAT*), plus checkbox **`Sampul Hal. 1`** + dropdown **`Sampul #1–#6`** tampil live di Pratinjau, PDF & Word **tanpa mengubah dokumen asli**."
   ],
   "history": [
+    {
+      "version": "3.38.5",
+      "build": 105,
+      "date": "2026-12-31",
+      "notes": "Upgrade prota-promes-engine.js v1.3.0 (dan sinkron 26. SmartEdu One v55): autoShiftPromesIfNeeded & isPureNumericJp untuk auto-shift angka lama di sel merah & pertahankan teks keterangan (Libur Semester 1/2, dll.). Upgrade bin-deeplearning.js & omr-bindl.css: kunci sel angka merah di editor (data-promes-locked), auto-shift saat Preview/PDF/Word/Excel, serta Sampul Hal. 1 non-destruktif (live preview + dropdown Sampul #1–#6 + Word export tanpa menyentuh dokumen/file asli). Perbarui ROLE_GUIDES.GURU & petunjuk-sim-sekolah-pro.md."
+    },
     {
       "version": "3.38.4",
       "build": 104,

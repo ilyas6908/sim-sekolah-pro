@@ -1,6 +1,6 @@
 # Petunjuk Penggunaan Lengkap — SIM Sekolah Pro
 
-> **Versi Dokumen:** `v3.38.4` • **Build:** `104` • **Diperbarui:** `2026-12-31`  
+> **Versi Dokumen:** `v3.38.5` • **Build:** `105` • **Diperbarui:** `2026-12-31`  
 > **URL Aplikasi Live:** <https://sim-sekolah-pro.vercel.app>  
 > **Repositori GitHub:** <https://github.com/ilyas6908/sim-sekolah-pro>  
 > **Aplikasi Terafiliasi:**
@@ -97,7 +97,7 @@ SIM Sekolah Pro mendukung **HP Android, iPhone/iPad (iOS), Tablet, Laptop, PC, d
 - **Bank Lengkap 267+ Dokumen:** 14 mata pelajaran Fase D (Kelas VII, VIII, IX) lengkap CP, ATP, Prota, Promes, KKTP, Modul Ajar.
 - **Prota–Promes JP Otomatis & Minggu Efektif (`v3.38.4`):** atur alokasi JP di Prota → otomatis terdistribusi ke minggu efektif Promes lengkap dengan **TOTAL otomatis**. Jika header minggu dikosongkan/ditandai (`L`, `MPLS`, `STS`, `SAS`, `ASAT`, `RPT`) — misalnya **Juli minggu ke-1 & ke-2** — kolom otomatis berwarna **merah samar** (di Pratinjau, PDF, Word `.doc`, & Excel `.xlsx`) dan **jam otomatis bergeser ke Juli minggu ke-3**. Tersedia **Grid Toggle minggu per bulan**, **Preset Jul 1–2 Libur**, **Sinkron Kalender Sekolah**, dan indikator kecukupan JP vs kebutuhan Prota.
 - **Impor PDF/DOCX/Excel Fidelity Vault:** file asli tersimpan di IndexedDB (maks. 12 MB/file), parsing OOXML kaya (warna, bold/italic, tabel, gambar, bingkai tipis *Opsi A*, tabel tanda tangan tanpa kotak berlebih), mode switcher **Dokumen Asli | Tampilan Rapi | Standar SIM**, tombol **Unduh File Asli**, serta editor tabel `textarea` multi-baris tinggi.
-- **Cetak Sampul (6 Template):** pilih tema visual sesuai mapel (ilustrasi siswa SMP per mapel), otomatis mengisi nama guru, NIP, mapel, dan sekolah.
+- **Cetak Sampul (6 Template) & `Sampul Hal. 1` Non-Destruktif (`v3.38.5`):** pilih tema visual sesuai mapel (ilustrasi siswa SMP per mapel). Di toolbar **Pratinjau & Cetak**, centang **`Sampul Hal. 1`** dan pilih **`Sampul #1`–`#6`** untuk langsung menampilkan sampul di **Pratinjau**, **Cetak PDF**, & **Unduh Word `.doc`** (*page-break* otomatis) **tanpa mengubah isi/file asli dokumen**.
 - **Tempat & Tanggal Dokumen Editable (Sticky Top Bar):** ubah kota & tanggal tanda tangan langsung dari bagian atas dokumen (default kota sekolah & hari ini, tersimpan di `localStorage`). Footer kanan *Diunduh/Dicetak* tetap mengikuti waktu asli.
 - **Akses Lintas Semester/Tahun:** Perangkat Ajar sengaja dibiarkan **terbuka lintas semester & tahun pelajaran** agar tidak hilang saat pergantian semester.
 - **Akses Hapus & Konfirmasi:** Admin berakses penuh; Guru dapat menghapus perangkat ajar sesuai izin di panel Otoritas dengan dialog konfirmasi peringatan *"Pastikan Anda yakin..."*.
@@ -239,6 +239,7 @@ Untuk menghindari copy-paste terpotong di Apps Script, gunakan 4 file ringan di 
 
 | Versi | Build | Tanggal | Pembaruan Utama |
 | :--- | :---: | :---: | :--- |
+| **`v3.38.5`** | `105` | 2026-12-31 | **Promes Kunci Sel Merah + Auto-Shift Pratinjau & Sampul Hal. 1 Live (`prota-promes-engine.js v1.3.0`):** otomatis menggeser angka JP lama keluar dari kolom merah (Juli 1–2 → mulai Juli 3) saat Pratinjau/Cetak/Word/Excel, mengunci input angka di sel merah namun tetap membolehkan keterangan teks (`Libur Semester 1/2`, `MPLS`, `STS`, `SAS`, `ASAT`, dll.), plus **`Sampul Hal. 1` + pilihan `Sampul #1–#6`** tampil live di Pratinjau/PDF/Word tanpa mengubah dokumen asli (file asli tetap murni). |
 | **`v3.38.4`** | `104` | 2026-12-31 | **Promes Minggu Efektif & Warna Merah Samar (`prota-promes-engine.js v1.2.0`):** deteksi header minggu kosong/libur (`L/MPLS/STS/SAS/ASAT/RPT`), geser JP otomatis (mis. Juli 1–2 kosong → mulai Juli 3), shading merah samar di Pratinjau/PDF/Word/Excel, **Grid Toggle minggu per bulan**, Preset Jul 1–2, Sinkron Kalender Sekolah, indikator kecukupan JP, serta sinkron ke `26. SmartEdu One (v54)`. |
 | **`v3.38.3`** | `103` | 2026-12-31 | Selaraskan label tab `4. Bank Modul DL (57+)` (ikon sparkle, 1 baris rapi) di mode Cloud SmartEdu One (`cloud.html` / `smartedu-views.js`) serta sinkron pembersih latar hitam/putih logo sekolah. |
 | **`v3.38.2`** | `102` | 2026-12-31 | Sistem **Anti-Duplikat Perangkat Ajar**: Smart Upsert (`Mapel+Kelas+Jenis`) di Prota/Promes Otomatis, Tambah Modul & Impor (deteksi file sama), filter default **`Terbaru (Anti-Dobel)`**, `Kelompok per Kelas`, badge versi (`v2 • Aktif` / `Digantikan`), dan tombol **`Rapikan Duplikat`** 1-klik ke Kotak Sampah 30 hari (arsip `🔒 Resmi` tetap utuh). |
