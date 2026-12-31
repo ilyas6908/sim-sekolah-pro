@@ -586,13 +586,13 @@ section { padding: 24px 0; }
   position: relative;
   overflow: hidden;
   overflow-x: clip;
-  padding: 36px 0 28px;
+  padding: 20px 0 28px;
   margin-top: -2px;
   isolation: isolate;
 }
 .hero-mitra-strip .mitra-more-row {
   position: relative;
-  z-index: 4;
+  z-index: 5;
 }
 .mitra-fx-layer {
   position: absolute;
@@ -601,6 +601,203 @@ section { padding: 24px 0; }
   overflow: hidden;
   z-index: 3;
 }
+/* Variasi cahaya memancar (sweeping aurora light beams) */
+.fw-beam {
+  position: absolute;
+  top: -38%;
+  left: 50%;
+  width: min(680px, 95vw);
+  height: 220%;
+  pointer-events: none;
+  transform-origin: 50% 18%;
+  opacity: 0;
+  will-change: transform, opacity;
+  border-radius: 50%;
+  filter: blur(22px);
+}
+.fw-beam-1 {
+  background: conic-gradient(
+    from 150deg at 50% 18%,
+    transparent 0deg 14deg,
+    rgba(250, 204, 21, 0.22) 20deg 28deg,
+    transparent 34deg 52deg,
+    rgba(244, 63, 94, 0.20) 58deg 66deg,
+    transparent 72deg 360deg
+  );
+  animation: fwBeamSweepA 14s ease-in-out infinite;
+}
+.fw-beam-2 {
+  background: conic-gradient(
+    from 170deg at 50% 18%,
+    transparent 0deg 22deg,
+    rgba(34, 211, 238, 0.22) 28deg 38deg,
+    transparent 44deg 64deg,
+    rgba(16, 185, 129, 0.20) 70deg 80deg,
+    transparent 86deg 360deg
+  );
+  animation: fwBeamSweepB 16s ease-in-out infinite;
+}
+@keyframes fwBeamSweepA {
+  0%, 100% { opacity: 0.12; transform: translateX(-50%) rotate(-18deg) scale(0.95); }
+  35% { opacity: 0.72; transform: translateX(-50%) rotate(12deg) scale(1.06); }
+  68% { opacity: 0.45; transform: translateX(-50%) rotate(-4deg) scale(1.0); }
+}
+@keyframes fwBeamSweepB {
+  0%, 100% { opacity: 0.16; transform: translateX(-50%) rotate(16deg) scale(1.0); }
+  45% { opacity: 0.76; transform: translateX(-50%) rotate(-14deg) scale(1.08); }
+  78% { opacity: 0.35; transform: translateX(-50%) rotate(6deg) scale(0.96); }
+}
+
+/* Panggung khusus di atas marquee agar ketiga logo meluncur halus bergantian dengan bintang */
+.fw-logo-stage {
+  position: relative;
+  height: 70px;
+  margin: 0 0 6px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 4;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%);
+}
+.fw-logo-glide {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+.fw-logo-glide::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--lg-glow, rgba(250, 204, 21, 0.55)) 0%, var(--lg-glow2, rgba(244, 63, 94, 0.25)) 48%, transparent 74%);
+  filter: blur(5px);
+  animation: fwHaloPulse 2.6s ease-in-out infinite;
+}
+.fw-logo-glide::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  right: -8px;
+  width: 14px;
+  height: 14px;
+  background: var(--lg-star, #fde047);
+  clip-path: polygon(50% 0%, 62% 36%, 100% 50%, 62% 64%, 50% 100%, 38% 64%, 0% 50%, 38% 36%);
+  filter: drop-shadow(0 0 6px var(--lg-star, #fde047)) drop-shadow(0 0 2px #fff);
+  animation: fwTrailStar 1.9s ease-in-out infinite;
+}
+.fw-logo-glide img {
+  position: relative;
+  z-index: 1;
+  width: 50px;
+  height: 50px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.32)) drop-shadow(0 0 8px var(--lg-glow, rgba(250, 204, 21, 0.45)));
+}
+/* 24s loop -> 3 logo tampil bergantian tiap 8 detik (kiri->kanan, kanan->kiri, kiri->kanan) */
+.fw-lg-1 {
+  --lg-glow: rgba(250, 204, 21, 0.62);
+  --lg-glow2: rgba(239, 68, 68, 0.35);
+  --lg-star: #fde047;
+  animation: fwLogoGlideLR 24s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite;
+}
+.fw-lg-2 {
+  --lg-glow: rgba(132, 204, 22, 0.58);
+  --lg-glow2: rgba(249, 115, 22, 0.38);
+  --lg-star: #fb923c;
+  animation: fwLogoGlideRL 24s cubic-bezier(0.37, 0, 0.63, 1) 8s infinite;
+}
+.fw-lg-3 {
+  --lg-glow: rgba(34, 211, 238, 0.58);
+  --lg-glow2: rgba(249, 115, 22, 0.34);
+  --lg-star: #38bdf8;
+  animation: fwLogoGlideLR 24s cubic-bezier(0.37, 0, 0.63, 1) 16s infinite;
+}
+@keyframes fwLogoGlideLR {
+  0% { opacity: 0; transform: translate3d(-12vw, calc(-50% + 5px), 0) scale(0.76) rotate(-7deg); }
+  5% { opacity: 1; transform: translate3d(8vw, calc(-50% - 4px), 0) scale(1.0) rotate(-3deg); }
+  11% { opacity: 1; transform: translate3d(28vw, calc(-50% + 4px), 0) scale(1.07) rotate(2deg); }
+  17% { opacity: 1; transform: translate3d(49vw, calc(-50% - 5px), 0) scale(1.12) rotate(0deg); }
+  23% { opacity: 1; transform: translate3d(70vw, calc(-50% + 4px), 0) scale(1.06) rotate(-2deg); }
+  29% { opacity: 1; transform: translate3d(90vw, calc(-50% - 4px), 0) scale(0.98) rotate(3deg); }
+  34% { opacity: 0; transform: translate3d(110vw, calc(-50% + 5px), 0) scale(0.76) rotate(7deg); }
+  100% { opacity: 0; transform: translate3d(110vw, -50%, 0) scale(0.76); }
+}
+@keyframes fwLogoGlideRL {
+  0% { opacity: 0; transform: translate3d(110vw, calc(-50% + 5px), 0) scale(0.76) rotate(7deg); }
+  5% { opacity: 1; transform: translate3d(90vw, calc(-50% - 4px), 0) scale(1.0) rotate(3deg); }
+  11% { opacity: 1; transform: translate3d(70vw, calc(-50% + 4px), 0) scale(1.07) rotate(-2deg); }
+  17% { opacity: 1; transform: translate3d(49vw, calc(-50% - 5px), 0) scale(1.12) rotate(0deg); }
+  23% { opacity: 1; transform: translate3d(28vw, calc(-50% + 4px), 0) scale(1.06) rotate(2deg); }
+  29% { opacity: 1; transform: translate3d(8vw, calc(-50% - 4px), 0) scale(0.98) rotate(-3deg); }
+  34% { opacity: 0; transform: translate3d(-12vw, calc(-50% + 5px), 0) scale(0.76) rotate(-7deg); }
+  100% { opacity: 0; transform: translate3d(-12vw, -50%, 0) scale(0.76); }
+}
+@keyframes fwHaloPulse {
+  0%, 100% { transform: scale(0.92); opacity: 0.65; }
+  50% { transform: scale(1.16); opacity: 1; }
+}
+@keyframes fwTrailStar {
+  0%, 100% { transform: scale(0.65) rotate(0deg); opacity: 0.45; }
+  50% { transform: scale(1.22) rotate(45deg); opacity: 1; }
+}
+
+/* Ledakan bintang transisi di sela-sela pergantian ketiga logo */
+.fw-star-interlude {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.15);
+  will-change: transform, opacity;
+  animation: fwInterludePop 24s cubic-bezier(0.16, 0.84, 0.32, 1) infinite;
+}
+.fw-star-interlude::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    var(--si-c1, #fde047) 0deg 8deg,
+    transparent 8deg 22deg,
+    var(--si-c2, #38bdf8) 22deg 28deg,
+    transparent 28deg 45deg
+  );
+  -webkit-mask-image: radial-gradient(circle, transparent 10%, #000 32%, #000 60%, transparent 78%);
+  mask-image: radial-gradient(circle, transparent 10%, #000 32%, #000 60%, transparent 78%);
+  filter: drop-shadow(0 0 8px var(--si-c1, #fde047));
+}
+.fw-star-interlude::after {
+  content: "";
+  position: absolute;
+  inset: 28%;
+  background: #fff;
+  clip-path: polygon(50% 0%, 62% 36%, 100% 50%, 62% 64%, 50% 100%, 38% 64%, 0% 50%, 38% 36%);
+  filter: drop-shadow(0 0 10px var(--si-c1, #fde047)) drop-shadow(0 0 4px #fff);
+}
+.fw-si1 { left: 26%; --si-c1: #fde047; --si-c2: #fb7185; animation-delay: 7.0s; }
+.fw-si2 { left: 50%; --si-c1: #38bdf8; --si-c2: #a855f7; animation-delay: 15.0s; }
+.fw-si3 { left: 74%; --si-c1: #34d399; --si-c2: #facc15; animation-delay: 23.0s; }
+@keyframes fwInterludePop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.1) rotate(0deg); }
+  2.8% { opacity: 1; transform: translate(-50%, -50%) scale(1.05) rotate(28deg); }
+  6.5% { opacity: 0.72; transform: translate(-50%, -50%) scale(1.42) rotate(56deg); }
+  10% { opacity: 0; transform: translate(-50%, -50%) scale(1.62) rotate(78deg); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(0.1); }
+}
+
 .fw-burst {
   position: absolute;
   width: 118px;
@@ -640,6 +837,8 @@ section { padding: 24px 0; }
 .fw-b3 { left: 52%; top: 24%; --fw-c1: #06b6d4; --fw-c2: #a855f7; --fw-c3: #38bdf8; animation-delay: 2.6s; animation-duration: 4.5s; }
 .fw-b4 { left: 74%; top: 76%; --fw-c1: #ec4899; --fw-c2: #fb923c; --fw-c3: #facc15; animation-delay: 0.8s; animation-duration: 5.0s; }
 .fw-b5 { left: 90%; top: 28%; --fw-c1: #10b981; --fw-c2: #facc15; --fw-c3: #2dd4bf; animation-delay: 3.1s; animation-duration: 4.9s; }
+.fw-b6 { left: 22%; top: 20%; --fw-c1: #38bdf8; --fw-c2: #fde047; --fw-c3: #10b981; animation-delay: 1.9s; animation-duration: 5.4s; width: 98px; height: 98px; }
+.fw-b7 { left: 68%; top: 20%; --fw-c1: #e879f9; --fw-c2: #fde047; --fw-c3: #f43f5e; animation-delay: 3.7s; animation-duration: 5.1s; width: 98px; height: 98px; }
 
 @keyframes fwBurstAnim {
   0% { opacity: 0; transform: translate(-50%, -50%) scale(0.08) rotate(0deg); }
@@ -660,6 +859,9 @@ section { padding: 24px 0; }
   will-change: transform, opacity;
   animation: fwStarPop 3.4s ease-out infinite;
 }
+.fw-star-8 {
+  clip-path: polygon(50% 0%, 60% 30%, 92% 14%, 70% 42%, 100% 50%, 70% 58%, 92% 86%, 60% 70%, 50% 100%, 40% 70%, 8% 86%, 30% 58%, 0% 50%, 30% 42%, 8% 14%, 40% 30%);
+}
 .fw-s1 { left: 6%; top: 24%; --st-c: #f43f5e; --sx: -18px; --sy: -16px; animation-delay: 0.2s; }
 .fw-s2 { left: 19%; top: 68%; --st-c: #facc15; --sx: 20px; --sy: -18px; animation-delay: 1.1s; }
 .fw-s3 { left: 28%; top: 18%; --st-c: #38bdf8; --sx: -12px; --sy: -14px; animation-delay: 2.0s; }
@@ -668,6 +870,10 @@ section { padding: 24px 0; }
 .fw-s6 { left: 68%; top: 68%; --st-c: #34d399; --sx: -16px; --sy: -18px; animation-delay: 2.5s; }
 .fw-s7 { left: 81%; top: 20%; --st-c: #f97316; --sx: 22px; --sy: -14px; animation-delay: 0.9s; }
 .fw-s8 { left: 94%; top: 62%; --st-c: #fbbf24; --sx: -20px; --sy: -18px; animation-delay: 2.9s; }
+.fw-s9 { left: 15%; top: 16%; --st-c: #fde047; --sx: 14px; --sy: -12px; animation-delay: 0.5s; width: 20px; height: 20px; }
+.fw-s10 { left: 40%; top: 14%; --st-c: #22d3ee; --sx: -16px; --sy: -14px; animation-delay: 1.5s; width: 22px; height: 22px; }
+.fw-s11 { left: 63%; top: 15%; --st-c: #fb7185; --sx: 18px; --sy: -12px; animation-delay: 2.3s; width: 20px; height: 20px; }
+.fw-s12 { left: 86%; top: 16%; --st-c: #4ade80; --sx: -14px; --sy: -14px; animation-delay: 3.1s; width: 21px; height: 21px; }
 
 @keyframes fwStarPop {
   0% { opacity: 0; transform: translate(0, 0) scale(0.15) rotate(0deg); }
@@ -693,6 +899,8 @@ section { padding: 24px 0; }
 .fw-e4 { left: 62%; top: 66%; --em-c: #38bdf8; --em-c2: #a855f7; --dx: -34px; --dy: -40px; animation-delay: 0.7s; }
 .fw-e5 { left: 77%; top: 68%; --em-c: #fb923c; --em-c2: #fde047; --dx: 28px; --dy: -48px; animation-delay: 1.9s; }
 .fw-e6 { left: 91%; top: 66%; --em-c: #10b981; --em-c2: #22d3ee; --dx: -26px; --dy: -42px; animation-delay: 2.8s; }
+.fw-e7 { left: 24%; top: 38%; --em-c: #fde047; --em-c2: #22d3ee; --dx: 24px; --dy: -28px; animation-delay: 1.2s; }
+.fw-e8 { left: 73%; top: 36%; --em-c: #e879f9; --em-c2: #fbbf24; --dx: -24px; --dy: -28px; animation-delay: 2.5s; }
 
 @keyframes fwEmberFly {
   0% { opacity: 0; transform: translate(0, 0) scale(0.4); }
@@ -703,20 +911,33 @@ section { padding: 24px 0; }
 
 [data-theme="dark"] .fw-burst { filter: brightness(1.28) saturate(1.22); }
 [data-theme="dark"] .fw-star { filter: drop-shadow(0 0 9px var(--st-c, #facc15)) brightness(1.18); }
+[data-theme="dark"] .fw-beam { mix-blend-mode: screen; }
+[data-theme="light"] .fw-beam { opacity: 0.55; }
+[data-theme="light"] .fw-logo-glide img { filter: drop-shadow(0 4px 10px rgba(15, 23, 42, 0.22)) drop-shadow(0 0 8px var(--lg-glow, rgba(250, 204, 21, 0.35))); }
 
 /* Responsive All Devices (Tablet & HP/Mobile) */
 @media (max-width: 1024px) {
-  .hero-mitra-strip { padding: 24px 0 20px; }
+  .hero-mitra-strip { padding: 16px 0 22px; }
+  .fw-logo-stage { height: 58px; margin-bottom: 4px; }
+  .fw-logo-glide { width: 48px; height: 48px; }
+  .fw-logo-glide img { width: 42px; height: 42px; }
+  .fw-star-interlude { width: 54px; height: 54px; }
   .fw-burst { width: 96px; height: 96px; }
+  .fw-b6, .fw-b7 { width: 80px; height: 80px; }
   .fw-star { width: 16px; height: 16px; }
   .marquee-track { animation-duration: 78s; }
 }
 @media (max-width: 640px) {
-  .hero-mitra-strip { padding: 22px 0 18px; }
-  .marquee-wrap { padding: 14px 0; -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%); mask-image: linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%); }
+  .hero-mitra-strip { padding: 14px 0 18px; }
+  .fw-logo-stage { height: 50px; margin-bottom: 2px; }
+  .fw-logo-glide { width: 42px; height: 42px; }
+  .fw-logo-glide img { width: 37px; height: 37px; }
+  .fw-star-interlude { width: 46px; height: 46px; }
+  .marquee-wrap { padding: 12px 0; -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%); mask-image: linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%); }
   .marquee-track { gap: 12px; animation-duration: 72s; }
   .partner-pill { padding: 8px 13px; min-height: 36px; font-size: 0.79rem; border-radius: 12px; }
   .fw-burst { width: 74px; height: 74px; }
+  .fw-b6, .fw-b7 { width: 62px; height: 62px; }
   .fw-star { width: 13px; height: 13px; }
   .fw-ember { width: 5px; height: 5px; }
 }
@@ -725,6 +946,10 @@ section { padding: 24px 0; }
   .marquee-track {
     animation-duration: 90s;
   }
+  .fw-beam { animation: none; opacity: 0.28; transform: translateX(-50%); }
+  .fw-logo-stage { display: flex; align-items: center; justify-content: center; gap: 28px; }
+  .fw-logo-glide { position: static; animation: none; opacity: 1; transform: none; }
+  .fw-star-interlude { display: none; }
   .fw-burst {
     animation: none;
     opacity: 0.82;

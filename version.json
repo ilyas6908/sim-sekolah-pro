@@ -1,13 +1,19 @@
 {
-  "version": "3.38.8",
-  "build": 108,
+  "version": "3.38.9",
+  "build": 109,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-31",
   "releaseDate": "2026-12-31",
   "highlights": [
-    "**Cetak / Unduh PDF Asli Utuh + Sampul Hal. 1 Tanpa Halaman Kosong & Tanpa Border Merah (`v3.38.8` / `SE26 v57`)**: perbaikan penuh cetak/unduh Bank Modul — (1) tinggi sampul `#1–#6` diperbaiki (`0.87×`–`0.90×` tinggi kertas + `print-color-adjust:exact`) sehingga **tidak ada lagi halaman ke-2 kosong** dan warna sampul tercetak akurat; (2) file PDF unggahan asli dirender langsung **resolusi tinggi (2× DPI)** via `lib/pdf.min.js` tepat di belakang Sampul Hal. 1 (tanpa teks OCR acak, tanpa Kop/TTD ganda, tanpa border merah, mode `fullBleedPdf` margin `4mm`); (3) ekspor Word `.doc` mempertahankan `richHtml` dokumen sumber; serta **sinkron penuh ke `26. SmartEdu One` (`v57`)** termasuk bundling `lib/pdf.min.js` & `lib/pdf.worker.min.js`."
+    "**Variasi Cahaya Memancar, Bintang Meletus & Parade 3 Logo Resmi Bergantian (`v3.38.9`)**: pita marquee Mitra kini dilengkapi **2 sinar aurora memancar lembut**, **7 letupan kembang api**, **12 bintang berkilau (4 & 8 sudut)**, **8 percik api melayang**, serta **panggung khusus di atas marquee** tempat **3 logo resmi** (**Kab. Mojokerto**, **Dies Natalis ke-44 SMPN 1 Gondang**, & **SMPN 1 Gondang**, PNG transparan bersih) meluncur halus **bergantian setiap 8 detik** (kiri→kanan / kanan→kiri) diselingi **letupan bintang transisi**, responsif di semua perangkat (HP/Tablet/iPad/PC/Laptop/Mac) & ramah mode gelap/terang."
   ],
   "history": [
+    {
+      "version": "3.38.9",
+      "build": 109,
+      "date": "2026-12-31",
+      "notes": "Tambah variasi cahaya memancar (.fw-beam-1/2), perluas kembang api (7 burst), bintang meletus 4 & 8 sudut (12 star), & ember (8), serta panggung .fw-logo-stage di atas marquee tempat 3 logo PNG transparan (assets/logos/kab-mojokerto.png, dies-natalis-44.png, smpn1-gondang.png) meluncur halus bergantian 24s (0s/8s/16s) diselingi bintang transisi (.fw-star-interlude). Precache di sw.js + perbarui petunjuk-sim-sekolah-pro.md."
+    },
     {
       "version": "3.38.8",
       "build": 108,

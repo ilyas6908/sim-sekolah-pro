@@ -1,4 +1,4 @@
-const APP_VERSION = "3.38.8";
+const APP_VERSION = "3.38.9";
 const CACHE_NAME = "simsekolah-pro-pwa-v" + APP_VERSION;
 const APP_SHELL = [
   "./",
@@ -20,6 +20,9 @@ const APP_SHELL = [
   "./assets/app.js",
   "./assets/logo-kab.png",
   "./assets/logo-sekolah.png",
+  "./assets/logos/kab-mojokerto.png",
+  "./assets/logos/dies-natalis-44.png",
+  "./assets/logos/smpn1-gondang.png",
   "./lib/qrcode.min.js",
   "./lib/pdf.min.js",
   "./lib/pdf.worker.min.js",

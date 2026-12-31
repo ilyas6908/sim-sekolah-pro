@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.38.8";
-  var APP_BUILD = 108;
+  var APP_VERSION = "3.38.9";
+  var APP_BUILD = 109;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -3629,15 +3629,36 @@
 
   function ensureMitraFxLayer() {
     var sec = document.getElementById("mitra");
-    if (!sec || sec.querySelector(".mitra-fx-layer")) return;
-    var fx = document.createElement("div");
-    fx.className = "mitra-fx-layer";
-    fx.setAttribute("aria-hidden", "true");
-    fx.innerHTML =
-      ["b1", "b2", "b3", "b4", "b5"].map(function (k) { return '<span class="fw-burst fw-' + k + '"></span>'; }).join("") +
-      ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8"].map(function (k) { return '<span class="fw-star fw-' + k + '"></span>'; }).join("") +
-      ["e1", "e2", "e3", "e4", "e5", "e6"].map(function (k) { return '<span class="fw-ember fw-' + k + '"></span>'; }).join("");
-    sec.insertBefore(fx, sec.firstChild);
+    if (!sec) return;
+    if (!sec.querySelector(".mitra-fx-layer")) {
+      var fx = document.createElement("div");
+      fx.className = "mitra-fx-layer";
+      fx.setAttribute("aria-hidden", "true");
+      var starCls = ["s1", "star-8 s2", "s3", "star-8 s4", "s5", "star-8 s6", "s7", "star-8 s8", "star-8 s9", "s10", "star-8 s11", "s12"];
+      fx.innerHTML =
+        '<span class="fw-beam fw-beam-1"></span><span class="fw-beam fw-beam-2"></span>' +
+        ["b1", "b2", "b3", "b4", "b5", "b6", "b7"].map(function (k) { return '<span class="fw-burst fw-' + k + '"></span>'; }).join("") +
+        starCls.map(function (k) {
+          var parts = k.split(" ");
+          return '<span class="fw-star ' + (parts.length > 1 ? 'fw-' + parts[0] + ' fw-' + parts[1] : 'fw-' + parts[0]) + '"></span>';
+        }).join("") +
+        ["e1", "e2", "e3", "e4", "e5", "e6", "e7", "e8"].map(function (k) { return '<span class="fw-ember fw-' + k + '"></span>'; }).join("");
+      sec.insertBefore(fx, sec.firstChild);
+    }
+    if (!sec.querySelector(".fw-logo-stage")) {
+      var stage = document.createElement("div");
+      stage.className = "fw-logo-stage";
+      stage.setAttribute("aria-hidden", "true");
+      stage.innerHTML =
+        '<span class="fw-logo-glide fw-lg-1"><img src="assets/logos/kab-mojokerto.png" alt="Logo Kabupaten Mojokerto" decoding="async" /></span>' +
+        '<span class="fw-logo-glide fw-lg-2"><img src="assets/logos/dies-natalis-44.png" alt="Logo Dies Natalis ke-44 SMPN 1 Gondang" decoding="async" /></span>' +
+        '<span class="fw-logo-glide fw-lg-3"><img src="assets/logos/smpn1-gondang.png" alt="Logo SMPN 1 Gondang" decoding="async" /></span>' +
+        '<span class="fw-star-interlude fw-si1"></span>' +
+        '<span class="fw-star-interlude fw-si2"></span>' +
+        '<span class="fw-star-interlude fw-si3"></span>';
+      var mw = sec.querySelector(".marquee-wrap");
+      sec.insertBefore(stage, mw || null);
+    }
   }
 
   function renderPartnerMarquee() {
