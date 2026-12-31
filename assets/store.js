@@ -127,7 +127,7 @@
 
   function defaultState() {
     return {
-      version: "3.38.9",
+      version: "3.39.0",
       build: 53,
       accentTheme: "teal",
       kktpThreshold: 75,
@@ -553,7 +553,7 @@
         }
       });
     }
-    base.version = "3.38.9";
+    base.version = "3.39.0";
     base.build = 61;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "tatibLetters", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements", "agendas"].forEach(function (colKey) {
@@ -3564,6 +3564,215 @@
       '</body></html>';
   }
 
+  function computeStudentKtpLayout(paper, landscape, safeRows) {
+    var p = String(paper || "A4").toUpperCase() === "F4" ? "F4" : "A4";
+    var isLand = Boolean(landscape);
+    var pageW = p === "F4" ? (isLand ? 330 : 215) : (isLand ? 297 : 210);
+    var pageH = p === "F4" ? (isLand ? 215 : 330) : (isLand ? 210 : 297);
+    var cardW = 85.6;
+    var cardH = 53.98;
+    var cols = isLand ? 3 : 2;
+    var gapX = isLand ? 6 : 6;
+    var marginX = Math.max(4, Number(((pageW - (cols * cardW) - ((cols - 1) * gapX)) / 2).toFixed(2)));
+    var sheetHeadH = 4.5;
+    var rows, gapY, marginY;
+    if (!isLand && p === "A4") {
+      if (safeRows === 4) {
+        rows = 4; gapY = 6.0; marginY = 16.0;
+      } else {
+        // Presisi maksimum A4 Portrait: 2 kolom x 5 baris = 10 kartu ukuran KTP asli (85.6 x 53.98 mm)
+        rows = 5; gapY = 2.2; marginY = 5.2;
+      }
+    } else if (!isLand && p === "F4") {
+      rows = 5; gapY = 5.5; marginY = 13.0;
+    } else {
+      // A4 / F4 Landscape: 3 kolom x 3 baris = 9 kartu
+      rows = 3; gapY = 5.5; marginY = 12.0;
+    }
+    return {
+      paper: p,
+      landscape: isLand,
+      pageW: pageW,
+      pageH: pageH,
+      pageSizeCss: p === "F4" ? (isLand ? "330mm 215mm" : "215mm 330mm") : ("A4 " + (isLand ? "landscape" : "portrait")),
+      cardW: cardW,
+      cardH: cardH,
+      cols: cols,
+      rows: rows,
+      perPage: cols * rows,
+      marginX: marginX,
+      marginY: marginY,
+      sheetHeadH: sheetHeadH,
+      gapX: gapX,
+      gapY: gapY
+    };
+  }
+
+  function buildStudentKtpCardsPrintHtml(studentList, opts) {
+    opts = opts || {};
+    var sc = state.school || {};
+    var lCfg = Object.assign({}, state.letterSettings || {});
+    var schoolName = sc.schoolName || "SMP NEGERI 1 GONDANG";
+    var npsn = sc.npsn || "-";
+    var addr = sc.address || "";
+    var kopInst = String(formatKopInstansi(lCfg.instansiInduk, sc.schoolCity, addr) || "").trim();
+    var kopDin = String(lCfg.bidangDinas || "DINAS PENDIDIKAN").trim();
+    var pName = sc.principalName || "Kepala Sekolah";
+    var acadYear = sc.academicYear || "2026/2027";
+    var list = Array.isArray(studentList) ? studentList : [];
+    var initMode = opts.mode || (opts.landscape ? "A4-L-3x3" : (opts.paper === "F4" ? "F4-P-2x5" : (opts.safeMargin ? "A4-P-2x4" : "A4-P-2x5")));
+    var initPaper = initMode.indexOf("F4") === 0 ? "F4" : "A4";
+    var initLand = initMode.indexOf("-L-") > -1;
+    var initSafeRows = initMode === "A4-P-2x4" ? 4 : 0;
+    var layout = computeStudentKtpLayout(initPaper, initLand, initSafeRows);
+    var cutMarks = opts.cutMarks !== false;
+    var titleSuffix = String(opts.titleSuffix || "").trim();
+    var logoData = null, kabLogoData = null;
+    try { logoData = localStorage.getItem(SCHOOL_LOGO_KEY); } catch (e) {}
+    try { kabLogoData = localStorage.getItem(SCHOOL_KAB_LOGO_KEY); } catch (e) {}
+    var leftKopSrc = (kabLogoData && /^data:image\//i.test(kabLogoData)) ? kabLogoData : "assets/logo-kab.png";
+    var rightKopSrc = (logoData && /^data:image\//i.test(logoData)) ? logoData : "assets/logo-sekolah.png";
+    var baseHref = "";
+    try {
+      if (typeof location !== "undefined" && /^https?:/i.test(location.protocol || "")) {
+        baseHref = location.origin + String(location.pathname || "/").replace(/[^/]+$/, "");
+      }
+    } catch (e) {}
+    var totalPages = Math.max(1, Math.ceil(list.length / layout.perPage));
+    var cardItems = list.map(function (x) {
+      var qrPayload = typeof buildStudentQrPayload === "function"
+        ? buildStudentQrPayload(x)
+        : ("SIMSEKOLAH|NIS:" + (x.nis || "-") + "|NISN:" + (x.nisn || "-") + "|NAMA:" + (x.name || "-") + "|KELAS:" + (x.className || "-") + "|NPSN:" + npsn);
+      var qrSvg = typeof buildRealQrSvg === "function" ? buildRealQrSvg(qrPayload, 64) : buildQrMatrixSvg(qrPayload, 64);
+      var initials = String(x.name || "?").trim().split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join("").toUpperCase() || "?";
+      var photoHtml = x.faceThumb
+        ? ('<img class="sktp-photo" src="' + esc(x.faceThumb) + '" alt="Foto" />')
+        : ('<div class="sktp-photo sktp-init">' + esc(initials) + '</div>');
+      return '<div class="sktp-card' + (cutMarks ? ' has-cut' : '') + '">' +
+        '<div class="sktp-kop">' +
+          '<img class="sktp-logo" src="' + esc(leftKopSrc) + '" alt="Logo Kab" onerror="this.style.visibility=\'hidden\'" />' +
+          '<div class="sktp-kop-txt">' +
+            (kopInst ? '<div class="sktp-inst">' + esc(kopInst) + '</div>' : '') +
+            '<div class="sktp-din">' + esc(kopDin) + '</div>' +
+            '<div class="sktp-sch">' + esc(schoolName) + '</div>' +
+            '<div class="sktp-addr">NPSN: ' + esc(npsn) + (addr ? ' • ' + esc(addr.slice(0, 44)) : '') + '</div>' +
+          '</div>' +
+          '<img class="sktp-logo" src="' + esc(rightKopSrc) + '" alt="Logo Sekolah" onerror="this.style.visibility=\'hidden\'" />' +
+        '</div>' +
+        '<div class="sktp-band"><span>KARTU PELAJAR DIGITAL</span><span>TP ' + esc(acadYear) + '</span></div>' +
+        '<div class="sktp-body">' +
+          photoHtml +
+          '<div class="sktp-info">' +
+            '<div class="sktp-name">' + esc(x.name || "-") + '</div>' +
+            '<div class="sktp-meta"><span class="k">NIS</span><span>: ' + esc(x.nis || "-") + '</span></div>' +
+            '<div class="sktp-meta"><span class="k">NISN</span><span>: ' + esc(x.nisn || "-") + '</span></div>' +
+            '<div class="sktp-meta sktp-cls"><span class="k">Kelas</span><span>: ' + esc(x.className || "-") + (x.gender ? ' (' + esc(x.gender) + ')' : '') + '</span></div>' +
+          '</div>' +
+          '<div class="sktp-qr-wrap">' + qrSvg + '<div class="sktp-qr-cap">SCAN ABSENSI</div></div>' +
+        '</div>' +
+        '<div class="sktp-foot"><span>' + esc(sc.schoolCity || "Resmi") + ' • Berlaku Selama Menjadi Siswa</span><span>KS: ' + esc(pName) + '</span></div>' +
+      '</div>';
+    });
+
+    function buildSheetsHtml(lay) {
+      var pages = [];
+      for (var p = 0; p < cardItems.length; p += lay.perPage) pages.push(cardItems.slice(p, p + lay.perPage));
+      if (!pages.length) pages.push([]);
+      var headW = (lay.cols * lay.cardW + (lay.cols - 1) * lay.gapX).toFixed(2);
+      return pages.map(function (chunk, pi) {
+        return '<section class="sktp-sheet" data-page="' + (pi + 1) + '">' +
+          '<div class="sktp-sheet-head" style="width:' + headW + 'mm"><span>KARTU PELAJAR QR' + (titleSuffix ? ' (' + esc(titleSuffix) + ')' : '') + ' &bull; ' + esc(schoolName) + ' &bull; Ukuran KTP 85,6 &times; 53,98 mm (' + lay.cols + '&times;' + lay.rows + ' = ' + lay.perPage + '/Hal)</span><span>Hal. ' + (pi + 1) + '/' + pages.length + '</span></div>' +
+          '<div class="sktp-grid" style="grid-template-columns:repeat(' + lay.cols + ',85.6mm);column-gap:' + lay.gapX + 'mm;row-gap:' + lay.gapY + 'mm">' + chunk.join("") + '</div>' +
+        '</section>';
+      }).join("");
+    }
+
+    var safeInit = JSON.stringify({ mode: initMode, cutMarks: cutMarks, count: list.length, titleSuffix: titleSuffix });
+    var headTitle = "Kartu Pelajar QR (KTP)" + (titleSuffix ? " " + titleSuffix : "") + " — " + schoolName;
+    return '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8">' +
+      (baseHref ? '<base href="' + esc(baseHref) + '">' : '') +
+      '<title>' + esc(headTitle) + '</title>' +
+      '<style id="sktpPageCss">@page{size:' + layout.pageSizeCss + ';margin:0}</style>' +
+      '<style>' +
+      '*{box-sizing:border-box;-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;color-adjust:exact !important}' +
+      'body{margin:0;padding:0;font-family:"Plus Jakarta Sans",Arial,sans-serif;background:#e2e8f0;color:#0f172a}' +
+      '.sktp-bar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 14px;background:#0f172a;color:#fff;font-size:12px;box-shadow:0 4px 16px rgba(0,0,0,0.22)}' +
+      '.sktp-bar-grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}' +
+      '.sktp-btn{border:1px solid #334155;background:#1e293b;color:#f8fafc;border-radius:7px;padding:6px 10px;font-size:11.5px;font-weight:700;cursor:pointer}' +
+      '.sktp-btn.is-on{background:#0d9488;border-color:#14b8a6;color:#fff}' +
+      '.sktp-btn-print{background:#14b8a6;border-color:#2dd4bf;color:#042f2e;border-radius:7px;padding:7px 12px;font-size:12px;font-weight:800;cursor:pointer}' +
+      '.sktp-tip{background:#0c4a6e;color:#e0f2fe;font-size:11px;padding:6px 14px;text-align:center;font-weight:600}' +
+      '.sktp-stage{padding:14px;display:flex;flex-direction:column;align-items:center;gap:14px}' +
+      '.sktp-sheet{width:' + layout.pageW + 'mm;height:' + layout.pageH + 'mm;min-height:' + layout.pageH + 'mm;background:#fff;padding:' + layout.marginY + 'mm ' + layout.marginX + 'mm;box-shadow:0 8px 28px rgba(15,23,42,0.18);overflow:hidden;page-break-after:always;break-after:page;display:flex;flex-direction:column;align-items:center}' +
+      '.sktp-sheet:last-child{page-break-after:auto;break-after:auto}' +
+      '.sktp-sheet-head{height:' + layout.sheetHeadH + 'mm;display:flex;justify-content:space-between;align-items:center;font-size:6pt;font-weight:700;color:#475569;border-bottom:0.25mm solid #cbd5e1;margin-bottom:1.2mm;padding-bottom:0.6mm;flex-shrink:0}' +
+      '.sktp-grid{display:grid;justify-content:center;align-content:start}' +
+      '.sktp-card{width:85.6mm;height:53.98mm;border:0.35mm solid #0d6e66;border-radius:2.8mm;background:linear-gradient(180deg,#ffffff 0%,#f0fdfa 100%);overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;page-break-inside:avoid;break-inside:avoid;position:relative}' +
+      '.sktp-card.has-cut{outline:0.2mm dashed #94a3b8;outline-offset:0.55mm}' +
+      '.sktp-kop{display:flex;align-items:center;justify-content:space-between;gap:1.4mm;padding:1.1mm 2mm 0.9mm;border-bottom:0.45mm double #0f172a;background:#ffffff}' +
+      '.sktp-logo{width:8.8mm;height:8.8mm;object-fit:contain;flex-shrink:0;display:block}' +
+      '.sktp-kop-txt{flex:1;min-width:0;text-align:center;line-height:1.13}' +
+      '.sktp-inst{font-size:4.2pt;font-weight:700;text-transform:uppercase;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '.sktp-din{font-size:4.3pt;font-weight:700;text-transform:uppercase;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '.sktp-sch{font-size:6.2pt;font-weight:800;text-transform:uppercase;color:#0d6e66;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '.sktp-addr{font-size:3.8pt;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '.sktp-band{display:flex;justify-content:space-between;align-items:center;background:linear-gradient(90deg,#0d6e66 0%,#0284c7 100%);color:#fff;font-size:4.9pt;font-weight:800;letter-spacing:.05em;padding:0.75mm 2.2mm;text-transform:uppercase}' +
+      '.sktp-body{flex:1;min-height:0;display:flex;align-items:center;justify-content:space-between;gap:2mm;padding:1.4mm 2.1mm 1mm}' +
+      '.sktp-photo{width:15.5mm;height:19.5mm;border-radius:1.6mm;object-fit:cover;border:0.35mm solid #0d6e66;flex-shrink:0;display:block;background:#fff}' +
+      '.sktp-init{display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0d6e66 0%,#0284c7 100%);color:#fff;font-weight:800;font-size:10.5pt;letter-spacing:.04em}' +
+      '.sktp-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:0.55mm;overflow:hidden}' +
+      '.sktp-name{font-size:7.1pt;font-weight:800;color:#0f172a;line-height:1.15;margin-bottom:0.45mm;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-transform:uppercase}' +
+      '.sktp-meta{display:flex;gap:0.8mm;font-size:5.4pt;line-height:1.22;color:#1e293b}' +
+      '.sktp-meta .k{width:8.6mm;flex-shrink:0;font-weight:700;color:#475569}' +
+      '.sktp-meta span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+      '.sktp-cls span:last-child{color:#0d6e66;font-weight:800}' +
+      '.sktp-qr-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0.8mm;border:0.25mm solid #cbd5e1;border-radius:1.4mm;background:#fff;flex-shrink:0}' +
+      '.sktp-qr-wrap svg{width:15.5mm;height:15.5mm;display:block}' +
+      '.sktp-qr-cap{font-size:3.5pt;font-weight:800;color:#0d6e66;letter-spacing:.04em;margin-top:0.3mm}' +
+      '.sktp-foot{display:flex;justify-content:space-between;align-items:center;padding:0.75mm 2.1mm;background:#e2f5f2;border-top:0.25mm solid #99f6e4;font-size:3.9pt;font-weight:700;color:#0f172a}' +
+      '.sktp-foot span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:49%}' +
+      '@media print{html,body{width:auto !important;background:#fff !important;margin:0 !important;padding:0 !important}.sktp-bar,.sktp-tip{display:none !important}.sktp-stage{padding:0 !important;gap:0 !important;display:block !important}.sktp-sheet{box-shadow:none !important;margin:0 !important;border-radius:0 !important}}' +
+      '</style></head><body>' +
+      '<div class="sktp-bar">' +
+        '<div class="sktp-bar-grp">' +
+          '<button type="button" class="sktp-btn' + (initMode === "A4-P-2x5" ? " is-on" : "") + '" data-kmode="A4-P-2x5">A4 Portrait 2&times;5 (10/hal)</button>' +
+          '<button type="button" class="sktp-btn' + (initMode === "A4-P-2x4" ? " is-on" : "") + '" data-kmode="A4-P-2x4">A4 Portrait 2&times;4 (8/hal Aman)</button>' +
+          '<button type="button" class="sktp-btn' + (initMode === "F4-P-2x5" ? " is-on" : "") + '" data-kmode="F4-P-2x5">F4 Portrait 2&times;5 (10/hal)</button>' +
+          '<button type="button" class="sktp-btn' + (initMode === "A4-L-3x3" ? " is-on" : "") + '" data-kmode="A4-L-3x3">A4 Landscape 3&times;3 (9/hal)</button>' +
+          '<label style="display:inline-flex;align-items:center;gap:4px;margin-left:6px;cursor:pointer;"><input id="sktpCutChk" type="checkbox"' + (cutMarks ? " checked" : "") + '> Garis Potong</label>' +
+        '</div>' +
+        '<div class="sktp-bar-grp">' +
+          '<span id="sktpSummaryLbl" style="color:#cbd5e1;">' + list.length + ' Kartu KTP &bull; ' + totalPages + ' Hal &bull; ' + layout.perPage + '/Hal</span>' +
+          '<button type="button" class="sktp-btn-print" onclick="window.print()">Cetak / Simpan PDF (Skala 100%)</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="sktp-tip">Tips Presisi KTP (85,6 &times; 53,98 mm): Di jendela cetak, set <strong>Skala = 100% / Ukuran Asli</strong>, <strong>Margin = Tidak Ada / None</strong>, dan centang <strong>Grafis Latar Belakang (Background Graphics)</strong> agar hasil cetak 100% sama persis tampilan kartu.</div>' +
+      '<div id="sktpStage" class="sktp-stage">' + buildSheetsHtml(layout) + '</div>' +
+      '<script>(function(){' +
+      'var st=' + safeInit + ';' +
+      'var allCards=Array.prototype.slice.call(document.querySelectorAll(".sktp-card")).map(function(el){return el.outerHTML;});' +
+      'var sch=' + JSON.stringify(schoolName) + ';' +
+      'function layFor(mode){var p=mode.indexOf("F4")===0?"F4":"A4";var land=mode.indexOf("-L-")>-1;var pw=p==="F4"?(land?330:215):(land?297:210);var ph=p==="F4"?(land?215:330):(land?210:297);var cols=land?3:2;var gx=6;var mx=Math.max(4,Number(((pw-cols*85.6-(cols-1)*gx)/2).toFixed(2)));var rows=5,gy=2.2,my=5.2;if(mode==="A4-P-2x4"){rows=4;gy=6.0;my=16.0;}else if(mode==="F4-P-2x5"){rows=5;gy=5.5;my=13.0;}else if(land){rows=3;gy=5.5;my=12.0;}return{p:p,land:land,pw:pw,ph:ph,cols:cols,rows:rows,per:cols*rows,gx:gx,gy:gy,mx:mx,my:my,sz:p==="F4"?(land?"330mm 215mm":"215mm 330mm"):("A4 "+(land?"landscape":"portrait"))};}' +
+      'function render(){var l=layFor(st.mode);var pCss=document.getElementById("sktpPageCss");if(pCss)pCss.textContent="@page{size:"+l.sz+";margin:0}";var stage=document.getElementById("sktpStage");var pages=[];for(var i=0;i<allCards.length;i+=l.per)pages.push(allCards.slice(i,i+l.per));if(!pages.length)pages.push([]);var hw=(l.cols*85.6+(l.cols-1)*l.gx).toFixed(2);var sfx=st.titleSuffix?" ("+st.titleSuffix.replace(/</g,"&lt;")+")":"";stage.innerHTML=pages.map(function(ch,pi){var fixed=ch.map(function(c){return c.replace(/class="sktp-card(?:\\s+has-cut)?"/,"class=\\"sktp-card"+(st.cutMarks?" has-cut":"")+"\\"");});return "<section class=\\"sktp-sheet\\" style=\\"width:"+l.pw+"mm;height:"+l.ph+"mm;min-height:"+l.ph+"mm;padding:"+l.my+"mm "+l.mx+"mm\\"><div class=\\"sktp-sheet-head\\" style=\\"width:"+hw+"mm\\"><span>KARTU PELAJAR QR"+sfx+" &bull; "+sch.replace(/</g,"&lt;")+" &bull; Ukuran KTP 85,6 &times; 53,98 mm ("+l.cols+"&times;"+l.rows+" = "+l.per+"/Hal)</span><span>Hal. "+(pi+1)+"/"+pages.length+"</span></div><div class=\\"sktp-grid\\" style=\\"grid-template-columns:repeat("+l.cols+",85.6mm);column-gap:"+l.gx+"mm;row-gap:"+l.gy+"mm\\">"+fixed.join("")+"</div></section>";}).join("");document.getElementById("sktpSummaryLbl").textContent=allCards.length+" Kartu KTP • "+pages.length+" Hal • "+l.per+"/Hal";document.querySelectorAll("[data-kmode]").forEach(function(b){b.classList.toggle("is-on",b.getAttribute("data-kmode")===st.mode);});}' +
+      'document.querySelectorAll("[data-kmode]").forEach(function(b){b.addEventListener("click",function(){st.mode=b.getAttribute("data-kmode");render();});});' +
+      'var chk=document.getElementById("sktpCutChk");if(chk)chk.addEventListener("change",function(){st.cutMarks=chk.checked;render();});' +
+      '})();<\/script>' +
+      '</body></html>';
+  }
+
+  function openStudentCardsPrint(opts) {
+    opts = opts || {};
+    var stuList = Array.isArray(opts.students) ? opts.students : (state.students || []);
+    if (!stuList.length) { alert("Belum ada data siswa untuk dicetak."); return false; }
+    var html = buildStudentKtpCardsPrintHtml(stuList, opts);
+    var win = window.open("", "_blank", "width=1020,height=840");
+    if (!win) { alert("Izinkan popup browser untuk membuka pratinjau cetak Kartu Pelajar ukuran KTP."); return false; }
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+    return true;
+  }
+
   function openGtkCardsPrint(opts) {
     opts = opts || {};
     var staffList = Array.isArray(opts.staff) ? opts.staff : (state.staff || []);
@@ -4823,6 +5032,9 @@
     computeKtpCardLayout: computeKtpCardLayout,
     buildGtkKtpCardsPrintHtml: buildGtkKtpCardsPrintHtml,
     openGtkCardsPrint: openGtkCardsPrint,
+    computeStudentKtpLayout: computeStudentKtpLayout,
+    buildStudentKtpCardsPrintHtml: buildStudentKtpCardsPrintHtml,
+    openStudentCardsPrint: openStudentCardsPrint,
     exportWordDoc: exportWordDoc,
     sanitizeDocFilename: sanitizeDocFilename,
     formatDownloadTimestamp: formatDownloadTimestamp,

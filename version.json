@@ -1,13 +1,19 @@
 {
-  "version": "3.38.9",
-  "build": 109,
+  "version": "3.39.0",
+  "build": 110,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-31",
   "releaseDate": "2026-12-31",
   "highlights": [
-    "**Variasi Cahaya Memancar, Bintang Meletus & Parade 3 Logo Resmi Bergantian (`v3.38.9`)**: pita marquee Mitra kini dilengkapi **2 sinar aurora memancar lembut**, **7 letupan kembang api**, **12 bintang berkilau (4 & 8 sudut)**, **8 percik api melayang**, serta **panggung khusus di atas marquee** tempat **3 logo resmi** (**Kab. Mojokerto**, **Dies Natalis ke-44 SMPN 1 Gondang**, & **SMPN 1 Gondang**, PNG transparan bersih) meluncur halus **bergantian setiap 8 detik** (kiri→kanan / kanan→kiri) diselingi **letupan bintang transisi**, responsif di semua perangkat (HP/Tablet/iPad/PC/Laptop/Mac) & ramah mode gelap/terang."
+    "**Spin Wheel Modern Anti-Putih (`753+` Siswa) & Kartu Pelajar QR Ukuran KTP Presisi A4 Portrait (`v3.39.0`)**: perbaikan total **Spin Wheel** (maks. 24 juring tajam HiDPI, filter kelas, lampu LED berputar, tombol tengah `PUTAR`, jarum berdetak, suara Web Audio ON/OFF, kartu pemenang + konfeti, & riwayat terpilih) dan **Kartu Pelajar QR ukuran KTP asli `85,6 × 53,98 mm`** (`2×5 = 10 kartu/hal` presisi A4 Portrait, opsi `2×4` margin aman, `F4 2×5`, `A4 Landscape 3×3`, garis potong, QR scan asli, `print-color-adjust:exact` agar hasil cetak 100% sama tampilan layar, plus tombol cetak langsung dari Portal Siswa)."
   ],
   "history": [
+    {
+      "version": "3.39.0",
+      "build": 110,
+      "date": "2026-12-31",
+      "notes": "Upgrade total Spin Wheel (modules_ops.js, app.css): perbaiki bug roda putih saat 753 siswa dengan juring visual maks. 24 (undi tetap acak adil dari seluruh pool tanpa pengulangan), HiDPI canvas, filter kelas, rim lampu LED 24 titik, tombol PUTAR tengah, jarum flapper, Web Audio tick + fanfare, konfeti, & riwayat terpilih. Tambah cetak Kartu Pelajar QR ukuran KTP ISO/IEC 7810 ID-1 85.6x53.98mm (store.js buildStudentKtpCardsPrintHtml/openStudentCardsPrint, modules_core.js, Portal Siswa #btnOrtuPrintKtpCard) presisi A4 Portrait 2x5 (10/hal) + switch A4 2x4/F4/Landscape 3x3 + garis potong + print-color-adjust:exact. Perbarui petunjuk-sim-sekolah-pro.md."
+    },
     {
       "version": "3.38.9",
       "build": 109,

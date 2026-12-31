@@ -563,7 +563,7 @@
       '</div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
       '<button type="button" class="btn-outline btn-sm" id="btnExportStuCsv">Ekspor CSV</button>' +
-      '<button type="button" class="btn-outline btn-sm" id="btnPrintCardsQr">' + ico("idCard", 14) + ' Cetak Kartu QR 2x4 PDF</button>' +
+      '<button type="button" class="btn-outline btn-sm" id="btnPrintCardsQr">' + ico("idCard", 14) + ' Cetak Kartu KTP QR (A4 Presisi)</button>' +
       '<button type="button" class="btn-outline btn-sm" id="btnPrintBukuInduk">' + ico("printer", 14) + ' Cetak Buku Induk PDF</button>' +
       (canDelStu && st.students.length ? '<button type="button" class="btn-danger btn-sm" id="btnClearStuAll">' + ico("trash", 13) + ' Kosongkan Daftar</button>' : "") +
       '</div></div>' +
@@ -874,25 +874,23 @@
 
     root.querySelector("#btnPrintCardsQr").addEventListener("click", function () {
       if (!st.students.length) { ui().toast("Data Kosong", "Tambahkan siswa terlebih dahulu sebelum mencetak kartu QR.", "INFO"); return; }
-      var cardsHtml = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">' +
-        filtered.map(function (x) {
-          var qr = typeof S.buildStudentQrPayload === "function"
-            ? S.buildStudentQrPayload(x)
-            : ("SIMSEKOLAH|NIS:" + (x.nis || "-") + "|NISN:" + (x.nisn || "-") + "|NAMA:" + x.name + "|KELAS:" + x.className + "|NPSN:" + (st.school.npsn || "-"));
-          var qrSvg = typeof S.buildRealQrSvg === "function" ? S.buildRealQrSvg(qr, 66) : S.buildQrMatrixSvg(qr, 66);
-          var initials = String(x.name || "?").trim().split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join("").toUpperCase() || "?";
-          var photoHtml = x.faceThumb
-            ? ('<img src="' + S.esc(x.faceThumb) + '" alt="" style="width:46px;height:54px;border-radius:6px;object-fit:cover;border:1px solid #0d6e66;flex-shrink:0;" />')
-            : ('<div style="width:46px;height:54px;border-radius:6px;background:linear-gradient(135deg,#0d6e66,#0284c7);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11pt;flex-shrink:0;">' + S.esc(initials) + '</div>');
-          return '<div style="border:1.5px solid #0d6e66;border-radius:10px;padding:10px;page-break-inside:avoid;">' +
-            '<div style="background:#0d6e66;color:#fff;padding:5px 8px;border-radius:6px;font-weight:bold;font-size:9pt;">KARTU PELAJAR • ' + S.esc(st.school.schoolName || "SIM Sekolah") + '</div>' +
-            '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px;">' +
-            photoHtml +
-            '<div style="flex:1;font-size:8.2pt;line-height:1.4;"><strong>' + S.esc(x.name) + '</strong><br>NIS: ' + S.esc(x.nis || "-") + '<br>NISN: ' + S.esc(x.nisn || "-") + '<br>Kelas: ' + S.esc(x.className) + '</div>' +
-            '<div style="background:#fff;padding:3px;border-radius:6px;border:1px solid #cbd5e1;flex-shrink:0;">' + qrSvg + '</div>' +
-            '</div></div>';
+      var targetList = filtered.length ? filtered : st.students;
+      if (typeof S.openStudentCardsPrint === "function") {
+        S.openStudentCardsPrint({
+          students: targetList,
+          mode: "A4-P-2x5",
+          cutMarks: true,
+          titleSuffix: (clsFilter && clsFilter !== "ALL" && clsFilter !== "__SCOPE__") ? clsFilter : (clsFilter === "__SCOPE__" ? "Kelas Ampu" : "Semua Kelas")
+        });
+        return;
+      }
+      var cardsHtml = '<div style="display:grid;grid-template-columns:repeat(2,85.6mm);gap:2.2mm 6mm;justify-content:center;">' +
+        targetList.map(function (x) {
+          var qr = typeof S.buildStudentQrPayload === "function" ? S.buildStudentQrPayload(x) : ("SIMSEKOLAH|NIS:" + (x.nis || "-"));
+          var qrSvg = typeof S.buildRealQrSvg === "function" ? S.buildRealQrSvg(qr, 58) : S.buildQrMatrixSvg(qr, 58);
+          return '<div style="width:85.6mm;height:53.98mm;border:0.35mm solid #0d6e66;border-radius:2.8mm;padding:2mm;box-sizing:border-box;page-break-inside:avoid;"><strong>' + S.esc(x.name) + '</strong><br>' + qrSvg + '</div>';
         }).join("") + '</div>';
-      S.openPrintReport({ title: "Cetak Batch Kartu Pelajar QR (2x4 A4)", docType: "KARTU PELAJAR QR", bodyHtml: cardsHtml });
+      S.openPrintReport({ title: "Cetak Batch Kartu Pelajar QR (KTP A4 2x5)", docType: "KARTU PELAJAR QR", bodyHtml: cardsHtml });
     });
 
     root.querySelector("#btnPrintBukuInduk").addEventListener("click", function () {

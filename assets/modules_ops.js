@@ -3564,14 +3564,76 @@
         '<button type="submit" class="btn-primary btn-sm">Simpan</button> ' +
         '<button type="button" class="btn-outline btn-sm" id="btnPrintEw">Cetak Lampiran Minggu Efektif PDF</button></form>';
     } else {
-      html += '<div class="panel-card wheel-wrap">' +
-        '<h4>Spin Wheel Undian Nama Siswa Adil (Tanpa Pengulangan)</h4>' +
-        '<canvas id="wheelCanvas" width="280" height="280" style="max-width:100%;"></canvas>' +
-        '<div id="wheelPickResult" style="font-size:1.15rem;font-weight:800;color:var(--accent);">Siap mengundi ' + pool.length + ' siswa</div>' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-        '<button type="button" class="btn-primary btn-sm" id="btnSpinWheel">Putar Roda Undian</button>' +
-        '<button type="button" class="btn-outline btn-sm" id="btnResetWheel">Reset Daftar (' + (st.students.length || 6) + ')</button>' +
-        '</div></div>';
+      var allStuRaw = st.students.length
+        ? st.students.map(function (s) { return { name: s.name, className: s.className || "-", nis: s.nis || "-" }; })
+        : ["Aisyah", "Bagas", "Citra", "Dimas", "Eka", "Fajar"].map(function (nm, idx) { return { name: nm, className: "Demo", nis: "D0" + (idx + 1) }; });
+      var wheelClassOpts = [];
+      allStuRaw.forEach(function (s) { if (s.className && wheelClassOpts.indexOf(s.className) === -1) wheelClassOpts.push(s.className); });
+      wheelClassOpts.sort();
+      var wheelClass = ctx.wheelClass || "ALL";
+      if (wheelClass !== "ALL" && wheelClassOpts.indexOf(wheelClass) === -1) wheelClass = "ALL";
+      var baseWheelList = wheelClass === "ALL" ? allStuRaw : allStuRaw.filter(function (s) { return s.className === wheelClass; });
+      if (!ctx.wheelPoolItems || ctx.wheelPoolKey !== wheelClass) {
+        ctx.wheelPoolKey = wheelClass;
+        ctx.wheelPoolItems = baseWheelList.slice();
+        ctx.wheelPickedHist = [];
+      }
+      var poolItems = ctx.wheelPoolItems;
+      var pickedHist = ctx.wheelPickedHist || [];
+      var soundOn = ctx.wheelSound !== false;
+      var ledBulbs = "";
+      for (var bi = 0; bi < 24; bi++) {
+        ledBulbs += '<span class="wheel-bulb" style="--bi:' + bi + ';"></span>';
+      }
+      var MAX_VIS_SLICES = 24;
+      var showCnt = Math.min(poolItems.length, MAX_VIS_SLICES);
+      var poolInfoTxt = poolItems.length > MAX_VIS_SLICES
+        ? ('Acak adil dari <strong>' + poolItems.length + '</strong> siswa (tampilan roda <strong>' + showCnt + ' juring</strong> agar nama selalu terbaca tajam)')
+        : ('Tersisa <strong>' + poolItems.length + '</strong> dari <strong>' + baseWheelList.length + '</strong> siswa siap diundi');
+      html += '<div class="panel-card wheel-modern-card">' +
+        '<div class="wheel-head-row">' +
+          '<div>' +
+            '<h4 style="margin:0;">Spin Wheel Undian Nama Siswa Adil (Tanpa Pengulangan)</h4>' +
+            '<p class="muted-note" style="margin:2px 0 0;font-size:0.78rem;">' + poolInfoTxt + '</p>' +
+          '</div>' +
+          '<div class="wheel-controls-top">' +
+            '<select id="wheelClassFilter" class="select" style="width:auto;min-width:148px;" aria-label="Filter kelas undian">' +
+              '<option value="ALL"' + (wheelClass === "ALL" ? " selected" : "") + '>Semua Kelas (' + allStuRaw.length + ')</option>' +
+              wheelClassOpts.map(function (c) {
+                var cnt = allStuRaw.filter(function (x) { return x.className === c; }).length;
+                return '<option value="' + S.esc(c) + '"' + (wheelClass === c ? " selected" : "") + '>Kelas ' + S.esc(c) + ' (' + cnt + ')</option>';
+              }).join("") +
+            '</select>' +
+            '<button type="button" class="btn-outline btn-sm" id="wheelSoundToggle">' + (soundOn ? 'Suara: ON' : 'Suara: OFF') + '</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="wheel-stage" id="wheelStage">' +
+          '<div class="wheel-confetti-host" id="wheelConfettiHost" aria-hidden="true"></div>' +
+          '<div class="wheel-outer-bezel" id="wheelBezel">' +
+            '<div class="wheel-rim-lights" aria-hidden="true">' + ledBulbs + '</div>' +
+            '<canvas id="wheelCanvas" width="340" height="340"></canvas>' +
+            '<button type="button" class="wheel-hub-btn" id="btnWheelHub" title="Klik untuk memutar roda">PUTAR</button>' +
+            '<div class="wheel-pointer" id="wheelPointer" aria-hidden="true"></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="wheel-winner-card" id="wheelWinnerCard">' +
+          '<div class="wheel-win-kicker" id="wheelWinKicker">SIAP MENGUNDI</div>' +
+          '<div class="wheel-pick-result" id="wheelPickResult">' + poolItems.length + ' siswa menunggu giliran</div>' +
+          '<div class="wheel-win-meta" id="wheelWinMeta">Pilih kelas lalu tekan PUTAR di tengah roda atau tombol di bawah.</div>' +
+        '</div>' +
+        '<div class="wheel-actions-row">' +
+          '<button type="button" class="btn-primary" id="btnSpinWheel">Putar Roda Undian</button>' +
+          '<button type="button" class="btn-outline btn-sm" id="btnResetWheel">Reset Daftar (' + baseWheelList.length + ')</button>' +
+        '</div>' +
+        '<div class="wheel-history-wrap" id="wheelHistWrap"' + (pickedHist.length ? '' : ' style="display:none;"') + '>' +
+          '<div class="wheel-hist-title">Riwayat Terpilih (' + pickedHist.length + '):</div>' +
+          '<div class="wheel-hist-chips" id="wheelHistChips">' +
+            pickedHist.slice(0, 14).map(function (h, hi) {
+              return '<span class="wheel-hist-chip">#' + (pickedHist.length - hi) + ' ' + S.esc(h.name) + ' <small>(' + S.esc(h.className) + ')</small></span>';
+            }).join("") +
+          '</div>' +
+        '</div>' +
+      '</div>';
     }
 
     root.innerHTML = html;
@@ -3591,48 +3653,265 @@
 
     var wheelCanvas = root.querySelector("#wheelCanvas");
     if (wheelCanvas) {
-      var angle = 0;
-      var colors = ["#0d9488", "#2563eb", "#d97706", "#7c3aed", "#059669", "#dc2626"];
+      var MAX_SLICES = 24;
+      var wheelPalette = [
+        "#0d9488", "#2563eb", "#7c3aed", "#db2777",
+        "#ea580c", "#059669", "#0284c7", "#9333ea",
+        "#e11d48", "#d97706", "#0891b2", "#4f46e5"
+      ];
+      var wPool = ctx.wheelPoolItems || [];
+      var wAngle = 0;
+      var wSpinning = false;
+      var wLastIdx = -1;
+      var wAudioCtx = null;
+
+      function pickDisplaySlices(srcList, forcedWinner) {
+        if (!srcList.length) return [{ name: "Kosong", className: "", nis: "" }];
+        if (srcList.length <= MAX_SLICES) return srcList.slice();
+        var picks = [];
+        var used = {};
+        if (forcedWinner) {
+          picks.push(forcedWinner);
+          used[forcedWinner.name + "|" + forcedWinner.nis] = true;
+        }
+        var poolCopy = srcList.filter(function (x) { return !used[x.name + "|" + x.nis]; });
+        for (var k = poolCopy.length - 1; k > 0; k--) {
+          var j = Math.floor(Math.random() * (k + 1));
+          var tmp = poolCopy[k]; poolCopy[k] = poolCopy[j]; poolCopy[j] = tmp;
+        }
+        while (picks.length < MAX_SLICES && poolCopy.length) picks.push(poolCopy.shift());
+        // Shuffle final visual order so winner isn't always slice 0
+        for (var m = picks.length - 1; m > 0; m--) {
+          var n = Math.floor(Math.random() * (m + 1));
+          var t2 = picks[m]; picks[m] = picks[n]; picks[n] = t2;
+        }
+        return picks;
+      }
+
+      var displaySlices = pickDisplaySlices(wPool, null);
+      var dpr = Math.min(2, (global.devicePixelRatio || 1));
+      var cssSize = 340;
+      wheelCanvas.width = cssSize * dpr;
+      wheelCanvas.height = cssSize * dpr;
+      wheelCanvas.style.width = cssSize + "px";
+      wheelCanvas.style.height = cssSize + "px";
+
+      function playWheelTone(freq, dur, type, vol) {
+        if (ctx.wheelSound === false) return;
+        try {
+          var AC = global.AudioContext || global.webkitAudioContext;
+          if (!AC) return;
+          if (!wAudioCtx) wAudioCtx = new AC();
+          if (wAudioCtx.state === "suspended") wAudioCtx.resume();
+          var osc = wAudioCtx.createOscillator();
+          var g = wAudioCtx.createGain();
+          osc.type = type || "triangle";
+          osc.frequency.setValueAtTime(freq, wAudioCtx.currentTime);
+          g.gain.setValueAtTime(vol || 0.05, wAudioCtx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.0001, wAudioCtx.currentTime + dur);
+          osc.connect(g); g.connect(wAudioCtx.destination);
+          osc.start(); osc.stop(wAudioCtx.currentTime + dur);
+        } catch (e) {}
+      }
+
+      function playFanfare() {
+        [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) {
+          setTimeout(function () { playWheelTone(f, 0.28, "sine", 0.07); }, i * 85);
+        });
+      }
+
+      function burstConfetti() {
+        var host = root.querySelector("#wheelConfettiHost");
+        if (!host) return;
+        host.innerHTML = "";
+        var cols = ["#facc15", "#f43f5e", "#22d3ee", "#10b981", "#a855f7", "#fb923c", "#ffffff"];
+        for (var i = 0; i < 32; i++) {
+          var sp = document.createElement("span");
+          sp.className = "wheel-confetti";
+          var ang = (Math.PI * 2 * i) / 32 + (Math.random() - 0.5) * 0.25;
+          var dist = 95 + Math.random() * 115;
+          sp.style.setProperty("--cx", Math.round(Math.cos(ang) * dist) + "px");
+          sp.style.setProperty("--cy", Math.round(Math.sin(ang) * dist - 20) + "px");
+          sp.style.setProperty("--cc", cols[i % cols.length]);
+          sp.style.setProperty("--cr", Math.round(Math.random() * 360) + "deg");
+          host.appendChild(sp);
+        }
+        setTimeout(function () { if (host) host.innerHTML = ""; }, 1800);
+      }
+
       function drawWheel(rot) {
         var c2 = wheelCanvas.getContext("2d");
-        var cx = 140, cy = 140, r = 130;
-        c2.clearRect(0, 0, 280, 280);
-        var slice = (Math.PI * 2) / pool.length;
-        pool.forEach(function (name, i) {
+        if (!c2) return;
+        c2.save();
+        if (typeof c2.scale === "function") c2.scale(dpr, dpr);
+        var cx = cssSize / 2, cy = cssSize / 2, r = cssSize / 2 - 6;
+        c2.clearRect(0, 0, cssSize, cssSize);
+
+        var cnt = Math.max(1, displaySlices.length);
+        var slice = (Math.PI * 2) / cnt;
+        for (var i = 0; i < cnt; i++) {
           var a0 = rot + i * slice, a1 = a0 + slice;
           c2.beginPath(); c2.moveTo(cx, cy); c2.arc(cx, cy, r, a0, a1); c2.closePath();
-          c2.fillStyle = colors[i % colors.length]; c2.fill();
-          c2.save(); c2.translate(cx, cy); c2.rotate(a0 + slice / 2);
-          c2.fillStyle = "#fff"; c2.font = "bold 11px sans-serif"; c2.textAlign = "right";
-          c2.fillText(name.slice(0, 14), r - 12, 4); c2.restore();
-        });
-        c2.fillStyle = "#fff"; c2.beginPath(); c2.moveTo(276, 140); c2.lineTo(256, 130); c2.lineTo(256, 150); c2.closePath(); c2.fill();
+          var baseCol = wheelPalette[i % wheelPalette.length];
+          c2.fillStyle = baseCol;
+          c2.fill();
+          c2.strokeStyle = "rgba(255,255,255,0.42)";
+          c2.lineWidth = cnt <= 12 ? 2 : 1.25;
+          c2.stroke();
+
+          var item = displaySlices[i] || { name: "" };
+          var nm = String(item.name || "");
+          var maxChars = cnt <= 8 ? 17 : (cnt <= 14 ? 14 : (cnt <= 20 ? 12 : 10));
+          var lbl = nm.length > maxChars ? (nm.slice(0, maxChars - 1) + "…") : nm;
+          var fontSize = cnt <= 8 ? 13 : (cnt <= 14 ? 11.5 : (cnt <= 20 ? 10 : 9.2));
+          c2.save();
+          c2.translate(cx, cy);
+          c2.rotate(a0 + slice / 2);
+          c2.fillStyle = "#ffffff";
+          c2.shadowColor = "rgba(15,23,42,0.55)";
+          c2.shadowBlur = 3;
+          c2.font = "800 " + fontSize + "px 'Plus Jakarta Sans', system-ui, sans-serif";
+          c2.textAlign = "right";
+          c2.textBaseline = "middle";
+          c2.fillText(lbl, r - 12, 0);
+          c2.restore();
+        }
+        // Subtle glossy sheen overlay
+        if (typeof c2.createRadialGradient === "function") {
+          var sheen = c2.createRadialGradient(cx - 48, cy - 58, 10, cx, cy, r);
+          sheen.addColorStop(0, "rgba(255,255,255,0.20)");
+          sheen.addColorStop(0.5, "rgba(255,255,255,0.03)");
+          sheen.addColorStop(1, "rgba(15,23,42,0.18)");
+          c2.beginPath(); c2.arc(cx, cy, r, 0, Math.PI * 2);
+          c2.fillStyle = sheen; c2.fill();
+        }
+
+        // Crisp inner ring around hub
+        c2.beginPath(); c2.arc(cx, cy, 42, 0, Math.PI * 2);
+        c2.strokeStyle = "rgba(255,255,255,0.65)";
+        c2.lineWidth = 2.5; c2.stroke();
+        c2.restore();
       }
-      drawWheel(angle);
-      root.querySelector("#btnSpinWheel").addEventListener("click", function () {
-        if (!pool.length) return;
-        var extra = Math.PI * 6 + Math.random() * Math.PI * 2;
-        var start = angle, target = angle + extra, t0 = performance.now();
+
+      drawWheel(wAngle);
+
+      function triggerSpin() {
+        if (wSpinning || !wPool.length) return;
+        wSpinning = true;
+        var winIdxPool = Math.floor(Math.random() * wPool.length);
+        var winner = wPool[winIdxPool];
+        displaySlices = pickDisplaySlices(wPool, winner);
+        var winSliceIdx = displaySlices.findIndex(function (d) { return d.name === winner.name && d.nis === winner.nis; });
+        if (winSliceIdx < 0) winSliceIdx = 0;
+
+        var slice = (Math.PI * 2) / displaySlices.length;
+        // Pointer sits at angle 0 (right side, 3 o'clock). Center winner slice exactly at 0.
+        var desiredCenter = winSliceIdx * slice + slice / 2;
+        var targetNorm = (Math.PI * 2 - desiredCenter) % (Math.PI * 2);
+        var curNorm = ((wAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        var deltaNorm = (targetNorm - curNorm + Math.PI * 2) % (Math.PI * 2);
+        var fullTurns = Math.PI * 2 * (7 + Math.floor(Math.random() * 3));
+        var startA = wAngle;
+        var targetA = startA + fullTurns + deltaNorm;
+        var dur = 4200;
+        var t0 = performance.now();
+
+        var bezel = root.querySelector("#wheelBezel");
+        var ptr = root.querySelector("#wheelPointer");
+        var btnSpin = root.querySelector("#btnSpinWheel");
+        var hubBtn = root.querySelector("#btnWheelHub");
+        var winCard = root.querySelector("#wheelWinnerCard");
+        if (bezel) bezel.classList.add("is-spinning");
+        if (bezel) bezel.classList.remove("is-celebrate");
+        if (winCard) winCard.classList.remove("is-won");
+        if (btnSpin) btnSpin.disabled = true;
+        if (hubBtn) hubBtn.disabled = true;
+        var kEl = root.querySelector("#wheelWinKicker");
+        var rEl = root.querySelector("#wheelPickResult");
+        var mEl = root.querySelector("#wheelWinMeta");
+        if (kEl) kEl.textContent = "SEDANG MENGUNDI...";
+        if (rEl) rEl.textContent = "Mengacak secara adil…";
+        if (mEl) mEl.textContent = "Siapa yang akan terpilih dari " + wPool.length + " siswa?";
+
         function frame(now) {
-          var p = Math.min(1, (now - t0) / 1400);
-          var ease = 1 - Math.pow(1 - p, 3);
-          angle = start + (target - start) * ease;
-          drawWheel(angle);
-          if (p < 1) requestAnimationFrame(frame);
-          else {
-            var slice = (Math.PI * 2) / pool.length;
-            var norm = ((Math.PI * 2 - (angle % (Math.PI * 2))) + Math.PI * 2) % (Math.PI * 2);
-            var idx = Math.floor(norm / slice) % pool.length;
-            var winner = pool.splice(idx, 1)[0];
-            ctx.wheelPool = pool;
-            root.querySelector("#wheelPickResult").textContent = "Terpilih: " + winner + " (sisa " + pool.length + ")";
-            if (!pool.length) ctx.wheelPool = st.students.map(function (s) { return s.name; });
+          var p = Math.min(1, (now - t0) / dur);
+          var ease = 1 - Math.pow(1 - p, 5);
+          wAngle = startA + (targetA - startA) * ease;
+          drawWheel(wAngle);
+
+          var normNow = ((Math.PI * 2 - (wAngle % (Math.PI * 2))) + Math.PI * 2) % (Math.PI * 2);
+          var curSlice = Math.floor(normNow / slice) % displaySlices.length;
+          if (curSlice !== wLastIdx) {
+            wLastIdx = curSlice;
+            if (ptr) {
+              ptr.classList.remove("is-tick");
+              void ptr.offsetWidth;
+              ptr.classList.add("is-tick");
+            }
+            if (p < 0.96) playWheelTone(420 + (1 - p) * 280, 0.04, "triangle", 0.032);
+          }
+
+          if (p < 1) {
+            requestAnimationFrame(frame);
+          } else {
+            wSpinning = false;
+            if (bezel) bezel.classList.remove("is-spinning");
+            if (bezel) bezel.classList.add("is-celebrate");
+            if (btnSpin) btnSpin.disabled = false;
+            if (hubBtn) hubBtn.disabled = false;
+
+            // Remove chosen student from pool (fair non-repeat!)
+            wPool.splice(winIdxPool, 1);
+            ctx.wheelPoolItems = wPool;
+            if (!ctx.wheelPickedHist) ctx.wheelPickedHist = [];
+            ctx.wheelPickedHist.unshift(winner);
+
+            if (kEl) kEl.textContent = "TERPILIH ✓";
+            if (rEl) rEl.textContent = winner.name;
+            if (mEl) mEl.textContent = "Kelas " + (winner.className || "-") + (winner.nis && winner.nis !== "-" ? " • NIS " + winner.nis : "") + " • Sisa " + wPool.length + " siswa";
+            if (winCard) winCard.classList.add("is-won");
+            playFanfare();
+            burstConfetti();
+
+            var histWrap = root.querySelector("#wheelHistWrap");
+            var histChips = root.querySelector("#wheelHistChips");
+            if (histWrap && histChips) {
+              histWrap.style.display = "";
+              histWrap.querySelector(".wheel-hist-title").textContent = "Riwayat Terpilih (" + ctx.wheelPickedHist.length + "):";
+              histChips.innerHTML = ctx.wheelPickedHist.slice(0, 14).map(function (h, hi) {
+                return '<span class="wheel-hist-chip">#' + (ctx.wheelPickedHist.length - hi) + ' ' + S.esc(h.name) + ' <small>(' + S.esc(h.className) + ')</small></span>';
+              }).join("");
+            }
+            if (!wPool.length) {
+              if (mEl) mEl.textContent = "Semua siswa sudah mendapat giliran! Daftar otomatis siap di-reset.";
+              var curCls = ctx.wheelClass || "ALL";
+              var resetBase = st.students.length
+                ? st.students.map(function (s) { return { name: s.name, className: s.className || "-", nis: s.nis || "-" }; })
+                : ["Aisyah", "Bagas", "Citra", "Dimas", "Eka", "Fajar"].map(function (nm, idx) { return { name: nm, className: "Demo", nis: "D0" + (idx + 1) }; });
+              ctx.wheelPoolItems = curCls === "ALL" ? resetBase : resetBase.filter(function (x) { return x.className === curCls; });
+            }
           }
         }
         requestAnimationFrame(frame);
+      }
+
+      root.querySelector("#btnSpinWheel").addEventListener("click", triggerSpin);
+      var hubEl = root.querySelector("#btnWheelHub");
+      if (hubEl) hubEl.addEventListener("click", triggerSpin);
+      var clsSel = root.querySelector("#wheelClassFilter");
+      if (clsSel) clsSel.addEventListener("change", function () {
+        ctx.wheelClass = clsSel.value;
+        ctx.wheelPoolKey = null;
+        ctx.render();
+      });
+      var sndBtn = root.querySelector("#wheelSoundToggle");
+      if (sndBtn) sndBtn.addEventListener("click", function () {
+        ctx.wheelSound = (ctx.wheelSound === false);
+        sndBtn.textContent = ctx.wheelSound ? "Suara: ON" : "Suara: OFF";
       });
       root.querySelector("#btnResetWheel").addEventListener("click", function () {
-        ctx.wheelPool = st.students.length ? st.students.map(function (s) { return s.name; }) : ["Aisyah", "Bagas", "Citra", "Dimas", "Eka", "Fajar"];
+        ctx.wheelPoolKey = null;
+        ctx.wheelPickedHist = [];
         ctx.render();
       });
     }
@@ -4108,6 +4387,7 @@
           '<div class="kpi-box"><div class="kpi-label">Kehadiran Tercatat</div><div class="kpi-val" style="font-size:1rem;">' + hCnt + ' Hadir • ' + siCnt + ' S/I</div></div>' +
           '</div><div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;"><a class="btn-outline btn-sm" href="cek.html?data=' + encodeURIComponent(qrStu) + '">Verifikasi Keaslian Laporan QR (cek.html)</a>' +
           (stuForCard.nisn ? '<button type="button" class="btn-outline btn-sm" id="btnOrtuCopyNisn" data-nisn="' + S.esc(stuForCard.nisn) + '">Salin NISN Saya (' + S.esc(stuForCard.nisn) + ')</button>' : '') +
+          '<button type="button" class="btn-primary btn-sm" id="btnOrtuPrintKtpCard">' + ico("idCard", 14) + ' Cetak Kartu Saya (Ukuran KTP)</button>' +
           '</div></div>';
       }
       var pipStuHref = stuForCard && stuForCard.nisn ? ("pip/index.html?mode=lapor&nisn=" + encodeURIComponent(stuForCard.nisn)) : "pip/index.html?mode=lapor";
@@ -4892,6 +5172,13 @@
       }
       ui().toast("NISN Disalin", "NISN " + val + " siap ditempel di SIPINTAR PIP.", "DISALIN");
     });
+
+    var btnOrtuPrintKtpCard = root.querySelector("#btnOrtuPrintKtpCard");
+    if (btnOrtuPrintKtpCard && stuForCard && typeof S.openStudentCardsPrint === "function") {
+      btnOrtuPrintKtpCard.addEventListener("click", function () {
+        S.openStudentCardsPrint({ students: [stuForCard], mode: "A4-P-2x5", cutMarks: true, titleSuffix: stuForCard.className || "Siswa" });
+      });
+    }
 
     var btnOrtuSaveWa = root.querySelector("#btnOrtuSaveWa");
     if (btnOrtuSaveWa && typeof S.completeStudentPortalAccess === "function") {
