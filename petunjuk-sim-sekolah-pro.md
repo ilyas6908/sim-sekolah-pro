@@ -1,6 +1,6 @@
 # Petunjuk Penggunaan Lengkap — SIM Sekolah Pro
 
-> **Versi Dokumen:** `v3.38.6` • **Build:** `106` • **Diperbarui:** `2026-12-31`  
+> **Versi Dokumen:** `v3.38.7` • **Build:** `107` • **Diperbarui:** `2026-12-31`  
 > **URL Aplikasi Live:** <https://sim-sekolah-pro.vercel.app>  
 > **Repositori GitHub:** <https://github.com/ilyas6908/sim-sekolah-pro>  
 > **Aplikasi Terafiliasi:**
@@ -239,6 +239,7 @@ Untuk menghindari copy-paste terpotong di Apps Script, gunakan 4 file ringan di 
 
 | Versi | Build | Tanggal | Pembaruan Utama |
 | :--- | :---: | :---: | :--- |
+| **`v3.38.7`** | `107` | 2026-12-31 | Jaminan non-destruktif **`Sampul Hal. 1`** saat pratinjau PDF asli (file PDF/iframe tidak disentuh + catatan jelas) dan sinkronisasi penuh `bin-deeplearning.js`, `perangkat-importer.js` (fokus PDF/Excel), & `omr-bindl.css` ke **`26. SmartEdu One (v56, ?v=56)`**. |
 | **`v3.38.6`** | `106` | 2026-12-31 | Fokus impor Bank Modul Ajar ke **PDF & Excel (`.xlsx/.xls/.csv`)**: hapus `.doc/.docx` dari UI & filter unggahan + tolak dengan pesan edukasi simpan sebagai PDF. Ekspor Word `.doc` & template Surat Resmi tetap utuh. |
 | **`v3.38.5`** | `105` | 2026-12-31 | **Promes Kunci Sel Merah + Auto-Shift Pratinjau & Sampul Hal. 1 Live (`prota-promes-engine.js v1.3.0`):** otomatis menggeser angka JP lama keluar dari kolom merah (Juli 1–2 → mulai Juli 3) saat Pratinjau/Cetak/Word/Excel, mengunci input angka di sel merah namun tetap membolehkan keterangan teks (`Libur Semester 1/2`, `MPLS`, `STS`, `SAS`, `ASAT`, dll.), plus **`Sampul Hal. 1` + pilihan `Sampul #1–#6`** tampil live di Pratinjau/PDF/Word tanpa mengubah dokumen asli (file asli tetap murni). |
 | **`v3.38.4`** | `104` | 2026-12-31 | **Promes Minggu Efektif & Warna Merah Samar (`prota-promes-engine.js v1.2.0`):** deteksi header minggu kosong/libur (`L/MPLS/STS/SAS/ASAT/RPT`), geser JP otomatis (mis. Juli 1–2 kosong → mulai Juli 3), shading merah samar di Pratinjau/PDF/Word/Excel, **Grid Toggle minggu per bulan**, Preset Jul 1–2, Sinkron Kalender Sekolah, indikator kecukupan JP, serta sinkron ke `26. SmartEdu One (v54)`. |

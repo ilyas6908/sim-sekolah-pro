@@ -1,13 +1,19 @@
 {
-  "version": "3.38.6",
-  "build": 106,
+  "version": "3.38.7",
+  "build": 107,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-31",
   "releaseDate": "2026-12-31",
   "highlights": [
-    "**Fokus Impor Bank Modul ke PDF & Excel (`v3.38.6`)**: menghapus impor `.doc/.docx` dari UI & pemilih file Bank Modul Ajar agar tata letak dokumen selalu 100% rapi. Simpan file Word sebagai PDF terlebih dahulu, lalu impor bersama Excel (`.xlsx/.xls/.csv`) atau JSON."
+    "**Sampul Hal. 1 Non-Destruktif Dijamin Utuh & Sinkron Penuh `26. SmartEdu One` (`v3.38.7` / `SE26 v56`)**: penambahan **`Sampul Hal. 1`** (`#1–#6`) pada Bank Modul dijamin **tidak mengubah file PDF/dokumen asli** (ditambah keterangan eksplisit saat mode PDF asli dibuka). Seluruh fitur terbaru (`bin-deeplearning.js`, `perangkat-importer.js` fokus PDF & Excel, `omr-bindl.css`, & cache-busting `?v=56`) kini **100% sinkron** di **`26. SmartEdu One`**."
   ],
   "history": [
+    {
+      "version": "3.38.7",
+      "build": 107,
+      "date": "2026-12-31",
+      "notes": "Perkuat guard non-destruktif Sampul Hal. 1 saat pratinjau PDF asli (iframe tidak tersentuh, catatan eksplisit di #bm_pr_mode_note, persistensi saat pindah mode) dan sinkronkan penuh bin-deeplearning.js, perangkat-importer.js (fokus PDF & Excel) & omr-bindl.css ke 26. SmartEdu One (v56, ?v=56)."
+    },
     {
       "version": "3.38.6",
       "build": 106,

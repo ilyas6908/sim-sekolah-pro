@@ -2126,6 +2126,7 @@
             paperEl.innerHTML = standardBody;
             if (modeNote) { modeNote.style.display = 'none'; modeNote.textContent = ''; }
             syncPreviewSign();
+            if (typeof renderCoverOverlayLive === 'function') renderCoverOverlayLive();
           }
 
           if (modeWrap) {
@@ -2149,6 +2150,7 @@
               }
               if (loadedAsset) paintMode('orig');
               else paintMode('std');
+              if (typeof renderCoverOverlayLive === 'function') renderCoverOverlayLive();
             }).catch(function () { paintMode('std'); });
           }
 
@@ -2174,13 +2176,21 @@
           var prCoverChk = el.querySelector('#bm_pr_cover');
           var prCoverTpl = el.querySelector('#bm_pr_cover_tpl');
           var renderCoverOverlayLive = function () {
-            if (!paperEl || paperEl.querySelector('iframe')) return;
+            if (!paperEl) return;
             var oldWrap = paperEl.querySelector('#bm_pr_cover_wrap');
             if (oldWrap && oldWrap.parentNode) oldWrap.parentNode.removeChild(oldWrap);
             var inc = Boolean(prCoverChk && prCoverChk.checked);
             var tid = prCoverTpl ? (parseInt(prCoverTpl.value, 10) || 1) : 1;
             saveCoverPrefs(inc, tid);
             if (!inc) return;
+            // Non-destructive guard: NEVER modify native uploaded PDF Blob/iframe!
+            if (paperEl.querySelector('iframe')) {
+              if (modeNote) {
+                modeNote.style.display = 'block';
+                modeNote.textContent = 'Sampul Hal. 1 bersifat terpisah (TIDAK mengubah file PDF asli). Klik "Unduh File Asli" untuk PDF murni, atau pilih mode "Standar SIM" / "Unduh Word (.doc)" untuk menyertakan halaman sampul.';
+              }
+              return;
+            }
             var cvHtml = buildCoverOverlayHtml(doc, sch, tid);
             if (!cvHtml) return;
             var div = document.createElement('div');
