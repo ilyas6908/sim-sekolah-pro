@@ -779,6 +779,14 @@
     else if (totalCols === 6) tableCls += ' kktp-table';
     else if (totalCols === 4) tableCls += ' atp-table';
 
+    var inactiveColSet = {};
+    if (totalCols >= 12 && global.SimProtaPromesEngine && typeof global.SimProtaPromesEngine.detectPromesBlockedWeeks === 'function') {
+      try {
+        var blkMeta = global.SimProtaPromesEngine.detectPromesBlockedWeeks({ cols: totalCols, rows: rows, inactiveWeeks: blockOrRows && blockOrRows.inactiveWeeks });
+        if (blkMeta && blkMeta.blockedSet) inactiveColSet = blkMeta.blockedSet;
+      } catch (e) {}
+    }
+
     var spanLeft = [];
     for (var z = 0; z < totalCols; z++) spanLeft.push(0);
 
@@ -827,7 +835,15 @@
             else clsList.push('col-jp');
           }
         }
+        var styleStr = '';
+        if (totalCols >= 12 && cp.colspan === 1 && !cp.isGroup && logicalCol >= 2 && inactiveColSet[logicalCol - 2]) {
+          clsList.push('promes-wk-inactive');
+          styleStr = tag === 'th'
+            ? ' style="background:#fecaca;color:#991b1b;"'
+            : ' style="background:#fee2e2;color:#991b1b;"';
+        }
         if (clsList.length > 0) attrs += ' class="' + clsList.join(' ') + '"';
+        attrs += styleStr;
 
         trHtml += '<' + tag + attrs + '>' + formatRichTextHtml(cp.text) + '</' + tag + '>';
 
@@ -2256,9 +2272,13 @@
               });
             } else if (jVal === 'Promes') {
               var parts = [];
+              var jpwNow = PPE.parseJpNum((root.querySelector('#pm_jpw') || {}).value) || PPE.getDefaultJpPerWeek((root.querySelector('#bf_mapel') || {}).value || draft.mapel || 'Bahasa Indonesia');
               tablesState.forEach(function (tbl, ti) {
                 if (!PPE.isPromesTable(tbl)) return;
                 var info = PPE.recalcPromesTable(tbl);
+                var blkNow = typeof PPE.detectPromesBlockedWeeks === 'function' ? PPE.detectPromesBlockedWeeks(tbl) : { effectiveCount: 0, blockedList: [] };
+                var capJp = Math.round((blkNow.effectiveCount || 0) * jpwNow * 100) / 100;
+                var diffJp = Math.round((capJp - info.totalAllocJp) * 100) / 100;
                 if (info.totalRowIdx >= 0) {
                   var row = tbl.rows[info.totalRowIdx];
                   for (var ci = 1; ci < row.length; ci++) {
@@ -2266,11 +2286,13 @@
                     if (inp) inp.value = (row[ci] && typeof row[ci] === 'object') ? String(row[ci].t || '') : String(row[ci] || '');
                   }
                 }
-                var clr = (info.totalAllocJp > 0 && info.distributedJp === info.totalAllocJp) ? '#10b981' : '#f59e0b';
-                parts.push((ti === 0 ? 'Ganjil' : 'Genap') + ': <strong style="color:' + clr + '">' + info.distributedJp + '/' + info.totalAllocJp + ' JP</strong>');
+                var okMatch = info.totalAllocJp > 0 && info.distributedJp === info.totalAllocJp && diffJp >= 0;
+                var clr = okMatch ? '#10b981' : '#f59e0b';
+                var capNote = diffJp < 0 ? (' (&#9888; kurang ' + Math.abs(diffJp) + ' JP)') : (okMatch ? ' &#10003;' : '');
+                parts.push((ti === 0 ? 'Ganjil' : 'Genap') + ': ' + (blkNow.effectiveCount || 0) + ' mgg &times; ' + jpwNow + ' JP = <strong>' + capJp + '</strong> | Terdistribusi <strong style="color:' + clr + '">' + info.distributedJp + '/' + info.totalAllocJp + ' JP</strong>' + capNote);
               });
               var pStat = root.querySelector('#bf_promes_stat');
-              if (pStat && parts.length) pStat.innerHTML = parts.join(' · ');
+              if (pStat && parts.length) pStat.innerHTML = parts.join(' &nbsp;•&nbsp; ');
             }
           }
 
@@ -2386,22 +2408,114 @@
               };
               syncTotalInputsInDom();
             } else if (jVal === 'Promes') {
+              var buildWeekChipsHtml = function () {
+                if (typeof PPE.getPromesWeekMeta !== 'function') return '';
+                var chunks = [];
+                tablesState.forEach(function (tbl, ti) {
+                  if (!PPE.isPromesTable(tbl)) return;
+                  var meta = PPE.getPromesWeekMeta(tbl);
+                  var byMo = {};
+                  var moOrder = [];
+                  meta.forEach(function (m) {
+                    if (!byMo[m.month]) { byMo[m.month] = []; moOrder.push(m.month); }
+                    byMo[m.month].push(m);
+                  });
+                  var semLbl = ti === 0 ? 'Ganjil (Jul–Des)' : 'Genap (Jan–Jun)';
+                  var moHtml = moOrder.map(function (mn) {
+                    var shortMo = mn.slice(0, 3);
+                    var chips = byMo[mn].map(function (wk) {
+                      var titleTxt = mn + ' Mgg ' + wk.weekNum + (wk.active ? ' (Aktif — klik untuk non-aktifkan)' : (' (Non-aktif: ' + wk.reason + ' — klik untuk aktifkan)'));
+                      var txt = wk.active ? String(wk.weekNum) : (wk.reason && wk.reason !== 'NON-AKTIF' && wk.reason.length <= 4 ? wk.reason : '✕');
+                      return '<button type="button" class="promes-wk-chip' + (wk.active ? '' : ' is-off') + '" data-pwt-ti="' + ti + '" data-pwt-wk="' + wk.index + '" title="' + escHtml(titleTxt) + '">' + escHtml(txt) + '</button>';
+                    }).join('');
+                    return '<span class="promes-wk-month"><strong>' + escHtml(shortMo) + '</strong>' + chips + '</span>';
+                  }).join('');
+                  chunks.push('<div style="margin-top:4px;"><div style="font-size:10.5px;font-weight:700;color:var(--mu);margin-bottom:2px;">' + semLbl + ' (hijau = efektif, merah = non-aktif / merah samar di cetak):</div><div class="promes-wk-chip-grid">' + moHtml + '</div></div>');
+                });
+                return chunks.join('');
+              };
+
               jpPanel.innerHTML =
                 '<div style="margin-top:12px;padding:11px 12px;border-radius:12px;border:1.5px solid rgba(56,189,248,.45);background:rgba(56,189,248,.08);">' +
                 '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
-                '<strong style="font-size:0.86rem;">&#9889; Distribusi JP Otomatis Program Semester (Promes)</strong>' +
-                '<span id="bf_promes_stat" style="font-size:0.78rem;"></span></div>' +
-                '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:8px;">' +
+                '<strong style="font-size:0.86rem;">&#9889; Pengaturan Minggu Efektif &amp; Distribusi JP Otomatis (Promes)</strong>' +
+                '<span id="bf_promes_stat" style="font-size:0.75rem;"></span></div>' +
+                '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;margin-bottom:8px;">' +
                 '<div><label style="font-size:11px;">JP/Minggu</label><input type="number" min="1" max="12" class="inp sm" id="pm_jpw" value="' + defJpw + '"></div>' +
-                '<div><label style="font-size:11px;">Mulai Mgg Ke-</label><input type="number" min="1" max="20" class="inp sm" id="pm_start" value="1"></div>' +
-                '<div><label style="font-size:11px;">Blokir Ganjil (mgg)</label><input type="text" class="inp sm" id="pm_blk1" placeholder="mis. 13,14,25,26"></div>' +
+                '<div><label style="font-size:11px;">Label Saat Non-Aktif</label><select class="inp sm" id="pm_inactive_lbl"><option value="">Kosong (Merah Samar)</option><option value="L">L (Libur)</option><option value="MPLS">MPLS</option><option value="STS">STS / UTS</option><option value="SAS">SAS / UAS</option><option value="ASAT">ASAT / PAT</option><option value="RPT">RPT / Classmeeting</option></select></div>' +
+                '<div><label style="font-size:11px;">Blokir Ganjil (mgg)</label><input type="text" class="inp sm" id="pm_blk1" placeholder="mis. 1,2,13,25"></div>' +
                 '<div><label style="font-size:11px;">Blokir Genap (mgg)</label><input type="text" class="inp sm" id="pm_blk2" placeholder="mis. 12,13,24,25"></div>' +
                 '</div>' +
-                '<div class="row-wrap" style="gap:6px;">' +
+                '<div id="pm_week_toggles">' + buildWeekChipsHtml() + '</div>' +
+                '<div class="row-wrap" style="gap:6px;margin-top:6px;">' +
                 '<button type="button" class="btn sm btn-sky" id="pm_btn_pull">&larr; Tarik &amp; Distribusi dari Prota</button>' +
                 '<button type="button" class="btn sm btn-p" id="pm_btn_redist">Distribusi Ulang Minggu</button>' +
+                '<button type="button" class="btn sm" id="pm_btn_preset_jul">Preset Jul 1–2 Libur</button>' +
+                '<button type="button" class="btn sm" id="pm_btn_sync_cal">Sinkron Kalender Sekolah</button>' +
                 '<button type="button" class="btn sm" id="pm_btn_sum">Hitung Jumlah Jam</button>' +
                 '</div></div>';
+
+              var wkHost = jpPanel.querySelector('#pm_week_toggles');
+              var refreshPromesAll = function () {
+                var jpw = PPE.parseJpNum((root.querySelector('#pm_jpw') || {}).value) || defJpw;
+                var blk1 = parseWeekIdxList((root.querySelector('#pm_blk1') || {}).value);
+                var blk2 = parseWeekIdxList((root.querySelector('#pm_blk2') || {}).value);
+                var warnings = [];
+                tablesState.forEach(function (tbl, ti) {
+                  if (!PPE.isPromesTable(tbl)) return;
+                  var rd = PPE.distributeProtaToPromesTable(tbl, null, {
+                    jpPerWeek: jpw,
+                    blockedWeeks: ti === 0 ? blk1 : blk2
+                  });
+                  if (rd && rd.shortfallJp > 0) warnings.push((ti === 0 ? 'Ganjil' : 'Genap') + ' kurang ' + rd.shortfallJp + ' JP');
+                });
+                if (wkHost) wkHost.innerHTML = buildWeekChipsHtml();
+                tblHost.innerHTML = renderEditableTablesHtml(tablesState);
+                syncTotalInputsInDom();
+                if (warnings.length) ctx.toast('Perhatian kapasitas: ' + warnings.join(', ') + '. Aktifkan minggu tambahan.', 'err');
+              };
+
+              if (wkHost) {
+                wkHost.addEventListener('click', function (ev) {
+                  var chip = ev.target.closest('.promes-wk-chip');
+                  if (!chip) return;
+                  var ti = parseInt(chip.getAttribute('data-pwt-ti'), 10);
+                  var wk = parseInt(chip.getAttribute('data-pwt-wk'), 10);
+                  var tbl = tablesState[ti];
+                  if (!tbl || typeof PPE.setPromesWeekActive !== 'function') return;
+                  var turnOn = chip.classList.contains('is-off');
+                  var lbl = ((root.querySelector('#pm_inactive_lbl') || {}).value || '').trim();
+                  PPE.setPromesWeekActive(tbl, wk, turnOn, lbl);
+                  refreshPromesAll();
+                });
+              }
+
+              var btnPresetJul = jpPanel.querySelector('#pm_btn_preset_jul');
+              if (btnPresetJul) btnPresetJul.onclick = function () {
+                var pm0 = tablesState.find(function (t) { return PPE.isPromesTable(t); });
+                if (!pm0 || typeof PPE.setPromesWeekActive !== 'function') return;
+                PPE.setPromesWeekActive(pm0, 0, false, '');
+                PPE.setPromesWeekActive(pm0, 1, false, '');
+                refreshPromesAll();
+                ctx.toast('Juli minggu ke-1 & ke-2 ditandai non-aktif (merah samar) — JP otomatis bergeser ke minggu ke-3!', 'ok');
+              };
+
+              var btnSyncCal = jpPanel.querySelector('#pm_btn_sync_cal');
+              if (btnSyncCal) btnSyncCal.onclick = function () {
+                var agendas = (global.SimStore && typeof global.SimStore.getState === 'function' && global.SimStore.getState().agendas) || [];
+                if (typeof PPE.extractCalendarBlockedWeeks !== 'function') return;
+                var hitCnt = 0;
+                tablesState.forEach(function (tbl, ti) {
+                  if (!PPE.isPromesTable(tbl)) return;
+                  var map = PPE.extractCalendarBlockedWeeks(agendas, ti === 1);
+                  Object.keys(map).forEach(function (wkStr) {
+                    PPE.setPromesWeekActive(tbl, parseInt(wkStr, 10), false, map[wkStr]);
+                    hitCnt++;
+                  });
+                });
+                refreshPromesAll();
+                ctx.toast(hitCnt > 0 ? ('Sinkron kalender selesai: ' + hitCnt + ' minggu libur/STS/SAS diterapkan & JP digeser otomatis!') : 'Tidak ada agenda libur/STS/SAS di Kalender Sekolah.', hitCnt > 0 ? 'ok' : 'info');
+              };
 
               var btnPull = jpPanel.querySelector('#pm_btn_pull');
               if (btnPull) btnPull.onclick = function () {
@@ -2413,7 +2527,6 @@
                 if (!pTbl) return ctx.toast('Tabel Prota tidak ditemukan.', 'err');
                 var pInfo = PPE.analyzeProtaTable(pTbl);
                 var jpw = PPE.parseJpNum((root.querySelector('#pm_jpw') || {}).value) || PPE.getDefaultJpPerWeek(curMapel);
-                var sWk = Math.max(0, (parseInt((root.querySelector('#pm_start') || {}).value, 10) || 1) - 1);
                 var blk1 = parseWeekIdxList((root.querySelector('#pm_blk1') || {}).value);
                 var blk2 = parseWeekIdxList((root.querySelector('#pm_blk2') || {}).value);
                 var usedMap = {};
@@ -2422,39 +2535,28 @@
                   if (!PPE.isPromesTable(tbl)) return;
                   var rD = PPE.distributeProtaToPromesTable(tbl, pInfo.entries, {
                     jpPerWeek: jpw,
-                    startWeek: ti === 0 ? sWk : 0,
                     blockedWeeks: ti === 0 ? blk1 : blk2,
                     usedMap: usedMap
                   });
                   totalMatched += rD.matched || 0;
                 });
+                if (wkHost) wkHost.innerHTML = buildWeekChipsHtml();
                 tblHost.innerHTML = renderEditableTablesHtml(tablesState);
                 syncTotalInputsInDom();
-                ctx.toast('Tarik dari Prota selesai: ' + totalMatched + ' TP terdistribusi otomatis!', 'ok');
+                ctx.toast('Tarik dari Prota selesai: ' + totalMatched + ' TP terdistribusi mengikuti minggu efektif!', 'ok');
               };
               var btnRedist = jpPanel.querySelector('#pm_btn_redist');
               if (btnRedist) btnRedist.onclick = function () {
-                var jpw = PPE.parseJpNum((root.querySelector('#pm_jpw') || {}).value) || 4;
-                var sWk = Math.max(0, (parseInt((root.querySelector('#pm_start') || {}).value, 10) || 1) - 1);
-                var blk1 = parseWeekIdxList((root.querySelector('#pm_blk1') || {}).value);
-                var blk2 = parseWeekIdxList((root.querySelector('#pm_blk2') || {}).value);
-                tablesState.forEach(function (tbl, ti) {
-                  if (!PPE.isPromesTable(tbl)) return;
-                  PPE.distributeProtaToPromesTable(tbl, null, {
-                    jpPerWeek: jpw,
-                    startWeek: ti === 0 ? sWk : 0,
-                    blockedWeeks: ti === 0 ? blk1 : blk2
-                  });
-                });
-                tblHost.innerHTML = renderEditableTablesHtml(tablesState);
-                syncTotalInputsInDom();
-                ctx.toast('Alokasi JP berhasil didistribusikan ulang ke kolom minggu.', 'ok');
+                refreshPromesAll();
+                ctx.toast('Alokasi JP berhasil digeser mengikuti minggu efektif aktif.', 'ok');
               };
               var btnPSum = jpPanel.querySelector('#pm_btn_sum');
               if (btnPSum) btnPSum.onclick = function () {
                 syncTotalInputsInDom();
                 ctx.toast('Jumlah jam per minggu & total semester dihitung ulang.', 'ok');
               };
+              var jpwInp = jpPanel.querySelector('#pm_jpw');
+              if (jpwInp) jpwInp.addEventListener('change', syncTotalInputsInDom);
               syncTotalInputsInDom();
             } else {
               jpPanel.innerHTML = '';

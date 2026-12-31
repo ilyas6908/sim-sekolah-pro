@@ -1,6 +1,6 @@
 # Petunjuk Penggunaan Lengkap — SIM Sekolah Pro
 
-> **Versi Dokumen:** `v3.38.3` • **Build:** `103` • **Diperbarui:** `2026-12-31`  
+> **Versi Dokumen:** `v3.38.4` • **Build:** `104` • **Diperbarui:** `2026-12-31`  
 > **URL Aplikasi Live:** <https://sim-sekolah-pro.vercel.app>  
 > **Repositori GitHub:** <https://github.com/ilyas6908/sim-sekolah-pro>  
 > **Aplikasi Terafiliasi:**
@@ -95,7 +95,7 @@ SIM Sekolah Pro mendukung **HP Android, iPhone/iPad (iOS), Tablet, Laptop, PC, d
 ### 4.1 RPP+ & Perangkat Ajar (`rpp`)
 - **Sub-tab:** `editor`, `koleksi`, `cpbank`, `impor`, `sampul`.
 - **Bank Lengkap 267+ Dokumen:** 14 mata pelajaran Fase D (Kelas VII, VIII, IX) lengkap CP, ATP, Prota, Promes, KKTP, Modul Ajar.
-- **Prota–Promes JP Otomatis:** atur alokasi JP di Prota → otomatis terdistribusi ke minggu efektif Promes lengkap dengan **TOTAL otomatis** untuk semua mapel Kelas VII–IX.
+- **Prota–Promes JP Otomatis & Minggu Efektif (`v3.38.4`):** atur alokasi JP di Prota → otomatis terdistribusi ke minggu efektif Promes lengkap dengan **TOTAL otomatis**. Jika header minggu dikosongkan/ditandai (`L`, `MPLS`, `STS`, `SAS`, `ASAT`, `RPT`) — misalnya **Juli minggu ke-1 & ke-2** — kolom otomatis berwarna **merah samar** (di Pratinjau, PDF, Word `.doc`, & Excel `.xlsx`) dan **jam otomatis bergeser ke Juli minggu ke-3**. Tersedia **Grid Toggle minggu per bulan**, **Preset Jul 1–2 Libur**, **Sinkron Kalender Sekolah**, dan indikator kecukupan JP vs kebutuhan Prota.
 - **Impor PDF/DOCX/Excel Fidelity Vault:** file asli tersimpan di IndexedDB (maks. 12 MB/file), parsing OOXML kaya (warna, bold/italic, tabel, gambar, bingkai tipis *Opsi A*, tabel tanda tangan tanpa kotak berlebih), mode switcher **Dokumen Asli | Tampilan Rapi | Standar SIM**, tombol **Unduh File Asli**, serta editor tabel `textarea` multi-baris tinggi.
 - **Cetak Sampul (6 Template):** pilih tema visual sesuai mapel (ilustrasi siswa SMP per mapel), otomatis mengisi nama guru, NIP, mapel, dan sekolah.
 - **Tempat & Tanggal Dokumen Editable (Sticky Top Bar):** ubah kota & tanggal tanda tangan langsung dari bagian atas dokumen (default kota sekolah & hari ini, tersimpan di `localStorage`). Footer kanan *Diunduh/Dicetak* tetap mengikuti waktu asli.
@@ -239,6 +239,7 @@ Untuk menghindari copy-paste terpotong di Apps Script, gunakan 4 file ringan di 
 
 | Versi | Build | Tanggal | Pembaruan Utama |
 | :--- | :---: | :---: | :--- |
+| **`v3.38.4`** | `104` | 2026-12-31 | **Promes Minggu Efektif & Warna Merah Samar (`prota-promes-engine.js v1.2.0`):** deteksi header minggu kosong/libur (`L/MPLS/STS/SAS/ASAT/RPT`), geser JP otomatis (mis. Juli 1–2 kosong → mulai Juli 3), shading merah samar di Pratinjau/PDF/Word/Excel, **Grid Toggle minggu per bulan**, Preset Jul 1–2, Sinkron Kalender Sekolah, indikator kecukupan JP, serta sinkron ke `26. SmartEdu One (v54)`. |
 | **`v3.38.3`** | `103` | 2026-12-31 | Selaraskan label tab `4. Bank Modul DL (57+)` (ikon sparkle, 1 baris rapi) di mode Cloud SmartEdu One (`cloud.html` / `smartedu-views.js`) serta sinkron pembersih latar hitam/putih logo sekolah. |
 | **`v3.38.2`** | `102` | 2026-12-31 | Sistem **Anti-Duplikat Perangkat Ajar**: Smart Upsert (`Mapel+Kelas+Jenis`) di Prota/Promes Otomatis, Tambah Modul & Impor (deteksi file sama), filter default **`Terbaru (Anti-Dobel)`**, `Kelompok per Kelas`, badge versi (`v2 • Aktif` / `Digantikan`), dan tombol **`Rapikan Duplikat`** 1-klik ke Kotak Sampah 30 hari (arsip `🔒 Resmi` tetap utuh). |
 | **`v3.38.1`** | `101` | 2026-12-31 | Kotak pelacak wajah hidup + Kartu Label Identitas sesuai QR (`Nama, NIS, NISN, Kelas` + foto mini) di tahap `1/2`, *cooldown*, & `ABSENSI BERHASIL ✓`; animasi *check-pulse*; *mirror-aware* kamera depan (teks normal); font `clamp()` responsif HP kecil; hint QR >3 dtk; pembuatan `petunjuk-sim-sekolah-pro.md`. |
