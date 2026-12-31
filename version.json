@@ -1,13 +1,19 @@
 {
-  "version": "3.38.0",
-  "build": 100,
+  "version": "3.38.1",
+  "build": 101,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
-  "releasedAt": "2026-12-30",
-  "releaseDate": "2026-12-30",
+  "releasedAt": "2026-12-31",
+  "releaseDate": "2026-12-31",
   "highlights": [
-    "**Absensi Gerbang Auto-ON, Wajah+QR Paralel & Wake Lock (`v3.38.0`)**: kamera otomatis ON saat jam absensi aktif (dengan opt-in Kiosk per perangkat demi privasi), auto-OFF saat selesai, lewati Minggu/libur, mode **Wajah + QR Paralel**, bingkai oval hidup (teal → kuning → hijau), jeda antrean 1,6 dtk, Screen Wake Lock, Auto-Retry kamera 5 dtk, serta opsi **Hybrid Neural 128-D + Fallback 96-D**."
+    "**Kotak Wajah Hidup & Label Identitas QR (`v3.38.1`)**: saat wajah siswa muncul di kamera absensi, langsung tampil kartu label identitas lengkap sesuai QR Code (**Nama, NIS, NISN, Kelas + foto mini**) pada tahap mengenali (`1/2`), sudah tercatat (*cooldown*), hingga otomatis **`ABSENSI FACE BERHASIL ✓`** dengan animasi *check-pulse*, video depan *mirror-aware* (teks normal), responsif HP kecil, & pintas QR otomatis setelah 3 dtk belum cocok."
   ],
   "history": [
+    {
+      "version": "3.38.1",
+      "build": 101,
+      "date": "2026-12-31",
+      "notes": "Tambah kotak pelacak wajah hidup (#gateFaceBox) & kartu label identitas QR (#gateFaceTag) menampilkan Nama, NIS, NISN, Kelas + foto mini di semua tahap (1/2 mengenali, cooldown, berhasil). Tambah getStudentQrIdentity() sumber tunggal QR, animasi simGatePulse, mirror kamera depan (teks tetap normal), font clamp() responsif HP kecil, & hint QR otomatis >3 dtk belum cocok. Petunjuk Peran Guru diperbarui."
+    },
     {
       "version": "3.38.0",
       "build": 100,

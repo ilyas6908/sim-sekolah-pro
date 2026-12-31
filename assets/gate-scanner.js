@@ -1,7 +1,9 @@
 /* =========================================================================
- * SIM SEKOLAH PRO — MORNING GATE FACE & QR SCANNER (v3.38.0)
+ * SIM SEKOLAH PRO — MORNING GATE FACE & QR SCANNER (v3.38.1)
  * Hands-free dual engine:
  *  - Mode Hybrid (Wajah + QR Paralel), Face Only, or QR Only.
+ *  - Live AR face tracking box + QR-synced identity tag (Nama, NIS, NISN,
+ *    Kelas + mini foto) mirrored safely for front cameras.
  *  - Face Detection/Matching: Native FaceDetector (crop) + 96-D local
  *    luminance/gradient/color descriptor (100% offline on ALL devices)
  *    + optional lazy neural 128-D loader with automatic 96-D fallback
@@ -27,6 +29,7 @@
   var NEURAL_CDN_URL = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.14/dist/face-api.js";
 
   var _cooldownMap = {};
+  var _cooldownMeta = {};
   var _activeModal = null;
   var _activeStream = null;
   var _scanRaf = null;
@@ -250,6 +253,47 @@
     }
   }
 
+  function getStudentQrIdentity(stu) {
+    var s = stu || {};
+    var store = S();
+    var parsed = {};
+    if (store && typeof store.buildStudentQrPayload === "function" && typeof store.parseStudentQrPayload === "function") {
+      try {
+        var payload = store.buildStudentQrPayload(s);
+        parsed = store.parseStudentQrPayload(payload) || {};
+      } catch (e) { parsed = {}; }
+    }
+    return {
+      name: String(parsed.name || s.name || "-"),
+      nis: String(parsed.nis || s.nis || "-"),
+      nisn: String(parsed.nisn || s.nisn || "-"),
+      className: String(parsed.className || s.className || "-"),
+      thumb: String(s.faceThumb || "")
+    };
+  }
+
+  function ensureGateFxStyles() {
+    if (typeof document === "undefined" || !document.head || document.getElementById("simGateFxStyle")) return;
+    var st = document.createElement("style");
+    st.id = "simGateFxStyle";
+    st.textContent =
+      "@keyframes simGatePulse{0%{transform:scale(0.96);box-shadow:0 0 0 0 rgba(16,185,129,0.75);}60%{transform:scale(1.02);box-shadow:0 0 0 14px rgba(16,185,129,0);}100%{transform:scale(1);box-shadow:0 0 0 0 rgba(16,185,129,0);}}" +
+      ".sim-gate-face-box{position:absolute;pointer-events:none;border:3px solid #f59e0b;border-radius:14px;transition:left .14s linear,top .14s linear,width .14s linear,height .14s linear,border-color .2s ease;z-index:2;display:none;}" +
+      ".sim-gate-face-box.is-success{border-color:#10b981;animation:simGatePulse .65s ease-out 1;}" +
+      ".sim-gate-face-box.is-cooldown{border-color:#0ea5e9;}" +
+      ".sim-gate-face-box.is-warn{border-color:#fb923c;border-style:dashed;}" +
+      ".sim-gate-face-tag{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 8px);pointer-events:none;z-index:3;min-width:clamp(185px,58vw,285px);max-width:min(92vw,310px);padding:6px 10px;border-radius:12px;background:rgba(15,23,42,0.9);color:#f8fafc;border:2px solid #f59e0b;box-shadow:0 8px 24px rgba(0,0,0,0.45);backdrop-filter:blur(6px);display:none;align-items:center;gap:8px;text-align:left;line-height:1.25;font-size:clamp(0.66rem,2.4vw,0.76rem);}" +
+      ".sim-gate-face-tag.is-inside{top:10px;bottom:auto;}" +
+      ".sim-gate-face-tag.is-success{background:rgba(6,78,59,0.94);border-color:#34d399;animation:simGatePulse .65s ease-out 1;}" +
+      ".sim-gate-face-tag.is-cooldown{background:rgba(12,74,110,0.93);border-color:#38bdf8;}" +
+      ".sim-gate-face-tag.is-warn{background:rgba(124,45,18,0.9);border-color:#fb923c;}" +
+      ".sim-gate-face-tag img{width:clamp(34px,9vw,44px);height:clamp(34px,9vw,44px);border-radius:50%;object-fit:cover;border:2px solid rgba(255,255,255,0.9);flex-shrink:0;}" +
+      ".sim-gate-tag-badge{font-size:clamp(0.58rem,2vw,0.66rem);font-weight:800;letter-spacing:.04em;text-transform:uppercase;opacity:.95;}" +
+      ".sim-gate-tag-name{font-size:clamp(0.76rem,2.8vw,0.88rem);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px;}" +
+      ".sim-gate-tag-meta{font-size:clamp(0.62rem,2.1vw,0.71rem);opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px;}";
+    document.head.appendChild(st);
+  }
+
   function extractFaceFromCanvas(canvas) {
     return detectFaceBox(canvas).then(function (box) {
       var info = extractDescriptorFromCanvas(canvas, box);
@@ -260,6 +304,9 @@
         brightness: info.brightness,
         contrast: info.contrast,
         detectedNative: Boolean(box),
+        box: info.box,
+        srcWidth: canvas.width || 0,
+        srcHeight: canvas.height || 0,
         engine: box ? "native-crop+local96d" : "local96d"
       };
     });
@@ -421,7 +468,7 @@
     if (!store || !stu) return { ok: false, error: "Data siswa tidak ditemukan." };
     var nowMs = Date.now();
     if (!opts.skipCooldown && _cooldownMap[stu.id] && (nowMs - _cooldownMap[stu.id]) < COOLDOWN_MS) {
-      return { ok: false, cooldown: true, student: stu };
+      return { ok: false, cooldown: true, student: stu, lastMeta: _cooldownMeta[stu.id] || null };
     }
     _cooldownMap[stu.id] = nowMs;
 
@@ -493,11 +540,13 @@
 
     playGateChime(statusCode === "H");
     speakGreeting(stu, statusCode, hh + ":" + mm, gCfg.ttsBilingual !== false);
-    var toastMsg = "Nama: " + stu.name + " | NIS: " + (stu.nis || "-") + " | NISN: " + (stu.nisn || "-") + " | Kelas: " + (stu.className || "-") + " (" + timeStr + " • " + (statusCode === "T" ? ("Telat " + lateMin + " mnt") : "Tepat Waktu") + ")";
+    var idInfo = getStudentQrIdentity(stu);
+    _cooldownMeta[stu.id] = { timeStr: timeStr, status: statusCode, lateMinutes: lateMin, method: method || "QR" };
+    var toastMsg = "Nama: " + idInfo.name + " | NIS: " + idInfo.nis + " | NISN: " + idInfo.nisn + " | Kelas: " + idInfo.className + " (" + timeStr + " • " + (statusCode === "T" ? ("Telat " + lateMin + " mnt") : "Tepat Waktu") + ")";
     if (Ui() && typeof Ui().toast === "function") {
       Ui().toast("ABSENSI BERHASIL ✓ (" + method + ")", toastMsg, statusCode === "T" ? "TERLAMBAT" : "SUKSES");
     }
-    return { ok: true, record: rec, student: stu, lateMinutes: lateMin, offline: isOffline, tatibLogged: tatibLogged };
+    return { ok: true, record: rec, student: stu, identity: idInfo, lateMinutes: lateMin, offline: isOffline, tatibLogged: tatibLogged };
   }
 
   function computeMorningRecap(dateIso, classFilter) {
@@ -843,6 +892,7 @@
     opts = opts || {};
     var store = S();
     if (!store || typeof document === "undefined" || !document.body) return;
+    ensureGateFxStyles();
     closeGateModal();
     _autoOpened = Boolean(opts.autoOpened);
     _mode = (opts.mode === "qr" || opts.mode === "face" || opts.mode === "hybrid") ? opts.mode : "hybrid";
@@ -904,6 +954,8 @@
           '<div id="gateGuideOverlay" style="position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center;">' +
             '<div id="gateGuideFrame" style="width:52%;height:72%;border:3px dashed rgba(45,212,191,0.92);border-radius:50%;box-shadow:0 0 0 9999px rgba(2,6,23,0.38);transition:border-color 0.2s ease,border-style 0.2s ease,box-shadow 0.2s ease;"></div>' +
           '</div>' +
+          '<div id="gateFaceBox" class="sim-gate-face-box"></div>' +
+          '<div id="gateFaceTag" class="sim-gate-face-tag"></div>' +
           '<div id="gateSuccessOverlay" style="display:none;position:absolute;inset:0;background:rgba(6,78,59,0.88);backdrop-filter:blur(4px);color:#fff;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;z-index:4;"></div>' +
           '<div id="gateLivePill" style="position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.84);color:#f8fafc;padding:5px 14px;border-radius:999px;font-size:0.76rem;font-weight:700;max-width:92%;text-align:center;">Menyiapkan kamera...</div>' +
         '</div>' +
@@ -918,7 +970,10 @@
     _activeModal = ov;
 
     var videoEl = ov.querySelector("#gateVideoEl");
+    var videoStage = ov.querySelector("#gateVideoStage");
     var guideFrame = ov.querySelector("#gateGuideFrame");
+    var faceBoxEl = ov.querySelector("#gateFaceBox");
+    var faceTagEl = ov.querySelector("#gateFaceTag");
     var livePill = ov.querySelector("#gateLivePill");
     var resultCard = ov.querySelector("#gateResultCard");
     var netStatus = ov.querySelector("#gateNetStatus");
@@ -928,6 +983,101 @@
     var cardBox = ov.querySelector("#gateCardBox");
     var cvs = document.createElement("canvas");
     var ctx = cvs.getContext("2d", { willReadFrequently: true });
+    var _unmatchedSince = 0;
+
+    function applyVideoMirror() {
+      if (!videoEl) return;
+      videoEl.style.transform = (_currentFacing === "user" && _mode !== "qr") ? "scaleX(-1)" : "none";
+    }
+
+    function hideFaceOverlay() {
+      if (faceBoxEl) { faceBoxEl.style.display = "none"; faceBoxEl.className = "sim-gate-face-box"; }
+      if (faceTagEl) { faceTagEl.style.display = "none"; faceTagEl.className = "sim-gate-face-tag"; }
+    }
+
+    function mapFaceBoxToStage(probe) {
+      if (!probe || !probe.box || !probe.srcWidth || !probe.srcHeight || !videoStage) return null;
+      var sw = videoStage.clientWidth || 0;
+      var sh = videoStage.clientHeight || 0;
+      if (!sw || !sh) return null;
+      var scale = Math.max(sw / probe.srcWidth, sh / probe.srcHeight);
+      var dispW = probe.srcWidth * scale;
+      var dispH = probe.srcHeight * scale;
+      var offX = (sw - dispW) / 2;
+      var offY = (sh - dispH) / 2;
+      var x = probe.box.x * scale + offX;
+      var y = probe.box.y * scale + offY;
+      var w = probe.box.width * scale;
+      var h = probe.box.height * scale;
+      if (_currentFacing === "user" && _mode !== "qr") {
+        x = sw - (x + w);
+      }
+      return {
+        left: Math.max(4, Math.min(sw - 36, Math.round(x))),
+        top: Math.max(4, Math.min(sh - 36, Math.round(y))),
+        width: Math.max(32, Math.min(sw - 8, Math.round(w))),
+        height: Math.max(32, Math.min(sh - 8, Math.round(h))),
+        stageW: sw,
+        stageH: sh
+      };
+    }
+
+    function updateFaceOverlay(kind, stu, probe, extra) {
+      extra = extra || {};
+      if (!faceTagEl || !faceBoxEl) return;
+      if (kind === "idle") { hideFaceOverlay(); return; }
+
+      var rect = probe && probe.detectedNative ? mapFaceBoxToStage(probe) : null;
+      if (rect) {
+        faceBoxEl.style.left = rect.left + "px";
+        faceBoxEl.style.top = rect.top + "px";
+        faceBoxEl.style.width = rect.width + "px";
+        faceBoxEl.style.height = rect.height + "px";
+        faceBoxEl.style.display = "block";
+        faceBoxEl.className = "sim-gate-face-box" + (kind === "success" ? " is-success" : (kind === "cooldown" ? " is-cooldown" : (kind === "warn" ? " is-warn" : "")));
+      } else {
+        faceBoxEl.style.display = "none";
+      }
+
+      if (kind === "warn") {
+        faceTagEl.className = "sim-gate-face-tag is-inside is-warn";
+        faceTagEl.style.top = "10px";
+        faceTagEl.style.bottom = "auto";
+        faceTagEl.style.left = "50%";
+        faceTagEl.style.transform = "translateX(-50%)";
+        faceTagEl.innerHTML = '<div><div class="sim-gate-tag-badge">Wajah Belum Dikenali</div><div class="sim-gate-tag-meta">Arahkan QR Kartu Pelajar untuk absen cepat.</div></div>';
+        faceTagEl.style.display = "flex";
+        return;
+      }
+
+      if (!stu) { hideFaceOverlay(); return; }
+      var idInfo = getStudentQrIdentity(stu);
+      var badgeTxt = extra.badge || (kind === "success" ? "ABSENSI FACE BERHASIL ✓" : (kind === "cooldown" ? "SUDAH TERCATAT ✓" : "MENGENALI"));
+      var footLine = extra.foot || ("Kelas: " + idInfo.className + (extra.scorePct ? (" • " + extra.scorePct + "%") : ""));
+      var thumbHtml = idInfo.thumb ? ('<img src="' + esc(idInfo.thumb) + '" alt="" />') : '';
+      faceTagEl.innerHTML = thumbHtml +
+        '<div style="min-width:0;flex:1;">' +
+          '<div class="sim-gate-tag-badge">' + esc(badgeTxt) + '</div>' +
+          '<div class="sim-gate-tag-name">' + esc(idInfo.name) + '</div>' +
+          '<div class="sim-gate-tag-meta"><strong>NIS:</strong> ' + esc(idInfo.nis) + ' &bull; <strong>NISN:</strong> ' + esc(idInfo.nisn) + '</div>' +
+          '<div class="sim-gate-tag-meta">' + esc(footLine) + '</div>' +
+        '</div>';
+      var cls = "sim-gate-face-tag" + (kind === "success" ? " is-success" : (kind === "cooldown" ? " is-cooldown" : ""));
+      if (rect && rect.top > 92) {
+        faceTagEl.className = cls;
+        faceTagEl.style.top = Math.max(6, rect.top - 82) + "px";
+        faceTagEl.style.bottom = "auto";
+        faceTagEl.style.left = Math.round(rect.left + rect.width / 2) + "px";
+        faceTagEl.style.transform = "translateX(-50%)";
+      } else {
+        faceTagEl.className = cls + " is-inside";
+        faceTagEl.style.top = "10px";
+        faceTagEl.style.bottom = "auto";
+        faceTagEl.style.left = "50%";
+        faceTagEl.style.transform = "translateX(-50%)";
+      }
+      faceTagEl.style.display = "flex";
+    }
 
     function setGuideState(kind) {
       if (!guideFrame) return;
@@ -1006,6 +1156,9 @@
         }
       }
       setGuideState("idle");
+      hideFaceOverlay();
+      applyVideoMirror();
+      _unmatchedSince = 0;
       _stableCandidateId = "";
       _stableCount = 0;
       _qrLastHintAt = Date.now();
@@ -1022,15 +1175,16 @@
       if (!sov) return;
       _pauseUntilMs = Date.now() + QUEUE_PAUSE_MS;
       setGuideState("success");
+      var idInfo = getStudentQrIdentity(stu);
       var isLate = rec.status === "T";
       sov.style.background = isLate ? "rgba(146,64,14,0.9)" : "rgba(6,78,59,0.9)";
       sov.innerHTML =
-        '<div style="font-size:0.78rem;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;background:rgba(255,255,255,0.2);padding:3px 12px;border-radius:999px;margin-bottom:8px;">ABSENSI ' + esc(rec.method) + ' BERHASIL &#10003;</div>' +
-        (stu.faceThumb ? ('<img src="' + esc(stu.faceThumb) + '" alt="" style="width:68px;height:68px;border-radius:50%;object-fit:cover;border:3px solid #fff;margin-bottom:8px;" />') : '') +
-        '<div style="font-size:1.25rem;font-weight:800;line-height:1.2;">' + esc(stu.name || "-") + '</div>' +
+        '<div style="font-size:0.78rem;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;background:rgba(255,255,255,0.2);padding:3px 12px;border-radius:999px;margin-bottom:8px;animation:simGatePulse .65s ease-out 1;">ABSENSI ' + esc(rec.method) + ' BERHASIL &#10003;</div>' +
+        (idInfo.thumb ? ('<img src="' + esc(idInfo.thumb) + '" alt="" style="width:68px;height:68px;border-radius:50%;object-fit:cover;border:3px solid #fff;margin-bottom:8px;animation:simGatePulse .65s ease-out 1;" />') : '') +
+        '<div style="font-size:1.25rem;font-weight:800;line-height:1.2;">' + esc(idInfo.name) + '</div>' +
         '<div style="margin-top:6px;font-size:0.86rem;line-height:1.5;opacity:0.96;">' +
-          '<strong>NIS:</strong> ' + esc(stu.nis || "-") + ' &nbsp;|&nbsp; <strong>NISN:</strong> ' + esc(stu.nisn || "-") + '<br/>' +
-          '<strong>Kelas:</strong> ' + esc(stu.className || "-") + ' &nbsp;|&nbsp; <strong>Jam:</strong> ' + esc(rec.checkInTime || "-") +
+          '<strong>NIS:</strong> ' + esc(idInfo.nis) + ' &nbsp;|&nbsp; <strong>NISN:</strong> ' + esc(idInfo.nisn) + '<br/>' +
+          '<strong>Kelas:</strong> ' + esc(idInfo.className) + ' &nbsp;|&nbsp; <strong>Jam:</strong> ' + esc(rec.checkInTime || "-") +
         '</div>' +
         '<div style="margin-top:8px;font-size:0.8rem;font-weight:700;padding:4px 12px;border-radius:999px;background:rgba(0,0,0,0.25);">' +
           (isLate ? ('HADIR TERLAMBAT (' + rec.lateMinutes + ' mnt)') : 'HADIR TEPAT WAKTU') +
@@ -1045,6 +1199,7 @@
       if (_succOverlayTimer) clearTimeout(_succOverlayTimer);
       _succOverlayTimer = setTimeout(function () {
         sov.style.display = "none";
+        hideFaceOverlay();
         setGuideState("idle");
       }, Math.max(QUEUE_PAUSE_MS + 400, 2400));
     }
@@ -1132,6 +1287,8 @@
       return extractFaceFromCanvas(cvs).then(function (probe) {
         if (!probe) {
           setGuideState("warn");
+          hideFaceOverlay();
+          _unmatchedSince = 0;
           livePill.textContent = "Pencahayaan kurang — aktifkan Lampu Layar atau arahkan QR.";
           _stableCandidateId = "";
           _stableCount = 0;
@@ -1140,14 +1297,41 @@
         var students = store.getState().students || [];
         var match = matchFaceDescriptor(probe.descriptor, students, FACE_MATCH_THRESHOLD);
         if (match && match.matched) {
-          if (_stableCandidateId === match.student.id) _stableCount++;
-          else { _stableCandidateId = match.student.id; _stableCount = 1; }
+          _unmatchedSince = 0;
+          var stu = match.student;
+          var idInfo = getStudentQrIdentity(stu);
+          var scorePct = Math.round(match.score * 100);
+          var lastTime = _cooldownMap[stu.id] || 0;
+          if (lastTime && (Date.now() - lastTime) < COOLDOWN_MS) {
+            var meta = _cooldownMeta[stu.id] || {};
+            setGuideState("idle");
+            updateFaceOverlay("cooldown", stu, probe, {
+              badge: "SUDAH TERCATAT ✓ (" + (meta.timeStr || "baru saja") + ")",
+              foot: "Kelas: " + idInfo.className + " • " + (meta.status === "T" ? "Terlambat" : "Hadir Tepat Waktu")
+            });
+            livePill.textContent = idInfo.name + " (" + idInfo.className + ") sudah tercatat pukul " + (meta.timeStr || "baru saja") + ".";
+            _stableCandidateId = "";
+            _stableCount = 0;
+            return false;
+          }
+          if (_stableCandidateId === stu.id) _stableCount++;
+          else { _stableCandidateId = stu.id; _stableCount = 1; }
           setGuideState("locking");
-          livePill.textContent = "Mengenali: " + match.student.name + " (" + Math.round(match.score * 100) + "% • " + _stableCount + "/" + FACE_STABLE_FRAMES + ") — tahan sebentar...";
+          updateFaceOverlay("locking", stu, probe, {
+            badge: "MENGENALI (" + _stableCount + "/" + FACE_STABLE_FRAMES + ") • " + scorePct + "%",
+            foot: "Kelas: " + idInfo.className + " • Tahan sebentar..."
+          });
+          livePill.textContent = idInfo.name + " • NIS " + idInfo.nis + " • " + idInfo.className + " (" + _stableCount + "/" + FACE_STABLE_FRAMES + ")";
           if (_stableCount >= FACE_STABLE_FRAMES) {
-            var res = recordGateCheckIn(match.student, "FACE", { dateIso: dateIso, confidence: match.score });
+            var res = recordGateCheckIn(stu, "FACE", { dateIso: dateIso, confidence: match.score });
             renderResult(res);
-            if (res.ok) livePill.textContent = "Wajah Cocok: " + match.student.name + " ✓";
+            if (res.ok) {
+              updateFaceOverlay("success", stu, probe, {
+                badge: "ABSENSI FACE BERHASIL ✓",
+                foot: "Kelas: " + idInfo.className + " • Jam: " + res.record.checkInTime + (res.record.status === "T" ? " (Telat)" : " (Tepat Waktu)")
+              });
+              livePill.textContent = "BERHASIL: " + idInfo.name + " | NIS " + idInfo.nis + " | " + idInfo.className + " ✓";
+            }
             _stableCount = 0;
             return Boolean(res.ok);
           }
@@ -1156,9 +1340,18 @@
         setGuideState("idle");
         _stableCandidateId = "";
         _stableCount = 0;
+        if (!_unmatchedSince) _unmatchedSince = Date.now();
+        var waitSec = Math.round((Date.now() - _unmatchedSince) / 1000);
+        if (probe.detectedNative && waitSec >= 3) {
+          updateFaceOverlay("warn", null, probe);
+        } else if (waitSec >= 4) {
+          updateFaceOverlay("warn", null, probe);
+        } else {
+          hideFaceOverlay();
+        }
         var hintSec = Math.round((Date.now() - _qrLastHintAt) / 1000);
         livePill.textContent = _mode === "hybrid"
-          ? (match && match.ambiguous ? "Wajah mirip >1 siswa — geser sedikit atau arahkan QR." : "Wajah & QR aktif — posisikan wajah atau kartu pelajar...")
+          ? (match && match.ambiguous ? "Wajah mirip >1 siswa — geser sedikit atau arahkan QR." : (waitSec >= 3 ? "Wajah belum dikenali — arahkan QR Kartu Pelajar." : "Wajah & QR aktif — posisikan wajah atau kartu pelajar..."))
           : (hintSec >= 5
             ? "Sulit cocok? Klik 'Wajah + QR Paralel' atau 'Scan QR Kartu'!"
             : (match && match.ambiguous ? "Wajah mirip >1 siswa — geser sedikit atau pakai QR." : "Mencari kecocokan wajah siswa..."));
@@ -1456,8 +1649,9 @@
   }
 
   global.SimGateScanner = {
-    version: "3.38.0",
+    version: "3.38.1",
     FACE_MATCH_THRESHOLD: FACE_MATCH_THRESHOLD,
+    getStudentQrIdentity: getStudentQrIdentity,
     extractFaceFromCanvas: extractFaceFromCanvas,
     extractFaceFromImageFile: extractFaceFromImageFile,
     matchFaceDescriptor: matchFaceDescriptor,
