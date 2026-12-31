@@ -1,13 +1,19 @@
 {
-  "version": "3.39.0",
-  "build": 110,
+  "version": "3.39.1",
+  "build": 111,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-31",
   "releaseDate": "2026-12-31",
   "highlights": [
-    "**Spin Wheel Modern Anti-Putih (`753+` Siswa) & Kartu Pelajar QR Ukuran KTP Presisi A4 Portrait (`v3.39.0`)**: perbaikan total **Spin Wheel** (maks. 24 juring tajam HiDPI, filter kelas, lampu LED berputar, tombol tengah `PUTAR`, jarum berdetak, suara Web Audio ON/OFF, kartu pemenang + konfeti, & riwayat terpilih) dan **Kartu Pelajar QR ukuran KTP asli `85,6 × 53,98 mm`** (`2×5 = 10 kartu/hal` presisi A4 Portrait, opsi `2×4` margin aman, `F4 2×5`, `A4 Landscape 3×3`, garis potong, QR scan asli, `print-color-adjust:exact` agar hasil cetak 100% sama tampilan layar, plus tombol cetak langsung dari Portal Siswa)."
+    "**Bank Modul Selalu Up-to-Date Mengikuti Kemendikdasmen (`v3.39.1` / `SE26 v58`)**: hadir **`curriculum-manifest.json`** terpusat (`BSKAP No. 046/H/KR/2025`, 14 mapel / 267 dokumen), tombol **`Cek Update Kurikulum`** + badge status langsung di Bank Modul, modal tautan resmi Kemendikdasmen & ekspor/impor **Paket Kurikulum `.json` non-destruktif** (modul kustom guru tetap aman), **pemantau mingguan otomatis GitHub Actions** (`watch-kemendikdasmen.yml`, setiap Senin 08.30 WIB), serta **sinkron penuh ke `26. SmartEdu One` (`v58`)**."
   ],
   "history": [
+    {
+      "version": "3.39.1",
+      "build": 111,
+      "date": "2026-12-31",
+      "notes": "Tambah sistem pembaruan kurikulum semi-otomatis A+B: (1) curriculum-manifest.json terpusat (BSKAP No. 046/H/KR/2025, 14 mapel, 5 tautan resmi Kemendikdasmen, changelog); (2) bin-deeplearning.js & omr-bindl.css tambah badge status regulasi, tombol Cek Update Kurikulum, modal status + changelog + impor/ekspor paket .json non-destruktif; (3) scripts/check-kemendikdasmen.mjs & .github/workflows/watch-kemendikdasmen.yml (cron Senin 08.30 WIB, read-only, buka Issue jika terdeteksi SK BSKAP lebih baru); (4) sinkron penuh ke 26. SmartEdu One (v58, ?v=58, precache curriculum-manifest.json); (5) perbarui petunjuk-sim-sekolah-pro.md."
+    },
     {
       "version": "3.39.0",
       "build": 110,

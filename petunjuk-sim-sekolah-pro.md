@@ -1,6 +1,6 @@
 # Petunjuk Penggunaan Lengkap — SIM Sekolah Pro
 
-> **Versi Dokumen:** `v3.39.0` • **Build:** `110` • **Diperbarui:** `2026-12-31`  
+> **Versi Dokumen:** `v3.39.1` • **Build:** `111` • **Diperbarui:** `2026-12-31`  
 > **URL Aplikasi Live:** <https://sim-sekolah-pro.vercel.app>  
 > **Repositori GitHub:** <https://github.com/ilyas6908/sim-sekolah-pro>  
 > **Aplikasi Terafiliasi:**
@@ -239,6 +239,7 @@ Untuk menghindari copy-paste terpotong di Apps Script, gunakan 4 file ringan di 
 
 | Versi | Build | Tanggal | Pembaruan Utama |
 | :--- | :---: | :---: | :--- |
+| **`v3.39.1`** | `111` | 2026-12-31 | **Pemantau Regulasi Kurikulum Kemendikdasmen (A+B) & Sinkron `26. SmartEdu One (v58)`:** tambah `curriculum-manifest.json` terpusat (`BSKAP No. 046/H/KR/2025`), badge status + tombol **`Cek Update Kurikulum`** & modal paket `.json` non-destruktif di Bank Modul, serta **GitHub Actions mingguan** (`watch-kemendikdasmen.yml`, setiap Senin 08.30 WIB, *read-only* — membuka Issue bila ada SK BSKAP lebih baru tanpa menimpa modul guru). |
 | **`v3.39.0`** | `110` | 2026-12-31 | **Spin Wheel Modern Anti-Putih & Kartu Pelajar QR Ukuran KTP Presisi A4 Portrait:** perbaikan Spin Wheel (`753+` siswa tidak lagi putih, maks. 24 juring tajam HiDPI, filter kelas, lampu LED 24 titik, tombol `PUTAR` tengah, jarum berdetak, suara ON/OFF, konfeti, riwayat terpilih) + Kartu Pelajar QR ukuran KTP asli **`85,6 × 53,98 mm`** (`2×5 = 10 kartu/hal` A4 Portrait, opsi `2×4` aman / `F4` / `Landscape 3×3`, garis potong, QR scan asli, `print-color-adjust:exact` identik tampilan layar, & cetak mandiri dari Portal Siswa). |
 | **`v3.38.9`** | `109` | 2026-12-31 | **Parade 3 Logo Resmi + Cahaya Memancar & Bintang Meletus (`#mitra`):** 2 sinar aurora memancar, 7 kembang api, 12 bintang 4/8 sudut, 8 ember, dan panggung khusus di atas marquee tempat 3 logo PNG transparan (**Kab. Mojokerto**, **Dies Natalis ke-44 SMPN 1 Gondang**, **SMPN 1 Gondang**) meluncur halus bergantian tiap 8 dtk diselingi letupan bintang transisi (`prefers-reduced-motion` aman, responsif semua perangkat). |
 | **`v3.38.8`** | `108` | 2026-12-31 | **Cetak / Unduh PDF Asli Utuh + Sampul Hal. 1 Tanpa Halaman Kosong & Tanpa Border Merah:** perbaiki tinggi sampul (`0.87×`–`0.90×` tinggi kertas + `print-color-adjust:exact`), render langsung halaman PDF asli **2× DPI** (`lib/pdf.min.js`) di belakang Sampul `#1–#6` (`fullBleedPdf` margin `4mm`, nol Kop/TTD ganda, nol OCR acak, nol border merah), ekspor Word `.doc` jaga `richHtml`, & sinkron penuh ke **`26. SmartEdu One (v57 + bundling pdf.js)`**. |
