@@ -1,0 +1,253 @@
+# Petunjuk Penggunaan Lengkap — SIM Sekolah Pro
+
+> **Versi Dokumen:** `v3.38.1` • **Build:** `101` • **Diperbarui:** `2026-12-31`  
+> **URL Aplikasi Live:** <https://sim-sekolah-pro.vercel.app>  
+> **Repositori GitHub:** <https://github.com/ilyas6908/sim-sekolah-pro>  
+> **Aplikasi Terafiliasi:**
+> - `26. SmartEdu One`: <https://smartedu-one-three.vercel.app>
+> - `28. LAPORAN PIP`: <https://sim-pip-smpn1-gondang.vercel.app>
+>
+> *Dokumen ini **WAJIB diperbarui otomatis** setiap kali ada penambahan atau perubahan fitur pada aplikasi SIM Sekolah Pro, selaras dengan menu **Petunjuk Peran** (`guide`) dan `version.json`.*
+
+---
+
+## 1. Memulai Cepat (Semua Perangkat)
+
+SIM Sekolah Pro mendukung **HP Android, iPhone/iPad (iOS), Tablet, Laptop, PC, dan Mac** (termasuk instalasi sebagai aplikasi/PWA):
+
+1. Buka **<https://sim-sekolah-pro.vercel.app>** melalui browser modern (**Chrome, Edge, atau Safari**).
+   - *Penting untuk fitur kamera (Absensi Wajah / QR / LJK):* jangan buka dari browser internal WhatsApp — pilih **Buka di Chrome / Safari**.
+2. **Instal ke Layar Utama (PWA):**
+   - **Android (Chrome):** menu `⋮` → **Tambahkan ke layar utama / Instal aplikasi**.
+   - **iPhone/iPad (Safari):** ikon **Bagikan** → **Tambah ke Layar Utama**.
+   - **PC/Laptop (Chrome/Edge):** ikon **Instal** di bilah alamat.
+3. **Refresh Versi Terbaru:** setelah ada pembaruan, tekan **`Ctrl + Shift + R`** di PC/laptop (atau tutup & buka ulang tab di HP) agar cache langsung berpindah ke versi terbaru.
+4. **Pintasan Keyboard Cepat:**
+   - **`Ctrl + K`**: membuka *Command Palette* (cari menu/fitur instan).
+   - **`Alt + H`**: menyalakan/mematikan *Smart Hover Tooltip* (kartu petunjuk melayang saat kursor diarahkan ke menu).
+   - **`Esc`**: menutup modal / *Display TV Informasi Sekolah*.
+
+---
+
+## 2. Navigasi & Antarmuka Modern
+
+| Komponen | Fungsi Utama |
+| :--- | :--- |
+| **Sidebar / Rail Tab Workspace** | Akses 11 modul utama dengan tombol panah scroll halus (`←` / `→`) di layar sedang/kecil. |
+| **Bottom Navigation Bar (5 Slot)** | `Home`, 3 menu utama, dan **`Lainnya`** (laci semua menu tersisa) — responsif dengan *safe-area* iOS/Android. |
+| **Dark / Light Mode** | Tombol pengubah tema malam/siang (ikon matahari/bulan), tersimpan otomatis di `localStorage`. |
+| **Kalender 1 Bulan Interaktif** | Terletak tepat di atas Ruang Kerja Aplikasi; klik tanggal untuk menambah/melihat Agenda & Pengumuman (pengguna biasa hanya melihat isi). |
+| **Gelembung WA & Lonceng Notif** | Notifikasi agenda/pengumuman aktif tampil sebagai lingkaran merah berkedip berisi angka jumlah (`1`, `2`, dst.) pada **lonceng bar atas** (sebelah kiri `Lainnya`) dan **gelembung WA** (`+628XXXXXX`). |
+| **Panel Hari Ini di Sekolah** | Ringkasan KPI live klik-langsung pada halaman utama + tombol **Display TV Informasi Sekolah**. |
+| **Marquee Mitra & 10 Alat AI 2026** | Pita logo mitra berjalan santai (berhenti saat hover) lengkap dengan link resmi, kategori, dan **Petunjuk Fitur** (Dapodik, Info GTK, Rapor Pendidikan, ASN Digital, iPusnas, belajar.id, SIPINTAR PIP + Arena.ai, NotebookLM, Ollama, ImageFree, JellyKit, FramePack, Chotu-TTS, AutoClip, ClaudeSkills, OpenVibes). |
+| **Draft Belum Disimpan & Undo 10 dtk** | Indikator klik-langsung ke form yang belum disimpan + toast **Urungkan (10 detik)** saat menghapus Perangkat Ajar, Poin TATIB, atau Agenda. |
+| **Smart Floating Tooltip** | Kartu petunjuk melayang otomatis saat kursor diarahkan ke tombol/menu (desktop). |
+
+---
+
+## 3. Panduan Singkat per Peran (5 Portal)
+
+### 3.1 Admin Lembaga / Operator Sekolah
+- **Fokus:** pengendali pusat Identitas Sekolah, Logo Kop, Siswa, GTK (Guru/TAS), Jadwal Induk, Otoritas, Cloud GAS & 9 Link Resmi.
+- **Langkah Utama:**
+  1. Lengkapi **Identitas, Logo Kop & Daerah** (Nama Sekolah, NPSN, Kota, Kepsek).
+  2. Isi **Direktori GTK** & impor CSV/Excel **Buku Induk Siswa** (Admin memiliki tombol **Reset Wajah** per siswa bila ada salah rekam foto).
+  3. Atur **Jadwal Waka**, **Bel Sekolah Trilingual**, jalankan *Auto-Solver* bebas bentrok, dan cetak SK JTM.
+  4. Kunci **Otoritas, PIN 5 Portal & PUK Darurat** (termasuk izin hapus perangkat ajar bagi guru & kebijakan pengesahan Kepsek).
+  5. Hubungkan **Cloud GAS**, tekan **Kirim Update ke Semua Device**, dan bagikan **9 Link Resmi** via WhatsApp.
+  6. Kelola **Mitra Pendidikan, SIPINTAR PIP & 10 Alat AI Gratis 2026**.
+- **Catatan:** *Reset Bawaan* dikunci khusus **Admin, Kepala Sekolah, dan Waka Akademik**; pengesahan dokumen resmi (`|SAH:`) tetap dipegang Kepala Sekolah bila aturan Wajib Sah aktif.
+
+### 3.2 Kepala Sekolah / Pimpinan
+- **Fokus:** pengawasan mutu 8 SNP, pemegang Kode Pemulihan (PUK), dan pengesahan digital QR.
+- **Langkah Utama:** pantau Dasbor Eksekutif & 8 SNP → siapkan **PUK Darurat** → tinjau Supervisi Perangkat, Leger & SK JTM → klik **Sahkan PDF & QR (`|SAH:`)** pada 5 dokumen utama (SK JTM, Supervisi, Leger Nilai, 8 SNP, Kas BOS) → validasi QR via `cek.html`.
+- **Batasan:** tidak mengubah/menghapus data mentah transaksi, nilai, atau pengaturan Cloud demi objektivitas audit.
+
+### 3.3 TAS / Tata Usaha Sekolah
+- **Fokus:** Buku Induk Siswa, Persuratan Resmi, E-Disposisi, Kas BOS/BKU, Sarpras & Laporan PIP.
+- **Langkah Utama:** kelola data siswa & cetak Kartu QR → terbitkan nomor surat otomatis & pakai **10 Template Surat Resmi** (+ sisip template `.docx`/`.pdf` kustom editable) → catat BKU BOS & kuitansi terbilang QR → perbarui Sarpras → terbitkan Pengumuman/Agenda (otomatis ke gelembung WA) → kelola **Hub Laporan PIP 2 Arah**.
+- **Batasan:** tidak mengubah Identitas Sekolah, GTK, Kebijakan Otoritas, Cloud GAS, Bank Soal CBT, Nilai, maupun Tutup Tahun.
+
+### 3.4 Guru & Wali Kelas
+- **Fokus:** fokus pada pembelajaran — memakai data Siswa, GTK & Jadwal dari Admin (*Read-Only*).
+- **Langkah Utama:**
+  1. Buka Link Guru, pilih nama dari dropdown (auto-isi NIP & Mapel), dan wajib isi/konfirmasi **No. WA Aktif**.
+  2. Susun / impor **Perangkat Ajar**, pakai **Prota–Promes JP Otomatis** (Kelas VII–IX, semua 14 mapel) & **Cetak Sampul 6 Template**.
+  3. Jalankan **Presensi Gerbang Pagi (Auto-ON Wajah & QR Paralel)** tanpa klik ambil foto, cetak rekap PDF/CSV, pantau Top 5 Disiplin, & salin WA Belum Hadir.
+  4. Input **Nilai**, **Katrol**, **Scan LJK OMR**, & rilis **Bank Soal/CBT**.
+  5. Isi **Jurnal Mengajar Harian (SKP)**, **7 Kebiasaan**, **E-Poin TATIB & Surat Ortu**, serta cetak **Label & Tanda Terima Rapor**.
+- **Batasan:** tidak dapat masuk sebelum Nama & No. WA aktif lengkap; tidak mengubah data inti sekolah (Siswa/GTK lain/Identitas/Jadwal Induk/KKTP/Cloud).
+
+### 3.5 Siswa & Orang Tua / Wali
+- **Langkah Utama:**
+  1. Masuk Portal Siswa/Ortu dengan **NIS/NISN + Tanggal Lahir** sesuai Buku Induk.
+  2. Cek status **Rekam Wajah** (*"Wajah Anda sudah tersimpan ✓"* + pratinjau foto 1–2 pose). Jika sudah ada, bebas **Edit / Rekam Ulang** atau langsung **Lanjut Langkah Berikutnya** (tersedia jalur tanpa kamera).
+  3. Wajib **Simpan No. WA yang Sudah Ada** atau **Update No. WA Baru** (`+628...`).
+  4. Tampilkan **Kartu Pelajar QR Digital Asli** (memuat `Nama, NIS, NISN, Kelas`) untuk cadangan scan absensi gerbang pagi, cek nilai & kehadiran, ajukan Izin/Sakit online, atau masuk Ujian CBT (`ujian.html` / `cloud.html?mode=siswa`).
+  5. Akses **Lapor Dana & Foto PIP** (`pip/index.html?mode=lapor`), salin NISN 1-klik, panduan SimPel, serta iPusnas/belajar.id.
+  6. Pantau pengumuman di gelembung WA atau cek keaslian dokumen di `cek.html`.
+- **Batasan:** dilarang membuka Bank Soal/kunci, data siswa lain, input nilai/absen, GTK, Kas BOS, Jadwal Waka, maupun pengaturan Admin.
+
+---
+
+## 4. Panduan Lengkap 11 Modul Workspace
+
+### 4.1 RPP+ & Perangkat Ajar (`rpp`)
+- **Sub-tab:** `editor`, `koleksi`, `cpbank`, `impor`, `sampul`.
+- **Bank Lengkap 267+ Dokumen:** 14 mata pelajaran Fase D (Kelas VII, VIII, IX) lengkap CP, ATP, Prota, Promes, KKTP, Modul Ajar.
+- **Prota–Promes JP Otomatis:** atur alokasi JP di Prota → otomatis terdistribusi ke minggu efektif Promes lengkap dengan **TOTAL otomatis** untuk semua mapel Kelas VII–IX.
+- **Impor PDF/DOCX/Excel Fidelity Vault:** file asli tersimpan di IndexedDB (maks. 12 MB/file), parsing OOXML kaya (warna, bold/italic, tabel, gambar, bingkai tipis *Opsi A*, tabel tanda tangan tanpa kotak berlebih), mode switcher **Dokumen Asli | Tampilan Rapi | Standar SIM**, tombol **Unduh File Asli**, serta editor tabel `textarea` multi-baris tinggi.
+- **Cetak Sampul (6 Template):** pilih tema visual sesuai mapel (ilustrasi siswa SMP per mapel), otomatis mengisi nama guru, NIP, mapel, dan sekolah.
+- **Tempat & Tanggal Dokumen Editable (Sticky Top Bar):** ubah kota & tanggal tanda tangan langsung dari bagian atas dokumen (default kota sekolah & hari ini, tersimpan di `localStorage`). Footer kanan *Diunduh/Dicetak* tetap mengikuti waktu asli.
+- **Akses Lintas Semester/Tahun:** Perangkat Ajar sengaja dibiarkan **terbuka lintas semester & tahun pelajaran** agar tidak hilang saat pergantian semester.
+- **Akses Hapus & Konfirmasi:** Admin berakses penuh; Guru dapat menghapus perangkat ajar sesuai izin di panel Otoritas dengan dialog konfirmasi peringatan *"Pastikan Anda yakin..."*.
+
+### 4.2 Siswa & Buku Induk (`students`)
+- Impor CSV/Excel dilengkapi **Preview Modal, Remap Kolom, Deteksi & Merge Duplikat, serta Ekspor CSV Masalah**.
+- **Kartu Pelajar QR Asli:** memuat payload terstandar `SIMSEKOLAH|NIS:...|NISN:...|NAMA:...|KELAS:...|NPSN:...` (dapat dipindai semua HP), lengkap dengan foto `faceThumb` (atau avatar inisial otomatis).
+- Tombol **Reset Wajah** (Admin) pada baris siswa untuk mengulang perekaman wajah bila diperlukan.
+- Dukungan **Alumni & Transkrip Nilai** semester 1–6.
+
+### 4.3 Presensi & QR Gerbang Pagi (`attendance`)
+**100% Real-Time Tanpa Klik "Ambil Foto"** — tombol *Ambil Foto / Upload* & input *USB/Manual* hanya sebagai cadangan.
+
+- **3 Mode Pemindaian:**
+  - **`Wajah + QR Paralel` (Disarankan / Default Auto-ON):** satu kamera langsung memindai QR Kartu Pelajar dan wajah secara paralel tanpa klik pindah tab.
+  - **`Deteksi Wajah`:** khusus biometrik wajah.
+  - **`Scan QR Kartu`:** khusus QR Code (`BarcodeDetector` → fallback offline `jsQR` untuk iOS Safari/Firefox/Mac).
+- **Kotak Pelacak Wajah Hidup & Label Identitas QR (`v3.38.1`):**
+  - **Tahap Mengenali (`1/2` — Kuning):** kotak mengikuti wajah + kartu label berisi **Nama, NIS, NISN, Kelas, % kecocokan & foto mini**.
+  - **Otomatis Berhasil (`2/2` — Hijau + Animasi *Check-Pulse*):** overlay **`ABSENSI FACE BERHASIL ✓`** lengkap **Nama, NIS, NISN, Kelas, Jam, Status (Tepat Waktu / Terlambat)**, bunyi chime + sapaan suara bilingual ID/EN, dan jeda antrean **1,6 detik** (*progress bar* "Siap siswa berikutnya...").
+  - **Sudah Tercatat (*Cooldown* 30 dtk — Biru):** menampilkan **Nama, NIS, NISN, Kelas** + jam masuk sebelumnya (`SUDAH TERCATAT ✓`).
+  - **Belum Dikenali (>3 dtk):** muncul kartu peringatan oranye agar siswa langsung mengarahkan QR Kartu Pelajar.
+  - **Mirror-Aware Kamera Depan:** video depan di-*mirror* nyaman seperti cermin sementara **teks identitas tetap normal (tidak terbalik)** dan responsif di layar HP 5–6 inci (`clamp()`).
+- **Jadwal Kamera Auto-ON & Auto-OFF (`v3.38.0`):**
+  1. Buka **Presensi & QR → Absensi Harian**.
+  2. Centang **`Aktifkan Jadwal Auto-ON`**, atur **Jam Mulai** (mis. `06:15`), **Jam Tutup** (`07:30`), hari aktif (**Sen–Sab** / **Sen–Jum**), **Auto-OFF saat selesai**, dan **Lewati Minggu & Libur** (membaca Agenda bertipe/berjudul libur di `st.agendas`, bukan pengumuman teks bebas).
+  3. **Privasi Per-Perangkat:** centang **`Jadikan Perangkat Ini Kiosk Auto-ON Gerbang`** *khusus* pada HP/tablet/laptop piket gerbang, lalu klik **`Izinkan` kamera 1×**. Perangkat guru/orang tua lain **tidak** akan menyalakan kameranya sendiri.
+- **Fitur Pendukung Lapangan:**
+  - **Screen Wake Lock:** menjaga layar perangkat piket tetap menyala selama kamera aktif.
+  - **Auto-Retry Kamera 5 dtk** (maks. 12× bila kamera sibuk/bangun dari *sleep*).
+  - **Lampu Layar Fill-Light** (layar depan putih terang) & tombol **`Senter: ON/OFF`** otomatis pada kamera belakang Android yang mendukung `torch`.
+  - **Optimasi Canvas `{ willReadFrequently: true }`** agar scan ringan di HP spek rendah.
+  - **Pilihan Engine Wajah:** `Local 96-D (100% Offline, Cepat)` atau `Hybrid Neural 128-D + Fallback 96-D` (pemuatan *lazy* opsional; otomatis jatuh kembali ke `local96d` saat offline/timeout).
+  - **Offline-First Queue:** jika internet mati, absensi masuk antrean lokal dan otomatis terkirim ke Cloud GAS saat sinyal pulih.
+  - **Kiosk Controls & Rekap:** Filter kelas pos kamera, **Kunci PIN** (4–6 digit), Layar Penuh, **Simpan Wajah Siswa Ini** pasca-QR, **Rekap Pagi PDF & CSV**, **Top 5 Siswa Paling Disiplin (30 hari)**, **WA Belum Hadir (Per Kelas)**, dan opsi **Auto-Catat Poin TATIB** saat telat ≥ X menit.
+
+### 4.4 Nilai, Katrol & LJK OMR (`gradebook`)
+- Atur bobot penilaian (Formatif, Tugas, Praktik, STS, SAS, Proyek) & ambang **KKTP**.
+- Fitur **Katrol Nilai** otomatis, **Scanner LJK OMR** berbasis kamera (Otsu/Warp/KR-20), serta ekspor Excel/PDF.
+
+### 4.5 Bank Soal & CBT (`questionbank`)
+- Susun soal, ekspor paket **`.cbt.json`** untuk `ujian.html` (dengan Token Guru), atau jalankan **Ujian CBT Online** terhubung Cloud GAS (`cloud.html?mode=siswa`).
+
+### 4.6 7 Kebiasaan, TATIB & Wali Kelas (`habits_wali`)
+- **Menu TATIB (sebelumnya BK):**
+  - Item resmi sekolah dari PDF: **Kategori A (A1–A13)**, **Kategori B (B1–B12)**, **Prestasi (P1–P7)**, serta item kustom.
+  - Tabel konsekuensi poin (`10` s.d. `≥ 90`), **pencarian nama siswa cepat**, dan **mode input massal (razia)**.
+  - **4 Grafik Dashboard:** Tren per Bulan, Siswa Melanggar per Kelas, Total Poin Minus per Kelas, dan Distribusi Kode Pelanggaran (dukungan filter harian/bulanan/semester).
+  - Pengaturan **Kepala Sekolah & Koordinator TATIB** (sinkron Data GTK) untuk **Laporan Akhir PDF**.
+  - **Surat Pernyataan Siswa** terpadu langsung di tab **E-Poin TATIB & Surat Ortu** (editor live, tarik otomatis data siswa/poin, mode blanko kosong titik-titik, Tempat & Tanggal editable, cetak PDF & Word `.doc`), plus **Surat Panggilan Wali Murid**.
+- **Jurnal Mengajar Harian (SKP):** form terpadu kehadiran H/S/I/A, **auto-draft lokal**, **TP Picker** dari RPP+/DL, lampiran Drive, dan tanda tangan Kepala Sekolah (`|SAH:`).
+- **Wali Kelas & Rapor:** Narasi e-Rapor otomatis, *Early Warning* kehadiran/nilai, **Label Rapor (18/halaman)**, dan **Tanda Terima Rapor**.
+
+### 4.7 Waka Akademik & Bel Sekolah Otomatis (`waka`)
+- **Jadwal Induk & Auto-Solver** bebas bentrok, distribusi ke guru, dan cetak **SK JTM PDF**.
+- **Bel Sekolah Otomatis Trilingual (`ID + EN + Jawa Halus`):**
+  - Pilihan suara **Wanita / Pria merdu**, 3 nada chime harmonik (`westminster`, `modern_harp`, `soft_piano`), kontrol tempo & volume chime/suara terpisah, serta pratinjau langsung.
+  - Editor naskah salam/penutup kustom & 5 pengumuman khusus (Upacara, Tadarus, Jumat, Ramadan, Ujian).
+  - Form khusus **`Jumat Bersih`**, **`Jumat Beribadah`**, dan builder **`+ Tambah Pengumuman (Isi Sendiri)`** (pilih suara, chime, jadwal hari + jam, edit/hapus).
+  - **Upload MP3/WAV/OGG (`BellAudioVault`, 4 slot IndexedDB)**, **Siaran Cepat (*Quick Broadcast*)** ulang 1–3×, banner **`SEDANG DISIARKAN`** di Kiosk/TV, **Log Siaran**, dan ekspor/impor paket bel JSON.
+
+### 4.8 GTK, Surat Resmi, Kas BOS, Sarpras & Hub PIP (`tu_ops`)
+- **Direktori GTK:** kelola Guru/Wali/TAS + cetak **Kartu Pegawai ukuran KTP** (2 kolom berkop sekolah, auto Mapel, Pagination Portrait/Landscape).
+- **Surat Resmi Nasional (`surat`):** **10 Template Resmi** + **Sisip Template Kustom (`.docx`/`.pdf`/`.txt`)** yang editable, penomoran otomatis, **E-Disposisi PDF**, Word `.doc`, dan Tempat & Tanggal editable di atas dokumen.
+- **Kas BOS / BKU & Sarpras:** catat pemasukan/pengeluaran, cetak kuitansi terbilang QR, dan inventaris aset.
+- **Hub Laporan PIP (`pip`):** integrasi 2 arah *MasterPIP* dengan `28. LAPORAN PIP` (`pip/index.html`) — privasi terjaga tanpa commit `seed-data.js` asli ke repo publik.
+
+### 4.9 Alat Kelas (`toolkit`)
+- **Timer Pembelajaran**, **Roda Acak Nama Siswa**, dan **Pembagi Kelompok Otomatis**.
+
+### 4.10 Tata Kelola, Keamanan, Time-Travel & Backup (`governance`)
+- **Lintas Semester & Tahun Pelajaran (*Time-Travel Vault*):** saat pindah ke Semester Genap / Tahun Pelajaran baru, data periode lama (agenda, surat, jurnal, nilai, kas, notifikasi WA) tersembunyi rapi dan muncul kembali utuh saat dipanggil. **Perangkat Ajar tetap terbuka lintas periode.**
+- **Keamanan & Otoritas:** PIN portal **PBKDF2** + lockout percobaan salah, PUK Darurat, Audit Log, UU PDP notice, header keamanan Vercel, batas unggahan, dan backup/restore terenkripsi **`.simbak` (AES-256-GCM)**.
+- **Meja Pengesahan Kepala Sekolah:** QR verifikasi **`|SAH:`** (HMAC) untuk 5 dokumen utama.
+- **Cloud GAS & Pusat 9 Link Resmi:** login Cloud GAS, *Smart Merge* multi-perangkat (data guru tidak tertimpa update admin), polling hemat kuota, & putar kunci undangan (`syncKey`).
+
+### 4.11 Petunjuk Peran (`guide`)
+- Panduan interaktif langsung di dalam aplikasi per peran (ADMIN, KEPALA_SEKOLAH, TAS, GURU, SISWA_ORTU) dengan tombol pintas ke setiap modul dan tabel 9 Link Resmi.
+
+---
+
+## 5. Daftar 9 Link Resmi Sekolah
+
+| No | Penerima / Tujuan | Format Link | Fungsi |
+| :---: | :--- | :--- | :--- |
+| 1 | **Kepala Sekolah** | `?gas=<URL>&sync=<KEY>&role=KEPALA_SEKOLAH&ws=governance&sub=otoritas` | 8 SNP, Pengesahan QR `|SAH:`, Supervisi & PUK |
+| 2 | **Guru & Wali Kelas** | `?gas=<URL>&sync=<KEY>&role=GURU&ws=rpp&sub=editor` | RPP+, Presensi, Nilai, LJK, CBT (data inti Read-Only) |
+| 3 | **TU / TAS** | `?gas=<URL>&sync=<KEY>&role=TAS&ws=tu_ops&sub=surat` | 10 Template Surat, Disposisi, Kas BOS, Sarpras & PIP |
+| 4 | **Staf Cloud (26. SmartEdu One)** | `cloud.html?gas=<URL>&sync=<KEY>` | Login Username & Password ke Google Sheets |
+| 5 | **Siswa — Ujian CBT Online** | `cloud.html?gas=<URL>&mode=siswa` | Ujian CBT Online via server GAS |
+| 6 | **Siswa — Ujian CBT Paket** | `ujian.html?gas=<URL>` | Ujian cepat file `.cbt.json` + Token Guru |
+| 7 | **Siswa & Ortu — Nilai, Izin & Info** | `?gas=<URL>&sync=<KEY>&role=SISWA_ORTU&ws=governance&sub=ortu` | Cek wajah, No. WA, Kartu QR, Nilai, Izin & Pengumuman |
+| 8 | **Siswa & Ortu — Lapor Dana PIP** | `pip/index.html?mode=lapor` | Lapor dana & unggah 6 berkas PIP wajib |
+| 9 | **Publik — Cek Keaslian QR** | `cek.html` | Validasi Surat Dinas, Rapor QR, SK JTM & Berita Acara |
+
+---
+
+## 6. Panduan Deploy Google Apps Script (Versi Pecah 4 File Ringan)
+
+Untuk menghindari copy-paste terpotong di Apps Script, gunakan 4 file ringan di folder `gas/split/`:
+
+| Urutan | File di Repo | Nama File di Apps Script |
+| :---: | :--- | :--- |
+| 1 | `gas/split/1_KodeInti.gs` | `Kode.gs` (timpa isi lama) |
+| 2 | `gas/split/2_UjianDanLjk.gs` | `UjianDanLjk.gs` (*File → + → Skrip*) |
+| 3 | `gas/split/3_SuratDanSync.gs` | `SuratDanSync.gs` (*File → + → Skrip*) |
+| 4 | `gas/split/4_Setup.gs` | `Setup.gs` (timpa isi lama) |
+
+**Langkah Deploy:**
+1. Buka Google Spreadsheet sekolah → **Ekstensi → Apps Script**.
+2. Timpa/buat keempat file di atas sesuai tabel, pastikan **tidak ada duplikat `code.gs` lama**.
+3. Tekan **`Ctrl + S`** (pastikan bebas error merah).
+4. Deploy pertama: jalankan **`setupDatabase`** sekali → izinkan akses akun Google sekolah.
+5. **Deploy → Kelola deployment → ikon Pensil (Edit)** → **Versi: *Versi baru*** → **Deploy**. *(Baru pertama kali: Deployment baru → Aplikasi web → Jalankan sebagai: Saya → Akses: Siapa saja.)*
+6. Tempel URL Web App (`/exec`) di **Tata Kelola & Backup → Cloud GAS**.
+
+---
+
+## 7. Pemecahan Masalah (Troubleshooting)
+
+| Kendala | Solusi |
+| :--- | :--- |
+| **Versi lama masih muncul / cache** | Tekan **`Ctrl + Shift + R`** di PC/laptop, atau tutup semua tab & buka ulang di HP. |
+| **Notifikasi *"Versi Baru Tersedia!"* berulang** | Pastikan semua titik versi (`sw.js`, `version.json`, `app.js`, `store.js`, `index.html`, `cloud.html`, `src/main.js`) sinkron identik; aplikasi juga sudah dilengkapi pengaman *anti-loop*. |
+| **Kamera tidak mau menyala** | Pastikan dibuka di **Chrome/Safari/Edge** via HTTPS (bukan browser internal WA), klik **Izinkan** izin kamera, atau pakai cadangan **Ambil Foto / Upload** & **Scanner USB**. |
+| **Kamera Auto-ON tidak menyala sendiri** | Pastikan **keduanya** dicentang: `Aktifkan Jadwal Auto-ON` **dan** `Jadikan Perangkat Ini Kiosk Auto-ON Gerbang`, hari ini bukan Minggu/Agenda libur, dan jam berada dalam rentang Mulai–Tutup. |
+| **Wajah siswa sulit cocok di gerbang** | Aktifkan **Lampu Layar** / **Senter Android** saat cahaya redup, gunakan mode **`Wajah + QR Paralel`**, atau tekan **`Simpan Wajah Siswa Ini`** setelah scan QR untuk memperbarui foto wajah siswa. Jika salah rekam, Admin dapat klik **Reset Wajah**. |
+| **Internet mati saat absen pagi** | Tetap lanjut scan! Data otomatis masuk **antrean offline lokal** dan langsung tersinkron ke Cloud GAS begitu internet kembali. |
+| **Error sintaksis saat paste `code.gs`** | Gunakan 4 file ringan di folder `gas/split/` (Bagian 6). |
+
+---
+
+## 8. Ringkasan Riwayat Versi Terbaru
+
+| Versi | Build | Tanggal | Pembaruan Utama |
+| :--- | :---: | :---: | :--- |
+| **`v3.38.1`** | `101` | 2026-12-31 | Kotak pelacak wajah hidup + Kartu Label Identitas sesuai QR (`Nama, NIS, NISN, Kelas` + foto mini) di tahap `1/2`, *cooldown*, & `ABSENSI BERHASIL ✓`; animasi *check-pulse*; *mirror-aware* kamera depan (teks normal); font `clamp()` responsif HP kecil; hint QR >3 dtk; pembuatan `petunjuk-sim-sekolah-pro.md`. |
+| **`v3.38.0`** | `100` | 2026-12-30 | Jadwal Auto-ON/OFF kamera gerbang, Mode **`Wajah + QR Paralel`**, Screen Wake Lock, bingkai oval hidup, jeda antrean 1,6 dtk, Auto-Retry 5 dtk, lewati Minggu & Libur kalender, opsi Engine Neural 128-D + Fallback 96-D, dan opt-in Kiosk per perangkat. |
+| **`v3.37.9`** | `99` | 2026-12-30 | Optimasi canvas `{ willReadFrequently: true }` & tombol **`Senter: ON/OFF`** (`torch`) otomatis untuk kamera belakang Android. |
+| **`v3.37.8`** | `98` | 2026-12-30 | Rekap Pagi PDF & CSV, Top 5 Siswa Paling Disiplin (30 hari), Reset Wajah Admin, dan filter kelas pos kamera. |
+| **`v3.37.7`** | `97` | 2026-12-30 | Overlay **`ABSENSI BERHASIL ✓`** dengan detail QR lengkap, 3 KPI pagi live, Simpan Wajah Cepat pasca-QR, WA Belum Hadir per kelas, Kunci PIN & Layar Penuh. |
+| **`v3.37.6`** | `96` | 2026-12-30 | Suite Absensi Gerbang Pagi Wajah (96-D offline + native crop) & QR Code asli (`lib/jsqr.min.js` + `lib/qrcode.min.js`), antrean offline auto-sync, Portal Siswa pratinjau wajah. |
+| **`v3.37.5`** | `95` | 2026-12-30 | Siaran Cepat Bel Sekolah, Banner *SEDANG DISIARKAN*, Log Siaran, ekspor/impor paket bel JSON & pengaman anti-loop versi. |
+| **`v3.37.4`** | `94` | 2026-12-30 | Form khusus `Jumat Bersih`, `Jumat Beribadah`, & builder `+ Tambah Pengumuman (Isi Sendiri)`. |
+| **`v3.37.3`** | `93` | 2026-12-30 | Bel Trilingual (`ID + EN + Jawa Halus`), editor naskah kustom, & 4 slot Upload MP3 (`BellAudioVault`). |
+| **`v3.37.2`** | `92` | 2026-12-30 | Bel Bilingual (`ID + EN`), pilihan suara Wanita/Pria merdu, 3 nada chime harmonik & kontrol tempo. |
+
+---
+
+> **Catatan Pemeliharaan Otomatis:** Setiap kali aplikasi diperbarui (fitur baru, perubahan UI, alur, atau keamanan), **selalu perbarui 3 titik dokumentasi sekaligus**:  
+> 1. **`petunjuk-sim-sekolah-pro.md`** (root workspace & `sim-sekolah-pro/petunjuk-sim-sekolah-pro.md`)  
+> 2. **`ROLE_GUIDES`** di `sim-sekolah-pro/assets/modules_ops.js`  
+> 3. **`highlights` & `history`** di `sim-sekolah-pro/version.json` (beserta sinkronisasi penuh seluruh nomor versi).
