@@ -1,13 +1,19 @@
 {
-  "version": "3.38.2",
-  "build": 102,
+  "version": "3.38.3",
+  "build": 103,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-31",
   "releaseDate": "2026-12-31",
   "highlights": [
-    "**Anti-Duplikat & Perapian Bank Perangkat Ajar (`v3.38.2`)**: **Smart Upsert** (`Mapel + Kelas + Jenis`) pada **Prota/Promes Otomatis**, **Tambah Modul**, & **Impor PDF/DOCX/Excel** (deteksi file sama), filter default **`Terbaru (Anti-Dobel)`**, toggle **`Kelompok per Kelas`**, badge versi (`v2 • Aktif` / `Digantikan`), serta tombol **`Rapikan Duplikat`** 1-klik ke Kotak Sampah 30 hari (arsip `🔒 Resmi` tetap aman utuh)."
+    "**Selaraskan Tab `4. Bank Modul DL (57+)` di Mode Cloud SmartEdu One (`v3.38.3`)**: ubah label tab `4 · Bank Modul BIN (VII–IX)` menjadi **`4. Bank Modul DL (57+)`** 1 baris rapi (`white-space:nowrap`) lengkap dengan ikon bintang berkilau, selaras dengan aplikasi utama."
   ],
   "history": [
+    {
+      "version": "3.38.3",
+      "build": 103,
+      "date": "2026-12-31",
+      "notes": "Ubah label tab Perangkat Ajar di smartedu-views.js (cloud.html) dari '4 · Bank Modul BIN (VII–IX)' menjadi '4. Bank Modul DL (57+)' (1 baris rapi, ikon sparkle) + paritas pembersih latar hitam/putih logo stripLogoCanvasBg()."
+    },
     {
       "version": "3.38.2",
       "build": 102,

@@ -1,6 +1,6 @@
 # Petunjuk Penggunaan Lengkap — SIM Sekolah Pro
 
-> **Versi Dokumen:** `v3.38.2` • **Build:** `102` • **Diperbarui:** `2026-12-31`  
+> **Versi Dokumen:** `v3.38.3` • **Build:** `103` • **Diperbarui:** `2026-12-31`  
 > **URL Aplikasi Live:** <https://sim-sekolah-pro.vercel.app>  
 > **Repositori GitHub:** <https://github.com/ilyas6908/sim-sekolah-pro>  
 > **Aplikasi Terafiliasi:**
@@ -239,6 +239,7 @@ Untuk menghindari copy-paste terpotong di Apps Script, gunakan 4 file ringan di 
 
 | Versi | Build | Tanggal | Pembaruan Utama |
 | :--- | :---: | :---: | :--- |
+| **`v3.38.3`** | `103` | 2026-12-31 | Selaraskan label tab `4. Bank Modul DL (57+)` (ikon sparkle, 1 baris rapi) di mode Cloud SmartEdu One (`cloud.html` / `smartedu-views.js`) serta sinkron pembersih latar hitam/putih logo sekolah. |
 | **`v3.38.2`** | `102` | 2026-12-31 | Sistem **Anti-Duplikat Perangkat Ajar**: Smart Upsert (`Mapel+Kelas+Jenis`) di Prota/Promes Otomatis, Tambah Modul & Impor (deteksi file sama), filter default **`Terbaru (Anti-Dobel)`**, `Kelompok per Kelas`, badge versi (`v2 • Aktif` / `Digantikan`), dan tombol **`Rapikan Duplikat`** 1-klik ke Kotak Sampah 30 hari (arsip `🔒 Resmi` tetap utuh). |
 | **`v3.38.1`** | `101` | 2026-12-31 | Kotak pelacak wajah hidup + Kartu Label Identitas sesuai QR (`Nama, NIS, NISN, Kelas` + foto mini) di tahap `1/2`, *cooldown*, & `ABSENSI BERHASIL ✓`; animasi *check-pulse*; *mirror-aware* kamera depan (teks normal); font `clamp()` responsif HP kecil; hint QR >3 dtk; pembuatan `petunjuk-sim-sekolah-pro.md`. |
 | **`v3.38.0`** | `100` | 2026-12-30 | Jadwal Auto-ON/OFF kamera gerbang, Mode **`Wajah + QR Paralel`**, Screen Wake Lock, bingkai oval hidup, jeda antrean 1,6 dtk, Auto-Retry 5 dtk, lewati Minggu & Libur kalender, opsi Engine Neural 128-D + Fallback 96-D, dan opt-in Kiosk per perangkat. |
