@@ -1,13 +1,19 @@
 {
-  "version": "3.38.1",
-  "build": 101,
+  "version": "3.38.2",
+  "build": 102,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-31",
   "releaseDate": "2026-12-31",
   "highlights": [
-    "**Kotak Wajah Hidup & Label Identitas QR (`v3.38.1`)**: saat wajah siswa muncul di kamera absensi, langsung tampil kartu label identitas lengkap sesuai QR Code (**Nama, NIS, NISN, Kelas + foto mini**) pada tahap mengenali (`1/2`), sudah tercatat (*cooldown*), hingga otomatis **`ABSENSI FACE BERHASIL ✓`** dengan animasi *check-pulse*, video depan *mirror-aware* (teks normal), responsif HP kecil, & pintas QR otomatis setelah 3 dtk belum cocok."
+    "**Anti-Duplikat & Perapian Bank Perangkat Ajar (`v3.38.2`)**: **Smart Upsert** (`Mapel + Kelas + Jenis`) pada **Prota/Promes Otomatis**, **Tambah Modul**, & **Impor PDF/DOCX/Excel** (deteksi file sama), filter default **`Terbaru (Anti-Dobel)`**, toggle **`Kelompok per Kelas`**, badge versi (`v2 • Aktif` / `Digantikan`), serta tombol **`Rapikan Duplikat`** 1-klik ke Kotak Sampah 30 hari (arsip `🔒 Resmi` tetap aman utuh)."
   ],
   "history": [
+    {
+      "version": "3.38.2",
+      "build": 102,
+      "date": "2026-12-31",
+      "notes": "Terapkan 6 fitur anti-duplikat perangkat ajar (bin-deeplearning.js, perangkat-importer.js): docSlotKey/findSlotDuplicates/findExistingSlotDocs/findMatchingFileDoc, Smart Upsert di Prota/Promes Otomatis (#gpp_upsert), Tambah Modul & Impor file sama, filter default Terbaru (Anti-Dobel) + Semua Versi + Resmi + Kustom, toggle Kelompok per Kelas, badge versi vN • Aktif/Digantikan, serta modal Rapikan Duplikat (#bindl_dedup) 1-klik ke Kotak Sampah 30 hari tanpa menghapus permanen arsip Resmi. Perbarui ROLE_GUIDES.GURU & petunjuk-sim-sekolah-pro.md."
+    },
     {
       "version": "3.38.1",
       "build": 101,

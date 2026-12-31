@@ -1,6 +1,6 @@
 # Petunjuk Penggunaan Lengkap — SIM Sekolah Pro
 
-> **Versi Dokumen:** `v3.38.1` • **Build:** `101` • **Diperbarui:** `2026-12-31`  
+> **Versi Dokumen:** `v3.38.2` • **Build:** `102` • **Diperbarui:** `2026-12-31`  
 > **URL Aplikasi Live:** <https://sim-sekolah-pro.vercel.app>  
 > **Repositori GitHub:** <https://github.com/ilyas6908/sim-sekolah-pro>  
 > **Aplikasi Terafiliasi:**
@@ -101,6 +101,11 @@ SIM Sekolah Pro mendukung **HP Android, iPhone/iPad (iOS), Tablet, Laptop, PC, d
 - **Tempat & Tanggal Dokumen Editable (Sticky Top Bar):** ubah kota & tanggal tanda tangan langsung dari bagian atas dokumen (default kota sekolah & hari ini, tersimpan di `localStorage`). Footer kanan *Diunduh/Dicetak* tetap mengikuti waktu asli.
 - **Akses Lintas Semester/Tahun:** Perangkat Ajar sengaja dibiarkan **terbuka lintas semester & tahun pelajaran** agar tidak hilang saat pergantian semester.
 - **Akses Hapus & Konfirmasi:** Admin berakses penuh; Guru dapat menghapus perangkat ajar sesuai izin di panel Otoritas dengan dialog konfirmasi peringatan *"Pastikan Anda yakin..."*.
+- **Anti-Duplikat & Perapian Dokumen (`v3.38.2`):**
+  - **Smart Upsert (`Mapel + Kelas + Jenis`):** generator **`Prota/Promes Otomatis`**, **`Tambah Modul`**, dan **`Impor PDF/DOCX/Excel`** otomatis mendeteksi dokumen sejenis / file sama yang sudah ada dan menawarkan **Perbarui yang Ada (cegah file dobel)** dibanding membuat kartu ganda.
+  - **Filter Tampilan Default `Terbaru (Anti-Dobel)`:** otomatis menyembunyikan arsip versi lama (`Digantikan (v1)`) tanpa menghapus dokumen `🔒 Resmi` asli; tersedia pula pill **`Semua Versi`**, **`Resmi`**, **`Kustom / Disunting`**, serta toggle **`Kelompok per Kelas`**.
+  - **Badge Versi (`v2 • Aktif`):** klik untuk melihat seluruh versi pada slot Mapel+Kelas+Jenis tersebut.
+  - **Tombol `Rapikan Duplikat` (Admin / Kepsek / Waka):** memindai semua slot dobel dan memindahkan salinan *Kustom* ganda ke **Kotak Sampah 30 Hari** dalam 1 klik (dokumen `🔒 Resmi` tetap aman untuk *Reset Bawaan*).
 
 ### 4.2 Siswa & Buku Induk (`students`)
 - Impor CSV/Excel dilengkapi **Preview Modal, Remap Kolom, Deteksi & Merge Duplikat, serta Ekspor CSV Masalah**.
@@ -234,6 +239,7 @@ Untuk menghindari copy-paste terpotong di Apps Script, gunakan 4 file ringan di 
 
 | Versi | Build | Tanggal | Pembaruan Utama |
 | :--- | :---: | :---: | :--- |
+| **`v3.38.2`** | `102` | 2026-12-31 | Sistem **Anti-Duplikat Perangkat Ajar**: Smart Upsert (`Mapel+Kelas+Jenis`) di Prota/Promes Otomatis, Tambah Modul & Impor (deteksi file sama), filter default **`Terbaru (Anti-Dobel)`**, `Kelompok per Kelas`, badge versi (`v2 • Aktif` / `Digantikan`), dan tombol **`Rapikan Duplikat`** 1-klik ke Kotak Sampah 30 hari (arsip `🔒 Resmi` tetap utuh). |
 | **`v3.38.1`** | `101` | 2026-12-31 | Kotak pelacak wajah hidup + Kartu Label Identitas sesuai QR (`Nama, NIS, NISN, Kelas` + foto mini) di tahap `1/2`, *cooldown*, & `ABSENSI BERHASIL ✓`; animasi *check-pulse*; *mirror-aware* kamera depan (teks normal); font `clamp()` responsif HP kecil; hint QR >3 dtk; pembuatan `petunjuk-sim-sekolah-pro.md`. |
 | **`v3.38.0`** | `100` | 2026-12-30 | Jadwal Auto-ON/OFF kamera gerbang, Mode **`Wajah + QR Paralel`**, Screen Wake Lock, bingkai oval hidup, jeda antrean 1,6 dtk, Auto-Retry 5 dtk, lewati Minggu & Libur kalender, opsi Engine Neural 128-D + Fallback 96-D, dan opt-in Kiosk per perangkat. |
 | **`v3.37.9`** | `99` | 2026-12-30 | Optimasi canvas `{ willReadFrequently: true }` & tombol **`Senter: ON/OFF`** (`torch`) otomatis untuk kamera belakang Android. |

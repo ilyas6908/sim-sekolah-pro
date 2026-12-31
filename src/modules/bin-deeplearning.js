@@ -354,6 +354,108 @@
     return 'MOD-' + ym + '-' + pad3(maxNum + 1);
   }
 
+  function docSlotKey(doc) {
+    if (!doc) return '';
+    return [
+      String(doc.mapel || 'Bahasa Indonesia').trim().toLowerCase(),
+      String(doc.kelas || 'VII').trim().toUpperCase(),
+      String(doc.jenisDokumen || 'Modul Ajar').trim().toLowerCase()
+    ].join('|');
+  }
+
+  function docRankScore(doc) {
+    if (!doc) return 0;
+    var base = doc._status === 'custom' ? 300 : (doc._status === 'edited' ? 200 : 100);
+    var ts = Date.parse(String(doc.tanggalDiperbarui || '').replace(' ', 'T')) || 0;
+    var codeNum = 0;
+    var m = String(doc.kodeDokumen || '').match(/(\d+)$/);
+    if (m) codeNum = parseInt(m[1], 10) || 0;
+    return base * 1e13 + ts + codeNum;
+  }
+
+  function analyzeSlotVersions(allDocs) {
+    var groups = {};
+    var order = [];
+    for (var i = 0; i < allDocs.length; i++) {
+      var d = allDocs[i];
+      var k = docSlotKey(d);
+      if (!groups[k]) { groups[k] = []; order.push(k); }
+      groups[k].push(d);
+    }
+    var winnerByKey = {};
+    var altCountByKey = {};
+    var versionLabelByCode = {};
+    var supersededSet = {};
+    var dupGroups = [];
+
+    for (var oi = 0; oi < order.length; oi++) {
+      var gk = order[oi];
+      var arr = groups[gk].slice().sort(function (a, b) { return docRankScore(b) - docRankScore(a); });
+      var winner = arr[0];
+      winnerByKey[gk] = winner;
+      altCountByKey[gk] = arr.length;
+      for (var vi = 0; vi < arr.length; vi++) {
+        var verNum = arr.length - vi;
+        versionLabelByCode[arr[vi].kodeDokumen] = 'v' + verNum;
+        if (vi > 0) supersededSet[arr[vi].kodeDokumen] = winner.kodeDokumen;
+      }
+      if (arr.length > 1) {
+        dupGroups.push({
+          key: gk,
+          mapel: String(winner.mapel || 'Bahasa Indonesia'),
+          kelas: String(winner.kelas || 'VII'),
+          jenisDokumen: String(winner.jenisDokumen || 'Modul Ajar'),
+          winner: winner,
+          superseded: arr.slice(1),
+          count: arr.length
+        });
+      }
+    }
+    return {
+      groups: groups,
+      winnerByKey: winnerByKey,
+      altCountByKey: altCountByKey,
+      versionLabelByCode: versionLabelByCode,
+      supersededSet: supersededSet,
+      dupGroups: dupGroups
+    };
+  }
+
+  function findSlotDuplicates(scope) {
+    return analyzeSlotVersions(getMergedDocs(scope)).dupGroups;
+  }
+
+  function findExistingSlotDocs(scope, docLike) {
+    var key = docSlotKey(docLike);
+    if (!key) return [];
+    var all = getMergedDocs(scope);
+    return all.filter(function (d) { return docSlotKey(d) === key; }).sort(function (a, b) { return docRankScore(b) - docRankScore(a); });
+  }
+
+  function findMatchingFileDoc(scope, docLike) {
+    if (!docLike) return null;
+    var all = getMergedDocs(scope);
+    var fn = String(docLike.originalFileName || '').trim().toLowerCase();
+    var fsz = Number(docLike.originalSize || 0);
+    if (fn) {
+      var byFile = all.find(function (d) {
+        var dfn = String(d.originalFileName || '').trim().toLowerCase();
+        var dsz = Number(d.originalSize || 0);
+        return dfn === fn && (!fsz || !dsz || dsz === fsz);
+      });
+      if (byFile) return { reason: 'file', doc: byFile };
+    }
+    var slotKey = docSlotKey(docLike);
+    var ttl = String(docLike.judul || '').trim().toLowerCase();
+    var bySlotTitle = all.find(function (d) {
+      return docSlotKey(d) === slotKey && String(d.judul || '').trim().toLowerCase() === ttl;
+    });
+    if (bySlotTitle) return { reason: 'title', doc: bySlotTitle };
+    var slotMatches = all.filter(function (d) { return docSlotKey(d) === slotKey; }).sort(function (a, b) { return docRankScore(b) - docRankScore(a); });
+    if (slotMatches.length) return { reason: 'slot', doc: slotMatches[0] };
+    return null;
+  }
+
   function queryDocuments(opts) {
     var p = opts || {};
     var scope = String(p.scope || 'default');
@@ -363,17 +465,22 @@
     var mapel = String(p.mapel || 'ALL');
     var kelas = String(p.kelas || 'ALL');
     var jenis = String(p.jenis || 'ALL');
+    var viewMode = String(p.viewMode || 'all'); // 'latest' | 'all' | 'official' | 'custom'
     var page = Math.max(1, parseInt(p.page || 1, 10));
     var limit = Math.max(1, parseInt(p.limit || DEFAULT_PAGE_LIMIT, 10));
 
-    var cacheKey = [scope, search, mapel, kelas, jenis, page, limit].join('::');
+    var cacheKey = [scope, search, mapel, kelas, jenis, viewMode, page, limit].join('::');
     if (queryCache.has(cacheKey)) {
       return queryCache.get(cacheKey);
     }
 
     var all = getMergedDocs(scope);
+    var verInfo = analyzeSlotVersions(all);
     var stats = {
       totalAll: all.length,
+      totalUnique: Object.keys(verInfo.winnerByKey).length,
+      dupGroups: verInfo.dupGroups.length,
+      supersededCount: Object.keys(verInfo.supersededSet).length,
       vii: 0,
       viii: 0,
       ix: 0,
@@ -388,6 +495,18 @@
       var d = all[i];
       var dMapel = String(d.mapel || 'Bahasa Indonesia');
       var dCls = String(d.kelas || 'VII');
+      var isSuperseded = Boolean(verInfo.supersededSet[d.kodeDokumen]);
+      var slotCount = verInfo.altCountByKey[docSlotKey(d)] || 1;
+      var decorated = Object.assign({}, d, {
+        _verLabel: verInfo.versionLabelByCode[d.kodeDokumen] || 'v1',
+        _slotCount: slotCount,
+        _isLatest: !isSuperseded,
+        _supersededBy: verInfo.supersededSet[d.kodeDokumen] || ''
+      });
+      if (viewMode === 'latest' && isSuperseded) continue;
+      if (viewMode === 'official' && (d._status === 'custom' || d._status === 'edited')) continue;
+      if (viewMode === 'custom' && d._status !== 'custom' && d._status !== 'edited') continue;
+
       stats.byMapel[dMapel] = (stats.byMapel[dMapel] || 0) + 1;
       stats.byClass[dCls] = (stats.byClass[dCls] || 0) + 1;
       if (dCls === 'VII') stats.vii++;
@@ -411,7 +530,7 @@
         ].join(' ').toLowerCase();
         if (hay.indexOf(search) === -1) continue;
       }
-      filtered.push(d);
+      filtered.push(decorated);
     }
     stats.mapels = Object.keys(stats.byMapel);
     stats.classes = Object.keys(stats.byClass);
@@ -1497,6 +1616,8 @@
       mapel: 'ALL',
       kelas: 'ALL',
       jenis: 'ALL',
+      viewMode: 'latest',
+      groupByClass: false,
       page: 1,
       limit: DEFAULT_PAGE_LIMIT
     };
@@ -1563,6 +1684,7 @@
       '<button type="button" class="btn sm" id="bindl_export"><i class="fa-solid fa-download"></i> Ekspor JSON</button>' +
       (global.SimCoverTemplates ? '<button type="button" class="btn sm btn-sky" id="bindl_open_cover" title="Buka Studio Template Sampul (1–6) sesuai mapel &amp; guru"><i class="fa-solid fa-book"></i> Cetak Sampul</button>' : '') +
       (canEditAny ? '<button type="button" class="btn sm" id="bindl_import"><i class="fa-solid fa-upload"></i> Impor JSON</button>' : '') +
+      (canResetDel ? '<button type="button" class="btn sm" id="bindl_dedup" title="Pindai &amp; rapikan dokumen dobel (Mapel + Kelas + Jenis) ke Kotak Sampah 30 hari"><i class="fa-solid fa-broom"></i> Rapikan Duplikat (<span id="bindl_dup_cnt">0</span>)</button>' : '') +
       (canResetDel ? '<button type="button" class="btn sm" id="bindl_trash" title="Kotak Sampah 30 Hari &amp; Riwayat Hapus (Admin, Kepsek &amp; Waka)"><i class="fa-solid fa-trash-can-arrow-up"></i> Kotak Sampah (<span id="bindl_trash_cnt">' + trashCntInit + '</span>)</button>' : '') +
       (canResetDel
         ? '<button type="button" class="btn sm btn-d" id="bindl_reset" title="Khusus Admin, Kepala Sekolah &amp; Waka Akademik"><i class="fa-solid fa-rotate"></i> Reset Bawaan</button>'
@@ -1578,6 +1700,14 @@
       '<label style="display:flex;align-items:center;gap:5px;font-size:.82rem;margin:0;"><span>Tanggal:</span><input type="date" class="inp sm" id="bindl_sig_date" value="' + escHtml(topSignPrefs.dateIso) + '" style="width:auto;"></label>' +
       '<button type="button" class="btn sm" id="bindl_sig_today">Hari Ini</button>' +
       '<span class="hint" style="margin:0;font-size:.76rem;">Otomatis diterapkan ke Pratinjau, PDF &amp; Word (.doc).</span>' +
+      '</div>' +
+      '<div class="row-wrap" id="bindl_view_bar" style="align-items:center;gap:6px;margin-top:8px;">' +
+      '<span class="hint" style="margin:0;font-size:.76rem;font-weight:700;">Tampilan:</span>' +
+      '<button type="button" class="btn sm btn-p" data-bview="latest" title="Sembunyikan versi lama/duplikat agar hanya 1 kartu aktif per Mapel + Kelas + Jenis">Terbaru (Anti-Dobel)</button>' +
+      '<button type="button" class="btn sm" data-bview="all" title="Tampilkan seluruh versi termasuk arsip resmi yang tergantikan">Semua Versi</button>' +
+      '<button type="button" class="btn sm" data-bview="official">Resmi</button>' +
+      '<button type="button" class="btn sm" data-bview="custom">Kustom / Disunting</button>' +
+      '<label style="display:inline-flex;align-items:center;gap:5px;margin-left:auto;font-size:.76rem;cursor:pointer;"><input type="checkbox" id="bindl_group_toggle" /> Kelompok per Kelas</label>' +
       '</div>' +
       '<div class="row-wrap" id="bindl_mapel_pills" style="margin-top:8px;gap:6px;"></div>' +
       '<div class="hint" id="bindl_meta" style="margin-top:8px"></div>' +
@@ -1615,10 +1745,17 @@
         mapel: state.mapel,
         kelas: state.kelas,
         jenis: state.jenis,
+        viewMode: state.viewMode,
         page: state.page,
         limit: state.limit
       });
       state.page = res.page;
+      var dupCntEl = container.querySelector('#bindl_dup_cnt');
+      if (dupCntEl) dupCntEl.textContent = String(res.stats.dupGroups || 0);
+      container.querySelectorAll('[data-bview]').forEach(function (vb) {
+        var on = vb.getAttribute('data-bview') === state.viewMode;
+        vb.className = 'btn sm' + (on ? ' btn-p' : '');
+      });
 
       var mapelsList = res.stats.mapels || [];
       if (mapelSel) {
@@ -1644,11 +1781,11 @@
       }
 
       kpiEl.innerHTML =
-        '<div class="sc"><div class="sl">Total Perangkat DL</div><div class="sv">' + res.stats.totalAll + '</div><div class="sh">' + mapelsList.length + ' Mapel Fase D (' + escHtml(sch.academic_year || 'TP Aktif') + ')</div></div>' +
+        '<div class="sc"><div class="sl">Total Perangkat DL</div><div class="sv">' + res.stats.totalUnique + '</div><div class="sh">' + (res.stats.supersededCount > 0 ? (res.stats.totalAll + ' total • ' + res.stats.supersededCount + ' arsip versi lama tersembunyi') : (mapelsList.length + ' Mapel Fase D (' + escHtml(sch.academic_year || 'TP Aktif') + ')')) + '</div></div>' +
         '<div class="sc"><div class="sl">Sebaran Kelas</div><div class="sv">' + res.stats.vii + ' · ' + res.stats.viii + ' · ' + res.stats.ix + '</div><div class="sh">Kelas VII · VIII · IX</div></div>' +
-        '<div class="sc"><div class="sl">Status Penyesuaian</div><div class="sv">' + res.stats.modified + '</div><div class="sh">Dokumen disunting / ditambahkan guru</div></div>';
+        '<div class="sc"><div class="sl">Status Penyesuaian</div><div class="sv">' + res.stats.modified + '</div><div class="sh">' + (res.stats.dupGroups > 0 ? (res.stats.dupGroups + ' slot memiliki >1 versi') : 'Dokumen rapi tanpa duplikat') + '</div></div>';
 
-      metaEl.textContent = 'Menampilkan ' + res.items.length + ' dari ' + res.totalItems + ' perangkat cocok' + (state.mapel !== 'ALL' ? (' [' + state.mapel + ']') : '') + ' (Total bank: ' + res.stats.totalAll + ' dokumen).';
+      metaEl.textContent = 'Menampilkan ' + res.items.length + ' dari ' + res.totalItems + ' perangkat [' + (state.viewMode === 'latest' ? 'Terbaru' : (state.viewMode === 'official' ? 'Resmi' : (state.viewMode === 'custom' ? 'Kustom' : 'Semua Versi'))) + ']' + (state.mapel !== 'ALL' ? (' [' + state.mapel + ']') : '') + ' (Bank unik: ' + res.stats.totalUnique + ' / Total: ' + res.stats.totalAll + ').';
 
       var trashCntEl = container.querySelector('#bindl_trash_cnt');
       if (trashCntEl) trashCntEl.textContent = String(getTrashItems(scope).length);
@@ -1656,9 +1793,7 @@
         gridEl.innerHTML = '<div class="card" style="grid-column:1/-1;text-align:center;padding:28px"><p class="hint" style="margin:0">Tidak ada perangkat yang cocok dengan kata kunci atau filter saat ini.</p></div>';
       } else {
         var lockOn = isOfficialLockActive();
-        var cards = '';
-        for (var i = 0; i < res.items.length; i++) {
-          var d = res.items[i];
+        var renderCardHtml = function (d) {
           var dMapel = d.mapel || 'Bahasa Indonesia';
           var statusBadge = d._status === 'custom'
             ? '<span class="badge b-green">Kustom</span>'
@@ -1669,19 +1804,27 @@
           var lockBadge = (lockOn && isDocOfficial(d))
             ? '<span class="badge b-gray" title="Dokumen Bank Resmi — hanya Admin, Kepsek &amp; Waka yang dapat mengedit atau menghapus">🔒 Resmi</span>'
             : '';
-          cards +=
-            '<div class="bindl-card card" data-kode="' + escHtml(d.kodeDokumen) + '">' +
+          var verBadge = '';
+          if (d._slotCount > 1) {
+            if (d._isLatest) {
+              verBadge = '<button type="button" class="badge b-teal" style="cursor:pointer;border:0;" data-show-vers="' + escHtml(dMapel + '|' + d.kelas + '|' + d.jenisDokumen) + '" title="Klik untuk melihat seluruh ' + d._slotCount + ' versi dokumen ini">' + escHtml(d._verLabel || 'v2') + ' • Aktif (' + d._slotCount + ' versi)</button>';
+            } else {
+              verBadge = '<span class="badge b-gray" style="opacity:.78;" title="Digantikan oleh ' + escHtml(d._supersededBy || 'versi terbaru') + '">Digantikan (' + escHtml(d._verLabel || 'v1') + ')</span>';
+            }
+          }
+          var updMeta = d.tanggalDiperbarui ? (' &bull; ' + escHtml(String(d.tanggalDiperbarui).slice(0, 10))) : '';
+          return '<div class="bindl-card card" data-kode="' + escHtml(d.kodeDokumen) + '"' + (d._isLatest === false ? ' style="opacity:.72;border-style:dashed;"' : '') + '>' +
             '<div class="bindl-card-top">' +
             '<div class="row-wrap" style="gap:5px">' +
             '<span class="badge b-teal">' + escHtml(dMapel) + '</span>' +
             '<span class="badge b-blue">Kelas ' + escHtml(d.kelas) + '</span>' +
             '<span class="badge b-gray">' + escHtml(d.jenisDokumen) + '</span>' +
-            statusBadge + origBadge + lockBadge +
+            statusBadge + origBadge + lockBadge + verBadge +
             '</div>' +
             '<span class="bindl-code">' + escHtml(d.kodeDokumen) + '</span>' +
             '</div>' +
             '<h4 class="bindl-card-title">' + escHtml(d.judul) + '</h4>' +
-            '<div class="bindl-card-sub">' + escHtml(d.bab) + ' &bull; ' + escHtml(d.alokasiWaktu || '-') + '</div>' +
+            '<div class="bindl-card-sub">' + escHtml(d.bab) + ' &bull; ' + escHtml(d.alokasiWaktu || '-') + updMeta + '</div>' +
             '<p class="bindl-card-desc">' + escHtml(d.ringkasan || d.judul) + '</p>' +
             '<div class="bindl-card-foot row-wrap">' +
             '<button type="button" class="btn btn-p sm" data-bact="preview" data-kode="' + escHtml(d.kodeDokumen) + '"><i class="fa-solid fa-eye"></i> Pratinjau &amp; Cetak</button>' +
@@ -1690,8 +1833,38 @@
             (canDeletePerangkat(ctx, d) ? '<button type="button" class="btn sm btn-d" data-bact="del" data-kode="' + escHtml(d.kodeDokumen) + '" title="Hapus perangkat ajar ke Kotak Sampah 30 hari"><i class="fa-solid fa-trash"></i> Hapus</button>' : '') +
             '</div>' +
             '</div>';
+        };
+        var cards = '';
+        if (state.groupByClass) {
+          var clsOrder = ['VII', 'VIII', 'IX'];
+          var byCls = {};
+          res.items.forEach(function (it) {
+            var ck = String(it.kelas || 'VII');
+            if (!byCls[ck]) byCls[ck] = [];
+            byCls[ck].push(it);
+          });
+          Object.keys(byCls).sort(function (a, b) {
+            var ia = clsOrder.indexOf(a), ib = clsOrder.indexOf(b);
+            return (ia >= 0 ? ia : 99) - (ib >= 0 ? ib : 99) || a.localeCompare(b);
+          }).forEach(function (ck) {
+            cards += '<div style="grid-column:1/-1;font-weight:800;font-size:.88rem;padding:6px 10px;border-radius:8px;background:var(--surface-alt,rgba(13,110,102,.08));border-left:4px solid var(--accent,#0d9488);">Kelas ' + escHtml(ck) + ' (' + byCls[ck].length + ' perangkat)</div>';
+            cards += byCls[ck].map(renderCardHtml).join('');
+          });
+        } else {
+          cards = res.items.map(renderCardHtml).join('');
         }
         gridEl.innerHTML = cards;
+        gridEl.querySelectorAll('[data-show-vers]').forEach(function (vb) {
+          vb.onclick = function () {
+            var parts = String(vb.getAttribute('data-show-vers') || '').split('|');
+            state.mapel = parts[0] || 'ALL';
+            state.kelas = parts[1] || 'ALL';
+            state.jenis = parts[2] || 'ALL';
+            state.viewMode = 'all';
+            state.page = 1;
+            redraw();
+          };
+        });
       }
 
       if (res.totalPages <= 1) {
@@ -2393,13 +2566,37 @@
             blocks: nextBlocks
           };
 
-          var res = saveDoc(scope, payload);
-          if (!res.ok) {
-            ctx.toast(res.error || 'Gagal menyimpan dokumen.', 'err');
-            return false;
+          var commitSavePayload = function (finalPayload) {
+            var res = saveDoc(scope, finalPayload);
+            if (!res.ok) {
+              ctx.toast(res.error || 'Gagal menyimpan dokumen.', 'err');
+              return false;
+            }
+            ctx.toast((finalPayload.kodeDokumen ? 'Dokumen diperbarui: ' : 'Modul baru ditambahkan: ') + res.kodeDokumen, 'ok');
+            redraw();
+          };
+          if (!isEdit) {
+            var existingSame = findExistingSlotDocs(scope, payload);
+            if (existingSame.length) {
+              var topMatch = existingSame[0];
+              var canReplaceTop = canEditPerangkat(ctx, topMatch);
+              ctx.modal({
+                title: 'Dokumen Sejenis Sudah Ada (Cegah Dobel)',
+                okText: canReplaceTop ? 'Perbarui yang Ada (' + topMatch.kodeDokumen + ')' : 'Simpan Versi Baru',
+                cancelText: 'Batal',
+                body: '<p class="hint" style="margin-top:0">Sudah ada <strong>' + existingSame.length + ' dokumen</strong> untuk <strong>' + escHtml(payload.mapel) + ' • Kelas ' + escHtml(payload.kelas) + ' • ' + escHtml(payload.jenisDokumen) + '</strong>:</p>' +
+                  '<div class="card" style="padding:10px;font-size:.82rem;"><strong>' + escHtml(topMatch.judul) + '</strong><br><span class="hint">' + escHtml(topMatch.kodeDokumen) + ' &bull; ' + escHtml(topMatch._status === 'custom' ? 'Kustom' : (topMatch._status === 'edited' ? 'Disunting' : 'Resmi')) + '</span></div>' +
+                  (canReplaceTop ? '<label style="display:flex;align-items:center;gap:6px;margin-top:10px;font-size:.82rem;cursor:pointer;"><input type="checkbox" id="dup_save_as_new" /> Simpan sebagai versi baru (jangan perbarui ' + escHtml(topMatch.kodeDokumen) + ')</label>' : '<p class="hint">Dokumen lama terkunci resmi; menyimpan akan membuat versi baru (versi lama tetap aman).</p>'),
+                onOk: function (hh) {
+                  var b = (hh && (hh.el || hh)) || document;
+                  var asNew = !canReplaceTop || Boolean((b.querySelector('#dup_save_as_new') || {}).checked);
+                  commitSavePayload(asNew ? payload : Object.assign({}, payload, { kodeDokumen: topMatch.kodeDokumen }));
+                }
+              });
+              return;
+            }
           }
-          ctx.toast((isEdit ? 'Dokumen diperbarui: ' : 'Modul baru ditambahkan: ') + res.kodeDokumen, 'ok');
-          redraw();
+          return commitSavePayload(payload);
         }
       });
     }
@@ -2563,16 +2760,33 @@
           '<div><label>Mode Pengisian JP</label><select class="inp" id="gpp_mode"><option value="even">Bagi Rata Otomatis</option><option value="uniform">Seragam 4 JP per Baris</option></select></div>' +
           '<div><label>Minggu Efektif Ganjil</label><input type="number" min="1" max="26" class="inp" id="gpp_mg" value="18"></div>' +
           '<div><label>Minggu Efektif Genap</label><input type="number" min="1" max="26" class="inp" id="gpp_mn" value="18"></div>' +
-          '</div>',
+          '</div>' +
+          '<label style="display:flex;align-items:center;gap:7px;margin-top:10px;font-size:.82rem;font-weight:700;cursor:pointer;"><input type="checkbox" id="gpp_upsert" checked /> Perbarui dokumen yang sudah ada (cegah file dobel &amp; simpan arsip Resmi tetap utuh)</label>' +
+          '<div id="gpp_dup_warn" class="hint" style="margin-top:6px;color:#b45309;"></div>',
         onOpen: function (handle) {
           var el = (handle && (handle.el || handle)) || document;
           var mSel = el.querySelector('#gpp_mapel');
+          var kSel = el.querySelector('#gpp_kelas');
           var jInp = el.querySelector('#gpp_jpw');
+          var warnEl = el.querySelector('#gpp_dup_warn');
+          var updateWarn = function () {
+            if (!warnEl || !mSel || !kSel) return;
+            var pEx = findExistingSlotDocs(scope, { mapel: mSel.value, kelas: kSel.value, jenisDokumen: 'Prota' });
+            var prEx = findExistingSlotDocs(scope, { mapel: mSel.value, kelas: kSel.value, jenisDokumen: 'Promes' });
+            if (pEx.length || prEx.length) {
+              warnEl.innerHTML = '&#9888; Terdeteksi Prota (' + (pEx[0] ? pEx[0].kodeDokumen : '-') + ') / Promes (' + (prEx[0] ? prEx[0].kodeDokumen : '-') + ') sudah ada. Dengan opsi di atas dicentang, dokumen langsung <strong>diperbarui tanpa dobel</strong>.';
+            } else {
+              warnEl.textContent = '';
+            }
+          };
           if (mSel && jInp) {
             mSel.addEventListener('change', function () {
               jInp.value = String(PPE.getDefaultJpPerWeek(mSel.value));
+              updateWarn();
             });
           }
+          if (kSel) kSel.addEventListener('change', updateWarn);
+          updateWarn();
         },
         onOk: function (handle) {
           var el = (handle && (handle.el || handle)) || document;
@@ -2582,6 +2796,7 @@
           var mg = PPE.parseJpNum((el.querySelector('#gpp_mg') || {}).value) || 18;
           var mn = PPE.parseJpNum((el.querySelector('#gpp_mn') || {}).value) || 18;
           var mode = (el.querySelector('#gpp_mode') || {}).value || 'even';
+          var doUpsert = (el.querySelector('#gpp_upsert') || {}).checked !== false;
 
           var allDocs = getMergedDocs(scope);
           var atpDoc = allDocs.find(function (d) {
@@ -2591,17 +2806,25 @@
           var protaDoc = PPE.buildProtaDocTemplate({ mapel: mVal, kelas: kVal, jpPerWeek: jpw, weeksGanjil: mg, weeksGenap: mn, mode: mode, babItems: babItems });
           protaDoc.penyusunNama = boot.name || '';
           protaDoc.penyusunNip = boot.nip || '';
+          if (doUpsert) {
+            var exProta = findExistingSlotDocs(scope, protaDoc).find(function (x) { return canEditPerangkat(ctx, x); });
+            if (exProta) protaDoc.kodeDokumen = exProta.kodeDokumen;
+          }
           var savedProta = saveDoc(scope, protaDoc);
           var promesDoc = PPE.buildPromesDocFromProta(protaDoc, { mapel: mVal, kelas: kVal, jpPerWeek: jpw });
           promesDoc.penyusunNama = boot.name || '';
           promesDoc.penyusunNip = boot.nip || '';
+          if (doUpsert) {
+            var exPromes = findExistingSlotDocs(scope, promesDoc).find(function (x) { return canEditPerangkat(ctx, x); });
+            if (exPromes) promesDoc.kodeDokumen = exPromes.kodeDokumen;
+          }
           var savedPromes = saveDoc(scope, promesDoc);
           state.mapel = mVal;
           state.kelas = kVal;
           state.jenis = 'ALL';
           state.page = 1;
           redraw();
-          ctx.toast('Berhasil membuat Prota (' + savedProta.kodeDokumen + ') & Promes (' + savedPromes.kodeDokumen + ') untuk ' + mVal + ' Kelas ' + kVal + '!', 'ok');
+          ctx.toast((doUpsert && (savedProta.mode === 'update' || savedPromes.mode === 'update') ? 'Berhasil memperbarui (anti-dobel) ' : 'Berhasil membuat ') + 'Prota (' + savedProta.kodeDokumen + ') & Promes (' + savedPromes.kodeDokumen + ') untuk ' + mVal + ' Kelas ' + kVal + '!', 'ok');
         }
       });
     }
@@ -2740,6 +2963,71 @@
       });
     }
 
+    function openDedupModal() {
+      if (!canResetDel) {
+        return ctx.toast('Akses dibatasi: Rapikan Duplikat khusus Admin, Kepala Sekolah, dan Waka Akademik.', 'err');
+      }
+      var groups = findSlotDuplicates(scope);
+      if (!groups.length) {
+        return ctx.toast('Bank Perangkat Ajar sudah rapi — tidak ada dokumen dobel!', 'ok');
+      }
+      var extraCustomCount = 0;
+      groups.forEach(function (g) {
+        g.superseded.forEach(function (s) { if (s._status === 'custom') extraCustomCount++; });
+      });
+      var rowsHtml = groups.map(function (g) {
+        var extraHtml = g.superseded.map(function (s) {
+          var lbl = s._status === 'custom' ? 'Kustom (dipindah ke Kotak Sampah)' : (s._status === 'edited' ? 'Disunting (tersembunyi di Terbaru)' : 'Resmi (aman — disembunyikan di mode Terbaru)');
+          return '<div style="font-size:.75rem;color:var(--text-muted);margin-top:2px;">↳ Lama: <code>' + escHtml(s.kodeDokumen) + '</code> — ' + escHtml(s.judul) + ' • <em>' + lbl + '</em></div>';
+        }).join('');
+        return '<div class="card" style="padding:10px;margin-bottom:8px;">' +
+          '<div class="row-wrap" style="gap:6px;align-items:center;"><span class="badge b-teal">' + escHtml(g.mapel) + '</span><span class="badge b-blue">Kelas ' + escHtml(g.kelas) + '</span><span class="badge b-gray">' + escHtml(g.jenisDokumen) + '</span><span class="badge b-amber">' + g.count + ' versi</span></div>' +
+          '<div style="font-size:.82rem;margin-top:5px;"><strong>Aktif (Disimpan):</strong> <code>' + escHtml(g.winner.kodeDokumen) + '</code> — ' + escHtml(g.winner.judul) + '</div>' +
+          extraHtml +
+        '</div>';
+      }).join('');
+      ctx.modal({
+        title: 'Rapikan Duplikat Perangkat Ajar (' + groups.length + ' Slot Dobel)',
+        wide: true,
+        okText: extraCustomCount > 0 ? ('Arsipkan ' + extraCustomCount + ' Duplikat Kustom ke Kotak Sampah') : 'Aktifkan Mode Terbaru (Sembunyikan Resmi Lama)',
+        cancelText: 'Tutup',
+        body: '<p class="hint" style="margin-top:0">Dokumen <strong>&#128274; Resmi</strong> tidak pernah dihapus permanen agar <em>Reset Bawaan</em> tetap utuh. Hanya salinan <strong>Kustom ganda</strong> yang dipindahkan aman ke <strong>Kotak Sampah 30 Hari</strong>.</p>' +
+          '<div style="max-height:52vh;overflow-y:auto;">' + rowsHtml + '</div>',
+        onOk: function () {
+          var moved = 0;
+          findSlotDuplicates(scope).forEach(function (g) {
+            g.superseded.forEach(function (s) {
+              if (s._status === 'custom') {
+                deleteDoc(scope, s.kodeDokumen, { snapshot: s, ctx: ctx });
+                moved++;
+              }
+            });
+          });
+          state.viewMode = 'latest';
+          state.page = 1;
+          redraw();
+          logDocAudit('Rapikan Duplikat Perangkat', moved + ' salinan kustom dipindah ke Kotak Sampah');
+          ctx.toast(moved > 0 ? ('Selesai! ' + moved + ' duplikat kustom dipindah ke Kotak Sampah & tampilan disetel ke Terbaru.') : 'Tampilan disetel ke mode Terbaru (versi Resmi lama tersimpan aman sebagai cadangan).', 'ok');
+        }
+      });
+    }
+
+    var dedupBtn = container.querySelector('#bindl_dedup');
+    if (dedupBtn) dedupBtn.onclick = openDedupModal;
+
+    container.querySelectorAll('[data-bview]').forEach(function (vb) {
+      vb.onclick = function () {
+        state.viewMode = vb.getAttribute('data-bview') || 'latest';
+        state.page = 1;
+        redraw();
+      };
+    });
+    var grpToggle = container.querySelector('#bindl_group_toggle');
+    if (grpToggle) grpToggle.onchange = function () {
+      state.groupByClass = Boolean(grpToggle.checked);
+      redraw();
+    };
+
     var trashBtn = container.querySelector('#bindl_trash');
     if (trashBtn) trashBtn.onclick = openTrashModal;
 
@@ -2797,6 +3085,10 @@
     exportScopeBackup: exportScopeBackup,
     importScopeBackup: importScopeBackup,
     generateNextModCode: generateNextModCode,
+    docSlotKey: docSlotKey,
+    findSlotDuplicates: findSlotDuplicates,
+    findExistingSlotDocs: findExistingSlotDocs,
+    findMatchingFileDoc: findMatchingFileDoc,
     buildTableHtml: buildTableHtml,
     buildDocumentBodyHtml: buildDocumentBodyHtml,
     getCellProps: getCellProps,

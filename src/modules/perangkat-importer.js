@@ -1565,17 +1565,32 @@
             if (global.SimUI) global.SimUI.toast('Gagal', 'Pustaka Deep Learning belum siap.', 'ERROR');
             return;
           }
-          var doCommitImport = function () {
+          var dupHits = [];
+          if (typeof global.BinDeepLearningModule.findMatchingFileDoc === 'function') {
+            queue.forEach(function (item) {
+              var m = global.BinDeepLearningModule.findMatchingFileDoc(scope, item.doc);
+              if (m && m.doc) dupHits.push({ item: item, match: m });
+            });
+          }
+          var doCommitImport = function (replaceDups) {
           var savedCodes = [];
+          var updatedCodes = [];
           var assetSaves = [];
           queue.forEach(function (item) {
             var d = item.doc;
-            var res = global.BinDeepLearningModule.saveDoc(scope, Object.assign({}, d, {
+            var hit = replaceDups && typeof global.BinDeepLearningModule.findMatchingFileDoc === 'function'
+              ? global.BinDeepLearningModule.findMatchingFileDoc(scope, d)
+              : null;
+            var targetCode = (hit && hit.doc && (typeof global.BinDeepLearningModule.canEditPerangkat !== 'function' || global.BinDeepLearningModule.canEditPerangkat(null, hit.doc)))
+              ? hit.doc.kodeDokumen
+              : '';
+            var res = global.BinDeepLearningModule.saveDoc(scope, Object.assign({}, d, targetCode ? { kodeDokumen: targetCode } : {}, {
               penyusunNama: (sch && (sch.teacher_name || sch.teacherName)) || d.penyusunNama || '',
               penyusunNip: (sch && (sch.teacher_nip || sch.teacherNip)) || d.penyusunNip || ''
             }));
             if (res && res.ok) {
               savedCodes.push(res.kodeDokumen);
+              if (res.mode === 'update') updatedCodes.push(res.kodeDokumen);
               if (global.SEStorage && typeof global.SEStorage.saveDocAsset === 'function' && (item.richHtml || item.originalFile)) {
                 assetSaves.push(global.SEStorage.saveDocAsset(res.kodeDokumen, {
                   kodeDokumen: res.kodeDokumen,
@@ -1594,16 +1609,18 @@
           });
           queue = [];
           redrawQueue();
-          statusEl.innerHTML = '<span style="color:var(--ok);font-weight:700;">' + savedCodes.length + ' perangkat ajar (' + esc(savedCodes.join(', ')) + ') tersimpan lengkap beserta format &amp; file aslinya!</span>';
-          if (global.SimUI) global.SimUI.toast('Perangkat Tersimpan', savedCodes.length + ' dokumen berhasil disimpan sesuai dokumen aslinya.', 'IMPOR');
+          statusEl.innerHTML = '<span style="color:var(--ok);font-weight:700;">' + savedCodes.length + ' perangkat ajar (' + esc(savedCodes.join(', ')) + ') tersimpan' + (updatedCodes.length ? (' — ' + updatedCodes.length + ' diperbarui anti-dobel') : '') + '!</span>';
+          if (global.SimUI) global.SimUI.toast('Perangkat Tersimpan', savedCodes.length + ' dokumen berhasil disimpan' + (updatedCodes.length ? (' (' + updatedCodes.length + ' memperbarui dokumen lama agar tidak dobel)') : '') + '.', 'IMPOR');
           };
-          var confirmMsg = 'Pastikan Anda yakin ingin mengimpor dan menyimpan ' + queue.length + ' dokumen perangkat ajar ke Gudang Perangkat?';
+          var confirmMsg = dupHits.length
+            ? ('Terdeteksi ' + dupHits.length + ' file/dokumen mirip sudah ada (' + dupHits.map(function (h) { return h.match.doc.kodeDokumen + (h.match.reason === 'file' ? ' • file sama' : ''); }).slice(0, 3).join(', ') + '). Pilih OK untuk MEMPERBARUI dokumen lama (anti-dobel) dan menyimpan sisanya.')
+            : ('Pastikan Anda yakin ingin mengimpor dan menyimpan ' + queue.length + ' dokumen perangkat ajar ke Gudang Perangkat?');
           if (global.SimUI && typeof global.SimUI.confirm === 'function') {
-            global.SimUI.confirm('Konfirmasi Impor Perangkat Ajar', confirmMsg, doCommitImport, 'Ya, Impor & Simpan');
+            global.SimUI.confirm(dupHits.length ? 'Deteksi File Duplikat / Mirip' : 'Konfirmasi Impor Perangkat Ajar', confirmMsg, function () { doCommitImport(dupHits.length > 0); }, dupHits.length ? 'Perbarui & Simpan (Anti-Dobel)' : 'Ya, Impor & Simpan');
           } else if (typeof global.confirm === 'function') {
-            if (global.confirm(confirmMsg)) doCommitImport();
+            if (global.confirm(confirmMsg)) doCommitImport(dupHits.length > 0);
           } else {
-            doCommitImport();
+            doCommitImport(dupHits.length > 0);
           }
         });
       }
