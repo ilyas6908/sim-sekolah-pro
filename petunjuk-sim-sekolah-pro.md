@@ -1,6 +1,6 @@
 # Petunjuk Penggunaan Lengkap — SIM Sekolah Pro
 
-> **Versi Dokumen:** `v3.38.7` • **Build:** `107` • **Diperbarui:** `2026-12-31`  
+> **Versi Dokumen:** `v3.38.8` • **Build:** `108` • **Diperbarui:** `2026-12-31`  
 > **URL Aplikasi Live:** <https://sim-sekolah-pro.vercel.app>  
 > **Repositori GitHub:** <https://github.com/ilyas6908/sim-sekolah-pro>  
 > **Aplikasi Terafiliasi:**
@@ -239,6 +239,7 @@ Untuk menghindari copy-paste terpotong di Apps Script, gunakan 4 file ringan di 
 
 | Versi | Build | Tanggal | Pembaruan Utama |
 | :--- | :---: | :---: | :--- |
+| **`v3.38.8`** | `108` | 2026-12-31 | **Cetak / Unduh PDF Asli Utuh + Sampul Hal. 1 Tanpa Halaman Kosong & Tanpa Border Merah:** perbaiki tinggi sampul (`0.87×`–`0.90×` tinggi kertas + `print-color-adjust:exact`), render langsung halaman PDF asli **2× DPI** (`lib/pdf.min.js`) di belakang Sampul `#1–#6` (`fullBleedPdf` margin `4mm`, nol Kop/TTD ganda, nol OCR acak, nol border merah), ekspor Word `.doc` jaga `richHtml`, & sinkron penuh ke **`26. SmartEdu One (v57 + bundling pdf.js)`**. |
 | **`v3.38.7`** | `107` | 2026-12-31 | Jaminan non-destruktif **`Sampul Hal. 1`** saat pratinjau PDF asli (file PDF/iframe tidak disentuh + catatan jelas) dan sinkronisasi penuh `bin-deeplearning.js`, `perangkat-importer.js` (fokus PDF/Excel), & `omr-bindl.css` ke **`26. SmartEdu One (v56, ?v=56)`**. |
 | **`v3.38.6`** | `106` | 2026-12-31 | Fokus impor Bank Modul Ajar ke **PDF & Excel (`.xlsx/.xls/.csv`)**: hapus `.doc/.docx` dari UI & filter unggahan + tolak dengan pesan edukasi simpan sebagai PDF. Ekspor Word `.doc` & template Surat Resmi tetap utuh. |
 | **`v3.38.5`** | `105` | 2026-12-31 | **Promes Kunci Sel Merah + Auto-Shift Pratinjau & Sampul Hal. 1 Live (`prota-promes-engine.js v1.3.0`):** otomatis menggeser angka JP lama keluar dari kolom merah (Juli 1–2 → mulai Juli 3) saat Pratinjau/Cetak/Word/Excel, mengunci input angka di sel merah namun tetap membolehkan keterangan teks (`Libur Semester 1/2`, `MPLS`, `STS`, `SAS`, `ASAT`, dll.), plus **`Sampul Hal. 1` + pilihan `Sampul #1–#6`** tampil live di Pratinjau/PDF/Word tanpa mengubah dokumen asli (file asli tetap murni). |

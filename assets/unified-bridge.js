@@ -173,12 +173,13 @@
     var initLand = Boolean(landscape);
     var stEl = document.getElementById('pgstyle');
     if (!stEl) { stEl = document.createElement('style'); stEl.id = 'pgstyle'; document.head.appendChild(stEl); }
+    var pageMarginCss = opts.fullBleedPdf ? '4mm' : '10mm';
     function applyPageCss(ppr, lnd) {
-      stEl.textContent = '@page{size:' + calcPageRule(ppr, lnd) + ';margin:10mm;}';
+      stEl.textContent = '@page{size:' + calcPageRule(ppr, lnd) + ';margin:' + pageMarginCss + ';}';
     }
     applyPageCss(initPaper, initLand);
     if (area) {
-      area.innerHTML = bodyHtml + footerHtml;
+      area.innerHTML = opts.fullBleedPdf ? bodyHtml : (bodyHtml + footerHtml);
     }
     function applyCustomPrintPlaceDate(nextCity, nextIso) {
       var cleanCity = String(nextCity !== undefined ? nextCity : initCityVal).trim();

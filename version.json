@@ -1,13 +1,19 @@
 {
-  "version": "3.38.7",
-  "build": 107,
+  "version": "3.38.8",
+  "build": 108,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-31",
   "releaseDate": "2026-12-31",
   "highlights": [
-    "**Sampul Hal. 1 Non-Destruktif Dijamin Utuh & Sinkron Penuh `26. SmartEdu One` (`v3.38.7` / `SE26 v56`)**: penambahan **`Sampul Hal. 1`** (`#1–#6`) pada Bank Modul dijamin **tidak mengubah file PDF/dokumen asli** (ditambah keterangan eksplisit saat mode PDF asli dibuka). Seluruh fitur terbaru (`bin-deeplearning.js`, `perangkat-importer.js` fokus PDF & Excel, `omr-bindl.css`, & cache-busting `?v=56`) kini **100% sinkron** di **`26. SmartEdu One`**."
+    "**Cetak / Unduh PDF Asli Utuh + Sampul Hal. 1 Tanpa Halaman Kosong & Tanpa Border Merah (`v3.38.8` / `SE26 v57`)**: perbaikan penuh cetak/unduh Bank Modul — (1) tinggi sampul `#1–#6` diperbaiki (`0.87×`–`0.90×` tinggi kertas + `print-color-adjust:exact`) sehingga **tidak ada lagi halaman ke-2 kosong** dan warna sampul tercetak akurat; (2) file PDF unggahan asli dirender langsung **resolusi tinggi (2× DPI)** via `lib/pdf.min.js` tepat di belakang Sampul Hal. 1 (tanpa teks OCR acak, tanpa Kop/TTD ganda, tanpa border merah, mode `fullBleedPdf` margin `4mm`); (3) ekspor Word `.doc` mempertahankan `richHtml` dokumen sumber; serta **sinkron penuh ke `26. SmartEdu One` (`v57`)** termasuk bundling `lib/pdf.min.js` & `lib/pdf.worker.min.js`."
   ],
   "history": [
+    {
+      "version": "3.38.8",
+      "build": 108,
+      "date": "2026-12-31",
+      "notes": "Fix cetak/unduh PDF asli Bank Modul: (1) cover-templates.js turunkan min-height 0.94→0.87 hMm + max-height 0.90 hMm + print-color-adjust:exact agar halaman ke-2 tidak kosong & warna sampul tercetak; (2) bin-deeplearning.js tambah renderOriginalPdfToPrintHtml() (pdf.js offline 2× DPI) sehingga Cetak/Unduh PDF merender halaman PDF asli 100% utuh di belakang Sampul #1–#6 tanpa teks OCR acak & tanpa Kop/TTD ganda, serta Word .doc mempertahankan richHtml; (3) unified-bridge.js & SE26 tambah fullBleedPdf (margin 4mm, tanpa overlay footer di halaman PDF asli); (4) omr-bindl.css tambah .bindl-orig-pdf-page & nol border/outline/shadow; (5) sinkron penuh ke 26. SmartEdu One (v57 + bundling pdf.min.js/pdf.worker.min.js)."
+    },
     {
       "version": "3.38.7",
       "build": 107,
