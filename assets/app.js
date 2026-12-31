@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.38.5";
-  var APP_BUILD = 105;
+  var APP_VERSION = "3.38.6";
+  var APP_BUILD = 106;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -4090,7 +4090,7 @@
       editor: ["Studio RPP+ / LKPD / KKA", "Buat dan sunting RPP Deep Learning, LKPD, atau modul Koding & AI dengan pratinjau siap cetak."],
       bin: ["Bank Perangkat Semua Mapel", "Pustaka lengkap 267 dokumen (14 mapel kelas VII–IX: CP, ATP, Prota, Promes, KKTP, Modul Ajar) + generator JP otomatis."],
       sampul: ["Template Sampul (1–6)", "Pilih 6 desain sampul resmi lengkap dengan 16 ilustrasi mapel SMP, kode QR, mode Eco-Print, dan ekspor PDF/Word."],
-      impor: ["Impor PDF / DOCX / Excel", "Unggah perangkat ajar asli untuk disimpan rapi dengan format utuh (Mode Asli & Mode Editabel)."],
+      impor: ["Impor PDF / Excel", "Unggah perangkat ajar asli untuk disimpan rapi dengan format utuh (Mode Asli & Mode Editabel)."],
       cpbank: ["Bank CP BSKAP 046/2025", "Lihat referensi Capaian Pembelajaran resmi terbaru lintas mata pelajaran Fase D."],
       koleksi: ["Koleksi & Supervisi", "Pantau seluruh dokumen tersimpan, sunting ulang, cetak PDF/Word, atau lakukan supervisi Kepala Sekolah."],
       daily: ["Presensi Harian & Kiosk QR", "Catat kehadiran harian cepat atau jalankan pemindai kartu QR siswa dengan pembacaan suara TTS."],

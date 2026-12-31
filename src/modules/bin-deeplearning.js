@@ -1769,7 +1769,7 @@
       '</div>' +
       '<div class="bindl-actions row-wrap">' +
       ((isOfflineMode && !ro) ? '<button type="button" class="btn btn-sky sm" id="bindl_id_btn"><i class="fa-solid fa-school"></i> Identitas &amp; Logo</button>' : '') +
-      (canEditAny ? '<button type="button" class="btn btn-p sm" id="bindl_import_doc"><i class="fa-solid fa-file-arrow-up"></i> Impor PDF / DOCX / Excel</button>' : '') +
+      (canEditAny ? '<button type="button" class="btn btn-p sm" id="bindl_import_doc"><i class="fa-solid fa-file-arrow-up"></i> Impor PDF / Excel</button>' : '') +
       (canEditAny ? '<button type="button" class="btn btn-sky sm" id="bindl_gen_pp"><i class="fa-solid fa-wand-magic-sparkles"></i> Prota/Promes Otomatis</button>' : '') +
       (canEditAny ? '<button type="button" class="btn btn-p sm" id="bindl_add"><i class="fa-solid fa-plus"></i> Tambah Modul</button>' : '') +
       '<button type="button" class="btn sm" id="bindl_export"><i class="fa-solid fa-download"></i> Ekspor JSON</button>' +

@@ -1469,14 +1469,14 @@
       '<div class="sub-card" style="background:color-mix(in srgb,var(--accent) 7%,var(--surface-soft));border-color:var(--border-strong);">' +
       '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">' +
       '<div><strong>Pusat Impor Perangkat Ajar Semua Mapel (Standar Kemendikdasmen)</strong>' +
-      '<p style="font-size:0.8rem;color:var(--text-muted);margin:3px 0 0;">Mendukung <strong>PDF (.pdf)</strong>, <strong>Word (.docx / HTML .doc)</strong>, <strong>Excel (.xlsx / .xls / .csv)</strong> &amp; <strong>JSON</strong> untuk <strong>CP (BSKAP 046/2025)</strong>, <strong>ATP</strong>, <strong>KKTP</strong>, <strong>Prota</strong>, <strong>Promes</strong>, <strong>Modul Ajar/RPP+</strong>, <strong>LKPD</strong>, <strong>Asesmen</strong> &amp; <strong>KKA 127/2025</strong>.</p></div>' +
-      '<span class="badge">Semua Mapel • Offline Ready</span>' +
+      '<p style="font-size:0.8rem;color:var(--text-muted);margin:3px 0 0;">Fokus mendukung <strong>PDF (.pdf)</strong>, <strong>Excel (.xlsx / .xls / .csv)</strong> &amp; <strong>JSON</strong> untuk <strong>CP (BSKAP 046/2025)</strong>, <strong>ATP</strong>, <strong>KKTP</strong>, <strong>Prota</strong>, <strong>Promes</strong>, <strong>Modul Ajar/RPP+</strong>, <strong>LKPD</strong>, <strong>Asesmen</strong> &amp; <strong>KKA 127/2025</strong>. <em>(Untuk file Word .doc/.docx, simpan sebagai PDF agar tampilan 100% rapi.)</em></p></div>' +
+      '<span class="badge">PDF &amp; Excel • Offline Ready</span>' +
       '</div></div>' +
       '<label id="imp_dropzone" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px 16px;border:2px dashed var(--border-strong);border-radius:16px;background:var(--surface-soft);cursor:pointer;text-align:center;">' +
-      '<div style="font-size:1rem;font-weight:800;color:var(--accent);">Pilih atau Seret Dokumen PDF / DOCX / Excel (.xlsx/.csv) ke Sini</div>' +
-      '<div style="font-size:0.8rem;color:var(--text-muted);">Bisa pilih banyak file sekaligus (ATP, CP, KKTP, Prota, Promes, Modul Ajar dari semua mapel).</div>' +
-      '<span class="btn-primary btn-sm" style="margin-top:4px;">+ Pilih Berkas Perangkat Ajar</span>' +
-      '<input type="file" id="imp_files" multiple accept=".pdf,.docx,.doc,.xlsx,.xls,.csv,.txt,.md,.json" style="display:none;" />' +
+      '<div style="font-size:1rem;font-weight:800;color:var(--accent);">Pilih atau Seret Dokumen PDF / Excel (.xlsx/.xls/.csv) ke Sini</div>' +
+      '<div style="font-size:0.8rem;color:var(--text-muted);">Bisa pilih banyak file sekaligus (ATP, CP, KKTP, Prota, Promes, Modul Ajar dari semua mapel). File .doc/.docx harap diubah ke PDF terlebih dahulu.</div>' +
+      '<span class="btn-primary btn-sm" style="margin-top:4px;">+ Pilih Berkas PDF / Excel</span>' +
+      '<input type="file" id="imp_files" multiple accept=".pdf,.xlsx,.xls,.csv,.txt,.md,.json" style="display:none;" />' +
       '</label>' +
       '<div id="imp_status" style="font-size:0.8rem;color:var(--text-muted);"></div>' +
       '<div id="imp_queue_host"></div>' +
@@ -1629,11 +1629,16 @@
     function handleFiles(fileList) {
       var files = Array.prototype.slice.call(fileList || []);
       if (!files.length) return;
-      statusEl.textContent = 'Mengekstrak ' + files.length + ' dokumen (PDF / DOCX / Excel)...';
+      statusEl.textContent = 'Mengekstrak ' + files.length + ' dokumen (PDF / Excel)...';
       var errors = [];
       var chain = Promise.resolve();
       files.forEach(function (f) {
         chain = chain.then(function () {
+          var extLow = String((f && f.name) || '').split('.').pop().toLowerCase();
+          if (extLow === 'doc' || extLow === 'docx') {
+            errors.push(f.name + ': Impor .doc/.docx pada Bank Modul dinonaktifkan agar tata letak selalu rapi. Simpan sebagai PDF (.pdf) atau Excel (.xlsx) lalu impor kembali.');
+            return;
+          }
           return parseFile(f, { defaultMapel: opts.defaultMapel }).then(function (res) {
             queue.push(res);
           }).catch(function (err) {
@@ -1672,11 +1677,11 @@
     opts = opts || {};
     var modalFn = opts.modal || (global.SEUi && global.SEUi.modal);
     if (typeof modalFn !== 'function') {
-      if (global.SimUI) global.SimUI.toast('Impor Perangkat', 'Buka tab RPP+ -> Impor PDF / DOCX / Excel.', 'INFO');
+      if (global.SimUI) global.SimUI.toast('Impor Perangkat', 'Buka tab RPP+ -> Impor PDF / Excel.', 'INFO');
       return;
     }
     var handle = modalFn({
-      title: 'Impor Perangkat Ajar Semua Mapel (PDF / DOCX / Excel)',
+      title: 'Impor Perangkat Ajar Semua Mapel (PDF / Excel)',
       wide: true,
       hideOk: true,
       cancelText: 'Tutup',

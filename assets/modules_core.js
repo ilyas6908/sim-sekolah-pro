@@ -41,7 +41,7 @@
       (canEditRpp ? '<button type="button" class="ws-subtab ' + (sub === "editor" ? "is-active" : "") + '" data-sub="editor">Studio RPP+ / LKPD / KKA</button>' : '') +
       '<button type="button" class="ws-subtab ' + (sub === "bin" ? "is-active" : "") + '" data-sub="bin">Bank Perangkat Semua Mapel (' + totalDlCount + ')</button>' +
       '<button type="button" class="ws-subtab ' + (sub === "sampul" ? "is-active" : "") + '" data-sub="sampul">Template Sampul (1–6)</button>' +
-      (canEditRpp ? '<button type="button" class="ws-subtab ' + (sub === "impor" ? "is-active" : "") + '" data-sub="impor">Impor PDF / DOCX / Excel</button>' : '') +
+      (canEditRpp ? '<button type="button" class="ws-subtab ' + (sub === "impor" ? "is-active" : "") + '" data-sub="impor">Impor PDF / Excel</button>' : '') +
       '<button type="button" class="ws-subtab ' + (sub === "cpbank" ? "is-active" : "") + '" data-sub="cpbank">Bank CP BSKAP 046/2025 (' + S.CP_BANK.length + ')</button>' +
       '<button type="button" class="ws-subtab ' + (sub === "koleksi" ? "is-active" : "") + '" data-sub="koleksi">Koleksi &amp; Supervisi (' + (st.documents.length + customDlDocs.length) + ')</button>' +
       '</div>' +
@@ -88,7 +88,7 @@
     } else if (sub === "koleksi") {
       html += '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;">' +
         '<button type="button" class="btn-primary btn-sm" id="btnNewDoc">' + ico("plus", 14) + ' Buat Perangkat Baru</button>' +
-        '<button type="button" class="btn-outline btn-sm" id="btnGoImporKoleksi">' + ico("upload", 14) + ' Impor PDF / DOCX / Excel</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnGoImporKoleksi">' + ico("upload", 14) + ' Impor PDF / Excel</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnSupervisiBundle">' + ico("printer", 14) + ' Cetak Bundel Supervisi PDF</button>' +
         '<label style="display:inline-flex;align-items:center;gap:5px;font-size:0.78rem;margin:0;cursor:pointer;"><input type="checkbox" id="chkCoverBundle" checked /> Sertakan Sampul di Hal. 1</label>' +
         '</div>';
@@ -158,7 +158,7 @@
         '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">' +
         '<button type="button" class="btn-outline btn-sm" id="btnAutoTemplateRpp">' + ico("sparkles", 14) + ' Isi Kerangka Deep Learning Otomatis</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnAutoLkpdSvg">' + ico("image", 14) + ' Sisipkan Template LKPD Pro+ / KKA</button>' +
-        '<button type="button" class="btn-outline btn-sm" id="btnGoImporRpp">' + ico("upload", 14) + ' Impor PDF / DOCX / Excel</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnGoImporRpp">' + ico("upload", 14) + ' Impor PDF / Excel</button>' +
         '</div>' +
         '<div class="field-group"><label class="field-label">Tujuan Pembelajaran (TP) &amp; 8 Dimensi Profil Lulusan</label>' +
         '<textarea id="rppObjectives" class="textarea" rows="2" placeholder="Peserta didik mampu...">' + S.esc(seed.objectives || "") + '</textarea></div>' +

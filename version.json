@@ -1,13 +1,19 @@
 {
-  "version": "3.38.5",
-  "build": 105,
+  "version": "3.38.6",
+  "build": 106,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2026-12-31",
   "releaseDate": "2026-12-31",
   "highlights": [
-    "**Promes Kunci Sel Merah + Auto-Shift Otomatis & Sampul Hal. 1 Live (`v3.38.5`)**: angka JP lama di dalam kolom merah (seperti **Juli 1–2**) otomatis digeser ke minggu efektif berikutnya (**Juli 3**) saat Pratinjau/Cetak/Word/Excel, sel merah dikunci dari angka (bebas isi teks keterangan *Libur Semester 1/2*, *MPLS*, *STS*, *SAS*, *ASAT*), plus checkbox **`Sampul Hal. 1`** + dropdown **`Sampul #1–#6`** tampil live di Pratinjau, PDF & Word **tanpa mengubah dokumen asli**."
+    "**Fokus Impor Bank Modul ke PDF & Excel (`v3.38.6`)**: menghapus impor `.doc/.docx` dari UI & pemilih file Bank Modul Ajar agar tata letak dokumen selalu 100% rapi. Simpan file Word sebagai PDF terlebih dahulu, lalu impor bersama Excel (`.xlsx/.xls/.csv`) atau JSON."
   ],
   "history": [
+    {
+      "version": "3.38.6",
+      "build": 106,
+      "date": "2026-12-31",
+      "notes": "Hapus impor .doc/.docx dari UI & filter accept Bank Modul Ajar (perangkat-importer.js, bin-deeplearning.js, modules_core.js, app.js, index.html, phosphor-gallery.js), tampilkan pesan edukasi untuk simpan Word sebagai PDF, serta fokus pada PDF & Excel (.xlsx/.xls/.csv). Ekspor Word (.doc) dan fitur Surat Resmi tetap aktif normal."
+    },
     {
       "version": "3.38.5",
       "build": 105,
