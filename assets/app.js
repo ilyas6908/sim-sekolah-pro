@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.41.0";
-  var APP_BUILD = 114;
+  var APP_VERSION = "3.41.1";
+  var APP_BUILD = 115;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -1129,14 +1129,7 @@
           var c = document.createElement("canvas"); c.width = sz; c.height = sz;
           c.getContext("2d").drawImage(tmp, minX, minY, cw, ch, dx, dy, dw, dh);
           try { localStorage.setItem(storageKey, c.toDataURL("image/png")); } catch (err) {}
-          var wsKioskBtn = document.getElementById("wsKioskBtn");
-  if (wsKioskBtn) wsKioskBtn.addEventListener("click", function () {
-    if (global.SimProAddons && typeof global.SimProAddons.openKiosk === "function") {
-      global.SimProAddons.openKiosk();
-    }
-  });
-
-  refreshSchoolIdentity();
+          refreshSchoolIdentity();
           if (global.UnifiedBridge && typeof global.UnifiedBridge.notifyExternalChange === "function") global.UnifiedBridge.notifyExternalChange("logos");
         };
         im.src = String(ev.target.result);
@@ -1148,26 +1141,12 @@
   bindSquareLogoInput(document.getElementById("inputKabLogo"), S.SCHOOL_KAB_LOGO_KEY);
   document.getElementById("removeSchoolLogoBtn")?.addEventListener("click", function () {
     try { localStorage.removeItem(S.SCHOOL_LOGO_KEY); } catch (e) {}
-    var wsKioskBtn = document.getElementById("wsKioskBtn");
-  if (wsKioskBtn) wsKioskBtn.addEventListener("click", function () {
-    if (global.SimProAddons && typeof global.SimProAddons.openKiosk === "function") {
-      global.SimProAddons.openKiosk();
-    }
-  });
-
-  refreshSchoolIdentity();
+    refreshSchoolIdentity();
     if (global.UnifiedBridge && typeof global.UnifiedBridge.notifyExternalChange === "function") global.UnifiedBridge.notifyExternalChange("logos");
   });
   document.getElementById("removeKabLogoBtn")?.addEventListener("click", function () {
     try { localStorage.removeItem(S.SCHOOL_KAB_LOGO_KEY); } catch (e) {}
-    var wsKioskBtn = document.getElementById("wsKioskBtn");
-  if (wsKioskBtn) wsKioskBtn.addEventListener("click", function () {
-    if (global.SimProAddons && typeof global.SimProAddons.openKiosk === "function") {
-      global.SimProAddons.openKiosk();
-    }
-  });
-
-  refreshSchoolIdentity();
+    refreshSchoolIdentity();
     if (global.UnifiedBridge && typeof global.UnifiedBridge.notifyExternalChange === "function") global.UnifiedBridge.notifyExternalChange("logos");
   });
 
@@ -3215,7 +3194,7 @@
       var txt = h.textContent.replace(/\s+/g, " ").trim();
       if (txt) return txt.length > 42 ? (txt.slice(0, 41) + "…") : txt;
     }
-    var wt = document.getElementById("wsTitle");
+    var wt = document.getElementById("wsActiveTitle") || document.getElementById("wsTitle");
     if (wt && wt.textContent) return wt.textContent.trim();
     return form.id || "Formulir Aktif";
   }
@@ -3260,19 +3239,112 @@
     };
   }
 
-  function jumpToDirtyForm() {
-    var info = _dirtyFormInfo;
-    if (!info) return;
-    var focusTarget = function () {
-      if (info.tatibView) {
-        var tvBtn = document.querySelector('[data-tatib-view="' + info.tatibView + '"]');
-        if (tvBtn) tvBtn.click();
+  function findSavedDraftMeta() {
+    var best = null;
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!k || k.indexOf(DRAFT_PREFIX) !== 0) continue;
+        var raw = localStorage.getItem(k);
+        if (!raw) continue;
+        var parsed = null;
+        try { parsed = JSON.parse(raw); } catch (e) {}
+        if (!parsed || typeof parsed !== "object") continue;
+        var rest = k.slice(DRAFT_PREFIX.length);
+        var parts = rest.split(":");
+        var wsId = parts[0] || "";
+        var subRaw = parts[1] || "";
+        var formKey = parts.slice(2).join(":") || "";
+        var ts = Number(parsed.savedAt || 0) || 0;
+        if (!best || ts >= best.updatedAt) {
+          var firstFieldId = "";
+          if (parsed.fields && typeof parsed.fields === "object") {
+            var fKeys = Object.keys(parsed.fields);
+            for (var j = 0; j < fKeys.length; j++) {
+              var fv = parsed.fields[fKeys[j]];
+              if (fv && typeof fv === "object") { firstFieldId = fKeys[j]; break; }
+              if (String(fv || "").trim()) { firstFieldId = fKeys[j]; break; }
+            }
+          }
+          best = {
+            draftKey: k,
+            formId: /^f\d+$/.test(formKey) ? "" : formKey,
+            label: (formKey && FRIENDLY_FORM_NAMES[formKey]) ? FRIENDLY_FORM_NAMES[formKey] : "",
+            fieldId: firstFieldId,
+            fieldLabel: "",
+            wsId: wsId === "ws" ? "" : wsId,
+            subTab: subRaw === "main" ? "" : subRaw,
+            tatibView: "",
+            updatedAt: ts
+          };
+        }
       }
-      var targetForm = info.formId ? document.getElementById(info.formId) : null;
-      var targetField = info.fieldId ? document.getElementById(info.fieldId) : null;
+    } catch (e) {}
+    return best;
+  }
+
+  function resolveEffectiveDirtyInfo() {
+    if (_dirtyFormInfo && (_dirtyFormInfo.formId || _dirtyFormInfo.fieldId || _dirtyFormInfo.wsId)) {
+      return _dirtyFormInfo;
+    }
+    var restoreBar = document.querySelector("#wsBody .ws-draft-restore-bar");
+    if (restoreBar && restoreBar.closest) {
+      var rf = restoreBar.closest("form");
+      if (rf) {
+        recordDirtySource(rf, rf.querySelector("input:not([type='hidden']):not([type='file']), textarea, select"));
+        return _dirtyFormInfo;
+      }
+    }
+    var savedMeta = findSavedDraftMeta();
+    if (savedMeta) {
+      if (!savedMeta.label) savedMeta.label = savedMeta.formId || "Formulir Aktif";
+      _dirtyFormInfo = savedMeta;
+      return _dirtyFormInfo;
+    }
+    return _dirtyFormInfo;
+  }
+
+  function jumpToDirtyForm() {
+    if (global.SimMenuTooltip && typeof global.SimMenuTooltip.hide === "function") {
+      try { global.SimMenuTooltip.hide(); } catch (e) {}
+    }
+    var info = resolveEffectiveDirtyInfo();
+    var highlightAndFocus = function (attempt) {
+      if (info && info.tatibView && attempt === 0) {
+        var tvBtn = document.querySelector('[data-tatib-view="' + info.tatibView + '"]');
+        if (tvBtn && tvBtn.click) tvBtn.click();
+      }
+      var targetForm = (info && info.formId) ? document.getElementById(info.formId) : null;
+      var targetField = (info && info.fieldId) ? document.getElementById(info.fieldId) : null;
+      if (!targetForm) {
+        var rBar = document.querySelector("#wsBody .ws-draft-restore-bar");
+        if (rBar && rBar.closest) targetForm = rBar.closest("form");
+      }
+      if (!targetForm && targetField && targetField.closest) {
+        targetForm = targetField.closest("form");
+      }
       var scrollNode = targetForm || targetField;
+      if (!scrollNode && attempt < 7) {
+        setTimeout(function () { highlightAndFocus(attempt + 1); }, 70);
+        return;
+      }
+      if (!scrollNode) {
+        var fallbackForm = document.querySelector("#wsBody form");
+        if (fallbackForm && _wsFormDirty) {
+          scrollNode = fallbackForm;
+          targetForm = fallbackForm;
+        } else {
+          _wsFormDirty = false;
+          _dirtyFormInfo = null;
+          updateDraftAndSyncBadges();
+          if (typeof showToast === "function") {
+            showToast("FORMULIR BERSIH", "Tidak Ada Draft Tertunda", "Seluruh perubahan formulir sudah tersimpan atau dibersihkan.");
+          }
+          return;
+        }
+      }
       if (scrollNode && typeof scrollNode.scrollIntoView === "function") {
-        scrollNode.scrollIntoView({ behavior: "smooth", block: "center" });
+        try { scrollNode.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) { scrollNode.scrollIntoView(); }
       }
       if (targetForm && targetForm.classList) {
         targetForm.classList.remove("ws-dirty-jump-focus");
@@ -3280,15 +3352,40 @@
         targetForm.classList.add("ws-dirty-jump-focus");
         setTimeout(function () { targetForm.classList.remove("ws-dirty-jump-focus"); }, 2800);
       }
-      if (targetField && typeof targetField.focus === "function") {
-        setTimeout(function () { try { targetField.focus({ preventScroll: true }); } catch (e) { try { targetField.focus(); } catch (e2) {} } }, 280);
+      var focusEl = targetField || (targetForm && targetForm.querySelector && targetForm.querySelector("input:not([type='hidden']):not([type='file']):not([disabled]), textarea:not([disabled]), select:not([disabled])"));
+      if (focusEl && typeof focusEl.focus === "function") {
+        setTimeout(function () { try { focusEl.focus({ preventScroll: true }); } catch (e) { try { focusEl.focus(); } catch (e2) {} } }, 220);
+      }
+      if (typeof showToast === "function") {
+        var lbl = (info && info.label) ? info.label : getReadableFormLabel(targetForm);
+        showToast("AKSI CEPAT", "Menuju: " + lbl, (info && info.fieldLabel) ? ("Kolom terakhir diubah: " + info.fieldLabel) : "Periksa lalu klik Simpan agar perubahan aman.");
       }
     };
-    if (info.wsId && (wsCtx.activeId !== info.wsId || (info.subTab && wsCtx.subTab !== info.subTab))) {
-      openWorkspace(info.wsId, info.subTab, true);
-      setTimeout(focusTarget, 160);
+    if (!info) {
+      var anyForm = document.querySelector("#wsBody form");
+      if (anyForm) {
+        recordDirtySource(anyForm, anyForm.querySelector("input:not([type='hidden']):not([type='file']), textarea, select"));
+        info = _dirtyFormInfo;
+        updateDraftAndSyncBadges();
+        highlightAndFocus(0);
+        return;
+      }
+      _wsFormDirty = false;
+      _dirtyFormInfo = null;
+      updateDraftAndSyncBadges();
+      if (typeof showToast === "function") {
+        showToast("FORMULIR BERSIH", "Tidak Ada Draft Tertunda", "Seluruh perubahan formulir sudah tersimpan atau dibersihkan.");
+      }
+      return;
+    }
+    var curSub = String(wsCtx.subTab || "");
+    var wantSub = String(info.subTab || "");
+    var needSwitch = Boolean(info.wsId && (wsCtx.activeId !== info.wsId || (wantSub && curSub !== wantSub)));
+    if (needSwitch) {
+      openWorkspace(info.wsId, wantSub || null, true);
+      setTimeout(function () { highlightAndFocus(0); }, 120);
     } else {
-      focusTarget();
+      highlightAndFocus(0);
     }
   }
 
@@ -3442,6 +3539,13 @@
       }
       if (!applied) return;
       _wsFormDirty = true;
+      var firstAppliedEl = null;
+      Object.keys(draft.fields).some(function (fk) {
+        var cand = form.querySelector("#" + fk) || form.querySelector("[name='" + fk + "']");
+        if (cand && !FILTER_ID_RE.test(cand.id || "")) { firstAppliedEl = cand; return true; }
+        return false;
+      });
+      recordDirtySource(form, firstAppliedEl);
       if (typeof document !== "undefined" && document.createElement && form.insertBefore) {
         var oldBar = form.querySelector(".ws-draft-restore-bar");
         if (oldBar && oldBar.parentNode) oldBar.parentNode.removeChild(oldBar);
@@ -3464,6 +3568,9 @@
   function updateDraftAndSyncBadges() {
     var draftBadge = document.getElementById("wsDraftStatusBadge");
     if (draftBadge) {
+      if (_wsFormDirty && (!_dirtyFormInfo || !_dirtyFormInfo.label || _dirtyFormInfo.label === "Formulir Aktif")) {
+        resolveEffectiveDirtyInfo();
+      }
       draftBadge.style.display = _wsFormDirty ? "inline-flex" : "none";
       if (_wsFormDirty) {
         var dName = (_dirtyFormInfo && _dirtyFormInfo.label) ? _dirtyFormInfo.label : "Formulir Aktif";
@@ -3608,6 +3715,7 @@
   global.SimClearWsFormDirty = clearWsFormDirty;
   global.SimClearFormDraft = clearFormDraft;
   global.SimUpdateSyncBadges = updateDraftAndSyncBadges;
+  global.SimJumpToDirtyForm = jumpToDirtyForm;
 
   // =========================================================================
   // INTERACTIVE PARTNER MARQUEE & MODAL SEMUA MITRA (ROLE-AWARE)

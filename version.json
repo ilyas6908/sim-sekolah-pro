@@ -1,13 +1,19 @@
 {
-  "version": "3.41.0",
-  "build": 114,
+  "version": "3.41.1",
+  "build": 115,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2027-01-01",
   "releaseDate": "2027-01-01",
   "highlights": [
-    "**Preset Otomatis Kalender Pendidikan Jawa Timur TP 2026/2027 + SKB 3 Menteri (`v3.41.0` / `SE26 v61`)**: hadir **`kaldik-jatim.json`** terpusat yang saling melengkapi di **3 layar sekaligus** — Panel Edit Promes (`Kaldik Jatim 2026/2027`), **Kalkulator Minggu Efektif & JP**, dan **Kalender Akademik** (`Impor Kaldik Jatim`). 1 klik mengisi **Master Minggu Efektif** (Ganjil `23 mgg` / Genap `25 mgg`), mengimpor **25 tanggal resmi** ke Kalender Akademik (anti-duplikat), otomatis dilewati **Absensi Gerbang Pagi**, dan tersinkron ke **`26. SmartEdu One` (`v61`)**."
+    "**Perbaikan Aksi Cepat `Belum disimpan: … ↗` (`v3.41.1` • Build `115`)**: klik langsung selalu mengeksekusi lompatan & fokus ke formulir/kolom yang belum disimpan (termasuk draft hasil pemulihan lokal lintas tab), menampilkan nama formulir asli (bukan `Formulir Aktif` generik), membersihkan status usang dengan notifikasi toast, serta meningkatkan kontras mode gelap & membersihkan listener ganda tombol Kiosk Piket."
   ],
   "history": [
+    {
+      "version": "3.41.1",
+      "build": 115,
+      "date": "2027-01-01",
+      "notes": "Perbaiki aksi cepat indikator 'Belum disimpan' (wsDraftStatusBadge / jumpToDirtyForm di app.js & app.css): catat sumber formulir saat restoreWorkspaceDrafts, baca judul wsActiveTitle dengan benar, tambah auto-resolve draft dari DOM & localStorage lintas tab + retry render + auto-clear bila stale dengan toast umpan balik, ekspos SimJumpToDirtyForm, perbaiki kontras amber mode gelap & scroll-margin-top 96px, serta hapus 3 listener duplikat wsKioskBtn."
+    },
     {
       "version": "3.41.0",
       "build": 114,

@@ -1,6 +1,6 @@
 # Petunjuk Penggunaan Lengkap — SIM Sekolah Pro
 
-> **Versi Dokumen:** `v3.41.0` • **Build:** `114` • **Diperbarui:** `2027-01-01`  
+> **Versi Dokumen:** `v3.41.1` • **Build:** `115` • **Diperbarui:** `2027-01-01`  
 > **URL Aplikasi Live:** <https://sim-sekolah-pro.vercel.app>  
 > **Repositori GitHub:** <https://github.com/ilyas6908/sim-sekolah-pro>  
 > **Aplikasi Terafiliasi:**
@@ -239,6 +239,7 @@ Untuk menghindari copy-paste terpotong di Apps Script, gunakan 4 file ringan di 
 
 | Versi | Build | Tanggal | Pembaruan Utama |
 | :--- | :---: | :---: | :--- |
+| **`v3.41.1`** | `115` | 2027-01-01 | **Perbaikan Aksi Cepat `Belum disimpan: … ↗`:** klik indikator draft kini selalu langsung melompat & memfokuskan formulir/kolom yang belum disimpan (termasuk draft terpulihkan dari `localStorage` lintas tab), menampilkan nama formulir asli, membersihkan status usang dengan toast umpan balik, serta meningkatkan kontras mode gelap & membersihkan listener ganda tombol `Kiosk Piket`. |
 | **`v3.41.0`** | `114` | 2027-01-01 | **Preset Resmi Kaldik Jawa Timur TP 2026/2027 + SKB 3 Menteri (`SE26 v61`):** file `kaldik-jatim.json` terhubung saling melengkapi di **Panel Promes**, **Kalkulator Minggu Efektif**, & **Kalender Akademik** (`Impor Kaldik Jatim`). 1 klik mengisi **Master Minggu Efektif** (Ganjil `23 mgg` / Genap `25 mgg`) + **25 tanggal resmi** anti-duplikat yang otomatis dilewati **Absensi Gerbang Pagi**. |
 | **`v3.40.0`** | `113` | 2027-01-01 | **Master Minggu Efektif Sekolah Terpadu & Cascade Otomatis (`SE26 v60`):** pengaturan minggu efektif/non-aktif (`L/MPLS/STS/SAS/ASAT/RPT`) oleh Waka/Admin/Kepsek/Guru tersimpan di **Master `st.effectiveWeeks`** dan langsung berimbas ke **seluruh Promes (14 Mapel)**, **Kalkulator Minggu Efektif**, & **`26. SmartEdu One`**, lengkap dengan override per tingkat (`VII/VIII/IX`), **Kunci Master (`🔒`)**, konfirmasi dampak, & **`Urungkan (Undo)` 1-klik**. |
 | **`v3.39.2`** | `112` | 2027-01-01 | **Notifikasi Pembaruan Aplikasi Seragam (`update-notifier.js`):** kartu modern dengan ikon sparkle, judul **`Pembaruan Aplikasi — Versi X.Y.Z (Build N)`**, catatan rilis, tombol **`Riwayat Versi`** (modal changelog) & **`Mengerti`** (anti-loop), serta **`Muat Ulang`** otomatis saat rilis baru terdeteksi — aktif seragam di **SIM Sekolah Pro**, **Cloud**, **SIM-PIP Terpadu (`v1.13.0`)**, **`26. SmartEdu One (v59)`**, dan **`28. LAPORAN PIP (`v1.13.0`)`**. |
