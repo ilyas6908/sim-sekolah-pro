@@ -917,15 +917,29 @@
     }
     var customLetterTpls = safeJsonParse(safeLsGet(S.CUSTOM_LETTER_TPL_KEY || 'simsekolah_custom_letter_templates_v1'), []);
     if (!Array.isArray(customLetterTpls)) customLetterTpls = [];
+    var mitraGal = safeJsonParse(safeLsGet('sim_mitra_gallery_v1'), []);
+    if (!Array.isArray(mitraGal)) mitraGal = [];
+    mitraGal = mitraGal.filter(function (g) { return g && g.photo && /^data:image\//i.test(g.photo); }).slice(0, 6);
+    var teacherPhotoVal = safeLsGet(S.PHOTO_KEY);
+    var mitraShowcase = {
+      showInMitra: safeLsGet('sim_photo_in_mitra_v1') !== '0',
+      showLabel: safeLsGet('sim_mitra_show_label_v1') !== '0',
+      frameTheme: (function () { var ft = String(safeLsGet('sim_mitra_frame_theme_v1') || 'gold'); return (ft === 'cyan' || ft === 'merdeka') ? ft : 'gold'; })(),
+      teacherPhoto: (teacherPhotoVal && /^data:image\//i.test(teacherPhotoVal)) ? teacherPhotoVal : '',
+      teacherName: String((st.school && st.school.teacherName) || ''),
+      gallery: mitraGal,
+      updatedAt: Date.now()
+    };
     return {
       format: 'SIM_SEKOLAH_PRO_CLOUD_V2',
-      version: '3.37.1',
+      version: '3.43.0',
       savedAt: new Date().toISOString(),
       rev: syncCfg.remoteRev || 0,
       data: exportData,
       agendas: baseBackup.agendas || [],
       customLetterTemplates: customLetterTpls,
       logos: isAdminPublisher ? logos : {},
+      mitraShowcase: isAdminPublisher ? mitraShowcase : null,
       dlBackup: dlBackup,
       portalPins: isAdminPublisher ? (portal.pins || {}) : {},
       syncPolicy: {
@@ -1154,6 +1168,22 @@
         else if (snap.logos.school === undefined && !nat) safeLsSet(S.SCHOOL_LOGO_KEY, null);
         if (snap.logos.kab && /^data:image\//i.test(snap.logos.kab)) safeLsSet(S.SCHOOL_KAB_LOGO_KEY, snap.logos.kab);
         else if (snap.logos.kab === undefined && !nat) safeLsSet(S.SCHOOL_KAB_LOGO_KEY, null);
+      }
+      if (snap.mitraShowcase && typeof snap.mitraShowcase === 'object') {
+        var ms = snap.mitraShowcase;
+        if (ms.showInMitra !== undefined) safeLsSet('sim_photo_in_mitra_v1', ms.showInMitra ? '1' : '0');
+        if (ms.showLabel !== undefined) safeLsSet('sim_mitra_show_label_v1', ms.showLabel ? '1' : '0');
+        if (ms.frameTheme === 'gold' || ms.frameTheme === 'cyan' || ms.frameTheme === 'merdeka') safeLsSet('sim_mitra_frame_theme_v1', ms.frameTheme);
+        if (Array.isArray(ms.gallery)) {
+          var cleanGal = ms.gallery.filter(function (g) { return g && g.photo && /^data:image\//i.test(g.photo); }).slice(0, 6);
+          safeLsSet('sim_mitra_gallery_v1', JSON.stringify(cleanGal));
+        }
+        if (isAdminDevice || !safeLsGet(S.PHOTO_KEY)) {
+          if (ms.teacherPhoto && /^data:image\//i.test(ms.teacherPhoto)) safeLsSet(S.PHOTO_KEY, ms.teacherPhoto);
+        }
+        if (typeof global.SimRefreshMitraShowcase === 'function') {
+          try { global.SimRefreshMitraShowcase(true); } catch (e) {}
+        }
       }
 
       if (snap.dlBackup && global.BinDeepLearningModule && typeof global.BinDeepLearningModule.importScopeBackup === 'function') {

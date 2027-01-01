@@ -651,7 +651,7 @@ section { padding: 24px 0; }
 /* Panggung khusus di atas marquee agar ketiga logo meluncur halus bergantian dengan bintang */
 .fw-logo-stage {
   position: relative;
-  height: 70px;
+  height: 82px;
   margin: 0 0 6px;
   overflow: hidden;
   pointer-events: none;
@@ -726,16 +726,165 @@ section { padding: 24px 0; }
   --lg-star: #fde047;
   animation: fwLogoGlideRL32 32s cubic-bezier(0.37, 0, 0.63, 1) 24s infinite;
 }
+.fw-logo-teacher {
+  flex-direction: column;
+  gap: 0;
+  overflow: visible;
+}
 .fw-logo-teacher img {
-  width: 52px;
-  height: 52px;
+  width: 50px;
+  height: 50px;
   border-radius: 50%;
   object-fit: cover;
   object-position: center top;
-  border: 2px solid rgba(250, 204, 21, 0.88);
+  border: 2.5px solid rgba(250, 204, 21, 0.92);
   background: rgba(15, 23, 42, 0.85);
   box-shadow: 0 0 14px rgba(56, 189, 248, 0.58), 0 4px 12px rgba(0, 0, 0, 0.38);
 }
+/* 3 Tema Bingkai Foto Guru (Gold / Cyan / Pelangi Merdeka) */
+.fw-logo-teacher.fw-frame-gold, .avatar-circle[data-mitra-frame="gold"] {
+  --lg-glow: rgba(250, 204, 21, 0.68);
+  --lg-glow2: rgba(245, 158, 11, 0.42);
+  --lg-star: #fde047;
+}
+.fw-logo-teacher.fw-frame-gold img {
+  border-color: #facc15;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.7), 0 4px 12px rgba(0, 0, 0, 0.38);
+}
+.fw-logo-teacher.fw-frame-cyan, .avatar-circle[data-mitra-frame="cyan"] {
+  --lg-glow: rgba(34, 211, 238, 0.72);
+  --lg-glow2: rgba(59, 130, 246, 0.44);
+  --lg-star: #7dd3fc;
+}
+.fw-logo-teacher.fw-frame-cyan img {
+  border-color: #38bdf8;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.72), 0 4px 12px rgba(0, 0, 0, 0.38);
+}
+.fw-logo-teacher.fw-frame-merdeka, .avatar-circle[data-mitra-frame="merdeka"] {
+  --lg-glow: rgba(244, 63, 94, 0.6);
+  --lg-glow2: rgba(34, 197, 94, 0.44);
+  --lg-star: #fde047;
+}
+.fw-logo-teacher.fw-frame-merdeka img {
+  border: 2.5px solid transparent;
+  background: linear-gradient(rgba(15, 23, 42, 0.9), rgba(15, 23, 42, 0.9)) padding-box,
+              linear-gradient(135deg, #ef4444, #facc15, #22c55e, #38bdf8) border-box;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.5), 0 0 18px rgba(56, 189, 248, 0.38), 0 4px 12px rgba(0, 0, 0, 0.38);
+}
+.avatar-circle[data-mitra-frame="gold"] { box-shadow: 0 0 0 3px #facc15, 0 0 14px rgba(250, 204, 21, 0.45); }
+.avatar-circle[data-mitra-frame="cyan"] { box-shadow: 0 0 0 3px #38bdf8, 0 0 14px rgba(56, 189, 248, 0.48); }
+.avatar-circle[data-mitra-frame="merdeka"] { box-shadow: 0 0 0 3px #ef4444, 0 0 0 5px #facc15, 0 0 16px rgba(34, 197, 94, 0.45); }
+
+/* Pita nama kecil di bawah foto saat terbang */
+.fw-teacher-pill {
+  position: absolute;
+  bottom: -15px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  max-width: 120px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #f8fafc;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid var(--lg-star, rgba(250, 204, 21, 0.8));
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  line-height: 1.35;
+}
+[data-theme="light"] .fw-teacher-pill {
+  background: rgba(255, 255, 255, 0.94);
+  color: #0f172a;
+}
+
+/* Kontrol Tema Bingkai & Galeri GTK di Kartu #avatar */
+.mitra-frame-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.mitra-picker-lbl {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-right: 2px;
+}
+.mitra-frame-btn {
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+.mitra-frame-btn:hover { transform: translateY(-1px); color: var(--text); }
+.mitra-frame-btn[data-frame-theme="gold"].is-active { background: rgba(250, 204, 21, 0.18); border-color: #facc15; color: #facc15; }
+.mitra-frame-btn[data-frame-theme="cyan"].is-active { background: rgba(56, 189, 248, 0.18); border-color: #38bdf8; color: #38bdf8; }
+.mitra-frame-btn[data-frame-theme="merdeka"].is-active { background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(250, 204, 21, 0.2), rgba(34, 197, 94, 0.2)); border-color: #fb7185; color: var(--text); }
+[data-theme="light"] .mitra-frame-btn[data-frame-theme="gold"].is-active { color: #b45309; }
+[data-theme="light"] .mitra-frame-btn[data-frame-theme="cyan"].is-active { color: #0369a1; }
+
+.mitra-gallery-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.mitra-gallery-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.mitra-gal-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 6px 2px 3px;
+  border-radius: 999px;
+  background: var(--surface-2, rgba(148, 163, 184, 0.12));
+  border: 1px solid var(--border);
+  font-size: 0.72rem;
+  font-weight: 600;
+  max-width: 155px;
+}
+.mitra-gal-chip img {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center top;
+  flex-shrink: 0;
+}
+.mitra-gal-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mitra-gal-del {
+  border: none;
+  background: transparent;
+  color: #f87171;
+  font-size: 0.9rem;
+  line-height: 1;
+  padding: 0 3px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.mitra-gal-del:hover { color: #ef4444; }
 /* Mode 4 slot (3 logo + Foto Guru) -> siklus 32 detik (tiap slot tetap ~8 detik) */
 .fw-logo-stage.has-teacher-photo .fw-lg-1 { animation: fwLogoGlideLR32 32s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite; }
 .fw-logo-stage.has-teacher-photo .fw-lg-2 { animation: fwLogoGlideRL32 32s cubic-bezier(0.37, 0, 0.63, 1) 8s infinite; }
@@ -968,10 +1117,11 @@ section { padding: 24px 0; }
 /* Responsive All Devices (Tablet & HP/Mobile) */
 @media (max-width: 1024px) {
   .hero-mitra-strip { padding: 16px 0 22px; }
-  .fw-logo-stage { height: 58px; margin-bottom: 4px; }
+  .fw-logo-stage { height: 70px; margin-bottom: 4px; }
   .fw-logo-glide { width: 48px; height: 48px; }
   .fw-logo-glide img { width: 42px; height: 42px; }
-  .fw-logo-teacher img { width: 44px; height: 44px; }
+  .fw-logo-teacher img { width: 42px; height: 42px; }
+  .fw-teacher-pill { font-size: 0.56rem; bottom: -14px; max-width: 102px; }
   .fw-star-interlude { width: 54px; height: 54px; }
   .fw-burst { width: 96px; height: 96px; }
   .fw-b6, .fw-b7 { width: 80px; height: 80px; }
@@ -980,10 +1130,11 @@ section { padding: 24px 0; }
 }
 @media (max-width: 640px) {
   .hero-mitra-strip { padding: 14px 0 18px; }
-  .fw-logo-stage { height: 50px; margin-bottom: 2px; }
+  .fw-logo-stage { height: 62px; margin-bottom: 2px; }
   .fw-logo-glide { width: 42px; height: 42px; }
   .fw-logo-glide img { width: 37px; height: 37px; }
-  .fw-logo-teacher img { width: 38px; height: 38px; }
+  .fw-logo-teacher img { width: 36px; height: 36px; }
+  .fw-teacher-pill { font-size: 0.52rem; bottom: -13px; max-width: 90px; padding: 1px 5px; }
   .fw-star-interlude { width: 46px; height: 46px; }
   .marquee-wrap { padding: 12px 0; -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%); mask-image: linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%); }
   .marquee-track { gap: 12px; animation-duration: 72s; }

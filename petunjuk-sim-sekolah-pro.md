@@ -1,6 +1,6 @@
 # Petunjuk Penggunaan Lengkap — SIM Sekolah Pro
 
-> **Versi Dokumen:** `v3.42.0` • **Build:** `116` • **Diperbarui:** `2027-01-01`  
+> **Versi Dokumen:** `v3.43.0` • **Build:** `117` • **Diperbarui:** `2027-01-01`  
 > **URL Aplikasi Live:** <https://sim-sekolah-pro.vercel.app>  
 > **Repositori GitHub:** <https://github.com/ilyas6908/sim-sekolah-pro>  
 > **Aplikasi Terafiliasi:**
@@ -239,6 +239,7 @@ Untuk menghindari copy-paste terpotong di Apps Script, gunakan 4 file ringan di 
 
 | Versi | Build | Tanggal | Pembaruan Utama |
 | :--- | :---: | :---: | :--- |
+| **`v3.43.0`** | `117` | 2027-01-01 | **Paket Lengkap Sinar Mitra Guru:** (1) **Pita Nama Kecil** di bawah foto terbang, (2) **3 Tema Bingkai** (**Emas**, **Cyan**, **Pelangi Merdeka**), (3) **Galeri Banyak Guru** hingga 6 foto GTK tambahan (parade dinamis `N×8s`, ubah nama & hapus), dan (4) **Sinkron Cloud GAS** otomatis lintas perangkat (`mitraShowcase`). |
 | **`v3.42.0`** | `116` | 2027-01-01 | **Foto Guru Terbang di Sinar Memancar Mitra:** foto profil guru (`#avatarPhotoInput`) kini otomatis ikut meluncur bergantian bersama logo **Kab. Mojokerto**, **Dies Natalis 44**, & **SMPN 1 Gondang** (siklus dinamis `32s`, bingkai lingkaran emas + aura bintang, & sakelar **`Terbang di Sinar Mitra`**). |
 | **`v3.41.1`** | `115` | 2027-01-01 | **Perbaikan Aksi Cepat `Belum disimpan: … ↗`:** klik indikator draft kini selalu langsung melompat & memfokuskan formulir/kolom yang belum disimpan (termasuk draft terpulihkan dari `localStorage` lintas tab), menampilkan nama formulir asli, membersihkan status usang dengan toast umpan balik, serta meningkatkan kontras mode gelap & membersihkan listener ganda tombol `Kiosk Piket`. |
 | **`v3.41.0`** | `114` | 2027-01-01 | **Preset Resmi Kaldik Jawa Timur TP 2026/2027 + SKB 3 Menteri (`SE26 v61`):** file `kaldik-jatim.json` terhubung saling melengkapi di **Panel Promes**, **Kalkulator Minggu Efektif**, & **Kalender Akademik** (`Impor Kaldik Jatim`). 1 klik mengisi **Master Minggu Efektif** (Ganjil `23 mgg` / Genap `25 mgg`) + **25 tanggal resmi** anti-duplikat yang otomatis dilewati **Absensi Gerbang Pagi**. |

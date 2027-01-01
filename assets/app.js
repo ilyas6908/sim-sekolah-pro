@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.42.0";
-  var APP_BUILD = 116;
+  var APP_VERSION = "3.43.0";
+  var APP_BUILD = 117;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -703,37 +703,229 @@
   var avatarPhotoInput = document.getElementById("avatarPhotoInput");
   var avatarPhotoRemoveBtn = document.getElementById("avatarPhotoRemoveBtn");
   var avatarShowInMitraChk = document.getElementById("avatarShowInMitraChk");
+  var avatarShowLabelChk = document.getElementById("avatarShowLabelChk");
+  var mitraGalleryAddInput = document.getElementById("mitraGalleryAddInput");
+  var mitraGalleryListEl = document.getElementById("mitraGalleryList");
   var PHOTO_IN_MITRA_KEY = "sim_photo_in_mitra_v1";
+  var MITRA_LABEL_KEY = "sim_mitra_show_label_v1";
+  var MITRA_FRAME_KEY = "sim_mitra_frame_theme_v1";
+  var MITRA_GALLERY_KEY = "sim_mitra_gallery_v1";
+  var MAX_MITRA_GALLERY = 6;
   var teacherPhoto = null;
   var showPhotoInMitra = true;
-  try {
-    var storedP = localStorage.getItem(S.PHOTO_KEY);
-    if (isSafeImg(storedP)) teacherPhoto = storedP;
-    var savedMitraFlag = localStorage.getItem(PHOTO_IN_MITRA_KEY);
-    if (savedMitraFlag === "0") showPhotoInMitra = false;
-  } catch (e) {}
-  if (avatarShowInMitraChk) avatarShowInMitraChk.checked = showPhotoInMitra;
+  var showMitraLabel = true;
+  var mitraFrameTheme = "gold";
+  var mitraGallery = [];
+
+  function loadMitraShowcasePrefs() {
+    teacherPhoto = null;
+    mitraGallery = [];
+    showPhotoInMitra = true;
+    showMitraLabel = true;
+    mitraFrameTheme = "gold";
+    try {
+      var storedP = localStorage.getItem(S.PHOTO_KEY);
+      if (isSafeImg(storedP)) teacherPhoto = storedP;
+      if (localStorage.getItem(PHOTO_IN_MITRA_KEY) === "0") showPhotoInMitra = false;
+      if (localStorage.getItem(MITRA_LABEL_KEY) === "0") showMitraLabel = false;
+      var ft = String(localStorage.getItem(MITRA_FRAME_KEY) || "gold");
+      if (ft === "gold" || ft === "cyan" || ft === "merdeka") mitraFrameTheme = ft;
+      var rawGal = localStorage.getItem(MITRA_GALLERY_KEY);
+      if (rawGal) {
+        var parsedGal = JSON.parse(rawGal);
+        if (Array.isArray(parsedGal)) {
+          mitraGallery = parsedGal.filter(function (g) { return g && isSafeImg(g.photo); }).slice(0, MAX_MITRA_GALLERY);
+        }
+      }
+    } catch (e) {}
+    if (avatarShowInMitraChk) avatarShowInMitraChk.checked = showPhotoInMitra;
+    if (avatarShowLabelChk) avatarShowLabelChk.checked = showMitraLabel;
+    if (avatarBadge) avatarBadge.setAttribute("data-mitra-frame", mitraFrameTheme);
+    document.querySelectorAll(".mitra-frame-btn[data-frame-theme]").forEach(function (b) {
+      b.classList.toggle("is-active", b.getAttribute("data-frame-theme") === mitraFrameTheme);
+    });
+  }
+  loadMitraShowcasePrefs();
+
+  function notifyMitraCloudSync() {
+    if (global.UnifiedBridge && typeof global.UnifiedBridge.notifyExternalChange === "function") {
+      try { global.UnifiedBridge.notifyExternalChange("mitraShowcase"); } catch (e) {}
+    }
+  }
+
+  function saveMitraGallery() {
+    try { localStorage.setItem(MITRA_GALLERY_KEY, JSON.stringify(mitraGallery.slice(0, MAX_MITRA_GALLERY))); } catch (e) {}
+  }
+
+  function renderMitraGalleryChips() {
+    if (!mitraGalleryListEl) return;
+    if (!mitraGallery.length) {
+      mitraGalleryListEl.innerHTML = '<span style="font-size:0.72rem;color:var(--text-muted);">Belum ada foto GTK tambahan</span>';
+      return;
+    }
+    mitraGalleryListEl.innerHTML = mitraGallery.map(function (item, idx) {
+      var nm = S.esc(item.name || ("GTK " + (idx + 1)));
+      return '<span class="mitra-gal-chip" data-gal-idx="' + idx + '">' +
+        '<img src="' + item.photo + '" alt="' + nm + '" />' +
+        '<span class="mitra-gal-name" data-gal-rename="' + idx + '" title="Klik untuk ubah nama pita">' + nm + '</span>' +
+        '<button type="button" class="mitra-gal-del" data-gal-del="' + idx + '" title="Hapus dari parade sinar">&times;</button>' +
+      '</span>';
+    }).join("");
+    mitraGalleryListEl.querySelectorAll("[data-gal-del]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var i = Number(btn.getAttribute("data-gal-del"));
+        if (!isNaN(i) && i >= 0 && i < mitraGallery.length) {
+          mitraGallery.splice(i, 1);
+          saveMitraGallery();
+          renderMitraGalleryChips();
+          syncTeacherPhotoInMitraStage();
+          notifyMitraCloudSync();
+        }
+      });
+    });
+    mitraGalleryListEl.querySelectorAll("[data-gal-rename]").forEach(function (sp) {
+      sp.addEventListener("click", function () {
+        var i = Number(sp.getAttribute("data-gal-rename"));
+        if (isNaN(i) || !mitraGallery[i] || typeof global.prompt !== "function") return;
+        var next = global.prompt("Ubah nama pada pita terbang:", mitraGallery[i].name || "");
+        if (next === null) return;
+        mitraGallery[i].name = String(next).trim().slice(0, 32) || ("GTK " + (i + 1));
+        saveMitraGallery();
+        renderMitraGalleryChips();
+        syncTeacherPhotoInMitraStage();
+        notifyMitraCloudSync();
+      });
+    });
+  }
+
+  function ensureDynamicMitraKeyframes(totalSlots) {
+    if (typeof document === "undefined" || !document.head) return;
+    var sid = "fwMitraDynamicKf";
+    var styleEl = document.getElementById(sid);
+    if (totalSlots <= 4) {
+      if (styleEl && styleEl.parentNode) styleEl.parentNode.removeChild(styleEl);
+      return;
+    }
+    var dur = totalSlots * 8;
+    var pShowEnd = Math.min(92, (8.1 / dur) * 100);
+    var p1 = +(pShowEnd * 0.11).toFixed(2);
+    var p2 = +(pShowEnd * 0.33).toFixed(2);
+    var p3 = +(pShowEnd * 0.50).toFixed(2);
+    var p4 = +(pShowEnd * 0.67).toFixed(2);
+    var p5 = +(pShowEnd * 0.85).toFixed(2);
+    var p6 = +(pShowEnd).toFixed(2);
+    var pi1 = +((0.68 / dur) * 100).toFixed(2);
+    var pi2 = +((1.56 / dur) * 100).toFixed(2);
+    var pi3 = +((2.40 / dur) * 100).toFixed(2);
+    var cssTxt =
+      "@keyframes fwLogoGlideLRDyn{" +
+        "0%{opacity:0;transform:translate3d(-12vw,calc(-50% + 5px),0) scale(.76) rotate(-7deg)}" +
+        p1 + "%{opacity:1;transform:translate3d(8vw,calc(-50% - 4px),0) scale(1) rotate(-3deg)}" +
+        p2 + "%{opacity:1;transform:translate3d(28vw,calc(-50% + 4px),0) scale(1.07) rotate(2deg)}" +
+        p3 + "%{opacity:1;transform:translate3d(49vw,calc(-50% - 5px),0) scale(1.12) rotate(0deg)}" +
+        p4 + "%{opacity:1;transform:translate3d(70vw,calc(-50% + 4px),0) scale(1.06) rotate(-2deg)}" +
+        p5 + "%{opacity:1;transform:translate3d(90vw,calc(-50% - 4px),0) scale(.98) rotate(3deg)}" +
+        p6 + "%{opacity:0;transform:translate3d(110vw,calc(-50% + 5px),0) scale(.76) rotate(7deg)}" +
+        "100%{opacity:0;transform:translate3d(110vw,-50%,0) scale(.76)}" +
+      "}" +
+      "@keyframes fwLogoGlideRLDyn{" +
+        "0%{opacity:0;transform:translate3d(110vw,calc(-50% + 5px),0) scale(.76) rotate(7deg)}" +
+        p1 + "%{opacity:1;transform:translate3d(90vw,calc(-50% - 4px),0) scale(1) rotate(3deg)}" +
+        p2 + "%{opacity:1;transform:translate3d(70vw,calc(-50% + 4px),0) scale(1.07) rotate(-2deg)}" +
+        p3 + "%{opacity:1;transform:translate3d(49vw,calc(-50% - 5px),0) scale(1.12) rotate(0deg)}" +
+        p4 + "%{opacity:1;transform:translate3d(28vw,calc(-50% + 4px),0) scale(1.06) rotate(2deg)}" +
+        p5 + "%{opacity:1;transform:translate3d(8vw,calc(-50% - 4px),0) scale(.98) rotate(-3deg)}" +
+        p6 + "%{opacity:0;transform:translate3d(-12vw,calc(-50% + 5px),0) scale(.76) rotate(-7deg)}" +
+        "100%{opacity:0;transform:translate3d(-12vw,-50%,0) scale(.76)}" +
+      "}" +
+      "@keyframes fwInterludePopDyn{" +
+        "0%{opacity:0;transform:translate(-50%,-50%) scale(.1) rotate(0deg)}" +
+        pi1 + "%{opacity:1;transform:translate(-50%,-50%) scale(1.05) rotate(28deg)}" +
+        pi2 + "%{opacity:.72;transform:translate(-50%,-50%) scale(1.42) rotate(56deg)}" +
+        pi3 + "%{opacity:0;transform:translate(-50%,-50%) scale(1.62) rotate(78deg)}" +
+        "100%{opacity:0;transform:translate(-50%,-50%) scale(.1)}" +
+      "}";
+    if (!styleEl) {
+      styleEl = document.createElement("style");
+      styleEl.id = sid;
+      document.head.appendChild(styleEl);
+    }
+    styleEl.textContent = cssTxt;
+  }
 
   function syncTeacherPhotoInMitraStage() {
     var stage = document.querySelector("#mitra .fw-logo-stage");
     if (!stage) return;
-    var glideEl = stage.querySelector("#fwTeacherGlide");
-    var imgEl = stage.querySelector("#fwTeacherGlideImg");
-    var si4 = stage.querySelector(".fw-si4");
-    var active = Boolean(showPhotoInMitra && isSafeImg(teacherPhoto));
-    stage.classList.toggle("has-teacher-photo", active);
-    if (glideEl) glideEl.style.display = active ? "flex" : "none";
-    if (si4) si4.style.display = active ? "" : "none";
-    if (imgEl) {
-      if (active) {
-        imgEl.src = teacherPhoto;
-        var gName = (avatarInput && avatarInput.value.trim()) || "Guru";
-        imgEl.alt = "Foto " + gName;
+    if (avatarBadge) avatarBadge.setAttribute("data-mitra-frame", mitraFrameTheme);
+    var teacherEntries = [];
+    if (showPhotoInMitra) {
+      if (isSafeImg(teacherPhoto)) {
+        var gName = (avatarInput && avatarInput.value.trim()) || ((S.getState && S.getState().school && S.getState().school.teacherName) || "Guru");
+        teacherEntries.push({ name: gName, photo: teacherPhoto, isPrimary: true });
+      }
+      mitraGallery.forEach(function (g) {
+        if (g && isSafeImg(g.photo)) teacherEntries.push({ name: g.name || "GTK", photo: g.photo, isPrimary: false });
+      });
+    }
+    var baseLogos = [
+      { cls: "fw-lg-1", src: "assets/logos/kab-mojokerto.png", alt: "Logo Kabupaten Mojokerto" },
+      { cls: "fw-lg-2", src: "assets/logos/dies-natalis-44.png", alt: "Logo Dies Natalis ke-44 SMPN 1 Gondang" },
+      { cls: "fw-lg-3", src: "assets/logos/smpn1-gondang.png", alt: "Logo SMPN 1 Gondang" }
+    ];
+    var totalSlots = baseLogos.length + teacherEntries.length;
+    var hasExtra = teacherEntries.length > 0;
+    stage.classList.toggle("has-teacher-photo", totalSlots === 4);
+    stage.classList.toggle("has-multi-teacher", totalSlots > 4);
+    ensureDynamicMitraKeyframes(totalSlots);
+
+    var interludeColors = [
+      { left: "26%", c1: "#fde047", c2: "#fb7185" },
+      { left: "50%", c1: "#38bdf8", c2: "#a855f7" },
+      { left: "74%", c1: "#34d399", c2: "#facc15" },
+      { left: "36%", c1: "#38bdf8", c2: "#fbbf24" }
+    ];
+    var frameCls = "fw-frame-" + mitraFrameTheme;
+    var html = "";
+    var dur = totalSlots * 8;
+    for (var i = 0; i < totalSlots; i++) {
+      var isEven = (i % 2 === 0);
+      var animStyle = "";
+      if (totalSlots > 4) {
+        animStyle = ' style="animation:' + (isEven ? "fwLogoGlideLRDyn" : "fwLogoGlideRLDyn") + " " + dur + 's cubic-bezier(0.37,0,0.63,1) ' + (i * 8) + 's infinite;"';
+      }
+      if (i < baseLogos.length) {
+        var b = baseLogos[i];
+        html += '<span class="fw-logo-glide ' + b.cls + '"' + animStyle + '><img src="' + b.src + '" alt="' + b.alt + '" decoding="async" /></span>';
       } else {
-        imgEl.removeAttribute("src");
+        var te = teacherEntries[i - baseLogos.length];
+        var idAttr = (i === baseLogos.length) ? ' id="fwTeacherGlide"' : '';
+        var imgIdAttr = (i === baseLogos.length) ? ' id="fwTeacherGlideImg"' : '';
+        var pillHtml = (showMitraLabel && te.name) ? '<span class="fw-teacher-pill">' + S.esc(te.name) + '</span>' : '';
+        html += '<span' + idAttr + ' class="fw-logo-glide fw-lg-4 fw-logo-teacher ' + frameCls + '"' + animStyle + '><img' + imgIdAttr + ' src="' + te.photo + '" alt="Foto ' + S.esc(te.name) + '" decoding="async" />' + pillHtml + '</span>';
       }
     }
+    if (!hasExtra) {
+      html += '<span id="fwTeacherGlide" class="fw-logo-glide fw-lg-4 fw-logo-teacher ' + frameCls + '" style="display:none;"><img id="fwTeacherGlideImg" src="" alt="Foto Guru" decoding="async" /></span>';
+    }
+    for (var j = 0; j < totalSlots; j++) {
+      var ic = interludeColors[j % interludeColors.length];
+      var siCls = "fw-star-interlude fw-si" + (j + 1);
+      if (totalSlots > 4) {
+        html += '<span class="' + siCls + '" style="left:' + ic.left + ';--si-c1:' + ic.c1 + ';--si-c2:' + ic.c2 + ';animation-name:fwInterludePopDyn;animation-duration:' + dur + 's;animation-delay:' + (j * 8 + 7) + 's;"></span>';
+      } else if (j < 3 || hasExtra) {
+        html += '<span class="' + siCls + '"></span>';
+      } else {
+        html += '<span class="fw-star-interlude fw-si4" style="display:none;"></span>';
+      }
+    }
+    stage.innerHTML = html;
   }
+
+  global.SimRefreshMitraShowcase = function (reloadFromStorage) {
+    if (reloadFromStorage) loadMitraShowcasePrefs();
+    renderMitraGalleryChips();
+    updateAvatar();
+  };
 
   function computeInitials(name) {
     var parts = (name || "").split(/[\s,]+/).map(function (s) { return s.replace(/[^a-zA-Z0-9]/g, "").trim(); }).filter(Boolean);
@@ -778,6 +970,7 @@
           teacherPhoto = c.toDataURL("image/jpeg", 0.86);
           try { localStorage.setItem(S.PHOTO_KEY, teacherPhoto); } catch (err) {}
           updateAvatar();
+          notifyMitraCloudSync();
         };
         im.src = String(ev.target.result);
       };
@@ -789,6 +982,7 @@
       teacherPhoto = null;
       try { localStorage.removeItem(S.PHOTO_KEY); } catch (e) {}
       updateAvatar();
+      notifyMitraCloudSync();
     });
   }
   if (avatarShowInMitraChk) {
@@ -796,11 +990,69 @@
       showPhotoInMitra = Boolean(avatarShowInMitraChk.checked);
       try { localStorage.setItem(PHOTO_IN_MITRA_KEY, showPhotoInMitra ? "1" : "0"); } catch (e) {}
       syncTeacherPhotoInMitraStage();
+      notifyMitraCloudSync();
       if (typeof showToast === "function") {
-        showToast("SINAR MITRA", showPhotoInMitra ? "Foto Guru Aktif di Sinar Mitra" : "Foto Guru Disembunyikan dari Sinar Mitra", showPhotoInMitra ? (isSafeImg(teacherPhoto) ? "Foto guru ikut terbang bergantian bersama logo & bintang." : "Unggah foto profil terlebih dahulu agar langsung tampil.") : "Panggung sinar kembali menampilkan 3 logo resmi.");
+        showToast("SINAR MITRA", showPhotoInMitra ? "Parade Foto Guru Aktif" : "Parade Foto Guru Disembunyikan", showPhotoInMitra ? "Foto guru ikut terbang bergantian bersama logo & bintang." : "Panggung sinar kembali menampilkan 3 logo resmi.");
       }
     });
   }
+  if (avatarShowLabelChk) {
+    avatarShowLabelChk.addEventListener("change", function () {
+      showMitraLabel = Boolean(avatarShowLabelChk.checked);
+      try { localStorage.setItem(MITRA_LABEL_KEY, showMitraLabel ? "1" : "0"); } catch (e) {}
+      syncTeacherPhotoInMitraStage();
+      notifyMitraCloudSync();
+    });
+  }
+  document.querySelectorAll(".mitra-frame-btn[data-frame-theme]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var th = btn.getAttribute("data-frame-theme") || "gold";
+      if (th !== "gold" && th !== "cyan" && th !== "merdeka") return;
+      mitraFrameTheme = th;
+      try { localStorage.setItem(MITRA_FRAME_KEY, th); } catch (e) {}
+      document.querySelectorAll(".mitra-frame-btn[data-frame-theme]").forEach(function (b) {
+        b.classList.toggle("is-active", b.getAttribute("data-frame-theme") === th);
+      });
+      syncTeacherPhotoInMitraStage();
+      notifyMitraCloudSync();
+    });
+  });
+  if (mitraGalleryAddInput) {
+    mitraGalleryAddInput.addEventListener("change", function (e) {
+      var file = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (!file || !file.type.startsWith("image/") || file.size > MAX_IMG_BYTES) return;
+      if (mitraGallery.length >= MAX_MITRA_GALLERY) {
+        if (typeof showToast === "function") showToast("GALERI PENUH", "Maksimal 6 Foto GTK Tambahan", "Hapus salah satu foto galeri terlebih dahulu untuk menambah yang baru.");
+        return;
+      }
+      var r = new FileReader();
+      r.onload = function (ev) {
+        var im = new Image();
+        im.onload = function () {
+          var size = 160, side = Math.min(im.width, im.height);
+          var c = document.createElement("canvas"); c.width = size; c.height = size;
+          c.getContext("2d").drawImage(im, (im.width - side) / 2, (im.height - side) / 2, side, side, 0, 0, size, size);
+          var dataUrl = c.toDataURL("image/jpeg", 0.76);
+          var baseName = String(file.name || "").replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim().slice(0, 28);
+          var labelName = baseName;
+          if (typeof global.prompt === "function") {
+            var asked = global.prompt("Masukkan nama yang tampil pada pita terbang:", baseName || "GTK SMPN 1 Gondang");
+            if (asked !== null && String(asked).trim()) labelName = String(asked).trim().slice(0, 32);
+          }
+          mitraGallery.push({ id: "mg_" + Date.now(), name: labelName || ("GTK " + (mitraGallery.length + 1)), photo: dataUrl });
+          saveMitraGallery();
+          renderMitraGalleryChips();
+          syncTeacherPhotoInMitraStage();
+          notifyMitraCloudSync();
+          if (typeof showToast === "function") showToast("GALERI GTK", "Foto Ditambahkan ke Sinar Mitra", (labelName || "GTK") + " ikut terbang bergantian & siap sinkron Cloud GAS.");
+        };
+        im.src = String(ev.target.result);
+      };
+      r.readAsDataURL(file);
+    });
+  }
+  renderMitraGalleryChips();
   if (avatarInput) avatarInput.addEventListener("input", updateAvatar);
 
   function refreshSchoolIdentity() {
@@ -4353,7 +4605,9 @@
       wsTabPrev: ["Geser Tab ke Kiri", "Tampilkan daftar tab workspace sebelumnya."],
       wsTabNext: ["Geser Tab ke Kanan", "Tampilkan daftar tab workspace berikutnya."],
       wsDraftStatusBadge: ["Bagian Belum Disimpan", "Klik untuk langsung melompat ke formulir/kolom yang masih memiliki perubahan belum disimpan."],
-      avatarShowInMitraChk: ["Foto Guru di Sinar Mitra", "Tampilkan atau sembunyikan foto profil guru terbang bersama logo Kab. Mojokerto, Dies Natalis & SMPN 1 Gondang pada pita sinar memancar."]
+      avatarShowInMitraChk: ["Foto Guru di Sinar Mitra", "Tampilkan atau sembunyikan foto profil & galeri GTK terbang bersama logo resmi pada pita sinar memancar."],
+      avatarShowLabelChk: ["Pita Nama Terbang", "Tampilkan label nama kecil di bawah foto guru saat meluncur di atas marquee Mitra."],
+      mitraGalleryAddInput: ["Tambah Galeri GTK", "Tambahkan hingga 6 foto guru/pejabat sekolah (Kepsek, Waka, Guru Berprestasi) untuk parade bergantian & sinkron Cloud GAS."]
     };
 
     var HREF_TIPS = {
@@ -4577,7 +4831,7 @@
       else hideTimer = setTimeout(doHide, 60);
     }
 
-    var SELECTOR = "[data-tip],[data-sb-ws],[data-ws-id],[data-jump-ws],.ws-subtab,.tatib-nav-btn,.portal-card,.menu-tab-btn,[data-ph-dock],[data-ph-more],.ph-drawer-item,.partner-pill,.topbar-primary-links .nav-link,#navOverflowMenu .overflow-item,#topbarCmdBtn,#themeToggleBtn,#topbarRoleBadge,#topbarNotifBtn,#navOverflowBtn,#sidebarCollapseBtn,#wsKioskBtn,#wsGuideBtn,#wsSyncNowBtn,#wsSyncStatusBtn,#wsPeriodSelect,#wsPeriodManageBtn,#btnOpenAllPartners,#btnOpenTvDisplay,#wsTabPrev,#wsTabNext,#wsDraftStatusBadge,#avatarShowInMitraChk";
+    var SELECTOR = "[data-tip],[data-sb-ws],[data-ws-id],[data-jump-ws],.ws-subtab,.tatib-nav-btn,.portal-card,.menu-tab-btn,[data-ph-dock],[data-ph-more],.ph-drawer-item,.partner-pill,.topbar-primary-links .nav-link,#navOverflowMenu .overflow-item,#topbarCmdBtn,#themeToggleBtn,#topbarRoleBadge,#topbarNotifBtn,#navOverflowBtn,#sidebarCollapseBtn,#wsKioskBtn,#wsGuideBtn,#wsSyncNowBtn,#wsSyncStatusBtn,#wsPeriodSelect,#wsPeriodManageBtn,#btnOpenAllPartners,#btnOpenTvDisplay,#wsTabPrev,#wsTabNext,#wsDraftStatusBadge,#avatarShowInMitraChk,#avatarShowLabelChk";
 
     function findTarget(node) {
       if (!node || !node.closest) return null;

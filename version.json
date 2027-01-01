@@ -1,13 +1,19 @@
 {
-  "version": "3.42.0",
-  "build": 116,
+  "version": "3.43.0",
+  "build": 117,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2027-01-01",
   "releaseDate": "2027-01-01",
   "highlights": [
-    "**Foto Guru Terbang di Sinar Memancar Mitra (`v3.42.0` • Build `116`)**: foto profil guru kini otomatis ikut meluncur halus bergantian dalam bingkai lingkaran emas & aura bintang (siklus `32s`: **Kab. Mojokerto → Dies Natalis 44 → SMPN 1 Gondang → Foto Guru**) dengan sakelar cepat **`Terbang di Sinar Mitra`** langsung di kartu Profil Guru."
+    "**Paket Lengkap Sinar Mitra Guru (`v3.43.0` • Build `117`)**: (1) **Pita Nama Kecil** di bawah foto saat terbang (`#avatarShowLabelChk`), (2) **3 Tema Bingkai** instan (**Emas**, **Cyan**, **Pelangi Merdeka**), (3) **Galeri Banyak Guru** hingga 6 foto GTK tambahan (parade dinamis `N×8s`, ubah nama pita & hapus 1-klik), serta (4) **Sinkron Cloud GAS** otomatis (`mitraShowcase`) lintas perangkat."
   ],
   "history": [
+    {
+      "version": "3.43.0",
+      "build": 117,
+      "date": "2027-01-01",
+      "notes": "Terapkan 4 peningkatan parade foto guru di sinar memancar Mitra (#mitra): (1) pita nama kecil glassmorphism (.fw-teacher-pill + #avatarShowLabelChk); (2) 3 tema bingkai instan Emas/Cyan/Merdeka (.fw-frame-gold/cyan/merdeka + preview di #avatarBadge); (3) galeri hingga 6 foto GTK tambahan (#mitraGalleryAddInput, 160x160 JPEG q0.76, rename & hapus per chip) dengan engine keyframe dinamis N*8s (ensureDynamicMitraKeyframes); (4) sinkron otomatis mitraShowcase melalui UnifiedBridge Cloud GAS (exportUnifiedSnapshot + import handler + SimRefreshMitraShowcase)."
+    },
     {
       "version": "3.42.0",
       "build": 116,

@@ -16,8 +16,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/app.css?v=3.42.0" />
-  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.42.0" />
+  <link rel="stylesheet" href="assets/app.css?v=3.43.0" />
+  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.43.0" />
 </head>
 <body>
   <header class="topbar">
@@ -312,7 +312,7 @@
     <!-- COMPLETE 50-MENU CATALOG (100% WIRED) -->
     <section id="semua-menu">
       <div class="section-head">
-        <div class="section-kicker">Katalog Lengkap • v3.42.0 Build 116</div>
+        <div class="section-kicker">Katalog Lengkap • v3.43.0 Build 117</div>
         <h2 class="section-title">Semua Menu &amp; Modul SIM Sekolah Pro</h2>
         <p class="section-sub">Klik tombol pada setiap kartu menu untuk langsung membuka workspace fungsionalnya.</p>
       </div>
@@ -410,6 +410,21 @@
               <input id="avatarShowInMitraChk" type="checkbox" checked style="accent-color:var(--accent);width:15px;height:15px;margin:0;cursor:pointer;" />
               <span>Terbang di Sinar Mitra</span>
             </label>
+            <label class="btn-outline btn-sm" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;" title="Tampilkan pita nama kecil di bawah foto saat terbang melintasi sinar Mitra">
+              <input id="avatarShowLabelChk" type="checkbox" checked style="accent-color:var(--accent);width:15px;height:15px;margin:0;cursor:pointer;" />
+              <span>Pita Nama</span>
+            </label>
+          </div>
+          <div class="mitra-frame-picker" role="group" aria-label="Tema Bingkai Foto Mitra">
+            <span class="mitra-picker-lbl">Bingkai:</span>
+            <button type="button" class="mitra-frame-btn is-active" data-frame-theme="gold" title="Bingkai Emas Klasik">Emas</button>
+            <button type="button" class="mitra-frame-btn" data-frame-theme="cyan" title="Bingkai Cyan Futuristik">Cyan</button>
+            <button type="button" class="mitra-frame-btn" data-frame-theme="merdeka" title="Bingkai Pelangi Merdeka">Merdeka</button>
+          </div>
+          <div class="mitra-gallery-bar">
+            <input id="mitraGalleryAddInput" type="file" accept="image/*" style="display:none;" />
+            <label for="mitraGalleryAddInput" class="btn-outline btn-sm" style="cursor:pointer;" title="Tambahkan foto Kepsek, Waka, atau Guru Berprestasi (maks. 6 foto tambahan) agar ikut terbang bergantian">+ Galeri GTK (Maks. 6)</label>
+            <div id="mitraGalleryList" class="mitra-gallery-list"></div>
           </div>
         </div>
       </div>
@@ -702,7 +717,7 @@
       <p><strong id="footerAttribution">SIM Sekolah Pro by Ilyas Auliya Alqarany @2026</strong></p>
       <p id="footerSchoolLine">Platform Multi-Sekolah • Permendikdasmen No. 10 &amp; 13/2025 • BSKAP No. 046/H/KR/2025</p>
       <p id="footerTeacherLine"></p>
-      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.42.0 • Build 116</span> • Cek Update</button></p>
+      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.43.0 • Build 117</span> • Cek Update</button></p>
     </div>
   </footer>
   </div>
@@ -712,7 +727,7 @@
 
   <div id="updateToast" class="update-toast" role="status" aria-live="polite">
     <div class="update-toast-head">
-      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.42.0</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
+      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.43.0</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
       <button id="updateToastCloseBtn" class="wa-close-btn" type="button">&times;</button>
     </div>
     <div id="updateToastMsg" style="font-size:0.82rem;color:var(--text-muted);"></div>
@@ -830,7 +845,7 @@
   <script src="lib/qrcode.min.js"></script>
   <script src="lib/jsqr.min.js"></script>
   <script src="assets/gate-scanner.js"></script>
-  <script src="assets/update-notifier.js?v=3.42.0" data-app-name="SIM Sekolah Pro" data-version="3.42.0" data-build="116" data-version-url="version.json" data-storage-key="sim_pro_upd_seen_v1"></script>
+  <script src="assets/update-notifier.js?v=3.43.0" data-app-name="SIM Sekolah Pro" data-version="3.43.0" data-build="117" data-version-url="version.json" data-storage-key="sim_pro_upd_seen_v1"></script>
   <script src="assets/app.js"></script>
 </body>
 </html>
