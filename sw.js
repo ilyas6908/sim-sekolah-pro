@@ -1,4 +1,4 @@
-const APP_VERSION = "3.39.1";
+const APP_VERSION = "3.39.2";
 const CACHE_NAME = "simsekolah-pro-pwa-v" + APP_VERSION;
 const APP_SHELL = [
   "./",
@@ -15,6 +15,7 @@ const APP_SHELL = [
   "./assets/modules_ops.js",
   "./assets/pro-addons.js",
   "./assets/gate-scanner.js",
+  "./assets/update-notifier.js",
   "./lib/qrcode.min.js",
   "./lib/jsqr.min.js",
   "./assets/app.js",

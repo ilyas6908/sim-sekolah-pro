@@ -1,13 +1,19 @@
 {
-  "version": "3.39.1",
-  "build": 111,
+  "version": "3.39.2",
+  "build": 112,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
-  "releasedAt": "2026-12-31",
-  "releaseDate": "2026-12-31",
+  "releasedAt": "2027-01-01",
+  "releaseDate": "2027-01-01",
   "highlights": [
-    "**Bank Modul Selalu Up-to-Date Mengikuti Kemendikdasmen (`v3.39.1` / `SE26 v58`)**: hadir **`curriculum-manifest.json`** terpusat (`BSKAP No. 046/H/KR/2025`, 14 mapel / 267 dokumen), tombol **`Cek Update Kurikulum`** + badge status langsung di Bank Modul, modal tautan resmi Kemendikdasmen & ekspor/impor **Paket Kurikulum `.json` non-destruktif** (modul kustom guru tetap aman), **pemantau mingguan otomatis GitHub Actions** (`watch-kemendikdasmen.yml`, setiap Senin 08.30 WIB), serta **sinkron penuh ke `26. SmartEdu One` (`v58`)**."
+    "**Kartu Notifikasi Pembaruan Aplikasi & Riwayat Versi Seragam di Seluruh Ekosistem (`v3.39.2` / `SE26 v59` / `PIP v1.13.0`)**: desain kartu modern dengan ikon sparkle, judul **Pembaruan Aplikasi — Versi X.Y.Z (Build N)**, ringkasan catatan rilis, tombol **Riwayat Versi** (modal changelog) & **Mengerti** (anti-loop `localStorage`), deteksi otomatis versi baru dari `version.json` dengan tombol **Muat Ulang**, adaptif mode gelap/terang & responsif semua perangkat."
   ],
   "history": [
+    {
+      "version": "3.39.2",
+      "build": 112,
+      "date": "2027-01-01",
+      "notes": "Pasang kartu notifikasi pembaruan aplikasi seragam (update-notifier.js) di seluruh 4 aplikasi ekosistem (SIM Sekolah Pro v3.39.2, Cloud GAS, SIM-PIP Terpadu v1.13.0, 26. SmartEdu One v59, & 28. LAPORAN PIP v1.13.0): ikon sparkle, judul Versi & Build, tombol Riwayat Versi (modal changelog) + Mengerti (anti-loop), serta tombol Muat Ulang otomatis bila server memiliki versi lebih baru. Perbaiki deteksi versi hardcoded SE26 ('52' -> dinamis)."
+    },
     {
       "version": "3.39.1",
       "build": 111,

@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.39.1";
-  var APP_BUILD = 111;
+  var APP_VERSION = "3.39.2";
+  var APP_BUILD = 112;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -3094,6 +3094,10 @@
     return false;
   }
   function showUpdateBannerPrompt(d) {
+    if (global.AppUpdateNotifier && typeof global.AppUpdateNotifier.showCard === "function") {
+      global.AppUpdateNotifier.showCard(d, { isRemoteNewer: true });
+      return;
+    }
     var verTag = "v" + (d.version || APP_VERSION) + (d.build ? " • Build " + d.build : "");
     var bEl = document.getElementById("updateToastBadge");
     var tEl = document.getElementById("updateToastTitle");
@@ -3116,6 +3120,10 @@
     }
   }
   function checkForAppUpdate(manual) {
+    if (global.AppUpdateNotifier && typeof global.AppUpdateNotifier.check === "function") {
+      global.AppUpdateNotifier.check(Boolean(manual));
+      return;
+    }
     if (!navigator.onLine && !manual) return;
     fetch("version.json?t=" + Date.now(), { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
