@@ -25,7 +25,7 @@
     // Kesiswaan, GTK & Operasional
     { cls: 'ph-users-three', label: 'Siswa & Buku Induk', cat: 'Kesiswaan, GTK & TU', navType: 'ws', ws: 'students', sub: 'main', menuLabel: 'Daftar Siswa & Buku Induk', svg: '<circle cx="128" cy="140" r="36"/><path d="M72,216a64,64,0,0,1,112,0"/><circle cx="64" cy="96" r="24"/><circle cx="192" cy="96" r="24"/>' },
     { cls: 'ph-calendar-check', label: 'Presensi QR & Kiosk', cat: 'Kesiswaan, GTK & TU', navType: 'ws', ws: 'attendance', sub: 'daily', menuLabel: 'Presensi QR & Matriks 1-31', svg: '<rect x="40" y="40" width="176" height="176" rx="8"/><line x1="176" y1="24" x2="176" y2="56"/><line x1="80" y1="24" x2="80" y2="56"/><line x1="40" y1="88" x2="216" y2="88"/><polyline points="92 152 116 176 164 128"/>' },
-    { cls: 'habits-7', label: '7 Kebiasaan & BK', cat: 'Kesiswaan, GTK & TU', navType: 'ws', ws: 'habits_wali', sub: 'habits', menuLabel: '7 Kebiasaan & E-Poin BK', svg: '<path d="M128,216V120"/><path d="M128,120C128,72,176,48,216,56,216,104,176,128,128,120Z"/><path d="M128,152C128,104,80,80,40,88,40,136,80,160,128,152Z"/>' },
+    { cls: 'habits-7', label: '7 Kebiasaan & TATIB', cat: 'Kesiswaan, GTK & TU', navType: 'ws', ws: 'habits_wali', sub: 'habits', menuLabel: '7 Kebiasaan & E-Poin TATIB', svg: '<path d="M128,216V120"/><path d="M128,120C128,72,176,48,216,56,216,104,176,128,128,120Z"/><path d="M128,152C128,104,80,80,40,88,40,136,80,160,128,152Z"/>' },
     { cls: 'tu-gtk', label: 'GTK & Sarpras', cat: 'Kesiswaan, GTK & TU', navType: 'ws', ws: 'tu_ops', sub: 'gtk', menuLabel: 'Data GTK, Wali & Sarpras', svg: '<rect x="32" y="72" width="192" height="144" rx="8"/><path d="M168,72V56a16,16,0,0,0-16-16H104A16,16,0,0,0,88,56V72"/>' },
     { cls: 'ph-envelope-open', label: 'E-Disposisi & Surat', cat: 'Kesiswaan, GTK & TU', navType: 'ws', ws: 'tu_ops', sub: 'surat', menuLabel: 'Surat Resmi & E-Disposisi TU', svg: '<path d="M224,96V200a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V96L128,32Z"/><polyline points="224 96 145.45 152 110.55 152 32 96"/>' },
     { cls: 'ph-wallet', label: 'Keuangan Kas BOS', cat: 'Kesiswaan, GTK & TU', navType: 'ws', ws: 'tu_ops', sub: 'bos', menuLabel: 'Keuangan Kas BOS & Kuitansi', svg: '<path d="M40,64V184a16,16,0,0,0,16,16H216a8,8,0,0,0,8-8V88a8,8,0,0,0-8-8H56A16,16,0,0,1,40,64h0A16,16,0,0,1,56,48H192"/><circle cx="180" cy="140" r="12"/>' },
@@ -235,9 +235,11 @@
       (byCat[c] = byCat[c] || []).push(it);
     });
 
+    var totalVisible = 0;
     var groupsHtml = catOrder.map(function (cat) {
       var list = (byCat[cat] || []).filter(isAllowedMenuItem);
       if (!list.length) return '';
+      totalVisible += list.length;
       return '<div class="ph-drawer-grp">' +
         '<div class="ph-drawer-grp-lbl">' + esc(cat) + '</div>' +
         '<div class="ph-drawer-grid">' +
@@ -260,13 +262,22 @@
     wrap.innerHTML =
       '<div class="ph-drawer-sheet">' +
       '<div class="ph-drawer-head">' +
-      '<strong>Semua Menu Aplikasi SIM Sekolah Pro</strong>' +
+      '<div><strong>Semua Menu Aplikasi SIM Sekolah Pro</strong><span class="ph-drawer-count">' + totalVisible + ' menu</span></div>' +
       '<button type="button" class="ph-drawer-close" data-ph-drawer-close aria-label="Tutup">&times;</button>' +
       '</div>' +
       '<div class="ph-drawer-body">' + groupsHtml + '</div>' +
       '</div>';
 
     root.appendChild(wrap);
+    if (global.document && global.document.addEventListener) {
+      var onEsc = function (ev) {
+        if (ev && ev.key === 'Escape') {
+          closeDrawer();
+          global.document.removeEventListener('keydown', onEsc);
+        }
+      };
+      global.document.addEventListener('keydown', onEsc);
+    }
 
     var closeBtn = wrap.querySelector('[data-ph-drawer-close]');
     if (closeBtn) closeBtn.addEventListener('click', closeDrawer);

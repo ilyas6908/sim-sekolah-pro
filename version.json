@@ -1,13 +1,19 @@
 {
-  "version": "3.43.0",
-  "build": 117,
+  "version": "3.43.1",
+  "build": 118,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2027-01-01",
   "releaseDate": "2027-01-01",
   "highlights": [
-    "**Paket Lengkap Sinar Mitra Guru (`v3.43.0` • Build `117`)**: (1) **Pita Nama Kecil** di bawah foto saat terbang (`#avatarShowLabelChk`), (2) **3 Tema Bingkai** instan (**Emas**, **Cyan**, **Pelangi Merdeka**), (3) **Galeri Banyak Guru** hingga 6 foto GTK tambahan (parade dinamis `N×8s`, ubah nama pita & hapus 1-klik), serta (4) **Sinkron Cloud GAS** otomatis (`mitraShowcase`) lintas perangkat."
+    "**Perbaikan Kotak `Lainnya` (`Semua Menu Aplikasi`) Terbuka Penuh (`v3.43.1` • Build `118`)**: di laptop/PC tampil sebagai modal tengah lebar **`1020px` (4 kolom)** sehingga seluruh menu — termasuk `Alat Kelas (Wheel/Timer)` & `Pengaturan Sekolah` — langsung terlihat utuh tanpa terpotong. Dilengkapi *header sticky*, lencana jumlah menu, scroll mulus *safe-area* di HP, tombol `Esc`, serta penyelarasan label **`7 Kebiasaan & TATIB`**."
   ],
   "history": [
+    {
+      "version": "3.43.1",
+      "build": 118,
+      "date": "2027-01-01",
+      "notes": "Perbaiki kotak drawer 'Lainnya' (Semua Menu Aplikasi) di app.css & phosphor-gallery.js: z-index 999, flex column dengan header sticky & body scrollable (padding-bottom safe-area), max-height 92dvh, modal tengah 4 kolom max-width 1020px pada layar >=900px agar semua menu terbuka penuh tanpa terpotong, lencana jumlah menu, tutup dengan Escape, dan ubah label '7 Kebiasaan & BK' menjadi '7 Kebiasaan & TATIB'."
+    },
     {
       "version": "3.43.0",
       "build": 117,

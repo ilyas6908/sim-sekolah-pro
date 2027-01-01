@@ -1,6 +1,6 @@
 # Petunjuk Penggunaan Lengkap — SIM Sekolah Pro
 
-> **Versi Dokumen:** `v3.43.0` • **Build:** `117` • **Diperbarui:** `2027-01-01`  
+> **Versi Dokumen:** `v3.43.1` • **Build:** `118` • **Diperbarui:** `2027-01-01`  
 > **URL Aplikasi Live:** <https://sim-sekolah-pro.vercel.app>  
 > **Repositori GitHub:** <https://github.com/ilyas6908/sim-sekolah-pro>  
 > **Aplikasi Terafiliasi:**
@@ -239,6 +239,7 @@ Untuk menghindari copy-paste terpotong di Apps Script, gunakan 4 file ringan di 
 
 | Versi | Build | Tanggal | Pembaruan Utama |
 | :--- | :---: | :---: | :--- |
+| **`v3.43.1`** | `118` | 2027-01-01 | **Perbaikan Kotak `Lainnya` (`Semua Menu Aplikasi`) Terbuka Penuh:** tampilan 4 kolom `1020px` terpusat di laptop/PC (`92dvh`), header *sticky*, scroll mulus *safe-area* di HP, lencana jumlah menu, tutup via `Esc`, & label **`7 Kebiasaan & TATIB`**. |
 | **`v3.43.0`** | `117` | 2027-01-01 | **Paket Lengkap Sinar Mitra Guru:** (1) **Pita Nama Kecil** di bawah foto terbang, (2) **3 Tema Bingkai** (**Emas**, **Cyan**, **Pelangi Merdeka**), (3) **Galeri Banyak Guru** hingga 6 foto GTK tambahan (parade dinamis `N×8s`, ubah nama & hapus), dan (4) **Sinkron Cloud GAS** otomatis lintas perangkat (`mitraShowcase`). |
 | **`v3.42.0`** | `116` | 2027-01-01 | **Foto Guru Terbang di Sinar Memancar Mitra:** foto profil guru (`#avatarPhotoInput`) kini otomatis ikut meluncur bergantian bersama logo **Kab. Mojokerto**, **Dies Natalis 44**, & **SMPN 1 Gondang** (siklus dinamis `32s`, bingkai lingkaran emas + aura bintang, & sakelar **`Terbang di Sinar Mitra`**). |
 | **`v3.41.1`** | `115` | 2027-01-01 | **Perbaikan Aksi Cepat `Belum disimpan: … ↗`:** klik indikator draft kini selalu langsung melompat & memfokuskan formulir/kolom yang belum disimpan (termasuk draft terpulihkan dari `localStorage` lintas tab), menampilkan nama formulir asli, membersihkan status usang dengan toast umpan balik, serta meningkatkan kontras mode gelap & membersihkan listener ganda tombol `Kiosk Piket`. |
