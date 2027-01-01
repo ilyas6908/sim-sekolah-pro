@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.40.0";
-  var APP_BUILD = 113;
+  var APP_VERSION = "3.41.0";
+  var APP_BUILD = 114;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -3151,6 +3151,17 @@
       });
   }
   document.getElementById("checkUpdateFooterBtn")?.addEventListener("click", function () { checkForAppUpdate(true); });
+  document.getElementById("btnImportKaldikCal")?.addEventListener("click", function () {
+    if (!S || typeof S.applyKaldikJatimPreset !== "function") return;
+    var r = S.applyKaldikJatimPreset((S.getState().school && S.getState().school.academicYear) || "2026/2027", { includeAgendas: true });
+    if (r && r.ok) {
+      showToast("Kaldik Jatim", "Berhasil! " + r.addedAgendas + " agenda resmi + Master Minggu Efektif (Ganjil " + r.master.ganjil.effectiveCount + " / Genap " + r.master.genap.effectiveCount + " mgg) disinkronkan.", "OK");
+      if (typeof renderCalendar === "function") renderCalendar();
+      if (typeof refreshWhatsappNotifications === "function") refreshWhatsappNotifications();
+    } else {
+      showToast("Terkunci", (r && r.error) || "Master Minggu Efektif sedang dikunci.", "WARN");
+    }
+  });
   if (typeof location !== "undefined" && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
     setTimeout(function () { checkForAppUpdate(false); }, 3500);
     setInterval(function () { checkForAppUpdate(false); }, 600000);

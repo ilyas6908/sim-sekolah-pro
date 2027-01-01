@@ -127,7 +127,7 @@
 
   function defaultState() {
     return {
-      version: "3.40.0",
+      version: "3.41.0",
       build: 53,
       accentTheme: "teal",
       kktpThreshold: 75,
@@ -567,7 +567,7 @@
         }
       });
     }
-    base.version = "3.40.0";
+    base.version = "3.41.0";
     base.build = 61;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "tatibLetters", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements", "agendas"].forEach(function (colKey) {
@@ -3973,6 +3973,76 @@
     return { ok: true, master: cur };
   }
 
+  function applyKaldikJatimPreset(academicYearOpt, opts) {
+    opts = opts || {};
+    var yr = String(academicYearOpt || (state && state.school && state.school.academicYear) || "2026/2027").trim();
+    var PPE = global.SimProtaPromesEngine;
+    var preset = (PPE && typeof PPE.getKaldikJatimPreset === "function")
+      ? PPE.getKaldikJatimPreset(yr)
+      : {
+          academicYear: "2026/2027",
+          ganjil: { blocked: { "0": "L", "1": "L", "2": "MPLS", "15": "STS", "27": "SAS", "28": "L", "29": "L" } },
+          genap: { blocked: { "0": "L", "11": "L", "27": "ASAT", "28": "L", "29": "L" } },
+          holidays: [
+            { date: "2026-07-13", title: "Hari Pertama Masuk Sekolah & MPLS TP 2026/2027", type: "MPLS", category: "Kaldik Jatim" },
+            { date: "2026-08-17", title: "Libur Nasional HUT RI ke-81", type: "Libur", category: "Libur Nasional" },
+            { date: "2026-12-21", title: "Libur Semester Ganjil (21–31 Des 2026)", type: "Libur", category: "Libur Kaldik Jatim" },
+            { date: "2027-01-01", title: "Libur Tahun Baru 2027 Masehi", type: "Libur", category: "Libur Nasional" },
+            { date: "2027-01-04", title: "Hari Pertama Masuk Sekolah Semester Genap", type: "Kegiatan", category: "Kaldik Jatim" },
+            { date: "2027-03-08", title: "Libur Hari Suci Nyepi 1949", type: "Libur", category: "Libur Nasional" },
+            { date: "2027-03-10", title: "Libur Hari Raya Idulfitri 1448 H (Hari 1)", type: "Libur", category: "Libur Nasional" },
+            { date: "2027-05-17", title: "Libur Hari Raya Iduladha 1448 H", type: "Libur", category: "Libur Nasional" },
+            { date: "2027-06-21", title: "Perkiraan Awal Libur Akhir Tahun Ajaran 2026/2027", type: "Libur", category: "Libur Kaldik Jatim" }
+          ]
+        };
+
+    var saveRes = saveMasterEffectiveWeeks({
+      ganjilBlocked: (preset.ganjil && preset.ganjil.blocked) || {},
+      genapBlocked: (preset.genap && preset.genap.blocked) || {},
+      jpPerWeek: opts.jpPerWeek
+    }, {
+      scopeGrade: opts.scopeGrade || "ALL",
+      role: opts.role,
+      actor: opts.actor || ("Preset Kaldik Jatim " + preset.academicYear)
+    });
+
+    if (!saveRes || !saveRes.ok) return saveRes;
+
+    var addedAgendas = 0;
+    if (opts.includeAgendas !== false && Array.isArray(preset.holidays) && preset.holidays.length) {
+      mutate(function (s) {
+        if (!Array.isArray(s.agendas)) s.agendas = [];
+        var existingIds = {};
+        s.agendas.forEach(function (a) { if (a && a.id) existingIds[a.id] = true; });
+        preset.holidays.forEach(function (h) {
+          if (!h || !h.date) return;
+          var aid = "kaldik-jatim-" + h.date;
+          if (existingIds[aid]) return;
+          s.agendas.push({
+            id: aid,
+            date: h.date,
+            title: h.title,
+            type: h.type || "Libur",
+            category: h.category || "Kaldik Jatim",
+            audience: "ALL",
+            priority: h.type === "Libur" ? "tinggi" : "normal",
+            source: "KALDIK_JATIM_" + preset.academicYear,
+            createdAt: new Date().toISOString()
+          });
+          existingIds[aid] = true;
+          addedAgendas++;
+        });
+      }, "Impor " + addedAgendas + " Agenda Libur Resmi Kaldik Jatim " + preset.academicYear);
+    }
+
+    return {
+      ok: true,
+      master: saveRes.master,
+      preset: preset,
+      addedAgendas: addedAgendas
+    };
+  }
+
   function openGtkCardsPrint(opts) {
     opts = opts || {};
     var staffList = Array.isArray(opts.staff) ? opts.staff : (state.staff || []);
@@ -5238,6 +5308,7 @@
     saveMasterEffectiveWeeks: saveMasterEffectiveWeeks,
     undoMasterEffectiveWeeks: undoMasterEffectiveWeeks,
     setMasterEffectiveWeeksLock: setMasterEffectiveWeeksLock,
+    applyKaldikJatimPreset: applyKaldikJatimPreset,
     computeStudentKtpLayout: computeStudentKtpLayout,
     buildStudentKtpCardsPrintHtml: buildStudentKtpCardsPrintHtml,
     openStudentCardsPrint: openStudentCardsPrint,

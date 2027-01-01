@@ -1,4 +1,4 @@
-const APP_VERSION = "3.40.0";
+const APP_VERSION = "3.41.0";
 const CACHE_NAME = "simsekolah-pro-pwa-v" + APP_VERSION;
 const APP_SHELL = [
   "./",
@@ -50,6 +50,7 @@ const APP_SHELL = [
   "./data/template-daftar-siswa-7A-9H.csv",
   "./manifest.webmanifest",
   "./curriculum-manifest.json",
+  "./kaldik-jatim.json",
   "./icons/apple-touch-icon-180.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png",

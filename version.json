@@ -1,13 +1,19 @@
 {
-  "version": "3.40.0",
-  "build": 113,
+  "version": "3.41.0",
+  "build": 114,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2027-01-01",
   "releaseDate": "2027-01-01",
   "highlights": [
-    "**Master Minggu Efektif Sekolah Terpadu & Cascade Otomatis (`v3.40.0` / `SE26 v60`)**: pengaturan minggu efektif/non-aktif (`L`, `MPLS`, `STS`, `SAS`, `ASAT`, `RPT`) oleh **Waka Akademik, Admin, Kepala Sekolah, atau Guru** kini menjadi **Satu Sumber Data Utama (`st.effectiveWeeks`)** yang otomatis **berimbas ke seluruh Promes (14 Mapel VII–IX), Kalkulator Minggu Efektif, Rekap Jurnal, & `26. SmartEdu One`**, lengkap dengan **cakupan per tingkat (`VII/VIII/IX`)**, **Kunci Master (`🔒`)**, **pratinjau konfirmasi**, & **tombol `Urungkan (Undo)` 1-klik**."
+    "**Preset Otomatis Kalender Pendidikan Jawa Timur TP 2026/2027 + SKB 3 Menteri (`v3.41.0` / `SE26 v61`)**: hadir **`kaldik-jatim.json`** terpusat yang saling melengkapi di **3 layar sekaligus** — Panel Edit Promes (`Kaldik Jatim 2026/2027`), **Kalkulator Minggu Efektif & JP**, dan **Kalender Akademik** (`Impor Kaldik Jatim`). 1 klik mengisi **Master Minggu Efektif** (Ganjil `23 mgg` / Genap `25 mgg`), mengimpor **25 tanggal resmi** ke Kalender Akademik (anti-duplikat), otomatis dilewati **Absensi Gerbang Pagi**, dan tersinkron ke **`26. SmartEdu One` (`v61`)**."
   ],
   "history": [
+    {
+      "version": "3.41.0",
+      "build": 114,
+      "date": "2027-01-01",
+      "notes": "Tambah preset resmi Kalender Pendidikan Provinsi Jawa Timur TP 2026/2027 + SKB 3 Menteri (kaldik-jatim.json, prota-promes-engine.js v1.5.0, store.js applyKaldikJatimPreset): saling melengkapi di 3 layar (Panel Promes #pm_btn_kaldik_jatim, Kalkulator #btnApplyKaldikEw, & Kalender #btnImportKaldikCal). Mengisi Master Minggu Efektif (Ganjil 23 / Genap 25 mgg) sekaligus impor 25 tanggal libur/kegiatan anti-duplikat yang otomatis dilewati Absensi Gerbang Pagi (gate-scanner.js). Precache kaldik-jatim.json & sinkron penuh ke 26. SmartEdu One (v61)."
+    },
     {
       "version": "3.40.0",
       "build": 113,

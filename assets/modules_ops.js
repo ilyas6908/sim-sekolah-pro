@@ -3572,6 +3572,7 @@
         '<div class="kpi-box"><div class="kpi-label">Total Alokasi JP Semester</div><div class="kpi-val">' + (eff * Number(ew.jpPerWeek)) + ' JP</div></div></div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
         '<button type="submit" class="btn-primary btn-sm">Simpan ke Master Sekolah</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnApplyKaldikEw">Preset Kaldik Jatim 2026/2027</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnPrintEw">Cetak Lampiran Minggu Efektif PDF</button>' +
         (canLockEw ? '<button type="button" class="btn-outline btn-sm" id="btnLockMasterEw">' + (ew.locked ? 'Buka Kunci Master' : 'Kunci Master') + '</button>' : '') +
         (typeof S.undoMasterEffectiveWeeks === "function" ? '<button type="button" class="btn-outline btn-sm" id="btnUndoMasterEw">Urungkan (Undo)</button>' : '') +
@@ -4002,6 +4003,18 @@
           return;
         }
         S.mutate(function (s) { s.effectiveWeeks = patchEw; }, "Hitung Minggu Efektif");
+      });
+    }
+    var btnKaldikEw = root.querySelector("#btnApplyKaldikEw");
+    if (btnKaldikEw && typeof S.applyKaldikJatimPreset === "function") {
+      btnKaldikEw.addEventListener("click", function () {
+        var r = S.applyKaldikJatimPreset((st.school && st.school.academicYear) || "2026/2027", { includeAgendas: true });
+        if (r && r.ok) {
+          ui().toast("Kaldik Jatim Diterapkan", "Ganjil " + r.master.ganjil.effectiveCount + " mgg / Genap " + r.master.genap.effectiveCount + " mgg + " + r.addedAgendas + " agenda libur masuk Kalender.", "OK");
+          ctx.render();
+        } else {
+          ui().toast("Info", (r && r.error) || "Master sedang terkunci.", "WARN");
+        }
       });
     }
     var btnLockEw = root.querySelector("#btnLockMasterEw");
