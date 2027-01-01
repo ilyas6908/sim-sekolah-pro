@@ -3551,9 +3551,18 @@
         '<button type="button" class="btn-danger btn-sm" id="btnStopTimer">Jeda</button>' +
         '</div></div>';
     } else if (sub === "minggu") {
-      var ew = st.effectiveWeeks;
+      var ew = (typeof S.getMasterEffectiveWeeks === "function") ? S.getMasterEffectiveWeeks() : st.effectiveWeeks;
       var eff = Math.max(0, Number(ew.totalWeeks) - Number(ew.holidayWeeks));
-      html += '<form id="ewForm" class="panel-card"><h4>Kalkulator Minggu Efektif &amp; Jam Pelajaran (Prota/Prosem)</h4>' +
+      var gEff = (ew.ganjil && typeof ew.ganjil.effectiveCount === "number") ? ew.ganjil.effectiveCount : eff;
+      var nEff = (ew.genap && typeof ew.genap.effectiveCount === "number") ? ew.genap.effectiveCount : eff;
+      var canLockEw = typeof S.canManageMasterEffectiveWeeks === "function" ? S.canManageMasterEffectiveWeeks() : false;
+      var ewMeta = (ew.updatedBy ? ('Diperbarui oleh <strong>' + S.esc(ew.updatedBy) + '</strong>' + (ew.updatedAt ? ' (' + S.esc(String(ew.updatedAt).slice(0, 10)) + ')' : '')) : 'Standar Awal Sekolah');
+      html += '<form id="ewForm" class="panel-card">' +
+        '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">' +
+          '<h4 style="margin:0;">Kalkulator &amp; Master Minggu Efektif Sekolah (Terpadu)</h4>' +
+          '<span class="badge ' + (ew.locked ? 'badge-warn' : 'badge-ok') + '">' + (ew.locked ? '🔒 Terkunci (' + S.esc(ew.lockedByRole || 'Waka/Admin') + ')' : 'Master v' + (ew.version || 1) + ' • Terbuka') + '</span>' +
+        '</div>' +
+        '<p class="muted-note" style="margin:0 0 10px;font-size:0.78rem;">' + ewMeta + ' &bull; Terhubung otomatis dengan seluruh <strong>Promes (14 Mapel)</strong>, <strong>Prota/Promes Otomatis</strong>, <strong>Rekap Jurnal</strong>, &amp; <strong>26. SmartEdu One</strong>.<br>Ganjil: <strong>' + gEff + ' mgg efektif</strong> &bull; Genap: <strong>' + nEff + ' mgg efektif</strong>.</p>' +
         '<div class="grid-3">' +
         '<div class="field-group"><label class="field-label">Total Pekan dalam 1 Semester</label><input id="ewTot" type="number" class="input" value="' + ew.totalWeeks + '" /></div>' +
         '<div class="field-group"><label class="field-label">Pekan Tidak Efektif (Libur/Ujian)</label><input id="ewHol" type="number" class="input" value="' + ew.holidayWeeks + '" /></div>' +
@@ -3561,8 +3570,12 @@
         '</div>' +
         '<div class="grid-kpi"><div class="kpi-box"><div class="kpi-label">Pekan Efektif</div><div class="kpi-val">' + eff + ' Pekan</div></div>' +
         '<div class="kpi-box"><div class="kpi-label">Total Alokasi JP Semester</div><div class="kpi-val">' + (eff * Number(ew.jpPerWeek)) + ' JP</div></div></div>' +
-        '<button type="submit" class="btn-primary btn-sm">Simpan</button> ' +
-        '<button type="button" class="btn-outline btn-sm" id="btnPrintEw">Cetak Lampiran Minggu Efektif PDF</button></form>';
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
+        '<button type="submit" class="btn-primary btn-sm">Simpan ke Master Sekolah</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnPrintEw">Cetak Lampiran Minggu Efektif PDF</button>' +
+        (canLockEw ? '<button type="button" class="btn-outline btn-sm" id="btnLockMasterEw">' + (ew.locked ? 'Buka Kunci Master' : 'Kunci Master') + '</button>' : '') +
+        (typeof S.undoMasterEffectiveWeeks === "function" ? '<button type="button" class="btn-outline btn-sm" id="btnUndoMasterEw">Urungkan (Undo)</button>' : '') +
+        '</div></form>';
     } else {
       var allStuRaw = st.students.length
         ? st.students.map(function (s) { return { name: s.name, className: s.className || "-", nis: s.nis || "-" }; })
@@ -3973,13 +3986,45 @@
       ewForm.addEventListener("submit", function (e) {
         e.preventDefault();
         if (!canToolkit) return;
-        S.mutate(function (s) {
-          s.effectiveWeeks = {
-            totalWeeks: Number(root.querySelector("#ewTot").value) || 20,
-            holidayWeeks: Number(root.querySelector("#ewHol").value) || 0,
-            jpPerWeek: Number(root.querySelector("#ewJp").value) || 4
-          };
-        }, "Hitung Minggu Efektif");
+        var patchEw = {
+          totalWeeks: Number(root.querySelector("#ewTot").value) || 20,
+          holidayWeeks: Number(root.querySelector("#ewHol").value) || 0,
+          jpPerWeek: Number(root.querySelector("#ewJp").value) || 4
+        };
+        if (typeof S.saveMasterEffectiveWeeks === "function") {
+          var r = S.saveMasterEffectiveWeeks(patchEw);
+          if (!r || !r.ok) {
+            ui().toast("Terkunci", (r && r.error) || "Master Minggu Efektif sedang dikunci.", "WARN");
+            return;
+          }
+          ui().toast("Master Diperbarui", "Minggu Efektif tersinkron ke seluruh Promes & program terkait (v" + r.master.version + ").", "OK");
+          ctx.render();
+          return;
+        }
+        S.mutate(function (s) { s.effectiveWeeks = patchEw; }, "Hitung Minggu Efektif");
+      });
+    }
+    var btnLockEw = root.querySelector("#btnLockMasterEw");
+    if (btnLockEw && typeof S.setMasterEffectiveWeeksLock === "function") {
+      btnLockEw.addEventListener("click", function () {
+        var curE = S.getMasterEffectiveWeeks();
+        var lr = S.setMasterEffectiveWeeksLock(!curE.locked);
+        if (lr && lr.ok) {
+          ui().toast(lr.master.locked ? "Master Dikunci" : "Kunci Dibuka", lr.master.locked ? "Hanya Admin/Kepsek/Waka yang dapat mengubah Master." : "Guru kini dapat ikut memperbarui Master.", "OK");
+          ctx.render();
+        }
+      });
+    }
+    var btnUndoEw = root.querySelector("#btnUndoMasterEw");
+    if (btnUndoEw && typeof S.undoMasterEffectiveWeeks === "function") {
+      btnUndoEw.addEventListener("click", function () {
+        var ur = S.undoMasterEffectiveWeeks();
+        if (ur && ur.ok) {
+          ui().toast("Berhasil Diurungkan", "Master Minggu Efektif kembali ke snapshot sebelumnya (v" + ur.master.version + ").", "UNDO");
+          ctx.render();
+        } else {
+          ui().toast("Info", (ur && ur.error) || "Tidak ada riwayat sebelumnya.", "INFO");
+        }
       });
     }
     var btnEwP = root.querySelector("#btnPrintEw");

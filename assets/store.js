@@ -127,7 +127,7 @@
 
   function defaultState() {
     return {
-      version: "3.39.2",
+      version: "3.40.0",
       build: 53,
       accentTheme: "teal",
       kktpThreshold: 75,
@@ -206,7 +206,21 @@
       partnerLinks: [],
       archives: [],
       auditLogs: [],
-      effectiveWeeks: { totalWeeks: 20, holidayWeeks: 3, jpPerWeek: 4 },
+      effectiveWeeks: {
+        totalWeeks: 20,
+        holidayWeeks: 3,
+        jpPerWeek: 4,
+        academicYear: "2026/2027",
+        version: 1,
+        locked: false,
+        lockedByRole: "",
+        updatedBy: "",
+        updatedAt: "",
+        ganjil: { blocked: {}, effectiveCount: 30, totalSlots: 30 },
+        genap: { blocked: {}, effectiveCount: 30, totalSlots: 30 },
+        byGrade: {},
+        prevSnapshot: null
+      },
       authorityPolicy: {
         strictConfigured: false,
         allowTuEditStudents: true,
@@ -553,7 +567,7 @@
         }
       });
     }
-    base.version = "3.39.2";
+    base.version = "3.40.0";
     base.build = 61;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "tatibLetters", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements", "agendas"].forEach(function (colKey) {
@@ -3773,6 +3787,192 @@
     return true;
   }
 
+  var MASTER_WEEKS_BRIDGE_KEY = "sim_master_effective_weeks_v1";
+
+  function canManageMasterEffectiveWeeks(roleOpt) {
+    var r = String(roleOpt || getActiveRole() || "").trim().toUpperCase();
+    return r === "ADMIN" || r === "KEPSEK" || r === "KEPALA_SEKOLAH" || r === "WAKA" || r === "WAKA_AKADEMIK" || r === "WAKA_KURIKULUM" || r === "KURIKULUM";
+  }
+
+  function normalizeBlockedMap(raw) {
+    var out = {};
+    if (raw && typeof raw === "object") {
+      Object.keys(raw).forEach(function (k) {
+        var idx = parseInt(k, 10);
+        if (!isNaN(idx) && idx >= 0 && idx < 30) {
+          var v = String(raw[k] == null ? "" : raw[k]).trim();
+          if (v !== "") out[String(idx)] = v;
+        }
+      });
+    }
+    return out;
+  }
+
+  function normalizeMasterEffectiveWeeks(raw, acadYearFallback) {
+    var src = (raw && typeof raw === "object") ? raw : {};
+    var gBlocked = normalizeBlockedMap(src.ganjil && src.ganjil.blocked);
+    var nBlocked = normalizeBlockedMap(src.genap && src.genap.blocked);
+    var gCnt = Math.max(0, 30 - Object.keys(gBlocked).length);
+    var nCnt = Math.max(0, 30 - Object.keys(nBlocked).length);
+    var byGrade = {};
+    if (src.byGrade && typeof src.byGrade === "object") {
+      ["VII", "VIII", "IX"].forEach(function (kl) {
+        var g = src.byGrade[kl];
+        if (!g || typeof g !== "object") return;
+        var gb = normalizeBlockedMap(g.ganjil && g.ganjil.blocked);
+        var nb = normalizeBlockedMap(g.genap && g.genap.blocked);
+        byGrade[kl] = {
+          ganjil: { blocked: gb, effectiveCount: Math.max(0, 30 - Object.keys(gb).length), totalSlots: 30 },
+          genap: { blocked: nb, effectiveCount: Math.max(0, 30 - Object.keys(nb).length), totalSlots: 30 },
+          updatedBy: String(g.updatedBy || ""),
+          updatedAt: String(g.updatedAt || "")
+        };
+      });
+    }
+    var holDef = typeof src.holidayWeeks === "number" ? src.holidayWeeks : Math.max(0, 30 - gCnt);
+    var totDef = typeof src.totalWeeks === "number" ? src.totalWeeks : 30;
+    return {
+      totalWeeks: totDef,
+      holidayWeeks: holDef,
+      jpPerWeek: Number(src.jpPerWeek) || 4,
+      academicYear: String(src.academicYear || acadYearFallback || (state && state.school && state.school.academicYear) || "2026/2027"),
+      version: Math.max(1, Number(src.version) || 1),
+      locked: Boolean(src.locked),
+      lockedByRole: String(src.lockedByRole || ""),
+      updatedBy: String(src.updatedBy || ""),
+      updatedAt: String(src.updatedAt || ""),
+      ganjil: { blocked: gBlocked, effectiveCount: gCnt, totalSlots: 30 },
+      genap: { blocked: nBlocked, effectiveCount: nCnt, totalSlots: 30 },
+      byGrade: byGrade,
+      prevSnapshot: src.prevSnapshot && typeof src.prevSnapshot === "object" ? src.prevSnapshot : null
+    };
+  }
+
+  function syncEffectiveWeeksBridge(norm) {
+    try {
+      var copy = JSON.parse(JSON.stringify(norm));
+      delete copy.prevSnapshot;
+      localStorage.setItem(MASTER_WEEKS_BRIDGE_KEY, JSON.stringify(copy));
+    } catch (e) {}
+  }
+
+  function getMasterEffectiveWeeks(opts) {
+    opts = opts || {};
+    var norm = normalizeMasterEffectiveWeeks(state && state.effectiveWeeks, state && state.school && state.school.academicYear);
+    var k = String(opts.kelas || "").trim().toUpperCase();
+    if (k && norm.byGrade && norm.byGrade[k]) {
+      var ov = norm.byGrade[k];
+      return Object.assign({}, norm, {
+        scopeGrade: k,
+        isGradeOverride: true,
+        ganjil: ov.ganjil,
+        genap: ov.genap,
+        updatedBy: ov.updatedBy || norm.updatedBy,
+        updatedAt: ov.updatedAt || norm.updatedAt
+      });
+    }
+    return Object.assign({}, norm, { scopeGrade: "ALL", isGradeOverride: false });
+  }
+
+  function saveMasterEffectiveWeeks(patch, opts) {
+    patch = patch || {};
+    opts = opts || {};
+    var role = String(opts.role || getActiveRole() || "GURU").toUpperCase();
+    var actor = String(opts.actor || (state && state.auth && state.auth.activeUserName) || roleDisplayLabel(role) || role);
+    var isPrivileged = canManageMasterEffectiveWeeks(role);
+    var cur = normalizeMasterEffectiveWeeks(state && state.effectiveWeeks, state && state.school && state.school.academicYear);
+    var targetGrade = String(opts.scopeGrade || "ALL").trim().toUpperCase();
+
+    if (cur.locked && !isPrivileged && !opts.allowOverrideWhenLocked) {
+      return { ok: false, locked: true, error: "Master Minggu Efektif sedang dikunci oleh " + (cur.lockedByRole || "Waka/Admin") + ". Perubahan disimpan sebagai catatan lokal dokumen saja." };
+    }
+
+    var prevSnap = JSON.parse(JSON.stringify(cur));
+    delete prevSnap.prevSnapshot;
+
+    var next = JSON.parse(JSON.stringify(cur));
+    var nowIso = new Date().toISOString();
+    if (targetGrade === "VII" || targetGrade === "VIII" || targetGrade === "IX") {
+      if (!next.byGrade) next.byGrade = {};
+      var gb = patch.ganjilBlocked !== undefined ? normalizeBlockedMap(patch.ganjilBlocked) : (next.byGrade[targetGrade] ? next.byGrade[targetGrade].ganjil.blocked : next.ganjil.blocked);
+      var nb = patch.genapBlocked !== undefined ? normalizeBlockedMap(patch.genapBlocked) : (next.byGrade[targetGrade] ? next.byGrade[targetGrade].genap.blocked : next.genap.blocked);
+      next.byGrade[targetGrade] = {
+        ganjil: { blocked: gb, effectiveCount: Math.max(0, 30 - Object.keys(gb).length), totalSlots: 30 },
+        genap: { blocked: nb, effectiveCount: Math.max(0, 30 - Object.keys(nb).length), totalSlots: 30 },
+        updatedBy: actor,
+        updatedAt: nowIso
+      };
+    } else {
+      if (patch.ganjilBlocked !== undefined) {
+        var gm = normalizeBlockedMap(patch.ganjilBlocked);
+        next.ganjil = { blocked: gm, effectiveCount: Math.max(0, 30 - Object.keys(gm).length), totalSlots: 30 };
+      }
+      if (patch.genapBlocked !== undefined) {
+        var nm = normalizeBlockedMap(patch.genapBlocked);
+        next.genap = { blocked: nm, effectiveCount: Math.max(0, 30 - Object.keys(nm).length), totalSlots: 30 };
+      }
+      if (patch.clearGradeOverrides) next.byGrade = {};
+      var activeIsGenap = String((state && state.school && state.school.semester) || "").toLowerCase().indexOf("genap") >= 0;
+      var activeSem = activeIsGenap ? next.genap : next.ganjil;
+      next.totalWeeks = 30;
+      next.holidayWeeks = Math.max(0, 30 - activeSem.effectiveCount);
+      if (typeof patch.totalWeeks === "number" && patch.totalWeeks > 0) next.totalWeeks = patch.totalWeeks;
+      if (typeof patch.holidayWeeks === "number" && patch.holidayWeeks >= 0) next.holidayWeeks = patch.holidayWeeks;
+    }
+    if (patch.jpPerWeek !== undefined && Number(patch.jpPerWeek) > 0) next.jpPerWeek = Number(patch.jpPerWeek);
+    next.version = (cur.version || 1) + 1;
+    next.updatedBy = actor;
+    next.updatedAt = nowIso;
+    next.prevSnapshot = prevSnap;
+
+    mutate(function (s) {
+      s.effectiveWeeks = next;
+    }, "Update Master Minggu Efektif (" + (targetGrade === "ALL" ? "Semua Tingkat" : ("Kelas " + targetGrade)) + " v" + next.version + ")");
+
+    syncEffectiveWeeksBridge(next);
+    try {
+      if (typeof global.dispatchEvent === "function" && typeof global.CustomEvent === "function") {
+        global.dispatchEvent(new global.CustomEvent("sim:effective-weeks-updated", { detail: next }));
+      }
+    } catch (e) {}
+    return { ok: true, master: next, scopeGrade: targetGrade };
+  }
+
+  function undoMasterEffectiveWeeks() {
+    var cur = normalizeMasterEffectiveWeeks(state && state.effectiveWeeks);
+    if (!cur.prevSnapshot) return { ok: false, error: "Belum ada riwayat perubahan sebelumnya untuk diurungkan." };
+    var restored = normalizeMasterEffectiveWeeks(cur.prevSnapshot);
+    restored.version = (cur.version || 1) + 1;
+    restored.prevSnapshot = null;
+    restored.updatedAt = new Date().toISOString();
+    restored.updatedBy = "Undo oleh " + roleDisplayLabel(getActiveRole());
+    mutate(function (s) { s.effectiveWeeks = restored; }, "Urungkan Perubahan Master Minggu Efektif");
+    syncEffectiveWeeksBridge(restored);
+    try {
+      if (typeof global.dispatchEvent === "function" && typeof global.CustomEvent === "function") {
+        global.dispatchEvent(new global.CustomEvent("sim:effective-weeks-updated", { detail: restored }));
+      }
+    } catch (e) {}
+    return { ok: true, master: restored };
+  }
+
+  function setMasterEffectiveWeeksLock(locked, opts) {
+    opts = opts || {};
+    var r = String(opts.role || getActiveRole() || "ADMIN").toUpperCase();
+    if (!canManageMasterEffectiveWeeks(r)) {
+      return { ok: false, error: "Kunci Master Minggu Efektif hanya untuk Admin, Kepala Sekolah, dan Waka Akademik." };
+    }
+    var cur = normalizeMasterEffectiveWeeks(state && state.effectiveWeeks);
+    cur.locked = Boolean(locked);
+    cur.lockedByRole = cur.locked ? roleDisplayLabel(r) : "";
+    cur.version = (cur.version || 1) + 1;
+    cur.updatedBy = roleDisplayLabel(r);
+    cur.updatedAt = new Date().toISOString();
+    mutate(function (s) { s.effectiveWeeks = cur; }, cur.locked ? "Kunci Master Minggu Efektif" : "Buka Kunci Master Minggu Efektif");
+    syncEffectiveWeeksBridge(cur);
+    return { ok: true, master: cur };
+  }
+
   function openGtkCardsPrint(opts) {
     opts = opts || {};
     var staffList = Array.isArray(opts.staff) ? opts.staff : (state.staff || []);
@@ -5032,6 +5232,12 @@
     computeKtpCardLayout: computeKtpCardLayout,
     buildGtkKtpCardsPrintHtml: buildGtkKtpCardsPrintHtml,
     openGtkCardsPrint: openGtkCardsPrint,
+    MASTER_WEEKS_BRIDGE_KEY: MASTER_WEEKS_BRIDGE_KEY,
+    canManageMasterEffectiveWeeks: canManageMasterEffectiveWeeks,
+    getMasterEffectiveWeeks: getMasterEffectiveWeeks,
+    saveMasterEffectiveWeeks: saveMasterEffectiveWeeks,
+    undoMasterEffectiveWeeks: undoMasterEffectiveWeeks,
+    setMasterEffectiveWeeksLock: setMasterEffectiveWeeksLock,
     computeStudentKtpLayout: computeStudentKtpLayout,
     buildStudentKtpCardsPrintHtml: buildStudentKtpCardsPrintHtml,
     openStudentCardsPrint: openStudentCardsPrint,

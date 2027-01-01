@@ -1,6 +1,6 @@
 # Petunjuk Penggunaan Lengkap — SIM Sekolah Pro
 
-> **Versi Dokumen:** `v3.39.2` • **Build:** `112` • **Diperbarui:** `2027-01-01`  
+> **Versi Dokumen:** `v3.40.0` • **Build:** `113` • **Diperbarui:** `2027-01-01`  
 > **URL Aplikasi Live:** <https://sim-sekolah-pro.vercel.app>  
 > **Repositori GitHub:** <https://github.com/ilyas6908/sim-sekolah-pro>  
 > **Aplikasi Terafiliasi:**
@@ -239,6 +239,7 @@ Untuk menghindari copy-paste terpotong di Apps Script, gunakan 4 file ringan di 
 
 | Versi | Build | Tanggal | Pembaruan Utama |
 | :--- | :---: | :---: | :--- |
+| **`v3.40.0`** | `113` | 2027-01-01 | **Master Minggu Efektif Sekolah Terpadu & Cascade Otomatis (`SE26 v60`):** pengaturan minggu efektif/non-aktif (`L/MPLS/STS/SAS/ASAT/RPT`) oleh Waka/Admin/Kepsek/Guru tersimpan di **Master `st.effectiveWeeks`** dan langsung berimbas ke **seluruh Promes (14 Mapel)**, **Kalkulator Minggu Efektif**, & **`26. SmartEdu One`**, lengkap dengan override per tingkat (`VII/VIII/IX`), **Kunci Master (`🔒`)**, konfirmasi dampak, & **`Urungkan (Undo)` 1-klik**. |
 | **`v3.39.2`** | `112` | 2027-01-01 | **Notifikasi Pembaruan Aplikasi Seragam (`update-notifier.js`):** kartu modern dengan ikon sparkle, judul **`Pembaruan Aplikasi — Versi X.Y.Z (Build N)`**, catatan rilis, tombol **`Riwayat Versi`** (modal changelog) & **`Mengerti`** (anti-loop), serta **`Muat Ulang`** otomatis saat rilis baru terdeteksi — aktif seragam di **SIM Sekolah Pro**, **Cloud**, **SIM-PIP Terpadu (`v1.13.0`)**, **`26. SmartEdu One (v59)`**, dan **`28. LAPORAN PIP (`v1.13.0`)`**. |
 | **`v3.39.1`** | `111` | 2026-12-31 | **Pemantau Regulasi Kurikulum Kemendikdasmen (A+B) & Sinkron `26. SmartEdu One (v58)`:** tambah `curriculum-manifest.json` terpusat (`BSKAP No. 046/H/KR/2025`), badge status + tombol **`Cek Update Kurikulum`** & modal paket `.json` non-destruktif di Bank Modul, serta **GitHub Actions mingguan** (`watch-kemendikdasmen.yml`, setiap Senin 08.30 WIB, *read-only* — membuka Issue bila ada SK BSKAP lebih baru tanpa menimpa modul guru). |
 | **`v3.39.0`** | `110` | 2026-12-31 | **Spin Wheel Modern Anti-Putih & Kartu Pelajar QR Ukuran KTP Presisi A4 Portrait:** perbaikan Spin Wheel (`753+` siswa tidak lagi putih, maks. 24 juring tajam HiDPI, filter kelas, lampu LED 24 titik, tombol `PUTAR` tengah, jarum berdetak, suara ON/OFF, konfeti, riwayat terpilih) + Kartu Pelajar QR ukuran KTP asli **`85,6 × 53,98 mm`** (`2×5 = 10 kartu/hal` A4 Portrait, opsi `2×4` aman / `F4` / `Landscape 3×3`, garis potong, QR scan asli, `print-color-adjust:exact` identik tampilan layar, & cetak mandiri dari Portal Siswa). |
