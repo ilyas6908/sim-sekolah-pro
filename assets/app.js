@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.41.1";
-  var APP_BUILD = 115;
+  var APP_VERSION = "3.42.0";
+  var APP_BUILD = 116;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -702,11 +702,38 @@
   var avatarMeta = document.getElementById("avatarMeta");
   var avatarPhotoInput = document.getElementById("avatarPhotoInput");
   var avatarPhotoRemoveBtn = document.getElementById("avatarPhotoRemoveBtn");
+  var avatarShowInMitraChk = document.getElementById("avatarShowInMitraChk");
+  var PHOTO_IN_MITRA_KEY = "sim_photo_in_mitra_v1";
   var teacherPhoto = null;
+  var showPhotoInMitra = true;
   try {
     var storedP = localStorage.getItem(S.PHOTO_KEY);
     if (isSafeImg(storedP)) teacherPhoto = storedP;
+    var savedMitraFlag = localStorage.getItem(PHOTO_IN_MITRA_KEY);
+    if (savedMitraFlag === "0") showPhotoInMitra = false;
   } catch (e) {}
+  if (avatarShowInMitraChk) avatarShowInMitraChk.checked = showPhotoInMitra;
+
+  function syncTeacherPhotoInMitraStage() {
+    var stage = document.querySelector("#mitra .fw-logo-stage");
+    if (!stage) return;
+    var glideEl = stage.querySelector("#fwTeacherGlide");
+    var imgEl = stage.querySelector("#fwTeacherGlideImg");
+    var si4 = stage.querySelector(".fw-si4");
+    var active = Boolean(showPhotoInMitra && isSafeImg(teacherPhoto));
+    stage.classList.toggle("has-teacher-photo", active);
+    if (glideEl) glideEl.style.display = active ? "flex" : "none";
+    if (si4) si4.style.display = active ? "" : "none";
+    if (imgEl) {
+      if (active) {
+        imgEl.src = teacherPhoto;
+        var gName = (avatarInput && avatarInput.value.trim()) || "Guru";
+        imgEl.alt = "Foto " + gName;
+      } else {
+        imgEl.removeAttribute("src");
+      }
+    }
+  }
 
   function computeInitials(name) {
     var parts = (name || "").split(/[\s,]+/).map(function (s) { return s.replace(/[^a-zA-Z0-9]/g, "").trim(); }).filter(Boolean);
@@ -734,6 +761,7 @@
       if (avatarMeta) avatarMeta.textContent = "Inisial otomatis: " + ini;
       if (avatarPhotoRemoveBtn) avatarPhotoRemoveBtn.style.display = "none";
     }
+    syncTeacherPhotoInMitraStage();
   }
 
   if (avatarPhotoInput) {
@@ -761,6 +789,16 @@
       teacherPhoto = null;
       try { localStorage.removeItem(S.PHOTO_KEY); } catch (e) {}
       updateAvatar();
+    });
+  }
+  if (avatarShowInMitraChk) {
+    avatarShowInMitraChk.addEventListener("change", function () {
+      showPhotoInMitra = Boolean(avatarShowInMitraChk.checked);
+      try { localStorage.setItem(PHOTO_IN_MITRA_KEY, showPhotoInMitra ? "1" : "0"); } catch (e) {}
+      syncTeacherPhotoInMitraStage();
+      if (typeof showToast === "function") {
+        showToast("SINAR MITRA", showPhotoInMitra ? "Foto Guru Aktif di Sinar Mitra" : "Foto Guru Disembunyikan dari Sinar Mitra", showPhotoInMitra ? (isSafeImg(teacherPhoto) ? "Foto guru ikut terbang bergantian bersama logo & bintang." : "Unggah foto profil terlebih dahulu agar langsung tampil.") : "Panggung sinar kembali menampilkan 3 logo resmi.");
+      }
     });
   }
   if (avatarInput) avatarInput.addEventListener("input", updateAvatar);
@@ -3780,12 +3818,15 @@
         '<span class="fw-logo-glide fw-lg-1"><img src="assets/logos/kab-mojokerto.png" alt="Logo Kabupaten Mojokerto" decoding="async" /></span>' +
         '<span class="fw-logo-glide fw-lg-2"><img src="assets/logos/dies-natalis-44.png" alt="Logo Dies Natalis ke-44 SMPN 1 Gondang" decoding="async" /></span>' +
         '<span class="fw-logo-glide fw-lg-3"><img src="assets/logos/smpn1-gondang.png" alt="Logo SMPN 1 Gondang" decoding="async" /></span>' +
+        '<span id="fwTeacherGlide" class="fw-logo-glide fw-lg-4 fw-logo-teacher" style="display:none;"><img id="fwTeacherGlideImg" src="" alt="Foto Guru" decoding="async" /></span>' +
         '<span class="fw-star-interlude fw-si1"></span>' +
         '<span class="fw-star-interlude fw-si2"></span>' +
-        '<span class="fw-star-interlude fw-si3"></span>';
+        '<span class="fw-star-interlude fw-si3"></span>' +
+        '<span class="fw-star-interlude fw-si4" style="display:none;"></span>';
       var mw = sec.querySelector(".marquee-wrap");
       sec.insertBefore(stage, mw || null);
     }
+    syncTeacherPhotoInMitraStage();
   }
 
   function renderPartnerMarquee() {
@@ -4311,7 +4352,8 @@
       btnOpenTvDisplay: ["Layar Display TV / Proyektor", "Tampilkan ringkasan agenda & pengumuman hari ini dalam mode layar penuh untuk ruang guru/lobi."],
       wsTabPrev: ["Geser Tab ke Kiri", "Tampilkan daftar tab workspace sebelumnya."],
       wsTabNext: ["Geser Tab ke Kanan", "Tampilkan daftar tab workspace berikutnya."],
-      wsDraftStatusBadge: ["Bagian Belum Disimpan", "Klik untuk langsung melompat ke formulir/kolom yang masih memiliki perubahan belum disimpan."]
+      wsDraftStatusBadge: ["Bagian Belum Disimpan", "Klik untuk langsung melompat ke formulir/kolom yang masih memiliki perubahan belum disimpan."],
+      avatarShowInMitraChk: ["Foto Guru di Sinar Mitra", "Tampilkan atau sembunyikan foto profil guru terbang bersama logo Kab. Mojokerto, Dies Natalis & SMPN 1 Gondang pada pita sinar memancar."]
     };
 
     var HREF_TIPS = {
@@ -4535,7 +4577,7 @@
       else hideTimer = setTimeout(doHide, 60);
     }
 
-    var SELECTOR = "[data-tip],[data-sb-ws],[data-ws-id],[data-jump-ws],.ws-subtab,.tatib-nav-btn,.portal-card,.menu-tab-btn,[data-ph-dock],[data-ph-more],.ph-drawer-item,.partner-pill,.topbar-primary-links .nav-link,#navOverflowMenu .overflow-item,#topbarCmdBtn,#themeToggleBtn,#topbarRoleBadge,#topbarNotifBtn,#navOverflowBtn,#sidebarCollapseBtn,#wsKioskBtn,#wsGuideBtn,#wsSyncNowBtn,#wsSyncStatusBtn,#wsPeriodSelect,#wsPeriodManageBtn,#btnOpenAllPartners,#btnOpenTvDisplay,#wsTabPrev,#wsTabNext,#wsDraftStatusBadge";
+    var SELECTOR = "[data-tip],[data-sb-ws],[data-ws-id],[data-jump-ws],.ws-subtab,.tatib-nav-btn,.portal-card,.menu-tab-btn,[data-ph-dock],[data-ph-more],.ph-drawer-item,.partner-pill,.topbar-primary-links .nav-link,#navOverflowMenu .overflow-item,#topbarCmdBtn,#themeToggleBtn,#topbarRoleBadge,#topbarNotifBtn,#navOverflowBtn,#sidebarCollapseBtn,#wsKioskBtn,#wsGuideBtn,#wsSyncNowBtn,#wsSyncStatusBtn,#wsPeriodSelect,#wsPeriodManageBtn,#btnOpenAllPartners,#btnOpenTvDisplay,#wsTabPrev,#wsTabNext,#wsDraftStatusBadge,#avatarShowInMitraChk";
 
     function findTarget(node) {
       if (!node || !node.closest) return null;

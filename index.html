@@ -16,8 +16,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/app.css?v=3.41.1" />
-  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.41.1" />
+  <link rel="stylesheet" href="assets/app.css?v=3.42.0" />
+  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.42.0" />
 </head>
 <body>
   <header class="topbar">
@@ -182,9 +182,11 @@
         <span class="fw-logo-glide fw-lg-1"><img src="assets/logos/kab-mojokerto.png" alt="Logo Kabupaten Mojokerto" decoding="async" /></span>
         <span class="fw-logo-glide fw-lg-2"><img src="assets/logos/dies-natalis-44.png" alt="Logo Dies Natalis ke-44 SMPN 1 Gondang" decoding="async" /></span>
         <span class="fw-logo-glide fw-lg-3"><img src="assets/logos/smpn1-gondang.png" alt="Logo SMPN 1 Gondang" decoding="async" /></span>
+        <span id="fwTeacherGlide" class="fw-logo-glide fw-lg-4 fw-logo-teacher" style="display:none;"><img id="fwTeacherGlideImg" src="" alt="Foto Guru" decoding="async" /></span>
         <span class="fw-star-interlude fw-si1"></span>
         <span class="fw-star-interlude fw-si2"></span>
         <span class="fw-star-interlude fw-si3"></span>
+        <span class="fw-star-interlude fw-si4" style="display:none;"></span>
       </div>
       <div class="marquee-wrap">
         <div id="partnerMarqueeTrack" class="marquee-track"></div>
@@ -310,7 +312,7 @@
     <!-- COMPLETE 50-MENU CATALOG (100% WIRED) -->
     <section id="semua-menu">
       <div class="section-head">
-        <div class="section-kicker">Katalog Lengkap • v3.41.1 Build 115</div>
+        <div class="section-kicker">Katalog Lengkap • v3.42.0 Build 116</div>
         <h2 class="section-title">Semua Menu &amp; Modul SIM Sekolah Pro</h2>
         <p class="section-sub">Klik tombol pada setiap kartu menu untuk langsung membuka workspace fungsionalnya.</p>
       </div>
@@ -404,6 +406,10 @@
             <input id="avatarPhotoInput" type="file" accept="image/*" style="display:none;" />
             <label for="avatarPhotoInput" class="btn-primary btn-sm" style="cursor:pointer;">Pilih Foto Profil</label>
             <button id="avatarPhotoRemoveBtn" type="button" class="btn-danger btn-sm" style="display:none;">Hapus Foto</button>
+            <label class="btn-outline btn-sm" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;" title="Tampilkan foto profil guru terbang bersama logo Kab. Mojokerto, Dies Natalis &amp; SMPN 1 Gondang di sinar memancar Mitra">
+              <input id="avatarShowInMitraChk" type="checkbox" checked style="accent-color:var(--accent);width:15px;height:15px;margin:0;cursor:pointer;" />
+              <span>Terbang di Sinar Mitra</span>
+            </label>
           </div>
         </div>
       </div>
@@ -696,7 +702,7 @@
       <p><strong id="footerAttribution">SIM Sekolah Pro by Ilyas Auliya Alqarany @2026</strong></p>
       <p id="footerSchoolLine">Platform Multi-Sekolah • Permendikdasmen No. 10 &amp; 13/2025 • BSKAP No. 046/H/KR/2025</p>
       <p id="footerTeacherLine"></p>
-      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.41.1 • Build 115</span> • Cek Update</button></p>
+      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.42.0 • Build 116</span> • Cek Update</button></p>
     </div>
   </footer>
   </div>
@@ -706,7 +712,7 @@
 
   <div id="updateToast" class="update-toast" role="status" aria-live="polite">
     <div class="update-toast-head">
-      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.41.1</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
+      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.42.0</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
       <button id="updateToastCloseBtn" class="wa-close-btn" type="button">&times;</button>
     </div>
     <div id="updateToastMsg" style="font-size:0.82rem;color:var(--text-muted);"></div>
@@ -824,7 +830,7 @@
   <script src="lib/qrcode.min.js"></script>
   <script src="lib/jsqr.min.js"></script>
   <script src="assets/gate-scanner.js"></script>
-  <script src="assets/update-notifier.js?v=3.41.1" data-app-name="SIM Sekolah Pro" data-version="3.41.1" data-build="115" data-version-url="version.json" data-storage-key="sim_pro_upd_seen_v1"></script>
+  <script src="assets/update-notifier.js?v=3.42.0" data-app-name="SIM Sekolah Pro" data-version="3.42.0" data-build="116" data-version-url="version.json" data-storage-key="sim_pro_upd_seen_v1"></script>
   <script src="assets/app.js"></script>
 </body>
 </html>

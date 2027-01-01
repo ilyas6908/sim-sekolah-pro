@@ -720,6 +720,48 @@ section { padding: 24px 0; }
   --lg-star: #38bdf8;
   animation: fwLogoGlideLR 24s cubic-bezier(0.37, 0, 0.63, 1) 16s infinite;
 }
+.fw-lg-4 {
+  --lg-glow: rgba(56, 189, 248, 0.64);
+  --lg-glow2: rgba(250, 204, 21, 0.42);
+  --lg-star: #fde047;
+  animation: fwLogoGlideRL32 32s cubic-bezier(0.37, 0, 0.63, 1) 24s infinite;
+}
+.fw-logo-teacher img {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center top;
+  border: 2px solid rgba(250, 204, 21, 0.88);
+  background: rgba(15, 23, 42, 0.85);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.58), 0 4px 12px rgba(0, 0, 0, 0.38);
+}
+/* Mode 4 slot (3 logo + Foto Guru) -> siklus 32 detik (tiap slot tetap ~8 detik) */
+.fw-logo-stage.has-teacher-photo .fw-lg-1 { animation: fwLogoGlideLR32 32s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite; }
+.fw-logo-stage.has-teacher-photo .fw-lg-2 { animation: fwLogoGlideRL32 32s cubic-bezier(0.37, 0, 0.63, 1) 8s infinite; }
+.fw-logo-stage.has-teacher-photo .fw-lg-3 { animation: fwLogoGlideLR32 32s cubic-bezier(0.37, 0, 0.63, 1) 16s infinite; }
+.fw-logo-stage.has-teacher-photo .fw-lg-4 { animation: fwLogoGlideRL32 32s cubic-bezier(0.37, 0, 0.63, 1) 24s infinite; }
+.fw-logo-stage.has-teacher-photo .fw-star-interlude { animation-name: fwInterludePop32; animation-duration: 32s; }
+@keyframes fwLogoGlideLR32 {
+  0% { opacity: 0; transform: translate3d(-12vw, calc(-50% + 5px), 0) scale(0.76) rotate(-7deg); }
+  3.8% { opacity: 1; transform: translate3d(8vw, calc(-50% - 4px), 0) scale(1.0) rotate(-3deg); }
+  8.4% { opacity: 1; transform: translate3d(28vw, calc(-50% + 4px), 0) scale(1.07) rotate(2deg); }
+  12.8% { opacity: 1; transform: translate3d(49vw, calc(-50% - 5px), 0) scale(1.12) rotate(0deg); }
+  17.2% { opacity: 1; transform: translate3d(70vw, calc(-50% + 4px), 0) scale(1.06) rotate(-2deg); }
+  21.8% { opacity: 1; transform: translate3d(90vw, calc(-50% - 4px), 0) scale(0.98) rotate(3deg); }
+  25.5% { opacity: 0; transform: translate3d(110vw, calc(-50% + 5px), 0) scale(0.76) rotate(7deg); }
+  100% { opacity: 0; transform: translate3d(110vw, -50%, 0) scale(0.76); }
+}
+@keyframes fwLogoGlideRL32 {
+  0% { opacity: 0; transform: translate3d(110vw, calc(-50% + 5px), 0) scale(0.76) rotate(7deg); }
+  3.8% { opacity: 1; transform: translate3d(90vw, calc(-50% - 4px), 0) scale(1.0) rotate(3deg); }
+  8.4% { opacity: 1; transform: translate3d(70vw, calc(-50% + 4px), 0) scale(1.07) rotate(-2deg); }
+  12.8% { opacity: 1; transform: translate3d(49vw, calc(-50% - 5px), 0) scale(1.12) rotate(0deg); }
+  17.2% { opacity: 1; transform: translate3d(28vw, calc(-50% + 4px), 0) scale(1.06) rotate(2deg); }
+  21.8% { opacity: 1; transform: translate3d(8vw, calc(-50% - 4px), 0) scale(0.98) rotate(-3deg); }
+  25.5% { opacity: 0; transform: translate3d(-12vw, calc(-50% + 5px), 0) scale(0.76) rotate(-7deg); }
+  100% { opacity: 0; transform: translate3d(-12vw, -50%, 0) scale(0.76); }
+}
 @keyframes fwLogoGlideLR {
   0% { opacity: 0; transform: translate3d(-12vw, calc(-50% + 5px), 0) scale(0.76) rotate(-7deg); }
   5% { opacity: 1; transform: translate3d(8vw, calc(-50% - 4px), 0) scale(1.0) rotate(-3deg); }
@@ -790,6 +832,14 @@ section { padding: 24px 0; }
 .fw-si1 { left: 26%; --si-c1: #fde047; --si-c2: #fb7185; animation-delay: 7.0s; }
 .fw-si2 { left: 50%; --si-c1: #38bdf8; --si-c2: #a855f7; animation-delay: 15.0s; }
 .fw-si3 { left: 74%; --si-c1: #34d399; --si-c2: #facc15; animation-delay: 23.0s; }
+.fw-si4 { left: 36%; --si-c1: #38bdf8; --si-c2: #fbbf24; animation-delay: 31.0s; }
+@keyframes fwInterludePop32 {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.1) rotate(0deg); }
+  2.2% { opacity: 1; transform: translate(-50%, -50%) scale(1.05) rotate(28deg); }
+  5.0% { opacity: 0.72; transform: translate(-50%, -50%) scale(1.42) rotate(56deg); }
+  7.8% { opacity: 0; transform: translate(-50%, -50%) scale(1.62) rotate(78deg); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(0.1); }
+}
 @keyframes fwInterludePop {
   0% { opacity: 0; transform: translate(-50%, -50%) scale(0.1) rotate(0deg); }
   2.8% { opacity: 1; transform: translate(-50%, -50%) scale(1.05) rotate(28deg); }
@@ -921,6 +971,7 @@ section { padding: 24px 0; }
   .fw-logo-stage { height: 58px; margin-bottom: 4px; }
   .fw-logo-glide { width: 48px; height: 48px; }
   .fw-logo-glide img { width: 42px; height: 42px; }
+  .fw-logo-teacher img { width: 44px; height: 44px; }
   .fw-star-interlude { width: 54px; height: 54px; }
   .fw-burst { width: 96px; height: 96px; }
   .fw-b6, .fw-b7 { width: 80px; height: 80px; }
@@ -932,6 +983,7 @@ section { padding: 24px 0; }
   .fw-logo-stage { height: 50px; margin-bottom: 2px; }
   .fw-logo-glide { width: 42px; height: 42px; }
   .fw-logo-glide img { width: 37px; height: 37px; }
+  .fw-logo-teacher img { width: 38px; height: 38px; }
   .fw-star-interlude { width: 46px; height: 46px; }
   .marquee-wrap { padding: 12px 0; -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%); mask-image: linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%); }
   .marquee-track { gap: 12px; animation-duration: 72s; }

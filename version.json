@@ -1,13 +1,19 @@
 {
-  "version": "3.41.1",
-  "build": 115,
+  "version": "3.42.0",
+  "build": 116,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2027-01-01",
   "releaseDate": "2027-01-01",
   "highlights": [
-    "**Perbaikan Aksi Cepat `Belum disimpan: … ↗` (`v3.41.1` • Build `115`)**: klik langsung selalu mengeksekusi lompatan & fokus ke formulir/kolom yang belum disimpan (termasuk draft hasil pemulihan lokal lintas tab), menampilkan nama formulir asli (bukan `Formulir Aktif` generik), membersihkan status usang dengan notifikasi toast, serta meningkatkan kontras mode gelap & membersihkan listener ganda tombol Kiosk Piket."
+    "**Foto Guru Terbang di Sinar Memancar Mitra (`v3.42.0` • Build `116`)**: foto profil guru kini otomatis ikut meluncur halus bergantian dalam bingkai lingkaran emas & aura bintang (siklus `32s`: **Kab. Mojokerto → Dies Natalis 44 → SMPN 1 Gondang → Foto Guru**) dengan sakelar cepat **`Terbang di Sinar Mitra`** langsung di kartu Profil Guru."
   ],
   "history": [
+    {
+      "version": "3.42.0",
+      "build": 116,
+      "date": "2027-01-01",
+      "notes": "Tambah slot ke-4 Foto Guru (.fw-lg-4 / .fw-logo-teacher) pada panggung sinar memancar #mitra (siklus dinamis 32s saat foto aktif & sakelar menyala, kembali ke 24s 3 logo saat nonaktif/kosong): bingkai lingkaran emas/cyan + object-position: center top + halo bintang + interlude starburst ke-4 (.fw-si4). Tambah sakelar checkbox 'Terbang di Sinar Mitra' (#avatarShowInMitraChk, tersimpan di localStorage sim_photo_in_mitra_v1) di kartu #avatar, responsif desktop/tablet/HP & prefers-reduced-motion."
+    },
     {
       "version": "3.41.1",
       "build": 115,
