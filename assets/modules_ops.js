@@ -848,6 +848,7 @@
       html += '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;">' +
         '<input type="date" id="habDatePick" class="input" style="width:170px;" value="' + S.esc(dateIso) + '" />' +
         '<button type="button" class="btn-outline btn-sm" id="btnPrintHabits">' + ico("printer", 14) + ' Cetak Rekap 7 Kebiasaan PDF</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnHabitLeaderboard" title="Leaderboard Siswa Teladan + Piagam PDF + Alarm TATIB >=50">Leaderboard &amp; Piagam</button>' +
         '</div>' +
         '<div class="table-wrap"><table class="data-table"><thead><tr><th>Siswa</th>' +
         SEVEN_HABITS.map(function (h, i) { return '<th title="' + S.esc(h) + '">' + (i + 1) + '. ' + S.esc(h.split(" ")[0]) + '</th>'; }).join("") +
@@ -907,6 +908,11 @@
       });
     });
 
+    root.querySelector("#btnHabitLeaderboard")?.addEventListener("click", function () {
+      if (global.SimMenuAddons && typeof global.SimMenuAddons.openHabitLeaderboardModal === "function") {
+        global.SimMenuAddons.openHabitLeaderboardModal();
+      }
+    });
     var btnPrintHab = root.querySelector("#btnPrintHabits");
     if (btnPrintHab) btnPrintHab.addEventListener("click", function () {
       var tbl = '<table class="rpt"><thead><tr><th>Nama</th><th>Kelas</th><th>Kebiasaan Tercapai</th><th>%</th></tr></thead><tbody>' +
@@ -2242,6 +2248,7 @@
         '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
         '<button type="button" class="btn-primary" id="btnExportWakaXlsx">' + ico("table", 15) + ' Unduh Matriks Excel (.xlsx)</button>' +
         '<button type="button" class="btn-outline" id="btnPrintMasterPdf">' + ico("printer", 15) + ' Cetak PDF Jadwal Induk &amp; Bel</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnExportWakaIcs" title="Ekspor jadwal mengajar ke file .ics (Google Calendar/HP)">Ekspor Kalender .ics</button>' +
         '</div></div>';
       var defSkNum = cfg.skNumber || (global.SimSuratResmi
         ? global.SimSuratResmi.buildLetterNumber({ seq: st.outgoingMailSeq || 1, classCode: (st.letterSettings && st.letterSettings.defaultClassCode) || "400.3.5", schoolMailCode: (st.letterSettings && st.letterSettings.schoolMailCode) || st.school.npsn || "SEKOLAH", dateIso: S.todayIso(), pattern: st.letterSettings && st.letterSettings.numberPattern })
@@ -2804,6 +2811,11 @@
     var btnXlsx = root.querySelector("#btnExportWakaXlsx");
     if (btnXlsx) btnXlsx.addEventListener("click", function () { S.exportWakaXlsx(); });
 
+    root.querySelector("#btnExportWakaIcs")?.addEventListener("click", function () {
+      if (global.SimMenuAddons && typeof global.SimMenuAddons.exportWakaIcs === "function") {
+        global.SimMenuAddons.exportWakaIcs("");
+      }
+    });
     var btnMasterPdf = root.querySelector("#btnPrintMasterPdf");
     if (btnMasterPdf) btnMasterPdf.addEventListener("click", function () {
       var tbl = '<h4>1. Distribusi Jadwal Pelajaran Resmi</h4><table class="rpt"><thead><tr><th>Hari</th><th>JP &amp; Waktu</th><th>Kelas</th><th>Mapel</th><th>Guru</th><th>Ruang</th></tr></thead><tbody>' +
@@ -2901,6 +2913,7 @@
         '<div class="kpi-box"><div class="kpi-label">Total Pengeluaran</div><div class="kpi-val">' + S.formatRupiah(keluar) + '</div></div>' +
         '<div class="kpi-box"><div class="kpi-label">Saldo Kas BOS/Komite</div><div class="kpi-val">' + S.formatRupiah(masuk - keluar) + '</div></div>' +
         '</div>' +
+        '<div style="display:flex;justify-content:flex-end;margin-bottom:8px;"><button type="button" class="btn-outline btn-sm" id="btnOpenBosRecap">Rekap Kas BOS (.xlsx) &amp; Alarm Saldo</button></div>' +
         '<form id="finForm" class="sub-card ' + (editFin ? "edit-form-active" : "") + '" style="margin-bottom:12px;">' +
         (editFin ? '<div class="edit-banner"><span>Mengedit Transaksi Kas BOS: ' + S.esc(editFin.desc) + '</span><button type="button" class="btn-outline btn-sm" id="btnCancelEditFin">Batal Edit</button></div>' : "") +
         '<h4>' + (editFin ? "Edit Transaksi BKU" : "Catat Transaksi BKU &amp; Cetak Kuitansi Terbilang") + '</h4>' +
@@ -3412,6 +3425,11 @@
     var btnCancelFin = root.querySelector("#btnCancelEditFin");
     if (btnCancelFin) btnCancelFin.addEventListener("click", function () { ctx.editFinId = null; ctx.render(); });
 
+    root.querySelector("#btnOpenBosRecap")?.addEventListener("click", function () {
+      if (global.SimMenuAddons && typeof global.SimMenuAddons.openBosRecapModal === "function") {
+        global.SimMenuAddons.openBosRecapModal();
+      }
+    });
     var fForm = root.querySelector("#finForm");
     if (fForm) fForm.addEventListener("submit", function (e) {
       e.preventDefault();
@@ -3693,6 +3711,7 @@
         '<div class="wheel-actions-row">' +
           '<button type="button" class="btn-primary" id="btnSpinWheel">Putar Roda Undian</button>' +
           '<button type="button" class="btn-outline btn-sm" id="btnResetWheel">Reset Daftar (' + baseWheelList.length + ')</button>' +
+          '<button type="button" class="btn-outline btn-sm" id="btnOpenProjMode" title="Timer besar + acak nama untuk layar proyektor">Mode Proyektor</button>' +
         '</div>' +
         '<div class="wheel-history-wrap" id="wheelHistWrap"' + (pickedHist.length ? '' : ' style="display:none;"') + '>' +
           '<div class="wheel-hist-title">Riwayat Terpilih (' + pickedHist.length + '):</div>' +
@@ -3965,6 +3984,11 @@
       }
 
       root.querySelector("#btnSpinWheel").addEventListener("click", triggerSpin);
+      root.querySelector("#btnOpenProjMode")?.addEventListener("click", function () {
+        if (global.SimMenuAddons && typeof global.SimMenuAddons.openProjectorModeModal === "function") {
+          global.SimMenuAddons.openProjectorModeModal();
+        }
+      });
       var hubEl = root.querySelector("#btnWheelHub");
       if (hubEl) hubEl.addEventListener("click", triggerSpin);
       var clsSel = root.querySelector("#wheelClassFilter");
@@ -4651,6 +4675,8 @@
         '<div class="panel-card"><h4>Backup &amp; Restore Data (JSON &amp; AES-256-GCM)</h4>' +
         '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;">' +
         '<button type="button" class="btn-primary btn-sm" id="btnDlBackupJson">' + ico("download", 14) + ' Unduh Backup .json</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnDlBackupSha">Backup + SHA-256</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnVerifyBackupSha">Cek Integritas</button>' +
         '<label class="btn-outline btn-sm" style="cursor:pointer;">Pulihkan .json<input type="file" id="inpRestoreJson" accept=".json" style="display:none;" /></label>' +
         '</div>' +
         '<div class="field-group"><label class="field-label">Kata Sandi Enkripsi AES-256-GCM</label><input id="aesPass" type="password" class="input" placeholder="Minimal 6 karakter" /></div>' +
@@ -5689,6 +5715,16 @@
       });
     });
 
+    root.querySelector("#btnDlBackupSha")?.addEventListener("click", function () {
+      if (global.SimMenuAddons && typeof global.SimMenuAddons.downloadVerifiedBackupJson === "function") {
+        global.SimMenuAddons.downloadVerifiedBackupJson();
+      }
+    });
+    root.querySelector("#btnVerifyBackupSha")?.addEventListener("click", function () {
+      if (global.SimMenuAddons && typeof global.SimMenuAddons.verifyBackupFileModal === "function") {
+        global.SimMenuAddons.verifyBackupFileModal();
+      }
+    });
     var btnDlJ = root.querySelector("#btnDlBackupJson");
     if (btnDlJ) btnDlJ.addEventListener("click", function () {
       S.downloadBlob("SIM_Sekolah_Backup_" + S.todayIso() + ".json", S.exportAllJson(), "application/json");

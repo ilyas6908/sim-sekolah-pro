@@ -1,6 +1,6 @@
 {
-  "version": "3.63.0",
-  "build": 138,
+  "version": "3.64.0",
+  "build": 139,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP × 34. SiAdmin BI SMP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2027-01-02",
   "releaseDate": "2027-01-02",
@@ -8,6 +8,12 @@
     "**Kontrol Gaya `Glow Rail`, QR Undangan Asli, Panduan Split GAS (`PresensiGTK`) & Validasi `cek/ujian.html` (`v3.58.0` / Build `133`)**: (1) Pilihan kecepatan/intensitas garis menyala 4 warna (**`Tenang / Sedang / Menyala`**) di *Tata Kelola → Tema*; (2) Perbaiki QR Undangan Cloud GAS ke **`buildRealQrSvg`** asli; (3) Tombol **`Salin Panduan Split GAS (PresensiGTK)`** di tab *Cloud GAS*; (4) **`smoke-check.mjs`** kini ikut menguji konsistensi versi **`cek.html`** & **`ujian.html`**."
   ],
   "history": [
+    {
+      "version": "3.64.0",
+      "build": 139,
+      "date": "2027-01-02",
+      "notes": "Tambah src/modules/menu-addons.js untuk seluruh 8 menu utama: Siswa (Audit NISN & Dapodik), Presensi (Alpha >=3 hari), Nilai (Narasi e-Rapor 0-Token), 7 Kebiasaan (Leaderboard & Piagam), Waka (Ekspor .ics), TU (Rekap BOS .xlsx), Alat Kelas (Mode Proyektor), Tata Kelola (Backup & Cek SHA-256)."
+    },
     {
       "version": "3.63.0",
       "build": 138,
@@ -549,5 +555,5 @@
       "notes": "Menghapus kartu status atas pada panel navigasi ikon."
     }
   ],
-  "notes": "Rekap Audit Modul Excel (.xlsx) & PDF Supervisi, unduh hasil Soal AI langsung ke .cbt.json (ujian.html), pencarian/filter Mapel di Pustaka Template JSON, & pengingat otomatis draf modul ber-skor <65 di Studio RPP+."
+  "notes": "Paket Lengkap 8 Menu (menu-addons.js): Audit NISN 10 digit/Dapodik, Deteksi Alpha >=3 hari + draf WA/Surat, Narasi e-Rapor 0-Token + Remedial, Leaderboard 7 Kebiasaan & Piagam PDF + Alarm TATIB >=50, Ekspor Jadwal .ics, Rekap Kas BOS (.xlsx), Mode Layar Penuh Proyektor & Backup SHA-256."
 }

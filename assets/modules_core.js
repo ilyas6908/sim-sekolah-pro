@@ -223,11 +223,10 @@
     root.querySelectorAll("[data-sub]").forEach(function (b) {
       b.addEventListener("click", function () { ctx.setSubTab(b.getAttribute("data-sub")); });
     });
-    root.querySelectorAll("[data-aud-flt]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        ctx.auditFilter = b.getAttribute("data-aud-flt") || "all";
-        ctx.render();
-      });
+    root.querySelector("#btnAlphaStreakCheck")?.addEventListener("click", function () {
+      if (global.SimMenuAddons && typeof global.SimMenuAddons.openAlphaStreakModal === "function") {
+        global.SimMenuAddons.openAlphaStreakModal();
+      }
     });
 
     if (sub === "bin" && global.UnifiedBridge) {
@@ -269,6 +268,12 @@
     if (btnModTpl && global.SimModulAiFree) btnModTpl.addEventListener("click", function () { global.SimModulAiFree.openTemplateLibraryModal(root); });
     var btnAudMod = root.querySelector("#btnAuditModul");
     if (btnAudMod && global.SimModulAiFree) btnAudMod.addEventListener("click", function () { global.SimModulAiFree.openAuditModal(root); });
+    root.querySelectorAll("[data-aud-flt]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        ctx.auditFilter = b.getAttribute("data-aud-flt") || "all";
+        ctx.render();
+      });
+    });
     root.querySelectorAll("[data-use-cp]").forEach(function (b) {
       b.addEventListener("click", function () {
         var cp = S.CP_BANK.find(function (x) { return x.id === b.getAttribute("data-use-cp"); });
@@ -686,6 +691,7 @@
       '<button type="button" class="btn-outline btn-sm" id="btnPrintStickerQr" title="Cetak Stiker QR kecil 3x8 (24 stiker/A4) untuk ditempel di kartu lama / buku penghubung">Stiker QR (3&times;8)</button>' +
       '<button type="button" class="btn-outline btn-sm" id="btnZipClassQr" title="Unduh semua QR Code PNG HD siswa yang sedang tampil ke dalam 1 file ZIP">Unduh ZIP QR Kelas</button>' +
       '<button type="button" class="btn-outline btn-sm" id="btnCheckDupNames" title="Deteksi nama siswa identik di kelas yang sama agar QR Nama | Kelas aman">Cek Nama Kembar</button>' +
+      '<button type="button" class="btn-outline btn-sm" id="btnAuditNisnDapodik" title="Validasi NISN 10 digit, ganda &amp; ekspor Excel siap Dapodik">Audit NISN &amp; Dapodik</button>' +
       '<button type="button" class="btn-outline btn-sm" id="btnPrintBukuInduk">' + ico("printer", 14) + ' Cetak Buku Induk PDF</button>' +
       (canDelStu && st.students.length ? '<button type="button" class="btn-danger btn-sm" id="btnClearStuAll">' + ico("trash", 13) + ' Kosongkan Daftar</button>' : "") +
       '</div></div>' +
@@ -1035,6 +1041,11 @@
         global.SimQrAddons.openDuplicateNamesModal();
       }
     });
+    root.querySelector("#btnAuditNisnDapodik")?.addEventListener("click", function () {
+      if (global.SimMenuAddons && typeof global.SimMenuAddons.openNisnAuditModal === "function") {
+        global.SimMenuAddons.openNisnAuditModal();
+      }
+    });
 
     root.querySelector("#btnPrintBukuInduk").addEventListener("click", function () {
       var tbl = '<table class="rpt"><thead><tr><th>No</th><th>NIS</th><th>NISN</th><th>Nama Lengkap</th><th>L/P</th><th>Kelas</th><th>Status</th></tr></thead><tbody>' +
@@ -1275,6 +1286,7 @@
             '<button type="button" class="btn-outline btn-sm" id="btnCopyAbsentPerClass">' + ico("message", 14) + ' WA Belum Hadir</button>' +
             '<button type="button" class="btn-outline btn-sm" id="btnPrintGatePdf">' + ico("printer", 14) + ' Rekap Pagi PDF</button>' +
             '<button type="button" class="btn-outline btn-sm" id="btnCsvGateDaily">Rekap Pagi CSV</button>' +
+            '<button type="button" class="btn-outline btn-sm" id="btnAlphaStreakCheck" title="Deteksi siswa Alpha >=3 hari beruntun + draf WA/Surat">Cek Alpha ≥3 Hari</button>' +
             (offlineQLen > 0 ? '<button type="button" class="btn-outline btn-sm" id="btnFlushGateQueue">Sinkron Antrean (' + offlineQLen + ')</button>' : '') +
           '</div>' +
         '</div>' +
@@ -1356,11 +1368,10 @@
     root.querySelectorAll("[data-sub]").forEach(function (b) {
       b.addEventListener("click", function () { ctx.setSubTab(b.getAttribute("data-sub")); });
     });
-    root.querySelectorAll("[data-aud-flt]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        ctx.auditFilter = b.getAttribute("data-aud-flt") || "all";
-        ctx.render();
-      });
+    root.querySelector("#btnAlphaStreakCheck")?.addEventListener("click", function () {
+      if (global.SimMenuAddons && typeof global.SimMenuAddons.openAlphaStreakModal === "function") {
+        global.SimMenuAddons.openAlphaStreakModal();
+      }
     });
 
     function speakIndo(txt) {
@@ -1795,6 +1806,7 @@
         '</div>' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
         '<button type="button" class="btn-outline btn-sm" id="btnExportGradeCsv">Ekspor CSV e-Rapor</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnGenEraporNarasi" title="Generator narasi deskripsi e-Rapor 0 token + daftar remedial">Narasi e-Rapor (0 Token)</button>' +
         '<button type="button" class="btn-primary btn-sm" id="btnPrintGradePdf">' + ico("printer", 14) + ' Cetak Leger Nilai PDF</button>' +
         '</div></div>' +
         '<div class="table-wrap"><table class="data-table"><thead><tr><th>Siswa</th><th>Kls</th><th>Fmt</th><th>Tgs</th><th>Prk</th><th>STS</th><th>SAS</th><th>Pry</th><th>Akhir</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
@@ -1819,11 +1831,10 @@
     root.querySelectorAll("[data-sub]").forEach(function (b) {
       b.addEventListener("click", function () { ctx.setSubTab(b.getAttribute("data-sub")); });
     });
-    root.querySelectorAll("[data-aud-flt]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        ctx.auditFilter = b.getAttribute("data-aud-flt") || "all";
-        ctx.render();
-      });
+    root.querySelector("#btnAlphaStreakCheck")?.addEventListener("click", function () {
+      if (global.SimMenuAddons && typeof global.SimMenuAddons.openAlphaStreakModal === "function") {
+        global.SimMenuAddons.openAlphaStreakModal();
+      }
     });
 
     if (sub === "omr" && global.UnifiedBridge) {
@@ -1866,6 +1877,11 @@
       }));
     });
 
+    root.querySelector("#btnGenEraporNarasi")?.addEventListener("click", function () {
+      if (global.SimMenuAddons && typeof global.SimMenuAddons.openEraporNarrativeModal === "function") {
+        global.SimMenuAddons.openEraporNarrativeModal();
+      }
+    });
     var btnPrintG = root.querySelector("#btnPrintGradePdf");
     if (btnPrintG) btnPrintG.addEventListener("click", function () {
       var tbl = '<table class="rpt"><thead><tr><th>No</th><th>Nama</th><th>Kls</th><th>Fmt</th><th>Tgs</th><th>STS</th><th>SAS</th><th>Akhir</th><th>Ket</th></tr></thead><tbody>' +
