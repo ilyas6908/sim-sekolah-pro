@@ -661,6 +661,102 @@
     }).slice(0, maxN);
   }
 
+  function findStaffByCode(raw) {
+    var store = S();
+    if (!store) return null;
+    var st = store.getState();
+    var s = String(raw || "").trim();
+    if (!s) return null;
+    var list = st.staff || [];
+    var nipM = s.match(/(?:^|\|)NIP:([^|]+)/i);
+    var nmM = s.match(/(?:^|\|)NAMA:([^|]+)/i);
+    var cleanDigits = function (v) { return String(v || "").replace(/\D/g, ""); };
+    var targetNip = nipM ? cleanDigits(nipM[1]) : "";
+    var targetName = nmM ? nmM[1].trim().toLowerCase() : "";
+    // Format baru sederhana: "Nama Lengkap | NIP" atau "Nama Lengkap | Jabatan"
+    if (!targetName) {
+      var parts = s.split(/\s*\|\s*|\r?\n+/).map(function (p) { return p.trim(); }).filter(Boolean);
+      if (parts.length >= 2) {
+        targetName = parts[0].toLowerCase();
+        var d2 = cleanDigits(parts[1]);
+        if (d2.length >= 6) targetNip = d2;
+      }
+    }
+    if (targetNip && targetNip.length >= 6) {
+      var hitNip = list.find(function (g) { return g && cleanDigits(g.nip) === targetNip; });
+      if (hitNip) return hitNip;
+    }
+    if (targetName) {
+      var hitNm = list.find(function (g) { return g && String(g.name || "").trim().toLowerCase() === targetName; });
+      if (hitNm) return hitNm;
+    }
+    var rawDigits = cleanDigits(s);
+    if (rawDigits.length >= 10) {
+      var hitRaw = list.find(function (g) { return g && cleanDigits(g.nip) === rawDigits; });
+      if (hitRaw) return hitRaw;
+    }
+    return null;
+  }
+
+  function recordStaffGateCheckIn(staff, method, opts) {
+    opts = opts || {};
+    var store = S();
+    if (!store || !staff) return { ok: false, error: "Data GTK tidak ditemukan." };
+    var cdKey = "staff:" + staff.id;
+    var nowMs = Date.now();
+    if (!opts.skipCooldown && _cooldownMap[cdKey] && (nowMs - _cooldownMap[cdKey]) < COOLDOWN_MS) {
+      return { ok: false, cooldown: true, staff: staff };
+    }
+    _cooldownMap[cdKey] = nowMs;
+    var dateIso = opts.dateIso || store.todayIso();
+    var now = new Date();
+    var timeStr = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0") + ":" + String(now.getSeconds()).padStart(2, "0");
+    var phase = "DATANG";
+    var savedRec = null;
+
+    store.mutate(function (s) {
+      if (!Array.isArray(s.staffAttendance)) s.staffAttendance = [];
+      var existing = s.staffAttendance.find(function (a) { return a && a.staffId === staff.id && a.date === dateIso; });
+      if (!existing) {
+        savedRec = {
+          id: store.uid("satt"),
+          date: dateIso,
+          staffId: staff.id,
+          name: staff.name,
+          nip: staff.nip || "",
+          role: staff.role || "Guru",
+          method: method || "QR",
+          checkInTime: timeStr,
+          checkOutTime: ""
+        };
+        s.staffAttendance.unshift(savedRec);
+        phase = "DATANG";
+      } else if (!existing.checkOutTime) {
+        existing.checkOutTime = timeStr;
+        savedRec = existing;
+        phase = "PULANG";
+      } else {
+        existing.checkOutTime = timeStr;
+        savedRec = existing;
+        phase = "PULANG";
+      }
+    }, "Presensi QR GTK (" + phase + ")", staff.name + " • " + timeStr);
+
+    playGateChime(true);
+    try {
+      if (global.speechSynthesis && typeof global.SpeechSynthesisUtterance === "function") {
+        var u = new global.SpeechSynthesisUtterance((phase === "DATANG" ? "Selamat datang, " : "Terima kasih, selamat pulang, ") + String(staff.name || "Bapak atau Ibu Guru"));
+        u.lang = "id-ID";
+        global.speechSynthesis.cancel();
+        global.speechSynthesis.speak(u);
+      }
+    } catch (e) {}
+    if (Ui() && typeof Ui().toast === "function") {
+      Ui().toast("PRESENSI GTK " + phase + " ✓", staff.name + " (" + (staff.nip || staff.role || "GTK") + ") • " + timeStr, phase === "DATANG" ? "GTK DATANG" : "GTK PULANG");
+    }
+    return { ok: true, isStaff: true, phase: phase, staff: staff, record: savedRec };
+  }
+
   function findStudentByCode(raw) {
     var store = S();
     if (!store) return null;
@@ -1410,12 +1506,28 @@
               if (stu) {
                 var r = recordGateCheckIn(stu, "QR", { dateIso: dateIso });
                 if (r.ok) {
-                  livePill.textContent = "QR OK: " + stu.name + " (" + r.record.checkInTime + ")";
+                  livePill.textContent = "QR OK: " + stu.name + " • " + (stu.className || "-") + " (" + r.record.checkInTime + ")";
                   renderResult(r);
                 }
               } else {
-                setGuideState("warn");
-                livePill.textContent = "QR terbaca, siswa belum terdaftar.";
+                var gtk = findStaffByCode(qrText);
+                if (gtk) {
+                  var rg = recordStaffGateCheckIn(gtk, "QR", { dateIso: dateIso });
+                  if (rg.ok) {
+                    setGuideState("success");
+                    livePill.textContent = "GTK " + rg.phase + ": " + gtk.name + " (" + (rg.phase === "DATANG" ? rg.record.checkInTime : rg.record.checkOutTime) + ")";
+                    if (resultCard) {
+                      resultCard.innerHTML = '<div class="sub-card" style="border-color:#0ea5e9;background:color-mix(in srgb,#0ea5e9 10%,var(--surface));">' +
+                        '<div style="font-weight:800;font-size:0.9rem;color:#0284c7;">PRESENSI QR GURU/GTK — ' + esc(rg.phase) + ' &#10003;</div>' +
+                        '<div style="font-size:0.9rem;font-weight:800;margin-top:2px;">' + esc(gtk.name) + '</div>' +
+                        '<div style="font-size:0.78rem;color:var(--text-muted);">' + esc((gtk.nip ? ("NIP " + gtk.nip + " • ") : "") + (gtk.role || "GTK") + " • " + (rg.phase === "DATANG" ? rg.record.checkInTime : rg.record.checkOutTime)) + '</div></div>';
+                    }
+                    if (typeof opts.onDone === "function") opts.onDone(rg);
+                  }
+                } else {
+                  setGuideState("warn");
+                  livePill.textContent = "QR terbaca, belum terdaftar di Siswa/GTK.";
+                }
               }
             }
             _scanBusy = false;
@@ -1427,8 +1539,17 @@
               if (stuQr) {
                 var rQr = recordGateCheckIn(stuQr, "QR", { dateIso: dateIso });
                 if (rQr.ok) {
-                  livePill.textContent = "QR OK: " + stuQr.name + " (" + rQr.record.checkInTime + ")";
+                  livePill.textContent = "QR OK: " + stuQr.name + " • " + (stuQr.className || "-") + " (" + rQr.record.checkInTime + ")";
                   renderResult(rQr);
+                }
+                return;
+              }
+              var gtkQr = findStaffByCode(qrText);
+              if (gtkQr) {
+                var rgQr = recordStaffGateCheckIn(gtkQr, "QR", { dateIso: dateIso });
+                if (rgQr.ok) {
+                  setGuideState("success");
+                  livePill.textContent = "GTK " + rgQr.phase + ": " + gtkQr.name + " (" + (rgQr.phase === "DATANG" ? rgQr.record.checkInTime : rgQr.record.checkOutTime) + ")";
                 }
                 return;
               }
@@ -1678,7 +1799,7 @@
   }
 
   global.SimGateScanner = {
-    version: "3.50.0",
+    version: "3.51.0",
     FACE_MATCH_THRESHOLD: FACE_MATCH_THRESHOLD,
     getStudentQrIdentity: getStudentQrIdentity,
     extractFaceFromCanvas: extractFaceFromCanvas,
@@ -1687,7 +1808,9 @@
     cosineSimilarity: cosineSimilarity,
     decodeQrFromCanvas: decodeQrFromCanvas,
     findStudentByCode: findStudentByCode,
+    findStaffByCode: findStaffByCode,
     recordGateCheckIn: recordGateCheckIn,
+    recordStaffGateCheckIn: recordStaffGateCheckIn,
     computeMorningRecap: computeMorningRecap,
     buildAbsentWaRecap: buildAbsentWaRecap,
     getDailyGateRows: getDailyGateRows,

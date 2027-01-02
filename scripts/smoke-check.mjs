@@ -206,6 +206,46 @@ for (const f of secretScanFiles) {
 if (leakHits.length) fail(`Potensi token GitHub hardcoded di: ${leakHits.join(', ')}`);
 else ok('Tidak ada token GitHub hardcoded di file sumber');
 
+// 6. Automated QR ISO/IEC 18004 round-trip check (qrcode.min.js -> jsQR)
+console.log('\n[6/6] Uji Round-Trip QR Code (qrcode.min.js -> jsQR)...');
+try {
+  const qrCtx = { window: {}, globalThis: {} };
+  vm.runInNewContext(readText('lib/qrcode.min.js'), qrCtx);
+  vm.runInNewContext(readText('lib/jsqr.min.js'), qrCtx);
+  const qrcode = qrCtx.qrcode || qrCtx.window.qrcode;
+  const jsQR = qrCtx.jsQR || qrCtx.window.jsQR;
+  const samples = [
+    ['Siswa', 'Budi Santoso | VII-A'],
+    ['Guru NIP', 'Ilyas Auliya Alqarany, S.Pd. | 198501012010011001'],
+    ['Guru Jabatan', 'Siti Rahma, S.Pd. | Guru Mapel']
+  ];
+  for (const [lbl, txt] of samples) {
+    const qr = qrcode(0, 'M');
+    qr.addData(txt);
+    qr.make();
+    const n = qr.getModuleCount();
+    const cell = 4, margin = 16; // 4-module quiet zone
+    const size = n * cell + margin * 2;
+    const rgba = new Uint8ClampedArray(size * size * 4).fill(255);
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (!qr.isDark(r, c)) continue;
+        for (let dy = 0; dy < cell; dy++) {
+          for (let dx = 0; dx < cell; dx++) {
+            const idx = ((margin + r * cell + dy) * size + (margin + c * cell + dx)) * 4;
+            rgba[idx] = 0; rgba[idx + 1] = 0; rgba[idx + 2] = 0; rgba[idx + 3] = 255;
+          }
+        }
+      }
+    }
+    const decoded = jsQR(rgba, size, size);
+    if (!decoded || decoded.data !== txt) fail(`QR round-trip gagal [${lbl}]: ${decoded ? decoded.data : 'NULL'}`);
+    else ok(`QR [${lbl}] terbaca akurat (${n} modul, ${size}px)`);
+  }
+} catch (e) {
+  fail(`Uji QR round-trip error: ${e.message}`);
+}
+
 console.log('\n=== RINGKASAN ===');
 console.log(`Errors: ${errors.length} | Warnings: ${warnings.length}`);
 if (errors.length > 0) process.exit(1);

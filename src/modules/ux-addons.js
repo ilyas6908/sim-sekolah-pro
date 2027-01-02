@@ -354,7 +354,19 @@
     var apprOk = signedCnt === apprKeys.length;
     var gtkNoWa = staff.filter(function (g) { return !g || String(g.wa || g.phone || "").replace(/\D/g, "").length < 9; }).length;
 
+    var dupInfo = (global.SimQrAddons && typeof global.SimQrAddons.findDuplicateStudentsInClass === "function")
+      ? global.SimQrAddons.findDuplicateStudentsInClass(students)
+      : { count: 0, affectedCount: 0 };
+
     return [
+      {
+        title: "Keunikan Nama Siswa (QR Nama | Kelas)",
+        detail: dupInfo.count === 0 ? "Tidak ada nama kembar dalam 1 kelas. Scan QR Nama | Kelas aman." : (dupInfo.count + " nama kembar (" + dupInfo.affectedCount + " siswa) terdeteksi dalam kelas yang sama."),
+        done: dupInfo.count === 0,
+        warn: dupInfo.count > 0,
+        btn: "Lihat Detail",
+        run: function () { if (global.SimQrAddons && typeof global.SimQrAddons.openDuplicateNamesModal === "function") global.SimQrAddons.openDuplicateNamesModal(); }
+      },
       {
         title: "Identitas Kop & Tanda Tangan Pejabat",
         detail: signOk ? (sch.schoolName + " • Kepsek: " + sch.principalName + " • Tempat TTD: " + sch.city) : ("Belum lengkap: " + missingSign.join(", ") + "."),

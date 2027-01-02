@@ -127,7 +127,7 @@
 
   function defaultState() {
     return {
-      version: "3.50.0",
+      version: "3.51.0",
       build: 53,
       accentTheme: "teal",
       kktpThreshold: 75,
@@ -230,6 +230,7 @@
         kepsekApprovalRequired: true,
         recoveryPukHash: ""
       },
+      staffAttendance: [],
       kepsekApprovals: {}
     };
   }
@@ -248,7 +249,7 @@
   var listeners = [];
   var YEAR_SCOPED_KEYS = ["students", "sarpras"];
   var PERIOD_SCOPED_KEYS = [
-    "kktpThreshold", "weights", "attendance", "leaveRequests", "habits",
+    "kktpThreshold", "weights", "attendance", "staffAttendance", "leaveRequests", "habits",
     "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "tatibLetters", "anecdotes",
     "journals", "dispositions", "outgoingLetters", "outgoingMailSeq", "financeEntries",
     "wakaBell", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes",
@@ -567,10 +568,10 @@
         }
       });
     }
-    base.version = "3.50.0";
+    base.version = "3.51.0";
     base.build = 61;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
-    ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "tatibLetters", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements", "agendas"].forEach(function (colKey) {
+    ["students", "alumni", "staff", "documents", "attendance", "staffAttendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "tatibLetters", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements", "agendas"].forEach(function (colKey) {
       if (!Array.isArray(base[colKey])) base[colKey] = [];
       var seenIds = {};
       base[colKey].forEach(function (item, idx) {

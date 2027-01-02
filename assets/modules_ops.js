@@ -2984,6 +2984,7 @@
         '<button type="button" class="btn-outline btn-sm" id="btnDlGtkTpl">Template CSV</button>' +
         '</div><div class="import-toolbar-group">' +
         '<button type="button" class="btn-outline btn-sm" id="btnExportGtkCsv">Ekspor CSV GTK</button>' +
+        '<button type="button" class="btn-primary btn-sm" id="btnOpenStaffAttRecap">' + ico("camera", 14) + ' Presensi QR Guru</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnPrintGtkCards">' + ico("idCard", 14) + ' Cetak Kartu Pegawai QR PDF</button>' +
         '</div></div>' +
         '<div id="gtkReadinessStrip" class="sub-card" style="margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:0.8rem;">' +
@@ -3018,6 +3019,8 @@
             '<td><strong>' + S.esc(g.phone || "-") + '</strong>' + tesGtk + '<br>' + badgeHtml + '</td>' +
             '<td><div class="action-row">' +
             '<button type="button" class="btn-outline btn-sm" data-activate-gtk="' + S.esc(g.id) + '">Jadikan Aktif</button>' +
+            '<button type="button" class="btn-outline btn-sm" data-qr-png-gtk="' + S.esc(g.id) + '" title="Unduh QR Code PNG HD (600x680)">QR PNG</button>' +
+            '<button type="button" class="btn-outline btn-sm" data-qr-wa-gtk="' + S.esc(g.id) + '" title="Kirim kartu QR ke WhatsApp GTK">QR WA</button>' +
             '<button type="button" class="btn-outline btn-sm" data-edit-gtk="' + S.esc(g.id) + '">' + ico("edit", 13) + ' Edit</button>' +
             '<button type="button" class="btn-danger btn-sm" data-del-gtk="' + S.esc(g.id) + '">' + ico("trash", 13) + ' Hapus</button>' +
             '</div></td></tr>';
@@ -3313,6 +3316,31 @@
         return [g.name, g.nip, g.role, g.phone || "", gi.shortLabel, g.phoneUpdatedAt || ""];
       }));
       ui().toast("Ekspor Selesai", inc.length + " GTK yang belum/perlu konfirmasi WA diunduh.", "CSV");
+    });
+
+    var btnOpenStaffAttRecap = root.querySelector("#btnOpenStaffAttRecap");
+    if (btnOpenStaffAttRecap) btnOpenStaffAttRecap.addEventListener("click", function () {
+      if (global.SimQrAddons && typeof global.SimQrAddons.openStaffAttendanceRecapModal === "function") {
+        global.SimQrAddons.openStaffAttendanceRecapModal();
+      }
+    });
+
+    root.querySelectorAll("[data-qr-png-gtk]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var g = st.staff.find(function (x) { return x.id === b.getAttribute("data-qr-png-gtk"); });
+        if (!g || !global.SimQrAddons) return;
+        var p = typeof S.buildStaffQrPayload === "function" ? S.buildStaffQrPayload(g) : (g.name + " | " + (g.nip || g.role || "GTK"));
+        global.SimQrAddons.downloadQrPngHd({ payload: p, labelTop: g.name, labelSub: (g.nip ? ("NIP: " + g.nip) : (g.role || "GTK")), filename: "GTK_" + g.name });
+      });
+    });
+
+    root.querySelectorAll("[data-qr-wa-gtk]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var g = st.staff.find(function (x) { return x.id === b.getAttribute("data-qr-wa-gtk"); });
+        if (!g || !global.SimQrAddons) return;
+        var p = typeof S.buildStaffQrPayload === "function" ? S.buildStaffQrPayload(g) : (g.name + " | " + (g.nip || g.role || "GTK"));
+        global.SimQrAddons.shareQrViaWa({ phone: g.phone || "", payload: p, roleLabel: "GTK / Pegawai", labelTop: g.name, labelSub: (g.nip ? ("NIP: " + g.nip) : (g.role || "GTK")) });
+      });
     });
 
     var btnGtkCards = root.querySelector("#btnPrintGtkCards");
@@ -4457,6 +4485,8 @@
           '</div><div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;"><a class="btn-outline btn-sm" href="cek.html?data=' + encodeURIComponent(qrStu) + '">Verifikasi Keaslian Laporan QR (cek.html)</a>' +
           (stuForCard.nisn ? '<button type="button" class="btn-outline btn-sm" id="btnOrtuCopyNisn" data-nisn="' + S.esc(stuForCard.nisn) + '">Salin NISN Saya (' + S.esc(stuForCard.nisn) + ')</button>' : '') +
           '<button type="button" class="btn-primary btn-sm" id="btnOrtuPrintKtpCard">' + ico("idCard", 14) + ' Cetak Kartu Saya (Ukuran KTP)</button>' +
+          '<button type="button" class="btn-outline btn-sm" id="btnOrtuDownloadQrPng">Unduh QR PNG HD</button>' +
+          '<button type="button" class="btn-outline btn-sm" id="btnOrtuShareQrWa">Kirim QR ke WA</button>' +
           '</div></div>';
       }
       var pipStuHref = stuForCard && stuForCard.nisn ? ("pip/index.html?mode=lapor&nisn=" + encodeURIComponent(stuForCard.nisn)) : "pip/index.html?mode=lapor";
@@ -5283,6 +5313,20 @@
     if (btnOrtuPrintKtpCard && stuForCard && typeof S.openStudentCardsPrint === "function") {
       btnOrtuPrintKtpCard.addEventListener("click", function () {
         S.openStudentCardsPrint({ students: [stuForCard], mode: "A4-P-2x5", cutMarks: true, titleSuffix: stuForCard.className || "Siswa" });
+      });
+    }
+    var btnOrtuDlQr = root.querySelector("#btnOrtuDownloadQrPng");
+    if (btnOrtuDlQr && stuForCard && global.SimQrAddons) {
+      btnOrtuDlQr.addEventListener("click", function () {
+        var p = typeof S.buildStudentQrPayload === "function" ? S.buildStudentQrPayload(stuForCard) : (stuForCard.name + " | " + (stuForCard.className || "-"));
+        global.SimQrAddons.downloadQrPngHd({ payload: p, labelTop: stuForCard.name, labelSub: "Kelas: " + (stuForCard.className || "-"), filename: "Siswa_" + stuForCard.name + "_" + (stuForCard.className || "") });
+      });
+    }
+    var btnOrtuWaQr = root.querySelector("#btnOrtuShareQrWa");
+    if (btnOrtuWaQr && stuForCard && global.SimQrAddons) {
+      btnOrtuWaQr.addEventListener("click", function () {
+        var p = typeof S.buildStudentQrPayload === "function" ? S.buildStudentQrPayload(stuForCard) : (stuForCard.name + " | " + (stuForCard.className || "-"));
+        global.SimQrAddons.shareQrViaWa({ phone: stuForCard.parentPhone || "", payload: p, roleLabel: "Siswa", labelTop: stuForCard.name, labelSub: "Kelas: " + (stuForCard.className || "-") });
       });
     }
 

@@ -213,7 +213,7 @@
       <a class="brand" href="index.html">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
         <span>SIM Sekolah Pro</span>
-        <span class="pill">Cek QR Publik • v3.37.1</span>
+        <span class="pill">Cek QR Publik • v3.51.0</span>
       </a>
       <div class="actions">
         <a class="btn btn-secondary" href="index.html">Beranda</a>
@@ -247,9 +247,10 @@
 
         <div class="sample-row">
           <span class="muted" style="font-size:0.75rem;align-self:center;">Uji contoh format:</span>
+          <button class="chip" type="button" data-sample="Budi Santoso | VII-A">QR Siswa (Ringkas)</button>
+          <button class="chip" type="button" data-sample="Ilyas Auliya Alqarany, S.Pd. | 198501012010011001">QR Guru / GTK</button>
           <button class="chip" type="button" data-sample="SIMSEKOLAH|ARSIP:SIM-K8P4-M2N9|TA:2026/2027|NPSN:20502418">Berita Acara Arsip</button>
           <button class="chip" type="button" data-sample="SIMSEKOLAH|LAPORAN|NIS:2401001|RATA:86.5|HADIR:96%">Laporan Orang Tua</button>
-          <button class="chip" type="button" data-sample="SIMSEKOLAH|NIS:2401001|NAMA:Aisyah Rahmawati|KELAS:VIII-A">Kartu QR Siswa</button>
         </div>
 
         <div id="resultBox" class="result-box" aria-live="polite">
@@ -263,7 +264,7 @@
   </main>
 
   <footer>
-    <strong>SIM Sekolah Pro by Ilyas Auliya Alqarany @<span id="yearSpan">2026</span></strong> • v3.2.0 • Build 32
+    <strong>SIM Sekolah Pro by Ilyas Auliya Alqarany @<span id="yearSpan">2027</span></strong> • v3.51.0 • Build 126
   </footer>
 
   <script>
@@ -303,10 +304,32 @@
       function parsePayload(raw) {
         const trimmed = (raw || "").trim();
         if (!trimmed) return { valid: false, reason: "Isi teks QR masih kosong." };
+        // Dukung format QR ringkas baru: "Nama Lengkap | Kelas" (Siswa) atau "Nama Lengkap | NIP/Jabatan" (GTK)
         if (!trimmed.toUpperCase().startsWith("SIMSEKOLAH|")) {
+          const simpleParts = trimmed.split(/\s*\|\s*|\r?\n+/).map(function (p) { return p.trim(); }).filter(Boolean);
+          if (simpleParts.length === 2) {
+            const p1 = simpleParts[0];
+            const p2 = simpleParts[1];
+            const digits2 = p2.replace(/\D/g, "");
+            if (digits2.length >= 6) {
+              return {
+                valid: true, hasSig: false, sigValue: "",
+                docType: "Kartu Identitas QR Guru / GTK (Ringkas)",
+                fields: [["Nama Lengkap", p1], ["NIP / NUPTK", p2]],
+                raw: trimmed, reason: ""
+              };
+            }
+            const isClass = /^(?:[789]|VII|VIII|IX|X|XI|XII|[1-6])[\s-]?[A-Z0-9]*$/i.test(p2);
+            return {
+              valid: true, hasSig: false, sigValue: "",
+              docType: isClass ? "Kartu Identitas QR Siswa (Ringkas)" : "Kartu Identitas QR GTK / Sekolah",
+              fields: [["Nama Lengkap", p1], [isClass ? "Kelas" : "Jabatan / Keterangan", p2]],
+              raw: trimmed, reason: ""
+            };
+          }
           return {
             valid: false,
-            reason: "Format QR tidak diawali header resmi SIMSEKOLAH|. Pastikan memindai dokumen atau kartu yang diterbitkan oleh SIM Sekolah."
+            reason: "Format QR tidak dikenali. Pindai QR Siswa (Nama | Kelas), QR Guru (Nama | NIP), atau dokumen ber-header SIMSEKOLAH|."
           };
         }
         const parts = trimmed.split("|").map(function (p) { return p.trim(); }).filter(Boolean);

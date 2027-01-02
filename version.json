@@ -1,13 +1,19 @@
 {
-  "version": "3.50.0",
-  "build": 125,
+  "version": "3.51.0",
+  "build": 126,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP × 34. SiAdmin BI SMP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2027-01-02",
   "releaseDate": "2027-01-02",
   "highlights": [
-    "**QR Code Asli Bersih & Sederhana Semua Kamera (`v3.50.0` / Build `125`)**: (1) Perbaiki **QR Code Kartu Pegawai/GTK** & **seluruh laporan cetak PDF** (`openPrintReport`) agar memakai **`buildRealQrSvg`** asli (sebelumnya masih SVG dekoratif `buildQrMatrixSvg` yang tidak terbaca kamera!); (2) Upgrade **`buildRealQrSvg`** standar **ISO/IEC 18004** (*quiet zone* asli **4 modul = `margin: 16` pada `cellSize: 4`**, hitam pekat `#000000` di atas putih murni `#ffffff`, `shape-rendering: crispEdges`, `image-rendering: pixelated`, ukuran cetak `17mm`); (3) **Isi QR Code Siswa** disederhanakan menjadi **`Nama Lengkap | Kelas`** saja (QR Version 2 sangat renggang & cepat terbaca semua kamera, tetap *backward-compatible* dengan kartu lama), **Isi QR Guru** disederhanakan menjadi **`Nama Lengkap | NIP`** (atau Jabatan); (4) **Absen Deteksi Wajah** (`gate-scanner.js`) menampilkan **Nama Lengkap & Kelas** besar dan jelas di kartu pelacak wajah maupun layar sukses."
+    "**Suite QR Guru/Siswa Lengkap (`v3.51.0` / Build `126`)**: (1) **Absensi QR Guru/GTK (Datang & Pulang)** otomatis di Pos Kamera Gerbang + modal **`Presensi QR Guru`** di menu GTK lengkap dengan ekspor CSV; (2) **Deteksi Nama Kembar dalam 1 Kelas** (`Cek Nama Kembar` di Buku Induk & Validasi Pra-Cetak); (3) Tombol **`Unduh QR PNG HD` (`600×680 px`, *quiet zone* 4 modul)** & **`Kirim QR ke WA`** di Portal Siswa dan baris GTK; (4) Dukungan format QR ringkas (`Nama | Kelas` & `Nama | NIP/Jabatan`) di **`cek.html`** + uji otomatis round-trip **`jsQR`** di `scripts/smoke-check.mjs`."
   ],
   "history": [
+    {
+      "version": "3.51.0",
+      "build": 126,
+      "date": "2027-01-02",
+      "notes": "Tambah src/modules/qr-addons.js: unduh QR PNG HD (600x680px, ISO quiet zone 4 modul), kirim QR via WhatsApp (+628...), deteksi nama siswa kembar dalam 1 kelas, & rekap presensi QR Guru/GTK (Datang/Pulang + CSV). Tambah staffAttendance di store.js + findStaffByCode()/recordStaffGateCheckIn() di gate-scanner.js (mode QR & hybrid). Tambah tombol di GTK, Portal Siswa, Buku Induk & Validasi Pra-Cetak. Dukung QR ringkas di cek.html & uji otomatis jsQR di smoke-check.mjs."
+    },
     {
       "version": "3.50.0",
       "build": 125,
