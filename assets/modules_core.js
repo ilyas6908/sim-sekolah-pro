@@ -90,6 +90,8 @@
         '<button type="button" class="btn-primary btn-sm" id="btnNewDoc">' + ico("plus", 14) + ' Buat Perangkat Baru</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnGoImporKoleksi">' + ico("upload", 14) + ' Impor PDF / Excel</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnSupervisiBundle">' + ico("printer", 14) + ' Cetak Bundel Supervisi PDF</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnAuditExportPdf">' + ico("fileCheck", 14) + ' Rekap Audit PDF</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnAuditExportXlsx">' + ico("download", 14) + ' Rekap Audit Excel</button>' +
         '<label style="display:inline-flex;align-items:center;gap:5px;font-size:0.78rem;margin:0;cursor:pointer;"><input type="checkbox" id="chkCoverBundle" checked /> Sertakan Sampul di Hal. 1</label>' +
         '</div>';
       var audFilter = ctx.auditFilter || "all";
@@ -157,6 +159,15 @@
         steps: "",
         assessment: ""
       });
+      var lowDrafts = (global.SimModulAiFree && typeof global.SimModulAiFree.auditDraft === "function")
+        ? st.documents.filter(function (x) { return global.SimModulAiFree.auditDraft(x).score < 65; })
+        : [];
+      if (lowDrafts.length) {
+        html += '<div class="sub-card" style="margin-bottom:10px;border-color:#ef4444;background:rgba(239,68,68,.08);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">' +
+          '<span style="font-size:0.82rem;"><strong>⚠ Pengingat Audit Modul:</strong> Ada <strong>' + lowDrafts.length + ' draf modul</strong> ber-skor <strong>&lt; 65/100</strong> (' + S.esc(lowDrafts[0].title) + (lowDrafts.length > 1 ? ', dkk.' : '') + ').</span>' +
+          '<button type="button" class="btn-primary btn-sm" id="btnAlertPolishRpp" data-polish-id="' + S.esc(lowDrafts[0].id) + '">Audit &amp; Poles Sekarang</button>' +
+          '</div>';
+      }
       html += '<form id="rppForm" class="panel-card">' +
         '<div class="grid-3">' +
         '<div class="field-group"><label class="field-label">Jenis Perangkat (7 Modul + KKA)</label>' +
@@ -381,6 +392,18 @@
     var btnImpKol = root.querySelector("#btnGoImporKoleksi");
     if (btnImpKol) btnImpKol.addEventListener("click", function () { ctx.setSubTab("impor"); });
 
+    var btnPolish = root.querySelector("#btnAlertPolishRpp");
+    if (btnPolish) {
+      btnPolish.addEventListener("click", function () {
+        ctx.editingId = btnPolish.getAttribute("data-polish-id");
+        ctx.render();
+        setTimeout(function () {
+          if (global.SimModulAiFree && typeof global.SimModulAiFree.openAuditModal === "function") {
+            global.SimModulAiFree.openAuditModal(root);
+          }
+        }, 120);
+      });
+    }
     var btnSup = root.querySelector("#btnSupervisiBundle");
     if (btnSup) {
       btnSup.addEventListener("click", function () {
@@ -402,6 +425,64 @@
             '</div>';
         }
         S.openPrintReport({ title: "Bundel Supervisi Akademik & Bukti Dukung", docType: "SUPERVISI AKADEMIK", approvalKey: "supervisi", bodyHtml: coverPrefix + body });
+      });
+    }
+    function buildAuditRows() {
+      return st.documents.map(function (d, i) {
+        var a = (global.SimModulAiFree && typeof global.SimModulAiFree.auditDraft === "function")
+          ? global.SimModulAiFree.auditDraft(d)
+          : { score: 0, status: "-", checks: [] };
+        var catatan = a.checks.filter(function (c) { return !c.ok; }).map(function (c) { return c.label; }).join("; ") || "Lengkap";
+        return { No: i + 1, Jenis: d.type, Judul: d.title, Mapel: d.subject, Kelas: d.className, Alokasi: d.duration, Skor: a.score, Status: a.status, Catatan: catatan };
+      });
+    }
+    var btnAudPdf = root.querySelector("#btnAuditExportPdf");
+    if (btnAudPdf) {
+      btnAudPdf.addEventListener("click", function () {
+        var rows = buildAuditRows();
+        if (!rows.length) { ui().toast("Belum Ada Modul", "Simpan minimal 1 draf di Studio RPP+ sebelum cetak rekap.", "INFO"); return; }
+        var avg = Math.round(rows.reduce(function (s, r) { return s + r.Skor; }, 0) / rows.length);
+        var tbl = '<p>Total Modul: <strong>' + rows.length + '</strong> • Rata-rata Skor Audit: <strong>' + avg + '/100</strong></p>' +
+          '<table class="rpt"><thead><tr><th>No</th><th>Judul Modul</th><th>Mapel / Kelas</th><th>Alokasi</th><th>Skor</th><th>Status</th><th>Saran Perbaikan</th></tr></thead><tbody>' +
+          rows.map(function (r) {
+            return '<tr><td>' + r.No + '</td><td>' + S.esc(r.Judul) + '</td><td>' + S.esc(r.Mapel + " • " + r.Kelas) + '</td><td>' + S.esc(r.Alokasi) + '</td><td style="text-align:center;font-weight:700;">' + r.Skor + '</td><td>' + S.esc(r.Status) + '</td><td>' + S.esc(r.Catatan) + '</td></tr>';
+          }).join("") + '</tbody></table>';
+        S.openPrintReport({ title: "Rekap Audit Kesiapan Perangkat Ajar / Modul", docType: "REKAP AUDIT MODUL", approvalKey: "supervisi", landscape: true, bodyHtml: tbl });
+      });
+    }
+    var btnAudXlsx = root.querySelector("#btnAuditExportXlsx");
+    if (btnAudXlsx) {
+      btnAudXlsx.addEventListener("click", function () {
+        var rows = buildAuditRows();
+        if (!rows.length) { ui().toast("Belum Ada Modul", "Simpan minimal 1 draf di Studio RPP+ sebelum ekspor Excel.", "INFO"); return; }
+        if (global.XLSX && global.XLSX.utils) {
+          var wb = global.XLSX.utils.book_new();
+          var dataAoA = [
+            ["REKAP AUDIT KESIAPAN PERANGKAT AJAR / MODUL — " + (st.school.schoolName || "SMPN 1 Gondang")],
+            ["Tahun Pelajaran: " + (st.school.academicYear || "-")],
+            [],
+            ["No", "Jenis", "Judul Modul", "Mapel", "Kelas", "Alokasi", "Skor (0-100)", "Status", "Catatan Perbaikan"]
+          ].concat(rows.map(function (r) { return [r.No, r.Jenis, r.Judul, r.Mapel, r.Kelas, r.Alokasi, r.Skor, r.Status, r.Catatan]; }));
+          var lastR = dataAoA.length;
+          dataAoA.push([]);
+          dataAoA.push(["", "", "Rata-rata Skor", "", "", "", { f: "AVERAGE(G5:G" + lastR + ")" }, "", ""]);
+          dataAoA.push(["SIM Sekolah Pro by Ilyas Auliya Alqarany @" + new Date().getFullYear()]);
+          var ws = global.XLSX.utils.aoa_to_sheet(dataAoA);
+          ws["!cols"] = [{ wch: 5 }, { wch: 14 }, { wch: 32 }, { wch: 18 }, { wch: 10 }, { wch: 14 }, { wch: 13 }, { wch: 22 }, { wch: 34 }];
+          global.XLSX.utils.book_append_sheet(wb, ws, "RekapAuditModul");
+          global.XLSX.writeFile(wb, "rekap-audit-modul-" + S.todayIso() + ".xlsx");
+          ui().toast("Ekspor Excel Berhasil", rows.length + " modul diekspor ke RekapAuditModul (.xlsx).", "EXCEL");
+        } else {
+          var csv = "No,Jenis,Judul,Mapel,Kelas,Alokasi,Skor,Status,Catatan\n" + rows.map(function (r) {
+            return [r.No, r.Jenis, '"' + String(r.Judul).replace(/"/g, '""') + '"', r.Mapel, r.Kelas, r.Alokasi, r.Skor, r.Status, '"' + String(r.Catatan).replace(/"/g, '""') + '"'].join(",");
+          }).join("\n");
+          var blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "rekap-audit-modul-" + S.todayIso() + ".csv";
+          a.click();
+          ui().toast("Ekspor CSV Berhasil", "Pustaka XLSX belum siap, file disimpan sebagai CSV.", "CSV");
+        }
       });
     }
 

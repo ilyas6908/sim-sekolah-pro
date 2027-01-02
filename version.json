@@ -1,6 +1,6 @@
 {
-  "version": "3.62.0",
-  "build": 137,
+  "version": "3.63.0",
+  "build": 138,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP × 34. SiAdmin BI SMP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2027-01-02",
   "releaseDate": "2027-01-02",
@@ -8,6 +8,12 @@
     "**Kontrol Gaya `Glow Rail`, QR Undangan Asli, Panduan Split GAS (`PresensiGTK`) & Validasi `cek/ujian.html` (`v3.58.0` / Build `133`)**: (1) Pilihan kecepatan/intensitas garis menyala 4 warna (**`Tenang / Sedang / Menyala`**) di *Tata Kelola → Tema*; (2) Perbaiki QR Undangan Cloud GAS ke **`buildRealQrSvg`** asli; (3) Tombol **`Salin Panduan Split GAS (PresensiGTK)`** di tab *Cloud GAS*; (4) **`smoke-check.mjs`** kini ikut menguji konsistensi versi **`cek.html`** & **`ujian.html`**."
   ],
   "history": [
+    {
+      "version": "3.63.0",
+      "build": 138,
+      "date": "2027-01-02",
+      "notes": "Tambah Rekap Audit PDF/Excel (.xlsx rumus AVERAGE), tombol Unduh .cbt.json di Prompt Soal AI, pencarian/filter di Pustaka Template JSON, & banner pengingat draf <65 di Studio RPP+."
+    },
     {
       "version": "3.62.0",
       "build": 137,
@@ -543,5 +549,5 @@
       "notes": "Menghapus kartu status atas pada panel navigasi ikon."
     }
   ],
-  "notes": "Filter & Urutkan Koleksi berdasarkan Skor Audit, kartu KPI Kesiapan Modul di Dashboard Eksekutif Kepala Sekolah, pintasan Prompt Soal HOTS & Template di dalam ✨ AI Free, serta sinkron modul-ai-free.js ke 26. SmartEdu One."
+  "notes": "Rekap Audit Modul Excel (.xlsx) & PDF Supervisi, unduh hasil Soal AI langsung ke .cbt.json (ujian.html), pencarian/filter Mapel di Pustaka Template JSON, & pengingat otomatis draf modul ber-skor <65 di Studio RPP+."
 }
