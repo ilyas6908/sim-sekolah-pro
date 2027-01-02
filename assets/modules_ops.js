@@ -4303,6 +4303,7 @@
         (syncMeta.remoteUpdatedAt ? ('Update Admin terakhir: <strong>' + S.esc(syncMeta.remoteUpdatedAt.slice(0, 19).replace("T", " ")) + '</strong>' + (syncMeta.remoteUpdatedBy ? ' oleh ' + S.esc(syncMeta.remoteUpdatedBy) : '')) : 'Belum pernah tersinkronisasi dengan Cloud sekolah.') +
         '</div></div>' +
         '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
+        '<button type="button" class="btn-outline btn-sm" id="btnCheckAiProviders" title="Cek status Gemini Free / OpenRouter :free / Groq di Cloud GAS">Status AI Gratis</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnCopySplitGasHint" title="Salin perintah PowerShell untuk copy gas/split (termasuk tab PresensiGTK)">Salin Panduan Split GAS (PresensiGTK)</button>' +
         '<button type="button" class="btn-primary btn-sm" id="btnForceSyncNow">Cek &amp; Sinkronkan Sekarang</button>' +
         '</div></div>';
@@ -5295,6 +5296,14 @@
           ctx.render();
         }).catch(function (err) { global.SimUI.toast("Gagal Putar Kunci", err.message, "ERROR"); });
       }, "Ya, Putar Kunci");
+    });
+
+    root.querySelector("#btnCheckAiProviders")?.addEventListener("click", function () {
+      if (global.SimModulAiFree && typeof global.SimModulAiFree.openAiProvidersPanelModal === "function") {
+        global.SimModulAiFree.openAiProvidersPanelModal();
+      } else {
+        ui().toast("Modul Belum Dimuat", "Segarkan halaman (Ctrl+Shift+R) untuk memuat panel Status AI Gratis.", "INFO");
+      }
     });
 
     root.querySelector("#btnCopySplitGasHint")?.addEventListener("click", function () {

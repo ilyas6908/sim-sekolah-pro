@@ -372,7 +372,27 @@
     return { score: score, status: status, color: color, checks: checks, doc: d };
   }
 
+  function ensureMafStyle() {
+    if (typeof document === "undefined" || document.getElementById("sim-maf-style")) return;
+    var st = document.createElement("style");
+    st.id = "sim-maf-style";
+    st.textContent =
+      ".sim-maf-box{background:var(--surface,var(--bg-elevated,#0f172a));color:var(--tx,var(--text,#f1f5f9));border:1px solid var(--bd,var(--border,rgba(148,163,184,.3)));border-radius:16px;padding:18px 20px;box-shadow:0 24px 60px rgba(0,0,0,.45);}" +
+      ".sim-maf-box .input,.sim-maf-box .select,.sim-maf-box .textarea{width:100%;box-sizing:border-box;padding:7px 10px;border-radius:9px;border:1px solid var(--bd,var(--border,rgba(148,163,184,.35)));background:var(--bg,#0b1220);color:var(--tx,var(--text,#f1f5f9));font:inherit;font-size:.82rem;}" +
+      ".sim-maf-box .field-group{margin-bottom:8px;}.sim-maf-box .field-label{display:block;font-size:.76rem;font-weight:700;margin-bottom:4px;opacity:.9;}" +
+      ".sim-maf-box .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}" +
+      ".sim-maf-box .grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}" +
+      "@media(max-width:640px){.sim-maf-box .grid-2,.sim-maf-box .grid-3{grid-template-columns:1fr;}}" +
+      ".sim-maf-box .btn-primary{background:linear-gradient(120deg,#0d9488,#2563eb);color:#fff;border:0;border-radius:9px;padding:6px 12px;font-weight:700;cursor:pointer;font-size:.78rem;}" +
+      ".sim-maf-box .btn-outline{background:transparent;color:inherit;border:1px solid var(--bd,var(--border,rgba(148,163,184,.4)));border-radius:9px;padding:6px 12px;font-weight:600;cursor:pointer;font-size:.78rem;}" +
+      ".sim-maf-box .sub-card{border:1px solid var(--bd,var(--border,rgba(148,163,184,.28)));border-radius:11px;padding:10px 12px;background:rgba(148,163,184,.07);}" +
+      ".sim-maf-box .badge{display:inline-flex;align-items:center;font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(45,212,191,.16);color:#0f766e;}" +
+      "[data-theme='dark'] .sim-maf-box .badge{color:#5eead4;}";
+    document.head.appendChild(st);
+  }
+
   function makeModal(id, title, bodyHtml) {
+    ensureMafStyle();
     var old = document.getElementById(id);
     if (old) old.remove();
     var wrap = document.createElement("div");
@@ -382,7 +402,7 @@
     wrap.setAttribute("aria-modal", "true");
     wrap.style.cssText = "position:fixed;inset:0;z-index:11500;background:rgba(2,6,23,.68);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:14px;";
     wrap.innerHTML =
-      '<div class="panel-card" style="width:min(820px,100%);max-height:92vh;overflow:auto;margin:0;border-radius:16px;padding:18px 20px;box-shadow:0 24px 60px rgba(0,0,0,.45);">' +
+      '<div class="panel-card sim-maf-box" style="width:min(820px,100%);max-height:92vh;overflow:auto;margin:0;">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;border-bottom:1px solid var(--border);padding-bottom:10px;">' +
       '<h3 style="margin:0;font-size:1.05rem;">' + esc(title) + '</h3>' +
       '<button type="button" class="btn-outline btn-sm" data-mclose="1">Tutup ✕</button>' +
@@ -505,6 +525,13 @@
           });
           saveCustomTemplates(list);
           toast("Template Tersimpan", "Disimpan ke Pustaka Template Lokal (0 token).", "TEMPLATE");
+          return;
+        }
+        if (!document.querySelector("#rppTitle")) {
+          var txt = (obj.title || "Modul Ajar") + "\n\nA. Tujuan Pembelajaran\n" + (obj.objectives || "-") + "\n\nB. Langkah Pembelajaran\n" + (obj.steps || "-") + "\n\nC. Asesmen & Rubrik\n" + (obj.assessment || "-");
+          copyText(txt, "Isi Modul Ajar (disalin siap tempel)");
+          m.remove();
+          openAuditModalStandalone(obj);
           return;
         }
         writeRppForm(obj, root);
@@ -651,8 +678,17 @@
     }
   }
 
+  function openAuditModalStandalone(docObj) {
+    var res = auditDraft(docObj || readRppForm());
+    return renderAuditModal(res);
+  }
+
   function openAuditModal(root) {
     var res = auditDraft(readRppForm(root));
+    return renderAuditModal(res);
+  }
+
+  function renderAuditModal(res) {
     var rowsHtml = res.checks.map(function (c) {
       return '<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--border);border-radius:10px;margin-bottom:6px;">' +
         '<span style="font-size:1rem;line-height:1.2;">' + (c.ok ? "✅" : "⚠️") + '</span>' +
@@ -682,10 +718,164 @@
     });
   }
 
+  function openQuestionPromptModal(opts) {
+    var o = opts || {};
+    var defSubj = o.subject || ((S() && S().getState && S().getState().school && S().getState().school.defaultSubject) || "Bahasa Indonesia");
+    var m = makeModal(
+      "simModulQPromptModal",
+      "Prompt Bank Soal HOTS (0 Token) & Impor JSON ke CBT",
+      '<div class="sub-card" style="margin-bottom:10px;font-size:0.82rem;">' +
+      'Buat 5–20 butir soal PG / Benar-Salah / Isian / Uraian menggunakan <strong>Gemini/ChatGPT/Claude Free Web (0 token API)</strong>, lalu tempel JSON hasilnya untuk langsung masuk ke <strong>Bank Soal &amp; ujian.html</strong>.' +
+      '</div>' +
+      '<div class="grid-3" style="margin-bottom:8px;">' +
+      '<div class="field-group" style="margin:0;"><label class="field-label">Mapel</label><input id="qaiSubj" class="input" value="' + esc(defSubj) + '"></div>' +
+      '<div class="field-group" style="margin:0;"><label class="field-label">Jumlah Soal</label><select id="qaiCount" class="select"><option value="5">5 Soal</option><option value="10" selected>10 Soal</option><option value="15">15 Soal</option><option value="20">20 Soal</option></select></div>' +
+      '<div class="field-group" style="margin:0;"><label class="field-label">Tipe Dominan</label><select id="qaiType" class="select"><option value="PG">Pilihan Ganda (PG)</option><option value="BENAR_SALAH">Benar-Salah</option><option value="ISIAN">Isian Singkat</option><option value="URAIAN">Uraian HOTS</option><option value="CAMPUR">Campuran AKM</option></select></div>' +
+      '</div>' +
+      '<div class="grid-2" style="margin-bottom:8px;">' +
+      '<div class="field-group" style="margin:0;"><label class="field-label">Materi / Topik</label><input id="qaiTopic" class="input" placeholder="Mis. Teks Deskripsi / PLSV / Ekosistem"></div>' +
+      '<div class="field-group" style="margin:0;"><label class="field-label">Kelas &amp; Level</label><input id="qaiLvl" class="input" value="Kelas VII • C3-C5 (HOTS)"></div>' +
+      '</div>' +
+      '<div class="field-group"><label class="field-label">Prompt Soal Siap Salin</label><textarea id="qaiPrompt" class="textarea" rows="6" style="font-family:ui-monospace,monospace;font-size:0.74rem;"></textarea></div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">' +
+      '<button type="button" class="btn-primary btn-sm" id="qaiCopyBtn">Salin Prompt Soal</button>' +
+      '<a class="btn-outline btn-sm" href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Gemini Free ↗</a>' +
+      '<a class="btn-outline btn-sm" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">ChatGPT Free ↗</a>' +
+      '<a class="btn-outline btn-sm" href="https://claude.ai/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Claude Free ↗</a>' +
+      '</div>' +
+      '<div class="field-group"><label class="field-label">Tempel JSON Array Soal Hasil AI (boleh dengan ```json ... ```)</label><textarea id="qaiJsonIn" class="textarea" rows="6" placeholder=\'[{"type":"PG","level":"C4","prompt":"...","options":["A","B","C","D"],"answer":"A"}]\'></textarea></div>' +
+      '<div style="display:flex;justify-content:flex-end;gap:8px;">' +
+      '<button type="button" class="btn-primary btn-sm" id="qaiImportBtn">Tambahkan ke Bank Soal &amp; CBT</button>' +
+      '</div>'
+    );
+
+    function refreshQPrompt() {
+      var subj = m.querySelector("#qaiSubj").value.trim() || "Bahasa Indonesia";
+      var cnt = m.querySelector("#qaiCount").value;
+      var tp = m.querySelector("#qaiType").value;
+      var topic = m.querySelector("#qaiTopic").value.trim() || "Materi Inti";
+      var lvl = m.querySelector("#qaiLvl").value.trim() || "C4 (HOTS)";
+      m.querySelector("#qaiPrompt").value = [
+        "Anda adalah penyusun soal AKM/HOTS Kurikulum Merdeka SMP Indonesia.",
+        "Buatkan " + cnt + " butir soal dalam FORMAT JSON ARRAY MURNI (tanpa teks pengantar).",
+        "- Mata Pelajaran: " + subj,
+        "- Materi/Topik: " + topic,
+        "- Sasaran/Level: " + lvl,
+        "- Tipe Soal: " + (tp === "CAMPUR" ? "Campuran PG, BENAR_SALAH, ISIAN, URAIAN" : tp),
+        "- JANGAN cantumkan data pribadi siswa.",
+        "",
+        "STRUKTUR JSON WAJIB:",
+        '[{"type":"PG","subject":"' + subj + '","level":"C4 (HOTS)","prompt":"Pertanyaan stimulus...","options":["Opsi A","Opsi B","Opsi C","Opsi D"],"answer":"A"}]',
+        "Catatan: untuk PG, options berisi tepat 4 teks jawaban & answer berupa huruf A/B/C/D. Untuk BENAR_SALAH, options=['Benar','Salah']."
+      ].join("\n");
+    }
+    refreshQPrompt();
+    ["#qaiSubj", "#qaiCount", "#qaiType", "#qaiTopic", "#qaiLvl"].forEach(function (sel) {
+      m.querySelector(sel).addEventListener("input", refreshQPrompt);
+      m.querySelector(sel).addEventListener("change", refreshQPrompt);
+    });
+    m.querySelector("#qaiCopyBtn").addEventListener("click", function () {
+      copyText(m.querySelector("#qaiPrompt").value, "Prompt Bank Soal HOTS");
+    });
+    m.querySelector("#qaiImportBtn").addEventListener("click", function () {
+      try {
+        var raw = String(m.querySelector("#qaiJsonIn").value || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+        var a = raw.indexOf("["), b = raw.lastIndexOf("]");
+        var arr = a >= 0 && b > a ? JSON.parse(raw.slice(a, b + 1)) : extractJson(raw);
+        if (!Array.isArray(arr)) arr = arr.questions || [arr];
+        var subj = m.querySelector("#qaiSubj").value.trim() || defSubj;
+        var valid = arr.filter(function (x) { return x && x.prompt; }).map(function (x) {
+          var t = String(x.type || "PG").toUpperCase();
+          if (["PG", "BENAR_SALAH", "ISIAN", "URAIAN"].indexOf(t) < 0) t = "PG";
+          var opts = t === "BENAR_SALAH" ? ["Benar", "Salah"] : (Array.isArray(x.options) ? x.options.map(String) : ["Opsi A", "Opsi B", "Opsi C", "Opsi D"]);
+          return {
+            id: S() && S().uid ? S().uid("q") : ("q-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6)),
+            type: t,
+            subject: String(x.subject || subj),
+            level: String(x.level || "C4 (HOTS)"),
+            prompt: String(x.prompt).trim(),
+            options: opts,
+            answer: String(x.answer || (t === "BENAR_SALAH" ? "Benar" : "A")).trim()
+          };
+        });
+        if (!valid.length) throw new Error("Tidak ada butir soal valid (wajib ada field 'prompt').");
+        if (S() && typeof S().mutate === "function") {
+          S().mutate(function (s) {
+            if (!Array.isArray(s.questions)) s.questions = [];
+            valid.forEach(function (item) { s.questions.push(item); });
+          }, "Impor Soal AI Free", valid.length + " soal ditambahkan");
+          m.remove();
+          toast("Berhasil Impor Soal", valid.length + " soal ditambahkan ke Bank Soal & siap untuk CBT ujian.html!", "SOAL AI");
+          if (typeof o.onDone === "function") o.onDone(valid);
+        } else {
+          copyText(JSON.stringify(valid, null, 2), valid.length + " soal JSON");
+        }
+      } catch (err) {
+        toast("JSON Soal Belum Valid", err.message, "CEK");
+      }
+    });
+  }
+
+  function openAiProvidersPanelModal() {
+    var hasGas = !!getGasEndpoint();
+    var m = makeModal(
+      "simAiProvidersModal",
+      "Status Provider AI Gratis (Cloud GAS Multi-Fallback)",
+      '<div id="aipStatusWrap" class="sub-card" style="margin-bottom:10px;font-size:0.84rem;">' +
+      (hasGas ? "Memeriksa status Script Properties di Cloud GAS..." : "URL Cloud GAS belum terhubung. Anda tetap bisa memakai <strong>Mode Prompt AI Gratis (0 Token)</strong> di Studio RPP+ &amp; Bank Soal tanpa API key.") +
+      '</div>' +
+      '<div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:8px;">' +
+      'Urutan fallback otomatis di <code>gas/code.gs</code>: <strong>1. Gemini Free</strong> &rarr; <strong>2. OpenRouter (:free)</strong> &rarr; <strong>3. Groq Free</strong>.' +
+      '</div>' +
+      '<pre style="font-size:0.74rem;padding:10px;border-radius:10px;border:1px solid var(--border);overflow:auto;margin:0 0 10px;">' +
+      'GEMINI_API_KEY        = AIza... (Google AI Studio Free)\n' +
+      'GEMINI_MODEL          = gemini-2.5-flash (opsional)\n' +
+      'OPENROUTER_API_KEY    = sk-or-... (opsional, :free)\n' +
+      'OPENROUTER_FREE_MODEL = openrouter/free (opsional)\n' +
+      'GROQ_API_KEY          = gsk_... (opsional, super cepat)\n' +
+      'GROQ_MODEL            = llama-3.3-70b-versatile (opsional)</pre>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;">' +
+      '<button type="button" class="btn-outline btn-sm" id="aipCopyPropsBtn">Salin Nama Script Properties</button>' +
+      (hasGas ? '<button type="button" class="btn-primary btn-sm" id="aipRefreshBtn">Cek Status Live GAS</button>' : '') +
+      '</div>'
+    );
+    m.querySelector("#aipCopyPropsBtn").addEventListener("click", function () {
+      copyText(
+        "GEMINI_API_KEY\nGEMINI_MODEL=gemini-2.5-flash\nOPENROUTER_API_KEY\nOPENROUTER_FREE_MODEL=openrouter/free\nGROQ_API_KEY\nGROQ_MODEL=llama-3.3-70b-versatile",
+        "Daftar Script Properties AI Gratis"
+      );
+    });
+    function loadStatus() {
+      if (!hasGas) return;
+      var wrap = m.querySelector("#aipStatusWrap");
+      wrap.textContent = "Memeriksa aiProvidersStatus di Cloud GAS...";
+      callGas("aiProvidersStatus", {}).then(function (d) {
+        function badge(ok, label, model) {
+          return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px dashed var(--border);">' +
+            '<span>' + (ok ? "🟢" : "⚪") + ' <strong>' + esc(label) + '</strong> <small style="opacity:.75;">(' + esc(model) + ')</small></span>' +
+            '<span class="badge">' + (ok ? "AKTIF" : "BELUM DIISI") + '</span></div>';
+        }
+        wrap.innerHTML =
+          badge(!!d.gemini, "1. Google AI Studio (Gemini Free)", d.geminiModel || "gemini-2.5-flash") +
+          badge(!!d.openrouter, "2. OpenRouter (:free)", d.openrouterModel || "openrouter/free") +
+          badge(!!d.groq, "3. Groq Free", d.groqModel || "llama-3.3-70b-versatile") +
+          '<div style="font-size:0.75rem;color:var(--text-muted);margin-top:6px;">Key API disimpan aman di Script Properties Google Apps Script (tidak pernah dikirim ke browser).</div>';
+      }).catch(function (err) {
+        wrap.innerHTML = '<strong>Belum aktif di deployment GAS saat ini:</strong> ' + esc(err.message) +
+          '<div style="font-size:0.75rem;margin-top:4px;opacity:.8;">Pastikan file <code>gas/split/</code> terbaru sudah ditempel &amp; di-deploy Versi Baru di Apps Script.</div>';
+      });
+    }
+    var ref = m.querySelector("#aipRefreshBtn");
+    if (ref) ref.addEventListener("click", loadStatus);
+    if (hasGas) loadStatus();
+  }
+
   global.SimModulAiFree = {
     openPromptBridgeModal: openPromptBridgeModal,
     openTemplateLibraryModal: openTemplateLibraryModal,
     openAuditModal: openAuditModal,
+    openQuestionPromptModal: openQuestionPromptModal,
+    openAiProvidersPanelModal: openAiProvidersPanelModal,
     auditDraft: auditDraft,
     seedTemplates: SEED_TEMPLATES
   };

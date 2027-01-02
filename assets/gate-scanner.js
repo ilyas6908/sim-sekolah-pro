@@ -1799,7 +1799,7 @@
   }
 
   global.SimGateScanner = {
-    version: "3.60.0",
+    version: "3.61.0",
     FACE_MATCH_THRESHOLD: FACE_MATCH_THRESHOLD,
     getStudentQrIdentity: getStudentQrIdentity,
     extractFaceFromCanvas: extractFaceFromCanvas,

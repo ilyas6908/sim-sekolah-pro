@@ -104,9 +104,11 @@
       } else {
         html += '<div class="grid-2">' +
           st.documents.map(function (d) {
+            var aud = (global.SimModulAiFree && typeof global.SimModulAiFree.auditDraft === "function") ? global.SimModulAiFree.auditDraft(d) : null;
+            var audBadge = aud ? '<span class="badge" title="' + S.esc(aud.status) + '" style="background:' + aud.color + '22;color:' + aud.color + ';border:1px solid ' + aud.color + '66;font-weight:800;">Audit ' + aud.score + '/100</span>' : '';
             return '<div class="panel-card">' +
-              '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">' +
-              '<span class="badge">' + S.esc(d.type) + '</span>' +
+              '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;">' +
+              '<span style="display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap;"><span class="badge">' + S.esc(d.type) + '</span>' + audBadge + '</span>' +
               '<span style="font-size:0.75rem;color:var(--text-muted);">' + S.esc(d.createdAt || "") + '</span>' +
               '</div>' +
               '<h4 style="margin:6px 0 4px;">' + S.esc(d.title) + '</h4>' +
@@ -2086,6 +2088,7 @@
       '<button type="button" class="btn-primary btn-sm" id="btnLaunchCbt">' + ico("play", 14) + ' Buka &amp; Uji Langsung di Portal CBT</button>' +
       '<button type="button" class="btn-outline btn-sm" id="btnDlCbtJson">' + ico("download", 14) + ' Unduh .cbt.json</button>' +
       '<label class="btn-outline btn-sm" style="cursor:pointer;">Impor Hasil CBT (.json)<input type="file" id="cbtResImport" accept=".json" style="display:none;" /></label>' +
+      '<button type="button" class="btn-outline btn-sm" id="btnAiPromptQ">' + ico("sparkles", 14) + ' Prompt Soal AI (0 Token)</button>' +
       '<button type="button" class="btn-outline btn-sm" id="btnPrintKisi">' + ico("printer", 14) + ' Cetak Kisi-Kisi PDF</button>' +
       '<button type="button" class="btn-outline btn-sm" id="btnCsvQuizizz">CSV Quizizz</button>' +
       '</div></div></div>' +
@@ -2101,6 +2104,15 @@
 
     var btnCancelQ = root.querySelector("#btnCancelEditQ");
     if (btnCancelQ) btnCancelQ.addEventListener("click", function () { ctx.editQId = null; ctx.render(); });
+    var btnAiQ = root.querySelector("#btnAiPromptQ");
+    if (btnAiQ && global.SimModulAiFree && typeof global.SimModulAiFree.openQuestionPromptModal === "function") {
+      btnAiQ.addEventListener("click", function () {
+        global.SimModulAiFree.openQuestionPromptModal({
+          subject: (root.querySelector("#qSubj") && root.querySelector("#qSubj").value) || (st.school.defaultSubject || "IPA"),
+          onDone: function () { ctx.render(); }
+        });
+      });
+    }
 
     root.querySelector("#qForm").addEventListener("submit", function (e) {
       e.preventDefault();

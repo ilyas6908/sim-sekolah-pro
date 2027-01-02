@@ -1,6 +1,6 @@
 # Petunjuk Penggunaan Lengkap — SIM Sekolah Pro
 
-> **Versi Dokumen:** `v3.60.0` • **Build:** `133` • **Diperbarui:** `2027-01-02`  
+> **Versi Dokumen:** `v3.61.0` • **Build:** `133` • **Diperbarui:** `2027-01-02`  
 > **URL Aplikasi Live:** <https://sim-sekolah-pro.vercel.app>  
 > **Repositori GitHub:** <https://github.com/ilyas6908/sim-sekolah-pro>  
 > **Aplikasi Terafiliasi:**
@@ -251,7 +251,7 @@ Untuk menghindari copy-paste terpotong di Apps Script, gunakan 4 file ringan di 
 
 | Versi | Build | Tanggal | Pembaruan Utama |
 | :--- | :---: | :---: | :--- |
-| **`v3.60.0`** | `133` | 2027-01-02 | **Kontrol Gaya `Glow Rail`, QR Undangan Asli, Panduan Split GAS (`PresensiGTK`) & Validasi `cek/ujian.html`:** tambah opsi **`Tenang / Sedang / Menyala`** di *Tata Kelola → Tema*, perbaiki QR undangan Cloud ke **`buildRealQrSvg`**, tambah tombol **`Salin Panduan Split GAS`**, & validasi `cek.html`/`ujian.html` di `smoke-check.mjs`. |
+| **`v3.61.0`** | `133` | 2027-01-02 | **Kontrol Gaya `Glow Rail`, QR Undangan Asli, Panduan Split GAS (`PresensiGTK`) & Validasi `cek/ujian.html`:** tambah opsi **`Tenang / Sedang / Menyala`** di *Tata Kelola → Tema*, perbaiki QR undangan Cloud ke **`buildRealQrSvg`**, tambah tombol **`Salin Panduan Split GAS`**, & validasi `cek.html`/`ujian.html` di `smoke-check.mjs`. |
 | **`v3.57.0`** | `132` | 2027-01-02 | **Navbar Glow 4 Warna di Halaman Pendamping, Slip Massal GTK & Nol `alert()`:** `cloud.html`, `cek.html`, & `ujian.html` memakai navbar 2 baris bergaris menyala 4 warna (`Hijau • Merah • Biru • Kuning`); dicatat sebagai **Pilar 11b `PAKETAPLIKASI.MD`**; tambah **`Slip Massal`** PDF multi-halaman GTK & bersihkan sisa `alert()` ke **`SimUI.toast()`**. |
 | **`v3.56.0`** | `131` | 2027-01-02 | **Navbar Atas 2 Baris + Garis Menyala 4 Warna, Slip GTK, Sheet `PresensiGTK` & Toast Modern:** Baris 1 = Brand & Tombol Aksi (anti-tabrakan logo & anti-terpotong kanan), Baris 2 = Menu Utama dalam **kotak menyala garis berjalan (`Hijau • Merah • Biru • Kuning`)**; tambah tombol **`Slip`** PDF bulanan individual per guru, tab Google Sheets **`PresensiGTK`**, pengingat **`Backup >7 hari`**, & ganti `alert()` cetak kartu ke `SimUI.toast()`. |
 | **`v3.55.0`** | `130` | 2027-01-02 | **Modal Edit GTK Elegan, Stiker GTK 3×8, WA Belum Scan & KPI Eksekutif:** ganti `prompt()` koreksi GTK ke modal form HTML (`HADIR/DL/IZIN/SAKIT` + `time`), tambah **`Stiker GTK (3×8)`**, tombol **`WA Belum Scan`** 1-klik, & kartu KPI **Presensi QR GTK Bulan Ini** di *Dasbor Eksekutif*. |
@@ -301,7 +301,7 @@ Untuk menghindari copy-paste terpotong di Apps Script, gunakan 4 file ringan di 
 > 2. **`ROLE_GUIDES`** di `sim-sekolah-pro/assets/modules_ops.js`  
 > 3. **`highlights` & `history`** di `sim-sekolah-pro/version.json` (beserta sinkronisasi penuh seluruh nomor versi).
 
-## Bank Modul & Asisten AI Gratis (v3.60.0 • Build 135)
+## Bank Modul & Asisten AI Gratis (v3.61.0 • Build 136)
 - Di **Studio RPP+ / LKPD / KKA**, tersedia 3 tombol baru:
   1. **Prompt AI Gratis (0 Token)**: salin Prompt Super bebas data pribadi siswa untuk Gemini/ChatGPT/Claude Free Web, lalu tempel hasil JSON ke form (atau gunakan tombol **Generate via Cloud GAS** bila endpoint GAS aktif).
   2. **Pustaka Template JSON**: 6 preset Deep Learning SMP siap pakai, simpan draf sebagai template lokal, ekspor/impor `.json`, serta **Tarik/Bagikan BankModul GAS** agar guru lain menghemat token AI.
