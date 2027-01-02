@@ -451,6 +451,8 @@
       '<div class="field-group"><label class="field-label">Prompt Super Siap Salin</label><textarea id="mafPromptOut" class="textarea" rows="7" style="font-family:ui-monospace,monospace;font-size:0.75rem;"></textarea></div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">' +
       '<button type="button" class="btn-primary btn-sm" id="mafCopyPromptBtn">Salin Prompt Super</button>' +
+      '<button type="button" class="btn-outline btn-sm" id="mafOpenQBtn">Prompt Soal HOTS (0 Token)</button>' +
+      '<button type="button" class="btn-outline btn-sm" id="mafOpenTplBtn">Pustaka Template</button>' +
       '<a class="btn-outline btn-sm" href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Buka Gemini Free ↗</a>' +
       '<a class="btn-outline btn-sm" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Buka ChatGPT Free ↗</a>' +
       '<a class="btn-outline btn-sm" href="https://claude.ai/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Buka Claude Free ↗</a>' +
@@ -477,6 +479,14 @@
     });
     m.querySelector("#mafCopyPromptBtn").addEventListener("click", function () {
       copyText(m.querySelector("#mafPromptOut").value, "Prompt Super Modul Ajar");
+    });
+    m.querySelector("#mafOpenQBtn").addEventListener("click", function () {
+      m.remove();
+      openQuestionPromptModal({ subject: readRppForm(root).subject || "Bahasa Indonesia" });
+    });
+    m.querySelector("#mafOpenTplBtn").addEventListener("click", function () {
+      m.remove();
+      openTemplateLibraryModal(root);
     });
 
     var cloudBtn = m.querySelector("#mafCloudGenBtn");

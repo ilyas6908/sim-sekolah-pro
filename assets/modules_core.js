@@ -92,6 +92,25 @@
         '<button type="button" class="btn-outline btn-sm" id="btnSupervisiBundle">' + ico("printer", 14) + ' Cetak Bundel Supervisi PDF</button>' +
         '<label style="display:inline-flex;align-items:center;gap:5px;font-size:0.78rem;margin:0;cursor:pointer;"><input type="checkbox" id="chkCoverBundle" checked /> Sertakan Sampul di Hal. 1</label>' +
         '</div>';
+      var audFilter = ctx.auditFilter || "all";
+      var scoredDocs = st.documents.map(function (d) {
+        var aud = (global.SimModulAiFree && typeof global.SimModulAiFree.auditDraft === "function") ? global.SimModulAiFree.auditDraft(d) : null;
+        return { doc: d, aud: aud };
+      });
+      var readyCnt = scoredDocs.filter(function (x) { return x.aud && x.aud.score >= 85; }).length;
+      var needCnt = scoredDocs.filter(function (x) { return x.aud && x.aud.score < 85; }).length;
+      if (st.documents.length) {
+        html += '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;align-items:center;">' +
+          '<button type="button" class="ws-subtab ' + (audFilter === "all" ? "is-active" : "") + '" data-aud-flt="all">Semua (' + scoredDocs.length + ')</button>' +
+          '<button type="button" class="ws-subtab ' + (audFilter === "need" ? "is-active" : "") + '" data-aud-flt="need">Perlu Revisi &lt;85 (' + needCnt + ')</button>' +
+          '<button type="button" class="ws-subtab ' + (audFilter === "ready" ? "is-active" : "") + '" data-aud-flt="ready">Siap Cetak ≥85 (' + readyCnt + ')</button>' +
+          '<button type="button" class="ws-subtab ' + (audFilter === "top" ? "is-active" : "") + '" data-aud-flt="top">Urutkan Skor Tertinggi</button>' +
+          '</div>';
+      }
+      var visibleDocs = scoredDocs.slice();
+      if (audFilter === "need") visibleDocs = visibleDocs.filter(function (x) { return !x.aud || x.aud.score < 85; });
+      else if (audFilter === "ready") visibleDocs = visibleDocs.filter(function (x) { return x.aud && x.aud.score >= 85; });
+      else if (audFilter === "top") visibleDocs.sort(function (a, b) { return ((b.aud && b.aud.score) || 0) - ((a.aud && a.aud.score) || 0); });
       if (customDlDocs.length) {
         html += '<div class="sub-card" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
           '<span>Terdapat <strong>' + customDlDocs.length + ' perangkat impor/kustom</strong> lintas mapel di Bank Perangkat Semua Mapel.</span>' +
@@ -101,10 +120,12 @@
         html += '<div class="sub-card">Belum ada perangkat ajar tersimpan. Buat di tab Studio RPP+, Impor PDF/DOCX/Excel, atau buka Bank Perangkat Semua Mapel.</div>';
       } else if (!st.documents.length) {
         html += '<div class="sub-card">Belum ada draf Studio RPP+; seluruh perangkat impor tersimpan aman di tab Bank Perangkat Semua Mapel &amp; ikut tercetak di Bundel Supervisi PDF.</div>';
+      } else if (!visibleDocs.length) {
+        html += '<div class="sub-card">Tidak ada modul pada filter audit ini. Pilih <strong>Semua</strong> untuk melihat seluruh koleksi.</div>';
       } else {
         html += '<div class="grid-2">' +
-          st.documents.map(function (d) {
-            var aud = (global.SimModulAiFree && typeof global.SimModulAiFree.auditDraft === "function") ? global.SimModulAiFree.auditDraft(d) : null;
+          visibleDocs.map(function (entry) {
+            var d = entry.doc, aud = entry.aud;
             var audBadge = aud ? '<span class="badge" title="' + S.esc(aud.status) + '" style="background:' + aud.color + '22;color:' + aud.color + ';border:1px solid ' + aud.color + '66;font-weight:800;">Audit ' + aud.score + '/100</span>' : '';
             return '<div class="panel-card">' +
               '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;">' +
@@ -190,6 +211,12 @@
 
     root.querySelectorAll("[data-sub]").forEach(function (b) {
       b.addEventListener("click", function () { ctx.setSubTab(b.getAttribute("data-sub")); });
+    });
+    root.querySelectorAll("[data-aud-flt]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        ctx.auditFilter = b.getAttribute("data-aud-flt") || "all";
+        ctx.render();
+      });
     });
 
     if (sub === "bin" && global.UnifiedBridge) {
@@ -1248,6 +1275,12 @@
     root.querySelectorAll("[data-sub]").forEach(function (b) {
       b.addEventListener("click", function () { ctx.setSubTab(b.getAttribute("data-sub")); });
     });
+    root.querySelectorAll("[data-aud-flt]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        ctx.auditFilter = b.getAttribute("data-aud-flt") || "all";
+        ctx.render();
+      });
+    });
 
     function speakIndo(txt) {
       try {
@@ -1704,6 +1737,12 @@
 
     root.querySelectorAll("[data-sub]").forEach(function (b) {
       b.addEventListener("click", function () { ctx.setSubTab(b.getAttribute("data-sub")); });
+    });
+    root.querySelectorAll("[data-aud-flt]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        ctx.auditFilter = b.getAttribute("data-aud-flt") || "all";
+        ctx.render();
+      });
     });
 
     if (sub === "omr" && global.UnifiedBridge) {

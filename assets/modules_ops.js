@@ -4701,6 +4701,28 @@
             '<button type="button" class="btn-outline btn-sm" id="btnExecOpenStaffAtt">Buka Rekap Presensi QR Guru &rarr;</button>' +
           '</div>';
         })() +
+        (function () {
+          var docs = Array.isArray(st.documents) ? st.documents : [];
+          if (!global.SimModulAiFree || typeof global.SimModulAiFree.auditDraft !== "function") return '';
+          var total = docs.length;
+          var sum = 0, ready = 0;
+          docs.forEach(function (d) {
+            var a = global.SimModulAiFree.auditDraft(d);
+            sum += a.score;
+            if (a.score >= 85) ready++;
+          });
+          var avg = total ? Math.round(sum / total) : 0;
+          var col = !total ? "var(--text-muted)" : (avg >= 85 ? "#10b981" : (avg >= 65 ? "#f59e0b" : "#ef4444"));
+          return '<div class="panel-card" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">' +
+            '<div><h4 style="margin:0 0 3px;">Kesiapan Perangkat Ajar / Modul (Audit Otomatis)</h4>' +
+            '<div style="font-size:0.82rem;color:var(--text-muted);">' +
+            (total
+              ? 'Rata-rata Skor: <strong style="color:' + col + ';">' + avg + '/100</strong> &bull; <strong>' + ready + '</strong> dari <strong>' + total + '</strong> modul Siap Cetak Supervisi (&ge;85).'
+              : 'Belum ada draf perangkat ajar di Studio RPP+. Gunakan tombol <strong>Prompt AI Gratis / Pustaka Template</strong> untuk memulai.') +
+            '</div></div>' +
+            '<button type="button" class="btn-outline btn-sm" id="btnExecOpenRppKoleksi">Tinjau Koleksi &amp; Supervisi &rarr;</button>' +
+          '</div>';
+        })() +
         '<div id="execAnalyticsCharts" class="grid-2" style="margin-bottom:14px;">' +
         '<div class="panel-card"><h4>Grafik Rata-Rata Nilai &amp; Kehadiran per Kelas</h4><div class="chart-card-canvas"><canvas id="chartExecGradesCanvas" height="190" style="display:none;"></canvas><div id="chartExecGradesFallback"></div></div></div>' +
         '<div class="panel-card"><h4>Ringkasan Arus Kas BOS &amp; Komposisi Data</h4><div class="chart-card-canvas"><canvas id="chartExecFinanceCanvas" height="190" style="display:none;"></canvas><div id="chartExecFinanceFallback"></div></div></div>' +
@@ -5336,10 +5358,15 @@
     if (sub === "exec") {
       var em = computeClassMetrics(st.students, st);
       root.querySelector("#btnExecOpenStaffAtt")?.addEventListener("click", function () {
-      if (global.SimQrAddons && typeof global.SimQrAddons.openStaffAttendanceRecapModal === "function") {
-        global.SimQrAddons.openStaffAttendanceRecapModal();
-      }
-    });
+        if (global.SimQrAddons && typeof global.SimQrAddons.openStaffAttendanceRecapModal === "function") {
+          global.SimQrAddons.openStaffAttendanceRecapModal();
+        }
+      });
+      root.querySelector("#btnExecOpenRppKoleksi")?.addEventListener("click", function () {
+        if (typeof global.SimOpenWorkspace === "function") {
+          global.SimOpenWorkspace("rpp", "koleksi", true);
+        }
+      });
     renderAnalyticsWidget(root.querySelector("#chartExecGradesCanvas"), root.querySelector("#chartExecGradesFallback"), {
         key: "execGrades", labels: em.labels.length ? em.labels : ["Kelas"], maxY: 100,
         datasets: [
