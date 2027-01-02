@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.55.0";
-  var APP_BUILD = 130;
+  var APP_VERSION = "3.56.0";
+  var APP_BUILD = 131;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -2512,13 +2512,18 @@
     var schedInfo = (typeof S.getMyDistributedSchedule === "function") ? S.getMyDistributedSchedule() : null;
     var schedTodayCnt = (schedInfo && Array.isArray(schedInfo.today)) ? schedInfo.today.length : 0;
     var revTxt = (global.UnifiedBridge && typeof global.UnifiedBridge.getLastRemoteRev === "function") ? ("Rev #" + (global.UnifiedBridge.getLastRemoteRev() || 0)) : "Mode Lokal";
+    var lastBkIso = "";
+    try { lastBkIso = localStorage.getItem("sim_last_backup_at") || (typeof S.getSecurityMeta === "function" ? (S.getSecurityMeta().lastBackupAt || "") : ""); } catch (e) {}
+    var bkDays = lastBkIso ? Math.floor((Date.now() - new Date(lastBkIso).getTime()) / 86400000) : 99;
+    var bkWarn = !lastBkIso || (isFinite(bkDays) && bkDays >= 7);
+    var bkLabel = bkWarn ? "⚠ Backup >7 hari" : ("Backup: " + String(lastBkIso).slice(0, 10));
     var roleLbl = S.roleDisplayLabel ? S.roleDisplayLabel() : S.getActiveRole();
     var cards = [
       { cls: "is-accent", ws: "waka", kicker: "Jadwal Hari Ini", val: schedTodayCnt ? (schedTodayCnt + " Sesi") : "Lihat Jadwal", sub: (schedInfo && schedInfo.teacherName ? schedInfo.teacherName : roleLbl) + " • " + today },
       { cls: "is-ok", ws: "attendance", kicker: "Presensi Siswa", val: attToday.length ? (hadirCnt + " / " + attToday.length + " H") : "Belum Diisi", sub: stuTotal ? ("Total " + stuTotal + " peserta didik terdaftar") : "Buka modul Presensi & QR" },
       { cls: "is-accent", act: "staffAtt", kicker: "GTK Hadir Hari Ini", val: staffTotal ? (gtkAttToday + " / " + staffTotal + " GTK") : "Data GTK Kosong", sub: gtkAttToday ? (gtkPlgToday + " sudah pulang • Klik rekap QR") : "Klik untuk scan QR Guru / Rekap" },
       { cls: "is-warn", ws: "habits_wali", kicker: "Perlu Tindak Lanjut", val: (agToday + tatibCnt + dispCnt) + " Item", sub: agToday + " agenda • " + tatibCnt + " tatib • " + dispCnt + " disposisi" },
-      { cls: "is-sky", ws: "governance", kicker: "Cloud & Periode Aktif", val: (sch.semester || "Ganjil") + " " + (sch.academicYear || "2026/2027"), sub: revTxt + " • Klik kelola periode/sync" }
+      { cls: bkWarn ? "is-warn" : "is-sky", ws: "governance", kicker: "Cloud & Periode Aktif", val: (sch.semester || "Ganjil") + " " + (sch.academicYear || "2026/2027"), sub: revTxt + " • " + bkLabel }
     ];
     host.innerHTML = cards.map(function (c) {
       return '<div class="ts-card ' + c.cls + '" role="button" tabindex="0" data-ts-ws="' + S.esc(c.ws || "") + '" data-ts-act="' + S.esc(c.act || "") + '">' +

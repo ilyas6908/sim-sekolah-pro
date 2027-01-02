@@ -1,21 +1,21 @@
 {
-  "version": "3.55.0",
-  "build": 130,
+  "version": "3.56.0",
+  "build": 131,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP × 34. SiAdmin BI SMP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2027-01-02",
   "releaseDate": "2027-01-02",
   "highlights": [
-    "**Modal Edit GTK Elegan (Anti-Prompt), Stiker GTK 3×8, WA Belum Scan & KPI Eksekutif (`v3.55.0` / Build `130`)**: (1) Ganti `prompt()` koreksi manual GTK menjadi **modal form HTML modern** (`HADIR / DL / IZIN / SAKIT` + `<input type=\"time\">` Datang/Pulang + catatan); (2) Tombol **`Stiker GTK (3×8)`** (`24 stiker/A4`) di *Data GTK*; (3) Tombol **`WA Belum Scan`** 1-klik di modal *Presensi QR Guru*; (4) Kartu KPI **`Presensi QR Guru / GTK Bulan Ini`** di *Tata Kelola → Dasbor Eksekutif*."
+    "**Navbar Atas 2 Baris + Garis Menyala 4 Warna, Slip Presensi GTK, Sheet `PresensiGTK` & Toast Modern (`v3.56.0` / Build `131`)**: (1) **Navbar atas kini 2 baris rapi & anti-tabrakan logo**: Baris 1 memuat Identitas & Tombol Aksi, Baris 2 memuat seluruh menu utama dalam **kotak menyala garis berjalan 4 warna (`Hijau • Merah • Biru • Kuning`)** adaptif gelap/terang & responsif semua layar; (2) Tombol **`Slip`** (PDF bulanan individual) per baris di modal *Presensi QR Guru*; (3) Sinkron tabel Google Sheets **`PresensiGTK`** (tanpa underscore) di `gas/code.gs` & `gas/split/`; (4) Indikator **`Backup >7 hari`** di strip *Hari Ini di Sekolah* + ganti `alert()` cetak kartu di `store.js` ke **`SimUI.toast()`**."
   ],
   "history": [
     {
-      "version": "3.55.0",
-      "build": 130,
+      "version": "3.56.0",
+      "build": 131,
       "date": "2027-01-02",
-      "notes": "Ganti dialog prompt() koreksi presensi GTK dengan modal HTML #saEditModal (HADIR/DL/IZIN/SAKIT + input time Datang/Pulang + catatan). Tambah openStaffStickerQrPrint() (3x8 = 24 stiker/A4), tombol 'WA Belum Scan' 1-klik, & helper getMonthlySummaryKpi() di src/modules/qr-addons.js. Tambah tombol #btnGtkStickerQr di Data GTK & kartu KPI Presensi QR GTK di Dasbor Eksekutif (assets/modules_ops.js)."
+      "notes": "Ubah header topbar menjadi 2 baris rapi anti-overlap logo/kanan (index.html & app.css) dengan kotak .topbar-glow-rail bergaris menyala berjalan 4 warna (Hijau #10b981, Merah #ef4444, Biru #3b82f6, Kuning #eab308). Tambah printStaffIndividualSlipPdf() + tombol 'Slip' di modal Presensi QR Guru (qr-addons.js), syncPresensiGtkSheet_() tab 'PresensiGTK' + staffAttendance di SIM_GURU_OP_KEYS_/SIM_TAS_OP_KEYS_ (gas/code.gs & gas/split/), indikator pengingat Backup >7 hari di #todaySummaryStrip (app.js), dan ganti alert() di openStudentCardsPrint()/openGtkCardsPrint() ke SimUI.toast() (store.js)."
     },
     {
-      "version": "3.54.0",
+      "version": "3.55.0",
       "build": 125,
       "date": "2027-01-02",
       "notes": "Ganti QR Code dekoratif pada Kartu Pegawai/GTK & openPrintReport() ke QR Code asli buildRealQrSvg (ISO/IEC 18004, quiet zone 4 modul sejati cellSize:4 margin:16, #000000/#ffffff, crispEdges/pixelated). Sederhanakan isi QR Siswa ke 'Nama Lengkap | Kelas' (backward-compatible di parseStudentQrPayload & findStudentByCode) dan isi QR Guru ke 'Nama Lengkap | NIP/Jabatan'. Tonjolkan Nama Lengkap & Kelas di overlay Deteksi Wajah (gate-scanner.js) & Portal Siswa."

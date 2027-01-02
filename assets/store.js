@@ -127,7 +127,7 @@
 
   function defaultState() {
     return {
-      version: "3.55.0",
+      version: "3.56.0",
       build: 53,
       accentTheme: "teal",
       kktpThreshold: 75,
@@ -570,7 +570,7 @@
         }
       });
     }
-    base.version = "3.55.0";
+    base.version = "3.56.0";
     base.build = 61;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "staffAttendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "tatibLetters", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements", "agendas"].forEach(function (colKey) {
@@ -3807,10 +3807,16 @@
   function openStudentCardsPrint(opts) {
     opts = opts || {};
     var stuList = Array.isArray(opts.students) ? opts.students : (state.students || []);
-    if (!stuList.length) { alert("Belum ada data siswa untuk dicetak."); return false; }
+    if (!stuList.length) {
+      if (global.SimUI && typeof global.SimUI.toast === "function") global.SimUI.toast("Data Kosong", "Belum ada data siswa untuk dicetak.", "INFO");
+      return false;
+    }
     var html = buildStudentKtpCardsPrintHtml(stuList, opts);
     var win = window.open("", "_blank", "width=1020,height=840");
-    if (!win) { alert("Izinkan popup browser untuk membuka pratinjau cetak Kartu Pelajar ukuran KTP."); return false; }
+    if (!win) {
+      if (global.SimUI && typeof global.SimUI.toast === "function") global.SimUI.toast("Popup Diblokir", "Izinkan popup browser untuk membuka pratinjau cetak Kartu Pelajar ukuran KTP.", "INFO");
+      return false;
+    }
     win.document.open();
     win.document.write(html);
     win.document.close();
@@ -4076,10 +4082,16 @@
   function openGtkCardsPrint(opts) {
     opts = opts || {};
     var staffList = Array.isArray(opts.staff) ? opts.staff : (state.staff || []);
-    if (!staffList.length) { alert("Belum ada data GTK untuk dicetak."); return false; }
+    if (!staffList.length) {
+      if (global.SimUI && typeof global.SimUI.toast === "function") global.SimUI.toast("Data Kosong", "Belum ada data GTK untuk dicetak.", "INFO");
+      return false;
+    }
     var html = buildGtkKtpCardsPrintHtml(staffList, opts);
     var win = window.open("", "_blank", "width=1020,height=820");
-    if (!win) { alert("Izinkan popup browser untuk membuka pratinjau cetak Kartu Pegawai."); return false; }
+    if (!win) {
+      if (global.SimUI && typeof global.SimUI.toast === "function") global.SimUI.toast("Popup Diblokir", "Izinkan popup browser untuk membuka pratinjau cetak Kartu Pegawai.", "INFO");
+      return false;
+    }
     win.document.open();
     win.document.write(html);
     win.document.close();

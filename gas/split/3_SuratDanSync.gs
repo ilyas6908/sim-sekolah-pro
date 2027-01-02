@@ -515,12 +515,12 @@ var SIM_ADMIN_MASTER_KEYS_ = [
   'alumni', 'bellConfig'
 ];
 var SIM_GURU_OP_KEYS_ = [
-  'documents', 'attendance', 'leaveRequests', 'habits',
+  'documents', 'attendance', 'staffAttendance', 'leaveRequests', 'habits',
   'formativeSessions', 'grades', 'ljkSessions', 'bkPoints',
   'anecdotes', 'journals', 'questions'
 ];
 var SIM_TAS_OP_KEYS_ = [
-  'dispositions', 'outgoingLetters', 'financeEntries', 'sarpras'
+  'staffAttendance', 'dispositions', 'outgoingLetters', 'financeEntries', 'sarpras'
 ];
 
 function mergeSnapRowsByIdGas_(baseArr, incomingArr) {
@@ -546,6 +546,30 @@ function mergeSnapRowsByIdGas_(baseArr, incomingArr) {
     }
   });
   return out;
+}
+
+function syncPresensiGtkSheet_(snap) {
+  var data = (snap && snap.data) ? snap.data : snap;
+  var rows = (data && Array.isArray(data.staffAttendance)) ? data.staffAttendance : [];
+  if (!rows.length) return 0;
+  var cols = ['id', 'date', 'staffId', 'name', 'nip', 'role', 'method', 'status', 'checkInTime', 'checkOutTime', 'note'];
+  var sh = ensureSheet_(ss_(), 'PresensiGTK', cols);
+  var out = rows.slice(0, 5000).map(function (r) {
+    return [
+      String(r.id || ''), String(r.date || ''), String(r.staffId || ''),
+      String(r.name || ''), String(r.nip || ''), String(r.role || ''),
+      String(r.method || ''), String(r.status || 'HADIR'),
+      String(r.checkInTime || ''), String(r.checkOutTime || ''), String(r.note || '')
+    ];
+  });
+  if (sh.getLastRow() > 1) {
+    sh.getRange(2, 1, sh.getLastRow() - 1, cols.length).clearContent();
+  }
+  if (out.length) {
+    sh.getRange(2, 1, out.length, cols.length).setNumberFormat('@').setValues(out);
+  }
+  SpreadsheetApp.flush();
+  return out.length;
 }
 
 function simSnapshotSave_(p, ctx) {
@@ -690,6 +714,7 @@ function simSnapshotSave_(p, ctx) {
     if (p && p.syncNative && isAdmin_(ctx)) {
       try { nativeRes = syncSimMasterToNative_(finalSnap, ctx); } catch (e) {}
     }
+    try { syncPresensiGtkSheet_(finalSnap); } catch (e) {}
     setSetting_('sim_snap_native_merged_rev', getNativeMasterRev_());
     log_(ctx, 'SIM_SNAPSHOT_SYNC', scope + ' rev#' + nextRev + ' (' + chunks.length + ' chunk, ' + finalJson.length + 'B)');
     return {

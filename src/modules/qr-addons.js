@@ -659,6 +659,41 @@
       '<svg viewBox="0 0 396 86" style="width:100%;max-height:92px;display:block;" aria-label="Grafik tren kehadiran GTK">' + bars + '</svg></div>';
   }
 
+  function printStaffIndividualSlipPdf(staff, monthYm) {
+    var store = S();
+    if (!store || !staff || typeof store.openPrintReport !== "function") return;
+    var st = store.getState() || {};
+    var ym = /^\d{4}-\d{2}$/.test(String(monthYm || "")) ? monthYm : store.todayIso().slice(0, 7);
+    var logs = (Array.isArray(st.staffAttendance) ? st.staffAttendance : [])
+      .filter(function (a) { return a && a.staffId === staff.id && String(a.date || "").indexOf(ym) === 0; })
+      .sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+    var totalSec = 0;
+    logs.forEach(function (l) {
+      if (l.status === "DL" || l.status === "IZIN" || l.status === "SAKIT") return;
+      var s1 = hmToSec(l.checkInTime);
+      var s2 = hmToSec(l.checkOutTime);
+      if (s1 >= 0 && s2 > s1) totalSec += (s2 - s1);
+    });
+    var rowsHtml = logs.map(function (l, i) {
+      return '<tr><td>' + (i + 1) + '</td><td>' + esc(l.date) + '</td><td style="text-align:center;">' + esc(l.checkInTime || "-") + '</td><td style="text-align:center;">' + esc(l.checkOutTime || "-") + '</td><td style="text-align:center;"><strong>' + esc(l.status || "HADIR") + '</strong></td><td>' + esc(l.note || l.method || "-") + '</td></tr>';
+    }).join("");
+    var bodyHtml =
+      '<div style="font-size:9.5pt;margin-bottom:10px;line-height:1.5;">' +
+        '<strong>Nama:</strong> ' + esc(staff.name || "-") + ' &nbsp;|&nbsp; <strong>NIP:</strong> ' + esc(staff.nip || "-") + '<br>' +
+        '<strong>Peran / Jabatan:</strong> ' + esc(staff.role || "Guru") + ' &nbsp;|&nbsp; <strong>Periode:</strong> ' + esc(ym) + ' &nbsp;|&nbsp; <strong>Total Durasi:</strong> ' + esc(formatDurationMin(totalSec)) +
+      '</div>' +
+      '<table class="rpt"><thead><tr><th>No</th><th>Tanggal</th><th>Datang</th><th>Pulang</th><th>Status</th><th>Keterangan</th></tr></thead><tbody>' +
+      (rowsHtml || '<tr><td colspan="6" style="text-align:center;padding:12px;">Belum ada catatan presensi pada bulan ' + esc(ym) + '.</td></tr>') +
+      '</tbody></table>';
+    store.openPrintReport({
+      title: "Slip Presensi Bulanan GTK — " + (staff.name || "-") + " (" + ym + ")",
+      docType: "SLIP PRESENSI GTK",
+      signerRole: staff.role || "Guru / GTK",
+      qrPayload: (typeof store.buildStaffQrPayload === "function" ? store.buildStaffQrPayload(staff) : (staff.name + " | " + (staff.nip || staff.role || "GTK"))),
+      bodyHtml: bodyHtml
+    });
+  }
+
   function openStaffAttendanceRecapModal(dateOpt) {
     var store = S();
     if (!store) return;
@@ -689,7 +724,7 @@
           '<td>' + esc(rec && rec.checkInTime ? rec.checkInTime : "-") + '</td>' +
           '<td>' + esc(rec && rec.checkOutTime ? rec.checkOutTime : "-") + '</td>' +
           '<td>' + stBadge + '</td>' +
-          '<td><button type="button" class="btn-outline btn-sm" data-sa-edit="' + esc(g.id) + '" title="Koreksi manual jam datang/pulang atau status Dinas Luar (DL)">Edit</button></td></tr>';
+          '<td><div style="display:flex;gap:4px;flex-wrap:wrap;"><button type="button" class="btn-outline btn-sm" data-sa-edit="' + esc(g.id) + '" title="Koreksi manual jam datang/pulang atau status DL/Izin/Sakit">Edit</button><button type="button" class="btn-outline btn-sm" data-sa-slip="' + esc(g.id) + '" title="Cetak Slip Presensi Bulanan PDF">Slip</button></div></td></tr>';
       }).join("");
 
       var back = document.getElementById("staffAttRecapModal");
@@ -766,6 +801,14 @@
           openStaffEditModal(g, dIso, byId[sid] || null, function () { render(dIso); });
         });
       });
+      back.querySelectorAll("[data-sa-slip]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var sid = btn.getAttribute("data-sa-slip");
+          var g = staffList.find(function (x) { return x.id === sid; });
+          var mVal = (back.querySelector("#saMonthInp") && back.querySelector("#saMonthInp").value) || String(dIso).slice(0, 7);
+          if (g) printStaffIndividualSlipPdf(g, mVal);
+        });
+      });
       back.querySelector("#saOpenScanBtn")?.addEventListener("click", function () {
         close();
         if (global.SimGateScanner && typeof global.SimGateScanner.openGateModal === "function") {
@@ -796,6 +839,7 @@
     findDuplicateStudentsInClass: findDuplicateStudentsInClass,
     openDuplicateNamesModal: openDuplicateNamesModal,
     printMonthlyStaffAttendancePdf: printMonthlyStaffAttendancePdf,
+    printStaffIndividualSlipPdf: printStaffIndividualSlipPdf,
     exportMonthlyStaffAttendanceXlsx: exportMonthlyStaffAttendanceXlsx,
     getMonthlySummaryKpi: getMonthlySummaryKpi,
     openGatePosterPrint: openGatePosterPrint,

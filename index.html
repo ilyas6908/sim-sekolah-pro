@@ -26,83 +26,89 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/app.css?v=3.55.0" />
-  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.55.0" />
+  <link rel="stylesheet" href="assets/app.css?v=3.56.0" />
+  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.56.0" />
 </head>
 <body>
   <header class="topbar">
-    <div class="container topbar-inner">
-      <a class="brand" href="#beranda">
-        <img id="brandLogoImg" class="brand-logo" src="icons/icon-192.png" alt="Logo Sekolah" />
-        <div style="min-width:0;">
-          <span class="brand-title">SIM Sekolah Pro</span>
-          <span id="brandSub" class="brand-sub" title="Klik untuk mengatur identitas sekolah">MULTI-SEKOLAH • ATUR IDENTITAS SEKOLAH</span>
+    <div class="container topbar-inner topbar-two-row">
+      <div class="topbar-row-top">
+        <a class="brand" href="#beranda">
+          <img id="brandLogoImg" class="brand-logo" src="icons/icon-192.png" alt="Logo Sekolah" />
+          <div style="min-width:0;">
+            <span class="brand-title">SIM Sekolah Pro</span>
+            <span id="brandSub" class="brand-sub" title="Klik untuk mengatur identitas sekolah">MULTI-SEKOLAH • ATUR IDENTITAS SEKOLAH</span>
+          </div>
+        </a>
+
+        <div class="topbar-nav-wrap topbar-actions-right">
+          <button id="topbarCmdBtn" class="topbar-cmd-btn" type="button" title="Pencarian Cepat Menu & Siswa (Ctrl+K)" aria-label="Pencarian Cepat Ctrl+K">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <span class="topbar-cmd-label">Cari Cepat</span>
+            <kbd class="topbar-cmd-kbd">Ctrl+K</kbd>
+          </button>
+
+          <button id="themeToggleBtn" class="theme-toggle" type="button" aria-label="Ganti tema terang atau gelap">
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+            <span id="themeToggleLabel">Mode Gelap</span>
+          </button>
+
+          <button id="topbarRoleBadge" class="topbar-role-pill" type="button" data-role="guru" title="Portal Aktif: Guru — Klik untuk ganti portal">
+            <span class="topbar-role-dot" aria-hidden="true"></span>
+            <span id="topbarRoleLabel">Guru</span>
+          </button>
+
+          <button id="topbarGasPill" class="topbar-role-pill" type="button" title="Status Koneksi Endpoint Cloud GAS — Klik untuk buka pengaturan Cloud" style="border-color:rgba(148,163,184,0.38);color:var(--text-muted);background:transparent;">
+            <span id="topbarGasDot" class="topbar-role-dot" style="background:#94a3b8;" aria-hidden="true"></span>
+            <span id="topbarGasLabel">Lokal</span>
+          </button>
+
+          <button id="topbarNotifBtn" class="topbar-notif-btn" type="button" aria-label="Notifikasi Agenda dan Pengumuman" title="Agenda &amp; Pengumuman Sekolah">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span id="topbarNotifBadge" class="topbar-notif-badge" style="display:none;" aria-live="polite">0</span>
+          </button>
+
+          <button id="navOverflowBtn" class="nav-overflow-btn" type="button" aria-label="Menu lainnya">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <span>Lainnya</span>
+          </button>
+
+          <div id="navOverflowMenu" class="nav-overflow-menu" role="menu">
+            <a class="overflow-item" href="#workspace-aktif">Workspace Interaktif</a>
+            <button type="button" class="overflow-item" data-jump-ws="guide">Petunjuk Pemakaian Per Peran</button>
+            <button type="button" class="overflow-item" data-jump-ws="rpp" data-jump-sub="impor">Impor PDF / Excel (Semua Mapel)</button>
+            <a class="overflow-item" href="#portal-akses">Pusat Akses 5 Portal</a>
+            <a class="overflow-item" href="#semua-menu">Katalog 50 Menu</a>
+            <button type="button" class="overflow-item" data-open-drawer="1">Semua Menu (Navigasi Bawah)</button>
+            <a class="overflow-item" href="cloud.html">SmartEdu Cloud GAS &amp; Gemini AI</a>
+            <a class="overflow-item" href="https://siadmin-bi-smp.vercel.app/" target="_blank" rel="noopener">SiAdmin BI SMP (Bahasa Indonesia DL) ↗</a>
+            <a class="overflow-item" href="ujian.html">Portal Ujian Online CBT</a>
+            <a class="overflow-item" href="cek.html">Cek Keaslian Dokumen QR</a>
+            <a class="overflow-item" href="#agenda">Kalender &amp; Agenda</a>
+            <button id="overflowSchoolBtn" class="overflow-item" type="button">Atur Identitas Sekolah</button>
+            <button id="overflowInstallBtn" class="overflow-item" type="button">Instal Aplikasi (PWA)</button>
+            <button id="overflowThemeBtn" class="overflow-item" type="button">Ganti Tema Terang/Gelap</button>
+            <button id="overflowTooltipBtn" class="overflow-item" type="button">Petunjuk Hover Menu: Aktif</button>
+            <button id="overflowSimpleModeBtn" class="overflow-item" type="button">Mode Ringkas Harian: Nonaktif</button>
+            <button id="overflowSemesterBtn" class="overflow-item" type="button">Checklist Siap Semester Baru</button>
+            <button id="overflowPrePrintBtn" class="overflow-item" type="button">Validasi Data Pra-Cetak</button>
+          </div>
         </div>
-      </a>
+      </div>
 
-      <div class="topbar-nav-wrap">
-        <nav class="topbar-primary-links" aria-label="Navigasi utama">
-          <a class="nav-link" href="#workspace-aktif">Workspace</a>
-          <button type="button" class="nav-link" data-jump-ws="guide">Petunjuk</button>
-          <a class="nav-link" href="#portal-akses">5 Portal</a>
-          <a class="nav-link" href="#semua-menu">50 Menu</a>
-          <a class="nav-link" href="ujian.html">Ujian CBT</a>
-          <a class="nav-link" href="cek.html">Cek QR</a>
-          <a class="nav-link" href="cloud.html">Cloud GAS</a>
-          <a class="nav-link" href="https://siadmin-bi-smp.vercel.app/" target="_blank" rel="noopener">SiAdmin BI</a>
-        </nav>
-
-        <button id="topbarCmdBtn" class="topbar-cmd-btn" type="button" title="Pencarian Cepat Menu & Siswa (Ctrl+K)" aria-label="Pencarian Cepat Ctrl+K">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <span class="topbar-cmd-label">Cari Cepat</span>
-          <kbd class="topbar-cmd-kbd">Ctrl+K</kbd>
-        </button>
-
-        <button id="themeToggleBtn" class="theme-toggle" type="button" aria-label="Ganti tema terang atau gelap">
-          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-          <span id="themeToggleLabel">Mode Gelap</span>
-        </button>
-
-        <button id="topbarRoleBadge" class="topbar-role-pill" type="button" data-role="guru" title="Portal Aktif: Guru — Klik untuk ganti portal">
-          <span class="topbar-role-dot" aria-hidden="true"></span>
-          <span id="topbarRoleLabel">Guru</span>
-        </button>
-
-        <button id="topbarGasPill" class="topbar-role-pill" type="button" title="Status Koneksi Endpoint Cloud GAS — Klik untuk buka pengaturan Cloud" style="border-color:rgba(148,163,184,0.38);color:var(--text-muted);background:transparent;">
-          <span id="topbarGasDot" class="topbar-role-dot" style="background:#94a3b8;" aria-hidden="true"></span>
-          <span id="topbarGasLabel">Lokal</span>
-        </button>
-
-        <button id="topbarNotifBtn" class="topbar-notif-btn" type="button" aria-label="Notifikasi Agenda dan Pengumuman" title="Agenda &amp; Pengumuman Sekolah">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-          <span id="topbarNotifBadge" class="topbar-notif-badge" style="display:none;" aria-live="polite">0</span>
-        </button>
-
-        <button id="navOverflowBtn" class="nav-overflow-btn" type="button" aria-label="Menu lainnya">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-          <span>Lainnya</span>
-        </button>
-
-        <div id="navOverflowMenu" class="nav-overflow-menu" role="menu">
-          <a class="overflow-item" href="#workspace-aktif">Workspace Interaktif</a>
-          <button type="button" class="overflow-item" data-jump-ws="guide">Petunjuk Pemakaian Per Peran</button>
-          <button type="button" class="overflow-item" data-jump-ws="rpp" data-jump-sub="impor">Impor PDF / Excel (Semua Mapel)</button>
-          <a class="overflow-item" href="#portal-akses">Pusat Akses 5 Portal</a>
-          <a class="overflow-item" href="#semua-menu">Katalog 50 Menu</a>
-          <button type="button" class="overflow-item" data-open-drawer="1">Semua Menu (Navigasi Bawah)</button>
-          <a class="overflow-item" href="cloud.html">SmartEdu Cloud GAS &amp; Gemini AI</a>
-          <a class="overflow-item" href="https://siadmin-bi-smp.vercel.app/" target="_blank" rel="noopener">SiAdmin BI SMP (Bahasa Indonesia DL) ↗</a>
-          <a class="overflow-item" href="ujian.html">Portal Ujian Online CBT</a>
-          <a class="overflow-item" href="cek.html">Cek Keaslian Dokumen QR</a>
-          <a class="overflow-item" href="#agenda">Kalender &amp; Agenda</a>
-          <button id="overflowSchoolBtn" class="overflow-item" type="button">Atur Identitas Sekolah</button>
-          <button id="overflowInstallBtn" class="overflow-item" type="button">Instal Aplikasi (PWA)</button>
-          <button id="overflowThemeBtn" class="overflow-item" type="button">Ganti Tema Terang/Gelap</button>
-          <button id="overflowTooltipBtn" class="overflow-item" type="button">Petunjuk Hover Menu: Aktif</button>
-          <button id="overflowSimpleModeBtn" class="overflow-item" type="button">Mode Ringkas Harian: Nonaktif</button>
-          <button id="overflowSemesterBtn" class="overflow-item" type="button">Checklist Siap Semester Baru</button>
-          <button id="overflowPrePrintBtn" class="overflow-item" type="button">Validasi Data Pra-Cetak</button>
+      <div class="topbar-row-menu">
+        <div class="topbar-glow-rail">
+          <nav class="topbar-primary-links topbar-primary-glow-inner" aria-label="Navigasi utama">
+            <a class="nav-link" href="#workspace-aktif">Workspace</a>
+            <button type="button" class="nav-link" data-jump-ws="guide">Petunjuk</button>
+            <a class="nav-link" href="#portal-akses">5 Portal</a>
+            <a class="nav-link" href="#semua-menu">50 Menu</a>
+            <a class="nav-link" href="ujian.html">Ujian CBT</a>
+            <a class="nav-link" href="cek.html">Cek QR</a>
+            <a class="nav-link" href="cloud.html">Cloud GAS</a>
+            <a class="nav-link" href="https://siadmin-bi-smp.vercel.app/" target="_blank" rel="noopener">SiAdmin BI</a>
+          </nav>
         </div>
       </div>
     </div>
@@ -338,7 +344,7 @@
     <!-- COMPLETE 50-MENU CATALOG (100% WIRED) -->
     <section id="semua-menu">
       <div class="section-head">
-        <div class="section-kicker">Katalog Lengkap • v3.55.0 Build 130</div>
+        <div class="section-kicker">Katalog Lengkap • v3.56.0 Build 131</div>
         <h2 class="section-title">Semua Menu &amp; Modul SIM Sekolah Pro</h2>
         <p class="section-sub">Klik tombol pada setiap kartu menu untuk langsung membuka workspace fungsionalnya.</p>
       </div>
@@ -746,7 +752,7 @@
       <p><strong id="footerAttribution">SIM Sekolah Pro by Ilyas Auliya Alqarany @2026</strong></p>
       <p id="footerSchoolLine">Platform Multi-Sekolah • Permendikdasmen No. 10 &amp; 13/2025 • BSKAP No. 046/H/KR/2025</p>
       <p id="footerTeacherLine"></p>
-      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.55.0 • Build 130</span> • Cek Update</button></p>
+      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.56.0 • Build 131</span> • Cek Update</button></p>
     </div>
   </footer>
   </div>
@@ -756,7 +762,7 @@
 
   <div id="updateToast" class="update-toast" role="status" aria-live="polite">
     <div class="update-toast-head">
-      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.55.0</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
+      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.56.0</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
       <button id="updateToastCloseBtn" class="wa-close-btn" type="button">&times;</button>
     </div>
     <div id="updateToastMsg" style="font-size:0.82rem;color:var(--text-muted);"></div>
@@ -873,9 +879,9 @@
   <script src="assets/pro-addons.js"></script>
   <script src="lib/jsqr.min.js"></script>
   <script src="assets/gate-scanner.js"></script>
-  <script src="src/modules/qr-addons.js?v=3.55.0"></script>
-  <script src="src/modules/ux-addons.js?v=3.55.0"></script>
-  <script src="assets/update-notifier.js?v=3.55.0" data-app-name="SIM Sekolah Pro" data-version="3.55.0" data-build="130" data-version-url="version.json" data-storage-key="sim_pro_upd_seen_v1"></script>
+  <script src="src/modules/qr-addons.js?v=3.56.0"></script>
+  <script src="src/modules/ux-addons.js?v=3.56.0"></script>
+  <script src="assets/update-notifier.js?v=3.56.0" data-app-name="SIM Sekolah Pro" data-version="3.56.0" data-build="131" data-version-url="version.json" data-storage-key="sim_pro_upd_seen_v1"></script>
   <script src="assets/app.js"></script>
 </body>
 </html>

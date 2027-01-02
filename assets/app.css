@@ -3834,3 +3834,143 @@ footer { margin-top: 24px; border-top: 1px solid var(--border); padding: 24px 0 
 @media (max-width: 640px) {
   .ux-check-row { flex-direction: column; align-items: stretch; }
 }
+
+/* ============================================================================
+ * NAVBAR ATAS 2 BARIS + KOTAK MENYALA GARIS BERJALAN (HIJAU • MERAH • BIRU • KUNING)
+ * ============================================================================ */
+@property --nav-glow-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes navGlowSpin {
+  to { --nav-glow-angle: 360deg; }
+}
+.topbar-inner.topbar-two-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 9px 0 10px;
+}
+.topbar-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  width: 100%;
+}
+.topbar-row-top .brand {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 460px;
+}
+.topbar-actions-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  position: relative;
+}
+.topbar-row-menu {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+}
+.topbar-glow-rail {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+  border-radius: 15px;
+  padding: 2.2px;
+  background: conic-gradient(
+    from var(--nav-glow-angle),
+    #10b981 0deg,
+    #22c55e 45deg,
+    #ef4444 95deg,
+    #f97316 140deg,
+    #3b82f6 195deg,
+    #06b6d4 245deg,
+    #eab308 300deg,
+    #facc15 330deg,
+    #10b981 360deg
+  );
+  animation: navGlowSpin 4.5s linear infinite;
+  box-shadow:
+    0 0 14px rgba(16, 185, 129, 0.28),
+    0 0 18px rgba(59, 130, 246, 0.22),
+    0 4px 16px rgba(0, 0, 0, 0.16);
+}
+.topbar-glow-rail::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 17px;
+  background: inherit;
+  filter: blur(8px);
+  opacity: 0.42;
+  z-index: -1;
+  pointer-events: none;
+}
+.topbar-primary-glow-inner {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 12.8px;
+  background: color-mix(in srgb, var(--bg-elevated, #0b1416) 94%, #020617);
+  backdrop-filter: blur(12px);
+  overflow-x: auto;
+  scrollbar-width: none;
+  max-width: 100%;
+}
+.topbar-primary-glow-inner::-webkit-scrollbar {
+  display: none;
+}
+[data-theme="light"] .topbar-primary-glow-inner {
+  background: rgba(255, 255, 255, 0.96);
+}
+.topbar-primary-glow-inner .nav-link {
+  padding: 6px 12px;
+  border-radius: 9px;
+  font-size: 0.81rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.16s ease, box-shadow 0.18s ease;
+}
+.topbar-primary-glow-inner .nav-link:hover {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+  transform: translateY(-1px);
+}
+.topbar-primary-glow-inner .nav-link.is-active {
+  background: linear-gradient(120deg, rgba(16, 185, 129, 0.2), rgba(59, 130, 246, 0.2));
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+@media (max-width: 960px) {
+  .topbar-primary-links.topbar-primary-glow-inner {
+    display: flex !important;
+    justify-content: flex-start;
+  }
+  .topbar-cmd-kbd, .topbar-cmd-label { display: none; }
+}
+@media (max-width: 640px) {
+  .topbar-inner.topbar-two-row { gap: 6px; padding: 7px 0 8px; }
+  .topbar-row-top { gap: 6px; }
+  .topbar-actions-right { gap: 4px; }
+  #topbarGasPill { display: none; }
+  .topbar-glow-rail { width: 100%; border-radius: 13px; }
+  .topbar-primary-glow-inner { width: 100%; border-radius: 10.8px; padding: 3px 6px; }
+  .topbar-primary-glow-inner .nav-link { padding: 5px 9px; font-size: 0.74rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .topbar-glow-rail { animation: none; }
+}
