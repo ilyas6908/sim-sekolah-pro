@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.64.0";
-  var APP_BUILD = 139;
+  var APP_VERSION = "3.65.0";
+  var APP_BUILD = 140;
   try {
     var savedGlow = localStorage.getItem("sim_nav_glow_mode_v1");
     if (savedGlow === "calm" || savedGlow === "normal" || savedGlow === "vivid") {
