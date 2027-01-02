@@ -1,6 +1,6 @@
 # Petunjuk Penggunaan Lengkap — SIM Sekolah Pro
 
-> **Versi Dokumen:** `v3.56.0` • **Build:** `131` • **Diperbarui:** `2027-01-02`  
+> **Versi Dokumen:** `v3.57.0` • **Build:** `132` • **Diperbarui:** `2027-01-02`  
 > **URL Aplikasi Live:** <https://sim-sekolah-pro.vercel.app>  
 > **Repositori GitHub:** <https://github.com/ilyas6908/sim-sekolah-pro>  
 > **Aplikasi Terafiliasi:**
@@ -251,6 +251,7 @@ Untuk menghindari copy-paste terpotong di Apps Script, gunakan 4 file ringan di 
 
 | Versi | Build | Tanggal | Pembaruan Utama |
 | :--- | :---: | :---: | :--- |
+| **`v3.57.0`** | `132` | 2027-01-02 | **Navbar Glow 4 Warna di Halaman Pendamping, Slip Massal GTK & Nol `alert()`:** `cloud.html`, `cek.html`, & `ujian.html` memakai navbar 2 baris bergaris menyala 4 warna (`Hijau • Merah • Biru • Kuning`); dicatat sebagai **Pilar 11b `PAKETAPLIKASI.MD`**; tambah **`Slip Massal`** PDF multi-halaman GTK & bersihkan sisa `alert()` ke **`SimUI.toast()`**. |
 | **`v3.56.0`** | `131` | 2027-01-02 | **Navbar Atas 2 Baris + Garis Menyala 4 Warna, Slip GTK, Sheet `PresensiGTK` & Toast Modern:** Baris 1 = Brand & Tombol Aksi (anti-tabrakan logo & anti-terpotong kanan), Baris 2 = Menu Utama dalam **kotak menyala garis berjalan (`Hijau • Merah • Biru • Kuning`)**; tambah tombol **`Slip`** PDF bulanan individual per guru, tab Google Sheets **`PresensiGTK`**, pengingat **`Backup >7 hari`**, & ganti `alert()` cetak kartu ke `SimUI.toast()`. |
 | **`v3.55.0`** | `130` | 2027-01-02 | **Modal Edit GTK Elegan, Stiker GTK 3×8, WA Belum Scan & KPI Eksekutif:** ganti `prompt()` koreksi GTK ke modal form HTML (`HADIR/DL/IZIN/SAKIT` + `time`), tambah **`Stiker GTK (3×8)`**, tombol **`WA Belum Scan`** 1-klik, & kartu KPI **Presensi QR GTK Bulan Ini** di *Dasbor Eksekutif*. |
 | **`v3.54.0`** | `129` | 2027-01-02 | **Jam Pulang GTK Sen–Kam/Jumat, Grafik Tren 6 Bulan, Koreksi Manual `DL` & Stiker QR 3×8:** tambah input **`Jam Masuk`**, **`Jam Pulang Sen–Kam`**, & **`Jam Pulang Jumat`** di *Identitas Sekolah*, **grafik SVG tren 6 bulan** & tombol **`Edit`** (Datang/Pulang/`DL`) di *Presensi QR Guru*, serta **`Stiker QR (3×8)`** (`24 stiker/A4`) di *Siswa & Buku Induk*. |

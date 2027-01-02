@@ -18,17 +18,34 @@
   <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png">
   <style>
+    @property --nav-glow-angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+    @keyframes navGlowSpin { to { --nav-glow-angle: 360deg; } }
     .hidden { display: none !important; }
     .pro-cloud-bar {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 8px 16px; background: #0f172a; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif;
+      display: flex; flex-direction: column; align-items: stretch; gap: 8px;
+      padding: 8px 16px 10px; background: #0b1416; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif;
       font-size: 13px; border-bottom: 1px solid #1e293b;
     }
-    .pro-cloud-bar a {
-      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px;
-      background: #0d6e66; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 12.5px;
+    .pro-cloud-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .pro-cloud-rail-wrap { display: flex; justify-content: center; width: 100%; }
+    .pro-cloud-glow-rail {
+      position: relative; display: inline-flex; max-width: 100%; border-radius: 13px; padding: 2px;
+      background: conic-gradient(from var(--nav-glow-angle), #10b981 0deg, #22c55e 45deg, #ef4444 95deg, #f97316 140deg, #3b82f6 195deg, #06b6d4 245deg, #eab308 300deg, #10b981 360deg);
+      animation: navGlowSpin 4.5s linear infinite;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.28), 0 0 16px rgba(59, 130, 246, 0.22);
     }
-    .pro-cloud-bar a:hover { opacity: 0.92; }
+    .pro-cloud-glow-inner {
+      display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 11px;
+      background: rgba(11, 20, 22, 0.96); overflow-x: auto; scrollbar-width: none;
+    }
+    .pro-cloud-glow-inner::-webkit-scrollbar { display: none; }
+    .pro-cloud-bar a {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 8px;
+      background: rgba(255,255,255,0.06); color: #f8fafc; text-decoration: none; font-weight: 700; font-size: 12px; white-space: nowrap;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+    .pro-cloud-bar a:hover { background: rgba(16, 185, 129, 0.24); color: #5eead4; }
+    @media (prefers-reduced-motion: reduce) { .pro-cloud-glow-rail { animation: none; } }
   </style>
   <script>
     window.__seBootErrors = [];
@@ -36,14 +53,22 @@
       if (window.__seBootErrors.indexOf(p) === -1) window.__seBootErrors.push(p);
     };
   </script>
-  <link rel="stylesheet" href="src/app.css?v=3.56.0" onerror="__seAssetErr('src/app.css')">
+  <link rel="stylesheet" href="src/app.css?v=3.57.0" onerror="__seAssetErr('src/app.css')">
 </head>
 <body>
   <div class="pro-cloud-bar">
-    <span><strong>SIM Sekolah Pro v3.56.0</strong> • Mode Cloud Google Apps Script &amp; Generator Gemini AI</span>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-      <a id="cloudBarSiAdminLink" href="https://siadmin-bi-smp.vercel.app/" target="_blank" rel="noopener">SiAdmin BI SMP ↗</a>
-      <a href="index.html">&larr; Kembali ke Beranda SIM Sekolah Pro</a>
+    <div class="pro-cloud-top">
+      <span><strong>SIM Sekolah Pro v3.57.0</strong> • Mode Cloud Google Apps Script &amp; Generator Gemini AI</span>
+    </div>
+    <div class="pro-cloud-rail-wrap">
+      <div class="pro-cloud-glow-rail">
+        <div class="pro-cloud-glow-inner">
+          <a href="index.html">&larr; Beranda SIM</a>
+          <a href="ujian.html">Portal CBT</a>
+          <a href="cek.html">Cek QR</a>
+          <a id="cloudBarSiAdminLink" href="https://siadmin-bi-smp.vercel.app/" target="_blank" rel="noopener">SiAdmin BI SMP ↗</a>
+        </div>
+      </div>
     </div>
   </div>
   <div id="root"></div>
@@ -115,22 +140,22 @@
     })();
   </script>
 
-  <script defer src="src/core/storage-idb.js?v=3.56.0" onerror="__seAssetErr('src/core/storage-idb.js')"></script>
-  <script defer src="src/core/api-bridge.js?v=3.56.0" onerror="__seAssetErr('src/core/api-bridge.js')"></script>
-  <script defer src="src/core/ui-kit.js?v=3.56.0" onerror="__seAssetErr('src/core/ui-kit.js')"></script>
-  <script defer src="src/modules/analisis-km.js?v=3.56.0" onerror="__seAssetErr('src/modules/analisis-km.js')"></script>
-  <script defer src="src/modules/ljk-omr.js?v=3.56.0" onerror="__seAssetErr('src/modules/ljk-omr.js')"></script>
-  <script defer src="src/modules/ljk-ui.js?v=3.56.0" onerror="__seAssetErr('src/modules/ljk-ui.js')"></script>
-  <script defer src="src/modules/kurikulum-bin-dl.js?v=3.56.0" onerror="__seAssetErr('src/modules/kurikulum-bin-dl.js')"></script>
-  <script defer src="src/modules/kurikulum-lintas-mapel-dl.js?v=3.56.0" onerror="__seAssetErr('src/modules/kurikulum-lintas-mapel-dl.js')"></script>
-  <script defer src="src/modules/perangkat-importer.js?v=3.56.0" onerror="__seAssetErr('src/modules/perangkat-importer.js')"></script>
-  <script defer src="src/modules/prota-promes-engine.js?v=3.56.0" onerror="__seAssetErr('src/modules/prota-promes-engine.js')"></script>
-  <script defer src="src/modules/kurikulum-semua-mapel-dl.js?v=3.56.0" onerror="__seAssetErr('src/modules/kurikulum-semua-mapel-dl.js')"></script>
-  <script defer src="src/modules/bin-deeplearning.js?v=3.56.0" onerror="__seAssetErr('src/modules/bin-deeplearning.js')"></script>
-  <script defer src="src/modules/surat-resmi.js?v=3.56.0" onerror="__seAssetErr('src/modules/surat-resmi.js')"></script>
-  <script defer src="src/modules/smartedu-views.js?v=3.56.0" onerror="__seAssetErr('src/modules/smartedu-views.js')"></script>
-  <script defer src="src/main.js?v=3.56.0" onerror="__seAssetErr('src/main.js')"></script>
-  <script defer src="assets/update-notifier.js?v=3.56.0" data-app-name="SIM Sekolah Pro Cloud" data-version="3.56.0" data-build="131" data-version-url="version.json" data-storage-key="sim_pro_upd_seen_v1"></script>
+  <script defer src="src/core/storage-idb.js?v=3.57.0" onerror="__seAssetErr('src/core/storage-idb.js')"></script>
+  <script defer src="src/core/api-bridge.js?v=3.57.0" onerror="__seAssetErr('src/core/api-bridge.js')"></script>
+  <script defer src="src/core/ui-kit.js?v=3.57.0" onerror="__seAssetErr('src/core/ui-kit.js')"></script>
+  <script defer src="src/modules/analisis-km.js?v=3.57.0" onerror="__seAssetErr('src/modules/analisis-km.js')"></script>
+  <script defer src="src/modules/ljk-omr.js?v=3.57.0" onerror="__seAssetErr('src/modules/ljk-omr.js')"></script>
+  <script defer src="src/modules/ljk-ui.js?v=3.57.0" onerror="__seAssetErr('src/modules/ljk-ui.js')"></script>
+  <script defer src="src/modules/kurikulum-bin-dl.js?v=3.57.0" onerror="__seAssetErr('src/modules/kurikulum-bin-dl.js')"></script>
+  <script defer src="src/modules/kurikulum-lintas-mapel-dl.js?v=3.57.0" onerror="__seAssetErr('src/modules/kurikulum-lintas-mapel-dl.js')"></script>
+  <script defer src="src/modules/perangkat-importer.js?v=3.57.0" onerror="__seAssetErr('src/modules/perangkat-importer.js')"></script>
+  <script defer src="src/modules/prota-promes-engine.js?v=3.57.0" onerror="__seAssetErr('src/modules/prota-promes-engine.js')"></script>
+  <script defer src="src/modules/kurikulum-semua-mapel-dl.js?v=3.57.0" onerror="__seAssetErr('src/modules/kurikulum-semua-mapel-dl.js')"></script>
+  <script defer src="src/modules/bin-deeplearning.js?v=3.57.0" onerror="__seAssetErr('src/modules/bin-deeplearning.js')"></script>
+  <script defer src="src/modules/surat-resmi.js?v=3.57.0" onerror="__seAssetErr('src/modules/surat-resmi.js')"></script>
+  <script defer src="src/modules/smartedu-views.js?v=3.57.0" onerror="__seAssetErr('src/modules/smartedu-views.js')"></script>
+  <script defer src="src/main.js?v=3.57.0" onerror="__seAssetErr('src/main.js')"></script>
+  <script defer src="assets/update-notifier.js?v=3.57.0" data-app-name="SIM Sekolah Pro Cloud" data-version="3.57.0" data-build="132" data-version-url="version.json" data-storage-key="sim_pro_upd_seen_v1"></script>
   <script>
     (function () {
       try {

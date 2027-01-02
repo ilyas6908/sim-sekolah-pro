@@ -694,6 +694,59 @@
     });
   }
 
+  function printAllStaffSlipsPdf(monthYm) {
+    var store = S();
+    if (!store) return false;
+    var st = store.getState() || {};
+    var sc = st.school || {};
+    var staffList = Array.isArray(st.staff) ? st.staff : [];
+    if (!staffList.length) { toast("Data GTK Kosong", "Tambahkan data GTK terlebih dahulu.", "INFO"); return false; }
+    var ym = /^\d{4}-\d{2}$/.test(String(monthYm || "")) ? monthYm : store.todayIso().slice(0, 7);
+    var schoolName = sc.schoolName || "Sekolah";
+    var yr = new Date().getFullYear();
+    var pages = staffList.map(function (staff, sIdx) {
+      var logs = (Array.isArray(st.staffAttendance) ? st.staffAttendance : [])
+        .filter(function (a) { return a && a.staffId === staff.id && String(a.date || "").indexOf(ym) === 0; })
+        .sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+      var totalSec = 0;
+      logs.forEach(function (l) {
+        if (l.status === "DL" || l.status === "IZIN" || l.status === "SAKIT") return;
+        var s1 = hmToSec(l.checkInTime);
+        var s2 = hmToSec(l.checkOutTime);
+        if (s1 >= 0 && s2 > s1) totalSec += (s2 - s1);
+      });
+      var rowsHtml = logs.map(function (l, i) {
+        return '<tr><td>' + (i + 1) + '</td><td>' + esc(l.date) + '</td><td style="text-align:center;">' + esc(l.checkInTime || "-") + '</td><td style="text-align:center;">' + esc(l.checkOutTime || "-") + '</td><td style="text-align:center;"><strong>' + esc(l.status || "HADIR") + '</strong></td><td>' + esc(l.note || l.method || "-") + '</td></tr>';
+      }).join("");
+      var qrPayload = typeof store.buildStaffQrPayload === "function" ? store.buildStaffQrPayload(staff) : (staff.name + " | " + (staff.nip || staff.role || "GTK"));
+      var qrSvg = typeof store.buildRealQrSvg === "function" ? store.buildRealQrSvg(qrPayload, 64) : "";
+      return '<section class="slip-page">' +
+        '<div class="hdr"><h2>' + esc(schoolName) + '</h2><p>SLIP PRESENSI BULANAN GTK &bull; PERIODE ' + esc(ym) + ' (' + (sIdx + 1) + '/' + staffList.length + ')</p></div>' +
+        '<div class="meta"><div><strong>Nama:</strong> ' + esc(staff.name || "-") + ' &nbsp;|&nbsp; <strong>NIP:</strong> ' + esc(staff.nip || "-") + '<br><strong>Jabatan:</strong> ' + esc(staff.role || "Guru") + ' &nbsp;|&nbsp; <strong>Total Durasi:</strong> ' + esc(formatDurationMin(totalSec)) + '</div><div class="qr">' + qrSvg + '</div></div>' +
+        '<table><thead><tr><th>No</th><th>Tanggal</th><th>Datang</th><th>Pulang</th><th>Status</th><th>Keterangan</th></tr></thead><tbody>' +
+        (rowsHtml || '<tr><td colspan="6" style="text-align:center;padding:12px;">Belum ada catatan presensi pada bulan ' + esc(ym) + '.</td></tr>') +
+        '</tbody></table>' +
+        '<div class="sig"><div>Mengetahui,<br>Kepala ' + esc(schoolName) + '<br><br><br><strong><u>' + esc(sc.principalName || "Kepala Sekolah") + '</u></strong><br>NIP. ' + esc(sc.principalNip || "-") + '</div><div>' + esc(sc.schoolCity || "Kota") + ', ' + esc(store.todayIso()) + '<br>' + esc(staff.role || "Guru / GTK") + '<br><br><br><strong><u>' + esc(staff.name || "-") + '</u></strong><br>NIP. ' + esc(staff.nip || "-") + '</div></div>' +
+        '<div class="foot"><span>SIM ' + esc(schoolName) + ' Pro by Ilyas Auliya Alqarany @' + yr + '</span><span>Slip ' + (sIdx + 1) + ' / ' + staffList.length + '</span></div>' +
+      '</section>';
+    });
+    var html = '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Slip Presensi Massal GTK (' + esc(ym) + ')</title>' +
+      '<style>@page{size:A4 portrait;margin:12mm}*{box-sizing:border-box}body{margin:0;font-family:"Plus Jakarta Sans",Arial,sans-serif;background:#e2e8f0;color:#0f172a;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      '.bar{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:9px 14px;background:#0f172a;color:#fff;font-size:13px}.bar button{background:#14b8a6;color:#042f2e;border:none;border-radius:7px;padding:6px 12px;font-weight:800;cursor:pointer}' +
+      '.slip-page{width:186mm;min-height:260mm;margin:12px auto;background:#fff;padding:12mm;page-break-after:always;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 8px 24px rgba(15,23,42,.15)}' +
+      '.slip-page:last-child{page-break-after:auto}.hdr{text-align:center;border-bottom:3px double #0d6e66;padding-bottom:6px;margin-bottom:10px}.hdr h2{margin:0;color:#0d6e66;font-size:15pt}.hdr p{margin:3px 0 0;font-size:9pt;font-weight:700;color:#475569}' +
+      '.meta{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:9.5pt;margin-bottom:10px;line-height:1.55}.qr svg{width:16mm;height:16mm;display:block;shape-rendering:crispEdges}' +
+      'table{width:100%;border-collapse:collapse;font-size:8.6pt;margin-bottom:14px}th,td{border:1px solid #cbd5e1;padding:5px 7px}th{background:#f0fdfa;color:#0d6e66}' +
+      '.sig{display:flex;justify-content:space-between;font-size:9pt;margin-top:auto;padding-top:16px}.foot{display:flex;justify-content:space-between;font-size:7.5pt;color:#64748b;border-top:1px solid #e2e8f0;padding-top:6px;margin-top:14px}' +
+      '@media print{body{background:#fff}.bar{display:none}.slip-page{margin:0;box-shadow:none;width:100%;min-height:270mm}}</style></head><body>' +
+      '<div class="bar"><span>Slip Presensi Massal: ' + staffList.length + ' GTK • Bulan ' + esc(ym) + '</span><button onclick="window.print()">Cetak / Simpan PDF Semua Slip</button></div>' +
+      pages.join("") + '</body></html>';
+    var win = window.open("", "_blank", "width=960,height=860");
+    if (!win) { toast("Popup Diblokir", "Izinkan popup browser untuk membuka Slip Massal GTK.", "INFO"); return false; }
+    win.document.open(); win.document.write(html); win.document.close();
+    return true;
+  }
+
   function openStaffAttendanceRecapModal(dateOpt) {
     var store = S();
     if (!store) return;
@@ -748,6 +801,7 @@
             '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
               '<button type="button" class="btn-primary btn-sm" id="saOpenScanBtn">Kamera Scan QR</button>' +
               '<button type="button" class="btn-outline btn-sm" id="saPrintMonthBtn">PDF Bulanan</button>' +
+              '<button type="button" class="btn-outline btn-sm" id="saSlipAllBtn">Slip Massal</button>' +
               '<button type="button" class="btn-outline btn-sm" id="saXlsxMonthBtn">Excel Bulanan</button>' +
               '<button type="button" class="btn-outline btn-sm" id="saPosterBtn">Poster Gerbang</button>' +
               '<button type="button" class="btn-outline btn-sm" id="saWaAbsentBtn">WA Belum Scan</button>' +
@@ -776,6 +830,10 @@
       back.querySelector("#saPrintMonthBtn")?.addEventListener("click", function () {
         var mVal = (back.querySelector("#saMonthInp") && back.querySelector("#saMonthInp").value) || String(dIso).slice(0, 7);
         printMonthlyStaffAttendancePdf(mVal);
+      });
+      back.querySelector("#saSlipAllBtn")?.addEventListener("click", function () {
+        var mVal = (back.querySelector("#saMonthInp") && back.querySelector("#saMonthInp").value) || String(dIso).slice(0, 7);
+        printAllStaffSlipsPdf(mVal);
       });
       back.querySelector("#saXlsxMonthBtn")?.addEventListener("click", function () {
         var mVal = (back.querySelector("#saMonthInp") && back.querySelector("#saMonthInp").value) || String(dIso).slice(0, 7);
@@ -840,6 +898,7 @@
     openDuplicateNamesModal: openDuplicateNamesModal,
     printMonthlyStaffAttendancePdf: printMonthlyStaffAttendancePdf,
     printStaffIndividualSlipPdf: printStaffIndividualSlipPdf,
+    printAllStaffSlipsPdf: printAllStaffSlipsPdf,
     exportMonthlyStaffAttendanceXlsx: exportMonthlyStaffAttendanceXlsx,
     getMonthlySummaryKpi: getMonthlySummaryKpi,
     openGatePosterPrint: openGatePosterPrint,

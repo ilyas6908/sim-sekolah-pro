@@ -29,17 +29,38 @@
   .num.flag{background:#fef3c7;border-color:#d97706;color:#92400e}
   .num.cur{outline:2px solid #0f172a}
   .hide{display:none}
+  @property --nav-glow-angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+  @keyframes navGlowSpin { to { --nav-glow-angle: 360deg; } }
+  .cbt-top { display:flex; flex-direction:column; gap:8px; align-items:center; margin-bottom:14px; }
+  .cbt-glow-rail {
+    position:relative; display:inline-flex; max-width:100%; border-radius:14px; padding:2px;
+    background:conic-gradient(from var(--nav-glow-angle), #10b981 0deg, #22c55e 45deg, #ef4444 95deg, #f97316 140deg, #3b82f6 195deg, #06b6d4 245deg, #eab308 300deg, #10b981 360deg);
+    animation:navGlowSpin 4.5s linear infinite;
+    box-shadow:0 0 12px rgba(16,185,129,.25), 0 0 16px rgba(59,130,246,.2);
+  }
+  .cbt-glow-inner { display:flex; gap:6px; align-items:center; padding:4px 8px; border-radius:12px; background:#fff; overflow-x:auto; scrollbar-width:none; }
+  .cbt-glow-inner::-webkit-scrollbar { display:none; }
+  .cbt-glow-inner a { text-decoration:none; font-weight:700; font-size:.82rem; color:var(--txt); padding:5px 11px; border-radius:8px; white-space:nowrap; }
+  .cbt-glow-inner a:hover, .cbt-glow-inner a.is-active { background:#e6f4f2; color:var(--pri); }
+  @media (prefers-reduced-motion: reduce) { .cbt-glow-rail { animation:none; } }
   .foot{text-align:center;color:var(--mut);font-size:.8rem;margin-top:18px}
 </style>
 </head>
 <body oncontextmenu="return false">
 <div class="wrap">
-  <div id="loader" class="card">
-    <div class="row" style="justify-content:space-between;margin-bottom:6px;">
-      <span class="pill">Portal Ujian Online CBT • SIM Sekolah Pro v3.37.1</span>
-      <a href="index.html" class="btn btn-out" style="padding:7px 12px;font-size:.82rem;text-decoration:none;">Beranda SIM Sekolah</a>
+  <div class="cbt-top">
+    <span class="pill">Portal Ujian Online CBT • SIM Sekolah Pro v3.57.0 • Build 132</span>
+    <div class="cbt-glow-rail">
+      <nav class="cbt-glow-inner" aria-label="Navigasi CBT">
+        <a href="index.html">Beranda</a>
+        <a href="ujian.html" class="is-active">Portal CBT</a>
+        <a href="cek.html">Cek QR</a>
+        <a href="cloud.html">Cloud GAS</a>
+      </nav>
     </div>
-    <h1 style="margin-top:8px">Muat Paket Soal Ujian</h1>
+  </div>
+  <div id="loader" class="card">
+    <h1 style="margin-top:2px">Muat Paket Soal Ujian</h1>
     <p class="mut">Unggah file <strong>.cbt.json</strong> yang dibagikan guru Anda atau muat paket ujian yang baru dibuat dari Bank Soal web.</p>
     <input type="file" id="pkgFile" accept=".json,.cbt.json">
     <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
@@ -98,7 +119,7 @@
     </div>
     <textarea id="resBox" rows="4" readonly style="margin-top:12px;font-family:monospace;font-size:.82rem"></textarea>
   </div>
-  <div class="foot">SIM Sekolah Pro by Ilyas Auliya Alqarany @2026 • Portal Ujian Online (CBT)</div>
+  <div class="foot">SIM Sekolah Pro by Ilyas Auliya Alqarany @2027 • v3.57.0 • Build 132 • Portal Ujian Online (CBT)</div>
 </div>
 <script>
 let PKG = null, timerId = null, lastPayload = '';

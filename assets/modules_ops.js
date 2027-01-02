@@ -5,7 +5,7 @@
   function ico(n, s) { return global.SimIcons ? global.SimIcons.get(n, s || 16) : ""; }
   function ui() {
     return global.SimUI || {
-      toast: function (t, m) { if (typeof alert === "function") alert(t + (m ? "\n" + m : "")); },
+      toast: function (t, m) { if (global.console && console.info) console.info("[SIM]", t, m || ""); },
       confirm: function (t, m, cb) { if (typeof confirm !== "function" || confirm(m || t)) cb(); },
       openEditModal: null
     };

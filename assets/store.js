@@ -127,7 +127,7 @@
 
   function defaultState() {
     return {
-      version: "3.56.0",
+      version: "3.57.0",
       build: 53,
       accentTheme: "teal",
       kktpThreshold: 75,
@@ -570,7 +570,7 @@
         }
       });
     }
-    base.version = "3.56.0";
+    base.version = "3.57.0";
     base.build = 61;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "staffAttendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "tatibLetters", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements", "agendas"].forEach(function (colKey) {
@@ -4174,7 +4174,10 @@
       }).join("") + "</tbody></table>";
     }
     var win = window.open("", "_blank", "width=980,height=800");
-    if (!win) { alert("Izinkan popup browser untuk membuka pratinjau cetak PDF."); return; }
+    if (!win) {
+      if (global.SimUI && typeof global.SimUI.toast === "function") global.SimUI.toast("Popup Diblokir", "Izinkan popup browser untuk membuka pratinjau cetak PDF.", "INFO");
+      return;
+    }
     var docTitleClean = sanitizeDocFilename(opts.title || opts.docType || "Dokumen Resmi", "Dokumen_Resmi");
     var docHtml = '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(docTitleClean) + '</title>' +
       '<style id="simPrintPageCss">@page{size:' + initPageSize + ';margin:14mm}</style>' +
