@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.53.0";
-  var APP_BUILD = 128;
+  var APP_VERSION = "3.54.0";
+  var APP_BUILD = 129;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -1245,6 +1245,9 @@
     var inpPrinNip = document.getElementById("inputPrincipalNip");
     var inpAcadYr = document.getElementById("inputAcademicYear");
     var inpSem = document.getElementById("inputSemester");
+    var inpStartHm = document.getElementById("inputSchoolStartHm");
+    var inpEndHm = document.getElementById("inputSchoolEndHm");
+    var inpEndFriHm = document.getElementById("inputSchoolEndFriHm");
     var tActiveRec = typeof S.getActiveTeacherRecord === "function" ? S.getActiveTeacherRecord() : null;
     if (inpSchool) { inpSchool.value = sc.schoolName || ""; inpSchool.readOnly = isLocked; }
     if (inpNpsn) { inpNpsn.value = sc.npsn || ""; inpNpsn.readOnly = isLocked; }
@@ -1257,6 +1260,9 @@
     if (inpPrinNip) { inpPrinNip.value = sc.principalNip || ""; inpPrinNip.readOnly = isLocked; }
     if (inpAcadYr) { inpAcadYr.value = sc.academicYear || "2026/2027"; inpAcadYr.readOnly = isLocked; }
     if (inpSem) { inpSem.value = S.normalizeSemester ? S.normalizeSemester(sc.semester) : (sc.semester || "Ganjil"); inpSem.disabled = isLocked; }
+    if (inpStartHm) { inpStartHm.value = sc.schoolStartHm || "07:00"; inpStartHm.readOnly = isLocked; }
+    if (inpEndHm) { inpEndHm.value = sc.schoolEndHm || "14:00"; inpEndHm.readOnly = isLocked; }
+    if (inpEndFriHm) { inpEndFriHm.value = sc.schoolEndFriHm || "11:30"; inpEndFriHm.readOnly = isLocked; }
     var inpWeb = document.getElementById("inputSchoolWebsite");
     if (inpWeb) { inpWeb.value = sc.websiteUrl || ""; inpWeb.readOnly = isLocked; }
 
@@ -1372,6 +1378,12 @@
       if (cleanTPhone) s.school.teacherPhoneUpdatedAt = S.todayIso();
       s.school.principalName = document.getElementById("inputPrincipalName").value.trim();
       s.school.principalNip = document.getElementById("inputPrincipalNip").value.trim();
+      var sStart = document.getElementById("inputSchoolStartHm");
+      var sEnd = document.getElementById("inputSchoolEndHm");
+      var sEndFri = document.getElementById("inputSchoolEndFriHm");
+      if (sStart && sStart.value) s.school.schoolStartHm = sStart.value;
+      if (sEnd && sEnd.value) s.school.schoolEndHm = sEnd.value;
+      if (sEndFri && sEndFri.value) s.school.schoolEndFriHm = sEndFri.value;
     }, "Perbarui Identitas Sekolah");
     if (periodChanged && typeof S.switchPeriodView === "function") {
       S.switchPeriodView(nextAyRaw || curSc.academicYear, nextSemRaw || curSc.semester, {

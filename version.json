@@ -1,21 +1,21 @@
 {
-  "version": "3.53.0",
-  "build": 128,
+  "version": "3.54.0",
+  "build": 129,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP × 34. SiAdmin BI SMP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2027-01-02",
   "releaseDate": "2027-01-02",
   "highlights": [
-    "**Poster QR Pos Gerbang, Excel Bulanan GTK, Cetak 1 Kartu & Strip GTK Hadir (`v3.53.0` / Build `128`)**: (1) **`Poster Gerbang`** (PDF A4/A3 siap tempel dengan panduan 3 langkah & QR verifikasi `cek.html`); (2) **`Excel Bulanan`** presensi QR Guru/GTK (rumus **`=SUM`** & **`=AVERAGE`**, kolom **Terlambat** & **Pulang Cepat**, serta footer `@tahun berjalan`) + update PDF bulanan; (3) Tombol cepat **`Kartu`** per baris di *Siswa & Buku Induk* dan *Data GTK* untuk cetak ulang 1 kartu KTP QR; (4) Kartu KPI **`GTK Hadir Hari Ini`** di strip **`Hari Ini di Sekolah`**."
+    "**Jam Pulang GTK Sen–Kam/Jumat, Grafik Tren 6 Bulan, Koreksi Manual DL & Stiker QR 3×8 (`v3.54.0` / Build `129`)**: (1) Input **`Jam Masuk Acuan`**, **`Jam Pulang GTK (Sen–Kam)`**, & **`Jam Pulang GTK (Jumat)`** di *Identitas Sekolah* (otomatis dipakai hitung *Telat* & *Pulang Cepat*); (2) **Grafik SVG Tren Scan Hadir GTK (6 Bulan Terakhir)** di modal **`Presensi QR Guru`**; (3) **Koreksi Manual Jam Datang/Pulang & Status `DL` (Dinas Luar)** per baris GTK dengan jejak catatan; (4) **`Stiker QR (3×8)`** (`24 stiker/A4`) di *Siswa & Buku Induk* untuk ditempel di kartu lama / buku penghubung."
   ],
   "history": [
     {
-      "version": "3.53.0",
-      "build": 128,
+      "version": "3.54.0",
+      "build": 129,
       "date": "2027-01-02",
-      "notes": "Tambah openGatePosterPrint() (Poster QR Pos Gerbang A4/A3), computeStaffMonthlyRows() dengan hitung Terlambat & Pulang Cepat, serta exportMonthlyStaffAttendanceXlsx() ber-rumus SUM/AVERAGE di src/modules/qr-addons.js. Tambah tombol cepat 'Kartu' per baris di Siswa & Buku Induk (modules_core.js) dan Data GTK (modules_ops.js). Tambah kartu KPI 'GTK Hadir Hari Ini' di #todaySummaryStrip (5 kolom responsif) & pintasan Ctrl+K di app.js."
+      "notes": "Tambah schoolEndHm & schoolEndFriHm di defaultState() (store.js) serta input #inputSchoolStartHm, #inputSchoolEndHm, #inputSchoolEndFriHm di Modal Identitas Sekolah (index.html & app.js). Tambah hitungan Jumat otomatis di computeStaffMonthlyRows(), buildStaffTrendSvg() (grafik 6 bulan), koreksi manual jam Datang/Pulang & status DL (Dinas Luar), serta openStickerQrPrint() (Grid 3x8 = 24 stiker/A4) di src/modules/qr-addons.js + tombol #btnPrintStickerQr di modules_core.js."
     },
     {
-      "version": "3.52.0",
+      "version": "3.53.0",
       "build": 125,
       "date": "2027-01-02",
       "notes": "Ganti QR Code dekoratif pada Kartu Pegawai/GTK & openPrintReport() ke QR Code asli buildRealQrSvg (ISO/IEC 18004, quiet zone 4 modul sejati cellSize:4 margin:16, #000000/#ffffff, crispEdges/pixelated). Sederhanakan isi QR Siswa ke 'Nama Lengkap | Kelas' (backward-compatible di parseStudentQrPayload & findStudentByCode) dan isi QR Guru ke 'Nama Lengkap | NIP/Jabatan'. Tonjolkan Nama Lengkap & Kelas di overlay Deteksi Wajah (gate-scanner.js) & Portal Siswa."

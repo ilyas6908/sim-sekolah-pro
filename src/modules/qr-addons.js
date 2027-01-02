@@ -318,21 +318,26 @@
     var activeDaysDenom = Math.max(1, activeDaysCount);
     var startHm = (st.school && st.school.schoolStartHm) || "07:00";
     var endHm = (st.school && st.school.schoolEndHm) || "14:00";
+    var endFriHm = (st.school && st.school.schoolEndFriHm) || "11:30";
     var startSec = hmToSec(startHm);
     var endSec = hmToSec(endHm);
+    var endFriSec = hmToSec(endFriHm);
 
     var rows = staffList.map(function (g, idx) {
       var mine = monthLogs.filter(function (l) { return l.staffId === g.id; });
-      var hadir = mine.filter(function (l) { return l.checkInTime; }).length;
-      var lengkap = mine.filter(function (l) { return l.checkInTime && l.checkOutTime; }).length;
+      var hadir = mine.filter(function (l) { return l.checkInTime || l.status === "DL"; }).length;
+      var lengkap = mine.filter(function (l) { return (l.checkInTime && l.checkOutTime) || l.status === "DL"; }).length;
       var telat = 0;
       var pulangCepat = 0;
       var totalSec = 0;
       mine.forEach(function (l) {
+        if (l.status === "DL") return;
         var s1 = hmToSec(l.checkInTime);
         var s2 = hmToSec(l.checkOutTime);
+        var isFri = l.date && new Date(l.date + "T00:00:00").getDay() === 5;
+        var acuanEnd = isFri ? endFriSec : endSec;
         if (s1 >= 0 && startSec >= 0 && s1 > startSec + 60) telat++;
-        if (s2 >= 0 && endSec >= 0 && s2 < endSec) pulangCepat++;
+        if (s2 >= 0 && acuanEnd >= 0 && s2 < acuanEnd) pulangCepat++;
         if (s1 >= 0 && s2 > s1) totalSec += (s2 - s1);
       });
       var pct = Math.min(100, Math.round((hadir / activeDaysDenom) * 100));
@@ -458,6 +463,70 @@
     return true;
   }
 
+  function openStickerQrPrint(students, titleSuffix) {
+    var store = S();
+    var st = (store && store.getState()) || {};
+    var sc = st.school || {};
+    var list = Array.isArray(students) ? students : [];
+    if (!list.length) { toast("Data Kosong", "Tidak ada siswa untuk dicetak sebagai stiker QR.", "INFO"); return false; }
+    var schoolName = sc.schoolName || "SIM Sekolah Pro";
+    var yr = new Date().getFullYear();
+    var cards = list.map(function (stu) {
+      var payload = (store && typeof store.buildStudentQrPayload === "function")
+        ? store.buildStudentQrPayload(stu)
+        : (String(stu.name || "-") + " | " + String(stu.className || "-"));
+      var svg = (store && typeof store.buildRealQrSvg === "function") ? store.buildRealQrSvg(payload, 72) : "";
+      return '<div class="stk">' +
+        '<div class="stk-qr">' + svg + '</div>' +
+        '<div class="stk-info"><strong>' + esc(stu.name || "-") + '</strong><span>Kelas: ' + esc(stu.className || "-") + '</span><small>' + esc(schoolName) + '</small></div>' +
+      '</div>';
+    });
+    var perPage = 24;
+    var sheets = [];
+    for (var i = 0; i < cards.length; i += perPage) {
+      sheets.push('<section class="sheet"><div class="shead"><span>STIKER QR TEMPELAN (3&times;8 = 24/Hal) &bull; ' + esc(schoolName) + (titleSuffix ? ' (' + esc(titleSuffix) + ')' : '') + '</span><span>Hal ' + (sheets.length + 1) + '</span></div><div class="grid">' + cards.slice(i, i + perPage).join("") + '</div><div class="sfoot">SIM ' + esc(schoolName) + ' Pro by Ilyas Auliya Alqarany @' + yr + '</div></section>');
+    }
+    var html = '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Stiker QR Tempelan 3x8 — ' + esc(schoolName) + '</title>' +
+      '<style>@page{size:A4 portrait;margin:6mm}*{box-sizing:border-box}body{margin:0;font-family:"Plus Jakarta Sans",Arial,sans-serif;background:#e2e8f0;color:#0f172a;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      '.bar{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:9px 14px;background:#0f172a;color:#fff;font-size:12.5px}.bar button{background:#14b8a6;color:#042f2e;border:none;border-radius:7px;padding:6px 12px;font-weight:800;cursor:pointer}' +
+      '.sheet{width:198mm;height:284mm;margin:10px auto;background:#fff;padding:4mm;display:flex;flex-direction:column;justify-content:space-between;page-break-after:always;box-shadow:0 8px 24px rgba(15,23,42,.15)}' +
+      '.sheet:last-child{page-break-after:auto}.shead,.sfoot{font-size:6.5pt;color:#475569;display:flex;justify-content:space-between;padding:1mm 0}' +
+      '.grid{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(8,31mm);gap:2mm;flex:1;align-content:start}' +
+      '.stk{border:0.25mm dashed #94a3b8;border-radius:2mm;background:#fff;display:flex;align-items:center;gap:2.5mm;padding:2mm;overflow:hidden}' +
+      '.stk-qr{flex-shrink:0;background:#fff}.stk-qr svg{width:22mm;height:22mm;display:block;shape-rendering:crispEdges;image-rendering:pixelated}' +
+      '.stk-info{min-width:0;display:flex;flex-direction:column;gap:0.8mm}.stk-info strong{font-size:7.6pt;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.stk-info span{font-size:7pt;font-weight:800;color:#0d6e66}.stk-info small{font-size:5.4pt;color:#64748b}' +
+      '@media print{body{background:#fff}.bar{display:none}.sheet{margin:0;box-shadow:none}}</style></head><body>' +
+      '<div class="bar"><span>' + list.length + ' Stiker QR (3&times;8 = 24/Hal A4) &bull; Isi: Nama Lengkap | Kelas</span><button onclick="window.print()">Cetak / PDF (Skala 100%)</button></div>' +
+      sheets.join("") + '</body></html>';
+    var win = window.open("", "_blank", "width=960,height=860");
+    if (!win) { toast("Popup Diblokir", "Izinkan popup browser untuk mencetak Stiker QR.", "INFO"); return false; }
+    win.document.open(); win.document.write(html); win.document.close();
+    return true;
+  }
+
+  function buildStaffTrendSvg(staffLogs, totalStaff) {
+    var months = [];
+    var now = new Date();
+    for (var i = 5; i >= 0; i--) {
+      var d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      var ym = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+      var lbl = ym.slice(5) + "/" + String(ym).slice(2, 4);
+      var cnt = (staffLogs || []).filter(function (a) { return a && String(a.date || "").indexOf(ym) === 0 && (a.checkInTime || a.status === "DL"); }).length;
+      months.push({ ym: ym, lbl: lbl, cnt: cnt });
+    }
+    var maxV = Math.max(1, Math.max.apply(null, months.map(function (m) { return m.cnt; })));
+    var bars = months.map(function (m, idx) {
+      var h = Math.round((m.cnt / maxV) * 56);
+      var x = 18 + idx * 62;
+      var y = 66 - h;
+      return '<g><rect x="' + x + '" y="' + y + '" width="36" height="' + Math.max(2, h) + '" rx="5" fill="#0d9488" opacity="' + (m.cnt ? '0.92' : '0.28') + '"/>' +
+        '<text x="' + (x + 18) + '" y="' + (y - 4) + '" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor">' + m.cnt + '</text>' +
+        '<text x="' + (x + 18) + '" y="80" text-anchor="middle" font-size="9" fill="#64748b">' + m.lbl + '</text></g>';
+    }).join("");
+    return '<div class="sub-card" style="padding:8px 12px;"><div style="font-size:0.74rem;font-weight:800;margin-bottom:4px;">Tren Scan Hadir GTK (6 Bulan Terakhir • Total ' + (totalStaff || 0) + ' GTK)</div>' +
+      '<svg viewBox="0 0 396 86" style="width:100%;max-height:92px;display:block;" aria-label="Grafik tren kehadiran GTK">' + bars + '</svg></div>';
+  }
+
   function openStaffAttendanceRecapModal(dateOpt) {
     var store = S();
     if (!store) return;
@@ -478,13 +547,14 @@
       var rows = staffList.map(function (g) {
         var rec = byId[g.id];
         var stBadge = rec
-          ? (rec.checkOutTime ? '<span class="badge badge-ok">Lengkap</span>' : '<span class="badge badge-warn">Datang</span>')
+          ? (rec.status === "DL" ? '<span class="badge badge-warn">DL</span>' : (rec.checkOutTime ? '<span class="badge badge-ok">Lengkap</span>' : '<span class="badge badge-warn">Datang</span>'))
           : '<span class="badge" style="background:rgba(148,163,184,0.18);">Belum Scan</span>';
-        return '<tr><td><strong>' + esc(g.name) + '</strong><br><small>NIP: ' + esc(g.nip || "-") + '</small></td>' +
+        return '<tr><td><strong>' + esc(g.name) + '</strong><br><small>NIP: ' + esc(g.nip || "-") + (rec && rec.note ? ' • ' + esc(rec.note) : '') + '</small></td>' +
           '<td>' + esc(g.role || "Guru") + '</td>' +
           '<td>' + esc(rec && rec.checkInTime ? rec.checkInTime : "-") + '</td>' +
           '<td>' + esc(rec && rec.checkOutTime ? rec.checkOutTime : "-") + '</td>' +
-          '<td>' + stBadge + '</td></tr>';
+          '<td>' + stBadge + '</td>' +
+          '<td><button type="button" class="btn-outline btn-sm" data-sa-edit="' + esc(g.id) + '" title="Koreksi manual jam datang/pulang atau status Dinas Luar (DL)">Edit</button></td></tr>';
       }).join("");
 
       var back = document.getElementById("staffAttRecapModal");
@@ -518,8 +588,9 @@
             '<div class="kpi-box"><div class="kpi-label">Sudah Pulang</div><div class="kpi-val">' + pulangCnt + '</div></div>' +
             '<div class="kpi-box"><div class="kpi-label">Belum Scan</div><div class="kpi-val">' + belumCnt + '</div></div>' +
           '</div>' +
-          '<div class="table-wrap"><table class="data-table"><thead><tr><th>Nama GTK &amp; NIP</th><th>Peran</th><th>Datang</th><th>Pulang</th><th>Status</th></tr></thead><tbody>' +
-            (rows || '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:14px;">Belum ada data GTK. Tambahkan terlebih dahulu di menu GTK.</td></tr>') +
+          buildStaffTrendSvg(st.staffAttendance || [], staffList.length) +
+          '<div class="table-wrap"><table class="data-table"><thead><tr><th>Nama GTK &amp; NIP</th><th>Peran</th><th>Datang</th><th>Pulang</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
+            (rows || '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:14px;">Belum ada data GTK. Tambahkan terlebih dahulu di menu GTK.</td></tr>') +
           '</tbody></table></div>' +
         '</div>' +
         '<div class="ux-modal-foot"><button type="button" class="btn-primary btn-sm" data-sa-close="1">Tutup</button></div>' +
@@ -540,6 +611,39 @@
         exportMonthlyStaffAttendanceXlsx(mVal);
       });
       back.querySelector("#saPosterBtn")?.addEventListener("click", function () { openGatePosterPrint(); });
+      back.querySelectorAll("[data-sa-edit]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var sid = btn.getAttribute("data-sa-edit");
+          var g = staffList.find(function (x) { return x.id === sid; });
+          if (!g) return;
+          var cur = byId[sid] || {};
+          var statusPick = prompt("Status Presensi untuk " + g.name + " (" + dIso + "):\nKetik HADIR atau DL (Dinas Luar)", cur.status || "HADIR");
+          if (statusPick === null) return;
+          var stUp = String(statusPick).trim().toUpperCase() === "DL" ? "DL" : "HADIR";
+          var inVal = stUp === "DL" ? "" : (prompt("Jam Datang (HH:MM:SS):", cur.checkInTime || "06:45:00") || "");
+          var outVal = stUp === "DL" ? "" : (prompt("Jam Pulang (HH:MM:SS, kosongkan jika belum):", cur.checkOutTime || "") || "");
+          var noteVal = prompt("Keterangan / Catatan Koreksi (opsional):", cur.note || (stUp === "DL" ? "Dinas Luar" : "Koreksi Manual")) || "";
+          store.mutate(function (sMut) {
+            if (!Array.isArray(sMut.staffAttendance)) sMut.staffAttendance = [];
+            sMut.staffAttendance = sMut.staffAttendance.filter(function (a) { return !(a && a.staffId === sid && a.date === dIso); });
+            sMut.staffAttendance.unshift({
+              id: cur.id || store.uid("satt"),
+              date: dIso,
+              staffId: g.id,
+              name: g.name,
+              nip: g.nip || "",
+              role: g.role || "Guru",
+              method: "MANUAL",
+              status: stUp,
+              checkInTime: String(inVal).trim(),
+              checkOutTime: String(outVal).trim(),
+              note: String(noteVal).trim()
+            });
+          }, "Koreksi Presensi GTK (" + stUp + ")", g.name + " • " + dIso);
+          toast("Presensi GTK Diperbarui", g.name + " (" + stUp + ") tersimpan.", "TERSIMPAN");
+          render(dIso);
+        });
+      });
       back.querySelector("#saOpenScanBtn")?.addEventListener("click", function () {
         close();
         if (global.SimGateScanner && typeof global.SimGateScanner.openGateModal === "function") {
@@ -572,6 +676,7 @@
     printMonthlyStaffAttendancePdf: printMonthlyStaffAttendancePdf,
     exportMonthlyStaffAttendanceXlsx: exportMonthlyStaffAttendanceXlsx,
     openGatePosterPrint: openGatePosterPrint,
+    openStickerQrPrint: openStickerQrPrint,
     openStaffAttendanceRecapModal: openStaffAttendanceRecapModal
   };
 })(window);

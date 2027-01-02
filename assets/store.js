@@ -127,7 +127,7 @@
 
   function defaultState() {
     return {
-      version: "3.53.0",
+      version: "3.54.0",
       build: 53,
       accentTheme: "teal",
       kktpThreshold: 75,
@@ -146,7 +146,9 @@
         principalNip: "",
         academicYear: "2026/2027",
         semester: "Ganjil",
-        schoolStartHm: "07:00"
+        schoolStartHm: "07:00",
+      schoolEndHm: "14:00",
+      schoolEndFriHm: "11:30"
       },
       activePeriod: { academicYear: "2026/2027", semester: "Ganjil" },
       viewPeriod: { academicYear: "2026/2027", semester: "Ganjil" },
@@ -568,7 +570,7 @@
         }
       });
     }
-    base.version = "3.53.0";
+    base.version = "3.54.0";
     base.build = 61;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "staffAttendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "tatibLetters", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements", "agendas"].forEach(function (colKey) {

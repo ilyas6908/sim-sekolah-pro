@@ -1,6 +1,6 @@
 # Petunjuk Penggunaan Lengkap — SIM Sekolah Pro
 
-> **Versi Dokumen:** `v3.53.0` • **Build:** `128` • **Diperbarui:** `2027-01-02`  
+> **Versi Dokumen:** `v3.54.0` • **Build:** `129` • **Diperbarui:** `2027-01-02`  
 > **URL Aplikasi Live:** <https://sim-sekolah-pro.vercel.app>  
 > **Repositori GitHub:** <https://github.com/ilyas6908/sim-sekolah-pro>  
 > **Aplikasi Terafiliasi:**
@@ -251,6 +251,7 @@ Untuk menghindari copy-paste terpotong di Apps Script, gunakan 4 file ringan di 
 
 | Versi | Build | Tanggal | Pembaruan Utama |
 | :--- | :---: | :---: | :--- |
+| **`v3.54.0`** | `129` | 2027-01-02 | **Jam Pulang GTK Sen–Kam/Jumat, Grafik Tren 6 Bulan, Koreksi Manual `DL` & Stiker QR 3×8:** tambah input **`Jam Masuk`**, **`Jam Pulang Sen–Kam`**, & **`Jam Pulang Jumat`** di *Identitas Sekolah*, **grafik SVG tren 6 bulan** & tombol **`Edit`** (Datang/Pulang/`DL`) di *Presensi QR Guru*, serta **`Stiker QR (3×8)`** (`24 stiker/A4`) di *Siswa & Buku Induk*. |
 | **`v3.53.0`** | `128` | 2027-01-02 | **Poster QR Pos Gerbang, Excel Bulanan GTK, Cetak 1 Kartu & Strip GTK Hadir:** tambah **`Poster Gerbang`** (A4/A3 siap tempel), **`Excel Bulanan`** (`.xlsx` ber-rumus `SUM`/`AVERAGE`, kolom **Telat** & **Pulang Cepat**), tombol cepat **`Kartu`** per baris *Siswa & Buku Induk* serta *Data GTK*, & kartu KPI **`GTK Hadir Hari Ini`** di strip `#todaySummaryStrip`. |
 | **`v3.52.0`** | `127` | 2027-01-02 | **ZIP QR Massal, Rekap Bulanan PDF GTK, Kamera Universal `cek.html` & Sync Cloud:** tambah **`Unduh ZIP QR Kelas`** & **`ZIP QR GTK`** (PNG HD via `JSZip`), **`Cetak Rekap Bulanan PDF`** presensi Guru/GTK (Hadir, Lengkap D+P, Durasi & %), fallback kamera **`lib/jsqr.min.js`** di **`cek.html`** (Safari iOS/Firefox), & sinkron `staffAttendance` di `UnifiedBridge` Cloud GAS. |
 | **`v3.51.0`** | `126` | 2027-01-02 | **Suite QR Guru/Siswa Lengkap (`qr-addons.js`):** (1) **Absensi QR Guru/GTK (Datang/Pulang)** di kamera gerbang + modal **`Presensi QR Guru`** & CSV; (2) **Deteksi Nama Kembar dalam 1 Kelas** (`Cek Nama Kembar` di Buku Induk & Validasi Pra-Cetak); (3) **`Unduh QR PNG HD` (`600×680 px`)** & **`Kirim QR ke WA`** di Portal Siswa & baris GTK; (4) Dukungan QR ringkas (`Nama \| Kelas`, `Nama \| NIP/Jabatan`) di **`cek.html`** + tes otomatis **`jsQR`** di `smoke-check.mjs`. |
