@@ -79,6 +79,10 @@ expectMatch('src/main.js APP_VERSION', mainJsTxt, /APP_VERSION\s*=\s*['"]([^'"]+
 expectMatch('index.html app.css ?v=', idxTxt, /assets\/app\.css\?v=([^"']+)/);
 expectMatch('index.html update-notifier data-version', idxTxt, /update-notifier\.js\?v=[^"']+"[^>]*data-version="([^"]+)"/);
 expectMatch('cloud.html update-notifier data-version', cloudTxt, /update-notifier\.js\?v=[^"']+"[^>]*data-version="([^"]+)"/);
+const cekTxt = readText('cek.html');
+const ujianTxt = readText('ujian.html');
+expectMatch('cek.html version pill', cekTxt, /Cek QR Publik\s*•\s*v(\d+\.\d+\.\d+)/);
+expectMatch('ujian.html version pill', ujianTxt, /SIM Sekolah Pro\s+v(\d+\.\d+\.\d+)/);
 
 const appBuildM = appJsTxt.match(/APP_BUILD\s*=\s*(\d+)/);
 if (!appBuildM || Number(appBuildM[1]) !== build) fail(`assets/app.js APP_BUILD (${appBuildM ? appBuildM[1] : 'null'}) !== ${build}`);

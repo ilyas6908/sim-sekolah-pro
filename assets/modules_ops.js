@@ -4286,7 +4286,7 @@
       var guruInviteUrl = (gasConnected && ub && ub.buildInviteUrl && syncMeta.syncKey) ? ub.buildInviteUrl({ role: "GURU", page: "index.html" }) : "";
       var tuInviteUrl = (gasConnected && ub && ub.buildInviteUrl && syncMeta.syncKey) ? ub.buildInviteUrl({ role: "TAS", page: "index.html" }) : "";
       var cloudInviteUrl = (gasConnected && ub && ub.buildInviteUrl) ? ub.buildInviteUrl({ page: "cloud.html" }) : "";
-      var qrInviteHtml = guruInviteUrl && typeof S.buildQrMatrixSvg === "function" ? S.buildQrMatrixSvg(guruInviteUrl, 128) : "";
+      var qrInviteHtml = guruInviteUrl && typeof S.buildRealQrSvg === "function" ? S.buildRealQrSvg(guruInviteUrl, 136) : (guruInviteUrl && typeof S.buildQrMatrixSvg === "function" ? S.buildQrMatrixSvg(guruInviteUrl, 128) : "");
       var modeBadgeText = isAdminSess
         ? "Mode Admin (Penerbit Data Sekolah)"
         : ((cloudSess && cloudSess.token) ? ("Mode " + sessUserRole + " (Sesi GAS)") : (syncMeta.syncKey ? "Mode Guru / TU (Ikut Otomatis dari Admin)" : "Mode Lokal (Belum Terhubung)"));
@@ -4303,6 +4303,7 @@
         (syncMeta.remoteUpdatedAt ? ('Update Admin terakhir: <strong>' + S.esc(syncMeta.remoteUpdatedAt.slice(0, 19).replace("T", " ")) + '</strong>' + (syncMeta.remoteUpdatedBy ? ' oleh ' + S.esc(syncMeta.remoteUpdatedBy) : '')) : 'Belum pernah tersinkronisasi dengan Cloud sekolah.') +
         '</div></div>' +
         '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
+        '<button type="button" class="btn-outline btn-sm" id="btnCopySplitGasHint" title="Salin perintah PowerShell untuk copy gas/split (termasuk tab PresensiGTK)">Salin Panduan Split GAS (PresensiGTK)</button>' +
         '<button type="button" class="btn-primary btn-sm" id="btnForceSyncNow">Cek &amp; Sinkronkan Sekarang</button>' +
         '</div></div>';
 
@@ -4708,6 +4709,16 @@
         S.ACCENT_OPTIONS.map(function (opt) {
           return '<button type="button" class="ws-subtab ' + (st.accentTheme === opt.id ? "is-active" : "") + '" data-accent-pick="' + opt.id + '">' + S.esc(opt.label) + '</button>';
         }).join("") +
+        '</div>' +
+        '<div style="margin-top:10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+        '<span style="font-size:0.78rem;font-weight:700;color:var(--text-muted);">Gaya Garis Menyala Navbar 4 Warna:</span>' +
+        (function () {
+          var gCur = "normal";
+          try { gCur = localStorage.getItem("sim_nav_glow_mode_v1") || "normal"; } catch (e) {}
+          return [["calm", "Tenang"], ["normal", "Sedang"], ["vivid", "Menyala"]].map(function (g) {
+            return '<button type="button" class="ws-subtab ' + (gCur === g[0] ? "is-active" : "") + '" data-nav-glow-pick="' + g[0] + '">' + g[1] + '</button>';
+          }).join("");
+        })() +
         '</div></div>' +
         '<div class="grid-2">' +
         '<div class="panel-card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><h4>Kesehatan Data &amp; Duplikat</h4>' +
@@ -5284,6 +5295,25 @@
           ctx.render();
         }).catch(function (err) { global.SimUI.toast("Gagal Putar Kunci", err.message, "ERROR"); });
       }, "Ya, Putar Kunci");
+    });
+
+    root.querySelector("#btnCopySplitGasHint")?.addEventListener("click", function () {
+      var cmd = 'Get-Content -Raw -Encoding UTF8 "sim-sekolah-pro\\gas\\split\\1_KodeInti.gs" | Set-Clipboard # -> Kode.gs\n' +
+        'Get-Content -Raw -Encoding UTF8 "sim-sekolah-pro\\gas\\split\\2_UjianDanLjk.gs" | Set-Clipboard # -> UjianDanLjk.gs\n' +
+        'Get-Content -Raw -Encoding UTF8 "sim-sekolah-pro\\gas\\split\\3_SuratDanSync.gs" | Set-Clipboard # -> SuratDanSync.gs (termasuk PresensiGTK)\n' +
+        'Get-Content -Raw -Encoding UTF8 "sim-sekolah-pro\\gas\\split\\4_Setup.gs" | Set-Clipboard # -> Setup.gs';
+      try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(cmd).catch(function () {}); } catch (e) {}
+      ui().toast("Panduan Split GAS Disalin", "Tempel berurutan 4 file split (termasuk tab PresensiGTK) ke Apps Script lalu Deploy Versi Baru.", "GAS");
+    });
+
+    root.querySelectorAll("[data-nav-glow-pick]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var mode = b.getAttribute("data-nav-glow-pick") || "normal";
+        try { localStorage.setItem("sim_nav_glow_mode_v1", mode); } catch (e) {}
+        document.documentElement.setAttribute("data-nav-glow", mode);
+        root.querySelectorAll("[data-nav-glow-pick]").forEach(function (x) { x.classList.toggle("is-active", x === b); });
+        ui().toast("Gaya Glow Rail Diubah", "Mode animasi navbar diatur ke: " + b.textContent + ".", "TEMA");
+      });
     });
 
     root.querySelectorAll("[data-accent-pick]").forEach(function (b) {

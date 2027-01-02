@@ -6,8 +6,14 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.57.0";
-  var APP_BUILD = 132;
+  var APP_VERSION = "3.58.0";
+  var APP_BUILD = 133;
+  try {
+    var savedGlow = localStorage.getItem("sim_nav_glow_mode_v1");
+    if (savedGlow === "calm" || savedGlow === "normal" || savedGlow === "vivid") {
+      document.documentElement.setAttribute("data-nav-glow", savedGlow);
+    }
+  } catch (e) {}
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 

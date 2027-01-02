@@ -1,21 +1,21 @@
 {
-  "version": "3.57.0",
-  "build": 132,
+  "version": "3.58.0",
+  "build": 133,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP × 34. SiAdmin BI SMP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2027-01-02",
   "releaseDate": "2027-01-02",
   "highlights": [
-    "**Navbar Glow 4 Warna di Semua Halaman Pendamping, Slip Massal GTK & Nol `alert()` (`v3.57.0` / Build `132`)**: (1) **Navbar 2 baris + kotak menyala garis berjalan 4 warna (`Hijau • Merah • Biru • Kuning`)** kini seragam di **`index.html`**, **`cloud.html`**, **`cek.html`**, dan **`ujian.html`** (serta ditambahkan ke standar **`PAKETAPLIKASI.MD`** sebagai **Pilar 11b**); (2) Tombol **`Slip Massal`** (PDF multi-halaman seluruh GTK lengkap QR & TTD Kepsek) di modal *Presensi QR Guru*; (3) Bersihkan sisa `alert()` di `store.js` & `modules_ops.js` ke **`SimUI.toast()`**."
+    "**Kontrol Gaya `Glow Rail`, QR Undangan Asli, Panduan Split GAS (`PresensiGTK`) & Validasi `cek/ujian.html` (`v3.58.0` / Build `133`)**: (1) Pilihan kecepatan/intensitas garis menyala 4 warna (**`Tenang / Sedang / Menyala`**) di *Tata Kelola → Tema*; (2) Perbaiki QR Undangan Cloud GAS ke **`buildRealQrSvg`** asli; (3) Tombol **`Salin Panduan Split GAS (PresensiGTK)`** di tab *Cloud GAS*; (4) **`smoke-check.mjs`** kini ikut menguji konsistensi versi **`cek.html`** & **`ujian.html`**."
   ],
   "history": [
     {
-      "version": "3.57.0",
-      "build": 132,
+      "version": "3.58.0",
+      "build": 133,
       "date": "2027-01-02",
-      "notes": "Terapkan Navbar 2 baris + kotak menyala garis berjalan 4 warna (Hijau/Merah/Biru/Kuning) ke cloud.html, cek.html & ujian.html. Catat standar Pilar 11b di PAKETAPLIKASI.MD. Tambah printAllStaffSlipsPdf() + tombol 'Slip Massal' di modal Presensi QR Guru (qr-addons.js). Ganti sisa alert() di assets/store.js & assets/modules_ops.js ke SimUI.toast() / console.info."
+      "notes": "Tambah sakelar gaya Glow Rail (Tenang/Sedang/Menyala, localStorage sim_nav_glow_mode_v1) di app.css, app.js & Tata Kelola->Tema. Perbaiki QR Undangan Cloud GAS ke buildRealQrSvg asli. Tambah tombol #btnCopySplitGasHint (PresensiGTK) di Cloud GAS. Perluas scripts/smoke-check.mjs untuk validasi versi cek.html & ujian.html."
     },
     {
-      "version": "3.56.0",
+      "version": "3.57.0",
       "build": 125,
       "date": "2027-01-02",
       "notes": "Ganti QR Code dekoratif pada Kartu Pegawai/GTK & openPrintReport() ke QR Code asli buildRealQrSvg (ISO/IEC 18004, quiet zone 4 modul sejati cellSize:4 margin:16, #000000/#ffffff, crispEdges/pixelated). Sederhanakan isi QR Siswa ke 'Nama Lengkap | Kelas' (backward-compatible di parseStudentQrPayload & findStudentByCode) dan isi QR Guru ke 'Nama Lengkap | NIP/Jabatan'. Tonjolkan Nama Lengkap & Kelas di overlay Deteksi Wajah (gate-scanner.js) & Portal Siswa."
