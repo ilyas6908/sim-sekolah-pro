@@ -591,7 +591,8 @@
           '<td><div class="action-row">' +
           (canEditStu ? '<button type="button" class="btn-outline btn-sm" data-edit-stu="' + S.esc(s.id) + '">' + ico("edit", 13) + ' Edit</button>' : '') +
           (canEditStu && faceOk ? '<button type="button" class="btn-outline btn-sm" data-reset-face-stu="' + S.esc(s.id) + '" title="Kosongkan foto & ciri wajah agar siswa bisa rekam ulang">Reset Wajah</button>' : '') +
-          '<button type="button" class="btn-outline btn-sm" data-mutasi-stu="' + S.esc(s.id) + '">Mutasi PDF</button>' +
+          '<button type="button" class="btn-outline btn-sm" data-card-stu="' + S.esc(s.id) + '" title="Cetak ulang 1 Kartu Pelajar QR ukuran KTP">' + ico("idCard", 13) + ' Kartu</button>' +
+      '<button type="button" class="btn-outline btn-sm" data-mutasi-stu="' + S.esc(s.id) + '">Mutasi PDF</button>' +
           (canDelStu ? '<button type="button" class="btn-danger btn-sm" data-del-stu="' + S.esc(s.id) + '">' + ico("trash", 13) + ' Hapus</button>' : '') +
           '</div></td></tr>';
       }).join("") : '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:18px;">Belum ada data siswa yang cocok.</td></tr>') +
@@ -914,6 +915,15 @@
           return '<tr><td>' + (i + 1) + '</td><td>' + S.esc(x.nis) + '</td><td>' + S.esc(x.nisn) + '</td><td>' + S.esc(x.name) + '</td><td>' + S.esc(x.gender) + '</td><td>' + S.esc(x.className) + '</td><td>' + S.esc(x.status) + '</td></tr>';
         }).join("") + '</tbody></table>';
       S.openPrintReport({ title: "Buku Induk Peserta Didik", docType: "BUKU INDUK", bodyHtml: tbl });
+    });
+
+    root.querySelectorAll("[data-card-stu]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var s = st.students.find(function (x) { return x.id === b.getAttribute("data-card-stu"); });
+        if (s && typeof S.openStudentCardsPrint === "function") {
+          S.openStudentCardsPrint({ students: [s], mode: "A4-P-2x5", cutMarks: true, titleSuffix: s.className || "Siswa" });
+        }
+      });
     });
 
     root.querySelectorAll("[data-mutasi-stu]").forEach(function (b) {

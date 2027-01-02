@@ -304,51 +304,158 @@
     return h > 0 ? (h + " jam " + m + " mnt") : (m + " mnt");
   }
 
-  function printMonthlyStaffAttendancePdf(monthYm) {
+  function computeStaffMonthlyRows(monthYm) {
     var store = S();
-    if (!store || typeof store.openPrintReport !== "function") return;
-    var st = store.getState() || {};
-    var ym = /^\d{4}-\d{2}$/.test(String(monthYm || "")) ? monthYm : store.todayIso().slice(0, 7);
+    var st = (store && store.getState()) || {};
+    var ym = /^\d{4}-\d{2}$/.test(String(monthYm || "")) ? monthYm : (store ? store.todayIso().slice(0, 7) : "2027-01");
     var staffList = Array.isArray(st.staff) ? st.staff : [];
     var monthLogs = (Array.isArray(st.staffAttendance) ? st.staffAttendance : []).filter(function (a) {
       return a && String(a.date || "").indexOf(ym) === 0;
     });
     var activeDaysSet = {};
     monthLogs.forEach(function (l) { if (l.date) activeDaysSet[l.date] = true; });
-    var activeDays = Math.max(1, Object.keys(activeDaysSet).length);
+    var activeDaysCount = Object.keys(activeDaysSet).length;
+    var activeDaysDenom = Math.max(1, activeDaysCount);
+    var startHm = (st.school && st.school.schoolStartHm) || "07:00";
+    var endHm = (st.school && st.school.schoolEndHm) || "14:00";
+    var startSec = hmToSec(startHm);
+    var endSec = hmToSec(endHm);
 
-    var rowsHtml = staffList.map(function (g, idx) {
+    var rows = staffList.map(function (g, idx) {
       var mine = monthLogs.filter(function (l) { return l.staffId === g.id; });
       var hadir = mine.filter(function (l) { return l.checkInTime; }).length;
       var lengkap = mine.filter(function (l) { return l.checkInTime && l.checkOutTime; }).length;
+      var telat = 0;
+      var pulangCepat = 0;
       var totalSec = 0;
       mine.forEach(function (l) {
         var s1 = hmToSec(l.checkInTime);
         var s2 = hmToSec(l.checkOutTime);
+        if (s1 >= 0 && startSec >= 0 && s1 > startSec + 60) telat++;
+        if (s2 >= 0 && endSec >= 0 && s2 < endSec) pulangCepat++;
         if (s1 >= 0 && s2 > s1) totalSec += (s2 - s1);
       });
-      var pct = Math.min(100, Math.round((hadir / activeDays) * 100));
-      return '<tr><td>' + (idx + 1) + '</td><td><strong>' + esc(g.name || "-") + '</strong><br><small>NIP: ' + esc(g.nip || "-") + '</small></td>' +
-        '<td>' + esc(g.role || "Guru") + '</td>' +
-        '<td style="text-align:center;">' + hadir + ' hari</td>' +
-        '<td style="text-align:center;">' + lengkap + ' hari</td>' +
-        '<td style="text-align:center;">' + esc(formatDurationMin(totalSec)) + '</td>' +
-        '<td style="text-align:center;"><strong>' + pct + '%</strong></td></tr>';
+      var pct = Math.min(100, Math.round((hadir / activeDaysDenom) * 100));
+      return {
+        no: idx + 1, name: g.name || "-", nip: g.nip || "-", role: g.role || "Guru",
+        hadir: hadir, lengkap: lengkap, telat: telat, pulangCepat: pulangCepat,
+        totalMin: Math.round(totalSec / 60), durasiText: formatDurationMin(totalSec), pct: pct
+      };
+    });
+    return { ym: ym, startHm: startHm, endHm: endHm, activeDaysCount: activeDaysCount, staffCount: staffList.length, rows: rows, school: st.school || {} };
+  }
+
+  function printMonthlyStaffAttendancePdf(monthYm) {
+    var store = S();
+    if (!store || typeof store.openPrintReport !== "function") return;
+    var data = computeStaffMonthlyRows(monthYm);
+    var rowsHtml = data.rows.map(function (r) {
+      return '<tr><td>' + r.no + '</td><td><strong>' + esc(r.name) + '</strong><br><small>NIP: ' + esc(r.nip) + '</small></td>' +
+        '<td>' + esc(r.role) + '</td>' +
+        '<td style="text-align:center;">' + r.hadir + '</td>' +
+        '<td style="text-align:center;">' + r.lengkap + '</td>' +
+        '<td style="text-align:center;color:' + (r.telat > 0 ? '#b45309' : '#0f172a') + ';">' + r.telat + '</td>' +
+        '<td style="text-align:center;color:' + (r.pulangCepat > 0 ? '#b45309' : '#0f172a') + ';">' + r.pulangCepat + '</td>' +
+        '<td style="text-align:center;">' + esc(r.durasiText) + '</td>' +
+        '<td style="text-align:center;"><strong>' + r.pct + '%</strong></td></tr>';
     }).join("");
 
     var bodyHtml =
-      '<p style="font-size:9pt;margin:0 0 8px;">Periode Rekap: <strong>' + esc(ym) + '</strong> &bull; Total Hari Scan Tercatat: <strong>' + Object.keys(activeDaysSet).length + ' hari</strong> &bull; Total GTK: <strong>' + staffList.length + ' orang</strong></p>' +
-      '<table class="rpt"><thead><tr><th>No</th><th>Nama GTK &amp; NIP</th><th>Peran</th><th>Hadir (Datang)</th><th>Lengkap (D+P)</th><th>Total Durasi</th><th>% Hadir</th></tr></thead><tbody>' +
-      (rowsHtml || '<tr><td colspan="7" style="text-align:center;padding:12px;">Belum ada data GTK.</td></tr>') +
+      '<p style="font-size:9pt;margin:0 0 8px;">Periode: <strong>' + esc(data.ym) + '</strong> &bull; Jam Acuan: <strong>' + esc(data.startHm) + ' – ' + esc(data.endHm) + '</strong> &bull; Hari Scan Tercatat: <strong>' + data.activeDaysCount + ' hari</strong> &bull; Total GTK: <strong>' + data.staffCount + '</strong></p>' +
+      '<table class="rpt"><thead><tr><th>No</th><th>Nama GTK &amp; NIP</th><th>Peran</th><th>Hadir</th><th>D+P</th><th>Telat</th><th>Plg Cepat</th><th>Total Durasi</th><th>% Hadir</th></tr></thead><tbody>' +
+      (rowsHtml || '<tr><td colspan="9" style="text-align:center;padding:12px;">Belum ada data GTK.</td></tr>') +
       '</tbody></table>';
 
     store.openPrintReport({
-      title: "Rekap Bulanan Presensi QR Guru & GTK (" + ym + ")",
+      title: "Rekap Bulanan Presensi QR Guru & GTK (" + data.ym + ")",
       docType: "REKAP PRESENSI GTK",
-      landscape: false,
-      qrPayload: "SIMSEKOLAH|PRESENSI_GTK:" + ym + "|GTK:" + staffList.length + "|HARI:" + Object.keys(activeDaysSet).length + "|NPSN:" + ((st.school && st.school.npsn) || "-"),
+      landscape: true,
+      qrPayload: "SIMSEKOLAH|PRESENSI_GTK:" + data.ym + "|GTK:" + data.staffCount + "|HARI:" + data.activeDaysCount + "|NPSN:" + (data.school.npsn || "-"),
       bodyHtml: bodyHtml
     });
+  }
+
+  function exportMonthlyStaffAttendanceXlsx(monthYm) {
+    var data = computeStaffMonthlyRows(monthYm);
+    var ensureXlsx = global.XLSX ? Promise.resolve(global.XLSX) : (typeof global.SELoadLibs === "function" ? global.SELoadLibs("xlsx").then(function () { return global.XLSX; }) : Promise.reject(new Error("Pustaka XLSX belum tersedia")));
+    return ensureXlsx.then(function (XLSX) {
+      var schName = data.school.schoolName || "Sekolah";
+      var yr = new Date().getFullYear();
+      var aoa = [
+        ["REKAP BULANAN PRESENSI QR GURU & GTK — " + schName.toUpperCase()],
+        ["Periode: " + data.ym + " | Jam Masuk Acuan: " + data.startHm + " | Jam Pulang Acuan: " + data.endHm + " | Hari Scan: " + data.activeDaysCount],
+        [],
+        ["No", "Nama GTK", "NIP", "Peran", "Hadir (Hari)", "Lengkap D+P", "Terlambat", "Pulang Cepat", "Total Menit", "Total Durasi", "% Hadir"]
+      ];
+      data.rows.forEach(function (r) {
+        aoa.push([r.no, r.name, r.nip, r.role, r.hadir, r.lengkap, r.telat, r.pulangCepat, r.totalMin, r.durasiText, r.pct]);
+      });
+      var firstRow = 5;
+      var lastRow = Math.max(firstRow, firstRow + data.rows.length - 1);
+      var sumRowIdx = lastRow + 1;
+      aoa.push(["", "TOTAL / RATA-RATA", "", "", { f: "SUM(E" + firstRow + ":E" + lastRow + ")" }, { f: "SUM(F" + firstRow + ":F" + lastRow + ")" }, { f: "SUM(G" + firstRow + ":G" + lastRow + ")" }, { f: "SUM(H" + firstRow + ":H" + lastRow + ")" }, { f: "SUM(I" + firstRow + ":I" + lastRow + ")" }, "", { f: "ROUND(AVERAGE(K" + firstRow + ":K" + lastRow + "),1)" }]);
+      aoa.push([]);
+      aoa.push(["SIM " + schName + " Pro by Ilyas Auliya Alqarany @" + yr]);
+
+      var ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws["!cols"] = [{ wch: 5 }, { wch: 30 }, { wch: 22 }, { wch: 16 }, { wch: 12 }, { wch: 12 }, { wch: 11 }, { wch: 13 }, { wch: 12 }, { wch: 14 }, { wch: 10 }];
+      var wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Rekap GTK " + data.ym);
+      XLSX.writeFile(wb, "Rekap_Presensi_GTK_" + data.ym + ".xlsx");
+      toast("Excel Bulanan Diunduh", "Rekap Presensi GTK " + data.ym + " siap dibuka (rumus SUM & AVERAGE aktif).", "XLSX");
+      return true;
+    }).catch(function (err) {
+      toast("Ekspor Excel Gagal", (err && err.message) || "Pustaka XLSX gagal dimuat.", "ERROR");
+      return false;
+    });
+  }
+
+  function openGatePosterPrint() {
+    var store = S();
+    var st = (store && store.getState()) || {};
+    var sc = st.school || {};
+    var schoolName = sc.schoolName || "SMP NEGERI 1 GONDANG";
+    var startHm = sc.schoolStartHm || "07:00";
+    var endHm = sc.schoolEndHm || "14:00";
+    var yr = new Date().getFullYear();
+    var cekUrl = getAppBaseUrl() + "cek.html";
+    var qrSvg = (store && typeof store.buildRealQrSvg === "function") ? store.buildRealQrSvg(cekUrl, 190) : "";
+    var html = '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Poster QR Pos Gerbang — ' + esc(schoolName) + '</title>' +
+      '<style>@page{size:A4 portrait;margin:10mm}*{box-sizing:border-box}body{margin:0;font-family:"Plus Jakarta Sans",Arial,sans-serif;background:#e2e8f0;color:#0f172a;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      '.bar{position:sticky;top:0;display:flex;gap:8px;justify-content:space-between;align-items:center;padding:10px 16px;background:#0f172a;color:#fff;font-size:13px}' +
+      '.bar button{border:1px solid #334155;background:#14b8a6;color:#042f2e;font-weight:800;padding:7px 14px;border-radius:8px;cursor:pointer}' +
+      '.sheet{width:190mm;min-height:277mm;margin:14px auto;background:#fff;border:3px solid #0d6e66;border-radius:16px;padding:16mm 14mm;display:flex;flex-direction:column;justify-content:space-between;text-align:center;box-shadow:0 12px 32px rgba(15,23,42,.18)}' +
+      '.hdr{border-bottom:4px double #0d6e66;padding-bottom:10px}.hdr small{font-size:11pt;font-weight:700;letter-spacing:.12em;color:#0284c7;text-transform:uppercase}.hdr h1{margin:4px 0 0;font-size:24pt;color:#0d6e66;letter-spacing:.02em}' +
+      '.hero-tag{display:inline-block;margin:12px auto 0;padding:7px 20px;border-radius:999px;background:#0d6e66;color:#fff;font-size:12pt;font-weight:800;letter-spacing:.06em;text-transform:uppercase}' +
+      '.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}' +
+      '.step{border:2px solid #cbd5e1;border-radius:14px;padding:14px 10px;background:#f8fafc}.num{width:34px;height:34px;margin:0 auto 8px;border-radius:999px;background:#0d6e66;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14pt}' +
+      '.step b{display:block;font-size:11.5pt;margin-bottom:4px}.step span{font-size:9.5pt;color:#475569;line-height:1.35}' +
+      '.qr-box{margin:6px auto;padding:14px 20px;border:2px dashed #0d6e66;border-radius:16px;background:#fff;display:inline-flex;flex-direction:column;align-items:center;gap:8px}' +
+      '.info-bar{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}.info-pill{border-radius:12px;background:#f0fdfa;border:1.5px solid #99f6e4;padding:10px;font-size:11pt}.info-pill strong{display:block;font-size:16pt;color:#0d6e66}' +
+      '.foot{border-top:1px solid #cbd5e1;padding-top:8px;font-size:8.5pt;color:#475569;display:flex;justify-content:space-between}' +
+      '@media print{body{background:#fff}.bar{display:none}.sheet{margin:0;box-shadow:none;width:100%;min-height:275mm}}</style></head><body>' +
+      '<div class="bar"><span>Poster QR Pos Gerbang &amp; Ruang Guru (Ukuran A4 / Bisa Skala A3)</span><button onclick="window.print()">Cetak / Simpan PDF Poster</button></div>' +
+      '<div class="sheet">' +
+        '<div><div class="hdr"><small>POS ABSENSI DIGITAL &bull; WAJAH &amp; QR CODE</small><h1>' + esc(schoolName) + '</h1></div>' +
+        '<div class="hero-tag">Panduan Absensi Siswa &amp; Guru / GTK</div></div>' +
+        '<div class="steps">' +
+          '<div class="step"><div class="num">1</div><b>Arahkan QR / Wajah</b><span>Tunjukkan QR Kartu Pelajar (<em>Nama | Kelas</em>) atau Kartu GTK (<em>Nama | NIP</em>) ke kamera pos gerbang.</span></div>' +
+          '<div class="step"><div class="num">2</div><b>Tunggu Bunyi Chime</b><span>Nama lengkap &amp; status kehadiran otomatis tampil di layar (Guru: scan ke-1 <em>Datang</em>, scan ke-2 <em>Pulang</em>).</span></div>' +
+          '<div class="step"><div class="num">3</div><b>Selesai &amp; Tersimpan</b><span>Kehadiran langsung tercatat aman ke buku absensi &amp; Cloud sekolah secara otomatis.</span></div>' +
+        '</div>' +
+        '<div><div class="qr-box">' + qrSvg + '<strong style="font-size:11pt;color:#0d6e66;">Pindai untuk Cek Keaslian Kartu &amp; Dokumen (cek.html)</strong><small style="font-size:8.5pt;color:#475569;">' + esc(cekUrl) + '</small></div></div>' +
+        '<div class="info-bar">' +
+          '<div class="info-pill">Jam Masuk Sekolah<strong>' + esc(startHm) + ' WIB</strong></div>' +
+          '<div class="info-pill">Jam Pulang Acuan GTK<strong>' + esc(endHm) + ' WIB</strong></div>' +
+        '</div>' +
+        '<div class="foot"><span>SIM ' + esc(schoolName) + ' Pro by Ilyas Auliya Alqarany @' + yr + '</span><span>NPSN: ' + esc(sc.npsn || "-") + ' • ' + esc(sc.schoolCity || "Resmi") + '</span></div>' +
+      '</div></body></html>';
+    var win = window.open("", "_blank", "width=920,height=920");
+    if (!win) { toast("Popup Diblokir", "Izinkan popup browser untuk membuka Poster Gerbang.", "INFO"); return false; }
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+    return true;
   }
 
   function openStaffAttendanceRecapModal(dateOpt) {
@@ -400,7 +507,9 @@
             '</div>' +
             '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
               '<button type="button" class="btn-primary btn-sm" id="saOpenScanBtn">Kamera Scan QR</button>' +
-              '<button type="button" class="btn-outline btn-sm" id="saPrintMonthBtn">Cetak Rekap Bulanan PDF</button>' +
+              '<button type="button" class="btn-outline btn-sm" id="saPrintMonthBtn">PDF Bulanan</button>' +
+              '<button type="button" class="btn-outline btn-sm" id="saXlsxMonthBtn">Excel Bulanan</button>' +
+              '<button type="button" class="btn-outline btn-sm" id="saPosterBtn">Poster Gerbang</button>' +
               '<button type="button" class="btn-outline btn-sm" id="saCsvBtn">CSV Harian</button>' +
             '</div>' +
           '</div>' +
@@ -426,6 +535,11 @@
         var mVal = (back.querySelector("#saMonthInp") && back.querySelector("#saMonthInp").value) || String(dIso).slice(0, 7);
         printMonthlyStaffAttendancePdf(mVal);
       });
+      back.querySelector("#saXlsxMonthBtn")?.addEventListener("click", function () {
+        var mVal = (back.querySelector("#saMonthInp") && back.querySelector("#saMonthInp").value) || String(dIso).slice(0, 7);
+        exportMonthlyStaffAttendanceXlsx(mVal);
+      });
+      back.querySelector("#saPosterBtn")?.addEventListener("click", function () { openGatePosterPrint(); });
       back.querySelector("#saOpenScanBtn")?.addEventListener("click", function () {
         close();
         if (global.SimGateScanner && typeof global.SimGateScanner.openGateModal === "function") {
@@ -456,6 +570,8 @@
     findDuplicateStudentsInClass: findDuplicateStudentsInClass,
     openDuplicateNamesModal: openDuplicateNamesModal,
     printMonthlyStaffAttendancePdf: printMonthlyStaffAttendancePdf,
+    exportMonthlyStaffAttendanceXlsx: exportMonthlyStaffAttendanceXlsx,
+    openGatePosterPrint: openGatePosterPrint,
     openStaffAttendanceRecapModal: openStaffAttendanceRecapModal
   };
 })(window);

@@ -3020,6 +3020,7 @@
             '<td><strong>' + S.esc(g.phone || "-") + '</strong>' + tesGtk + '<br>' + badgeHtml + '</td>' +
             '<td><div class="action-row">' +
             '<button type="button" class="btn-outline btn-sm" data-activate-gtk="' + S.esc(g.id) + '">Jadikan Aktif</button>' +
+            '<button type="button" class="btn-outline btn-sm" data-card-gtk="' + S.esc(g.id) + '" title="Cetak ulang 1 Kartu Pegawai GTK QR ukuran KTP">Kartu</button>' +
             '<button type="button" class="btn-outline btn-sm" data-qr-png-gtk="' + S.esc(g.id) + '" title="Unduh QR Code PNG HD (600x680)">QR PNG</button>' +
             '<button type="button" class="btn-outline btn-sm" data-qr-wa-gtk="' + S.esc(g.id) + '" title="Kirim kartu QR ke WhatsApp GTK">QR WA</button>' +
             '<button type="button" class="btn-outline btn-sm" data-edit-gtk="' + S.esc(g.id) + '">' + ico("edit", 13) + ' Edit</button>' +
@@ -3331,6 +3332,15 @@
       if (global.SimQrAddons && typeof global.SimQrAddons.openStaffAttendanceRecapModal === "function") {
         global.SimQrAddons.openStaffAttendanceRecapModal();
       }
+    });
+
+    root.querySelectorAll("[data-card-gtk]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var g = st.staff.find(function (x) { return x.id === b.getAttribute("data-card-gtk"); });
+        if (g && typeof S.openGtkCardsPrint === "function") {
+          S.openGtkCardsPrint({ staff: [g], paper: "A4", landscape: false, cutMarks: true });
+        }
+      });
     });
 
     root.querySelectorAll("[data-qr-png-gtk]").forEach(function (b) {

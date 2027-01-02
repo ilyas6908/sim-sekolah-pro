@@ -3337,10 +3337,13 @@ footer { margin-top: 24px; border-top: 1px solid var(--border); padding: 24px 0 
 }
 .today-summary-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
 }
-@media (max-width: 960px) {
+@media (max-width: 1120px) {
+  .today-summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
   .today-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 520px) {

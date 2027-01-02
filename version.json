@@ -1,21 +1,21 @@
 {
-  "version": "3.52.0",
-  "build": 127,
+  "version": "3.53.0",
+  "build": 128,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP × 34. SiAdmin BI SMP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2027-01-02",
   "releaseDate": "2027-01-02",
   "highlights": [
-    "**ZIP QR Massal, Rekap Bulanan PDF GTK, Kamera Universal `cek.html` & Sync Cloud (`v3.52.0` / Build `127`)**: (1) **`Unduh ZIP QR Kelas`** (Siswa) & **`ZIP QR GTK`** (PNG HD `600×680 px` dalam 1 klik via `JSZip`); (2) **`Cetak Rekap Bulanan PDF`** presensi QR Guru/GTK lengkap hitung **Hadir, Lengkap (D+P), Total Durasi Jam Kerja & % Hadir** ber-Kop & TTD Kepsek; (3) **`cek.html`** dilengkapi fallback kamera universal **`lib/jsqr.min.js`** (jalan mulus di Safari iOS, Firefox & Android lama); (4) **`staffAttendance`** otomatis tersinkron lintas perangkat lewat **`UnifiedBridge` Cloud GAS**."
+    "**Poster QR Pos Gerbang, Excel Bulanan GTK, Cetak 1 Kartu & Strip GTK Hadir (`v3.53.0` / Build `128`)**: (1) **`Poster Gerbang`** (PDF A4/A3 siap tempel dengan panduan 3 langkah & QR verifikasi `cek.html`); (2) **`Excel Bulanan`** presensi QR Guru/GTK (rumus **`=SUM`** & **`=AVERAGE`**, kolom **Terlambat** & **Pulang Cepat**, serta footer `@tahun berjalan`) + update PDF bulanan; (3) Tombol cepat **`Kartu`** per baris di *Siswa & Buku Induk* dan *Data GTK* untuk cetak ulang 1 kartu KTP QR; (4) Kartu KPI **`GTK Hadir Hari Ini`** di strip **`Hari Ini di Sekolah`**."
   ],
   "history": [
     {
-      "version": "3.52.0",
-      "build": 127,
+      "version": "3.53.0",
+      "build": 128,
       "date": "2027-01-02",
-      "notes": "Tambah downloadBulkQrZip(), downloadClassStudentsQrZip(), downloadStaffQrZip() (JSZip), serta printMonthlyStaffAttendancePdf() di src/modules/qr-addons.js lengkap dengan tombol 'Unduh ZIP QR Kelas' (Buku Induk), 'ZIP QR GTK' (Data GTK), dan pemilih bulan + 'Cetak Rekap Bulanan PDF' di modal Presensi QR Guru. Tambah fallback kamera universal lib/jsqr.min.js di cek.html (dukungan Safari iOS/Firefox). Tambah 'staffAttendance' ke OP_COLLECTION_FIELDS di assets/unified-bridge.js untuk sinkron otomatis Cloud GAS lintas perangkat."
+      "notes": "Tambah openGatePosterPrint() (Poster QR Pos Gerbang A4/A3), computeStaffMonthlyRows() dengan hitung Terlambat & Pulang Cepat, serta exportMonthlyStaffAttendanceXlsx() ber-rumus SUM/AVERAGE di src/modules/qr-addons.js. Tambah tombol cepat 'Kartu' per baris di Siswa & Buku Induk (modules_core.js) dan Data GTK (modules_ops.js). Tambah kartu KPI 'GTK Hadir Hari Ini' di #todaySummaryStrip (5 kolom responsif) & pintasan Ctrl+K di app.js."
     },
     {
-      "version": "3.51.0",
+      "version": "3.52.0",
       "build": 125,
       "date": "2027-01-02",
       "notes": "Ganti QR Code dekoratif pada Kartu Pegawai/GTK & openPrintReport() ke QR Code asli buildRealQrSvg (ISO/IEC 18004, quiet zone 4 modul sejati cellSize:4 margin:16, #000000/#ffffff, crispEdges/pixelated). Sederhanakan isi QR Siswa ke 'Nama Lengkap | Kelas' (backward-compatible di parseStudentQrPayload & findStudentByCode) dan isi QR Guru ke 'Nama Lengkap | NIP/Jabatan'. Tonjolkan Nama Lengkap & Kelas di overlay Deteksi Wajah (gate-scanner.js) & Portal Siswa."

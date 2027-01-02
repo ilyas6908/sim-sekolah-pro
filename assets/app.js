@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.52.0";
-  var APP_BUILD = 127;
+  var APP_VERSION = "3.53.0";
+  var APP_BUILD = 128;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -2490,6 +2490,9 @@
     var stuTotal = Array.isArray(st.students) ? st.students.length : 0;
     var attToday = (Array.isArray(st.attendance) ? st.attendance : []).filter(function (a) { return a && a.date === today; });
     var hadirCnt = attToday.filter(function (a) { return String(a.status || "").toUpperCase() === "H"; }).length;
+    var staffTotal = Array.isArray(st.staff) ? st.staff.length : 0;
+    var gtkAttToday = (Array.isArray(st.staffAttendance) ? st.staffAttendance : []).filter(function (a) { return a && a.date === today && a.checkInTime; }).length;
+    var gtkPlgToday = (Array.isArray(st.staffAttendance) ? st.staffAttendance : []).filter(function (a) { return a && a.date === today && a.checkOutTime; }).length;
     var tatibCnt = (Array.isArray(st.bkPoints) ? st.bkPoints : []).filter(function (p) { return p && p.type !== "PRESTASI"; }).length;
     var dispCnt = (Array.isArray(st.dispositions) ? st.dispositions : []).filter(function (d) { return d && String(d.status || "").toLowerCase() !== "selesai"; }).length;
     var agItems = typeof getMergedCalendarItems === "function" ? getMergedCalendarItems() : [];
@@ -2500,18 +2503,24 @@
     var roleLbl = S.roleDisplayLabel ? S.roleDisplayLabel() : S.getActiveRole();
     var cards = [
       { cls: "is-accent", ws: "waka", kicker: "Jadwal Hari Ini", val: schedTodayCnt ? (schedTodayCnt + " Sesi") : "Lihat Jadwal", sub: (schedInfo && schedInfo.teacherName ? schedInfo.teacherName : roleLbl) + " • " + today },
-      { cls: "is-ok", ws: "attendance", kicker: "Presensi Hari Ini", val: attToday.length ? (hadirCnt + " / " + attToday.length + " H") : "Belum Diisi", sub: stuTotal ? ("Total " + stuTotal + " peserta didik terdaftar") : "Buka modul Presensi & QR" },
+      { cls: "is-ok", ws: "attendance", kicker: "Presensi Siswa", val: attToday.length ? (hadirCnt + " / " + attToday.length + " H") : "Belum Diisi", sub: stuTotal ? ("Total " + stuTotal + " peserta didik terdaftar") : "Buka modul Presensi & QR" },
+      { cls: "is-accent", act: "staffAtt", kicker: "GTK Hadir Hari Ini", val: staffTotal ? (gtkAttToday + " / " + staffTotal + " GTK") : "Data GTK Kosong", sub: gtkAttToday ? (gtkPlgToday + " sudah pulang • Klik rekap QR") : "Klik untuk scan QR Guru / Rekap" },
       { cls: "is-warn", ws: "habits_wali", kicker: "Perlu Tindak Lanjut", val: (agToday + tatibCnt + dispCnt) + " Item", sub: agToday + " agenda • " + tatibCnt + " tatib • " + dispCnt + " disposisi" },
       { cls: "is-sky", ws: "governance", kicker: "Cloud & Periode Aktif", val: (sch.semester || "Ganjil") + " " + (sch.academicYear || "2026/2027"), sub: revTxt + " • Klik kelola periode/sync" }
     ];
     host.innerHTML = cards.map(function (c) {
-      return '<div class="ts-card ' + c.cls + '" role="button" tabindex="0" data-ts-ws="' + S.esc(c.ws) + '">' +
+      return '<div class="ts-card ' + c.cls + '" role="button" tabindex="0" data-ts-ws="' + S.esc(c.ws || "") + '" data-ts-act="' + S.esc(c.act || "") + '">' +
         '<span class="ts-kicker">' + S.esc(c.kicker) + '</span>' +
         '<strong class="ts-value">' + S.esc(c.val) + '</strong>' +
         '<span class="ts-sub">' + S.esc(c.sub) + '</span></div>';
     }).join("");
     host.querySelectorAll("[data-ts-ws]").forEach(function (el) {
       var go = function () {
+        var act = el.getAttribute("data-ts-act");
+        if (act === "staffAtt" && global.SimQrAddons && typeof global.SimQrAddons.openStaffAttendanceRecapModal === "function") {
+          global.SimQrAddons.openStaffAttendanceRecapModal();
+          return;
+        }
         var target = el.getAttribute("data-ts-ws");
         if (target && typeof openWorkspace === "function") openWorkspace(target, null, true);
       };
@@ -4390,6 +4399,14 @@
       list.push({
         kind: "AKSI", title: "Validasi Data Pra-Cetak (Rapor & Supervisi)", sub: "Audit otomatis No. WA siswa, nilai KKTP, perangkat ajar & status |SAH: Kepsek",
         run: function () { if (global.SimUxAddons && typeof global.SimUxAddons.openPrePrintValidationModal === "function") global.SimUxAddons.openPrePrintValidationModal(); }
+      });
+      list.push({
+        kind: "AKSI", title: "Rekap Presensi QR Guru / GTK (Datang & Pulang)", sub: "Lihat statistik kehadiran GTK harian, rekap bulanan PDF/Excel & ekspor CSV",
+        run: function () { if (global.SimQrAddons && typeof global.SimQrAddons.openStaffAttendanceRecapModal === "function") global.SimQrAddons.openStaffAttendanceRecapModal(); }
+      });
+      list.push({
+        kind: "AKSI", title: "Cetak Poster QR Pos Gerbang (A4/A3)", sub: "Poster panduan 3 langkah absensi wajah/QR & verifikasi cek.html siap tempel",
+        run: function () { if (global.SimQrAddons && typeof global.SimQrAddons.openGatePosterPrint === "function") global.SimQrAddons.openGatePosterPrint(); }
       });
       list.push({
         kind: "MODUL", title: "Bel Sekolah Otomatis & Pengingat Guru", sub: "Nada bel harmonis (Westminster/Harp/Piano) + suara bilingual ID & EN (Wanita/Pria merdu) + pengingat mengajar",
