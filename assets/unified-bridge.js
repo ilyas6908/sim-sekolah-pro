@@ -1992,6 +1992,7 @@
       },
       students: students,
       assessments: assessments,
+      attendance: (st.attendance && typeof st.attendance === 'object') ? st.attendance : {},
       webExtra: { teachingSchedule: teachingSchedule }
     };
   }
@@ -2001,11 +2002,12 @@
     if (!S || typeof S.mutate !== 'function') throw new Error('SimStore belum siap.');
     var obj = typeof rawText === 'string' ? JSON.parse(rawText) : rawText;
     if (!obj || typeof obj !== 'object') throw new Error('Format JSON SiAdmin BI tidak valid.');
-    var stuAdded = 0, gradeUpdated = 0, jourAdded = 0;
+    var stuAdded = 0, gradeUpdated = 0, jourAdded = 0, attMerged = 0;
     S.mutate(function (st) {
       st.students = st.students || [];
       st.grades = st.grades || [];
       st.journals = st.journals || [];
+      st.attendance = (st.attendance && typeof st.attendance === 'object') ? st.attendance : {};
       var existStu = {};
       st.students.forEach(function (s) { existStu[String(s.name || '').trim().toLowerCase() + '::' + String(s.className || '').trim().toUpperCase()] = true; });
       (obj.students || []).forEach(function (x, i) {
@@ -2063,8 +2065,18 @@
         });
         jourAdded++;
       });
-    }, 'Impor Bridge SiAdmin BI SMP', '+' + stuAdded + ' siswa, ' + gradeUpdated + ' nilai SAS, +' + jourAdded + ' jurnal');
-    return { stuAdded: stuAdded, gradeUpdated: gradeUpdated, jourAdded: jourAdded };
+
+      if (obj.attendance && typeof obj.attendance === 'object') {
+        Object.keys(obj.attendance).forEach(function (dt) {
+          var row = obj.attendance[dt];
+          if (row && typeof row === 'object') {
+            st.attendance[dt] = Object.assign({}, row, st.attendance[dt] || {});
+            attMerged++;
+          }
+        });
+      }
+    }, 'Impor Bridge SiAdmin BI SMP', '+' + stuAdded + ' siswa, ' + gradeUpdated + ' nilai SAS, +' + jourAdded + ' jurnal, ' + attMerged + ' hari presensi');
+    return { stuAdded: stuAdded, gradeUpdated: gradeUpdated, jourAdded: jourAdded, attMerged: attMerged };
   }
 
   global.UnifiedBridge = {

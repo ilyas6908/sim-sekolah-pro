@@ -3302,24 +3302,42 @@
       }
     });
   }
-  var deferredPrompt = null;
-  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferredPrompt = e; });
+  var deferredPrompt = window.__deferredInstallPrompt || null;
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    window.__deferredInstallPrompt = e;
+  });
   var installBackdrop = document.getElementById("installModalBackdrop");
   function openInstall() {
+    var ua = String(navigator.userAgent || "").toLowerCase();
+    var isIos = /iphone|ipad|ipod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    var isMac = /macintosh|mac os x/.test(ua) && !isIos;
+    var isAndroid = /android/.test(ua);
+    var osTxt = isIos ? "iPhone / iPad (Safari)" : (isMac ? "Mac (macOS)" : (isAndroid ? "HP / Tablet Android" : "PC / Laptop Windows & Linux"));
     var steps = document.getElementById("installModalSteps");
     if (steps) {
       steps.innerHTML = [
-        "Android HP/Tablet: Ketuk menu (⋮) di Chrome/Edge → Instal aplikasi / Tambahkan ke Layar utama.",
-        "Windows / Mac (Chrome & Edge): Klik ikon Instal (+) di kanan bilah alamat browser.",
-        "iPhone / iPad (Safari): Ketuk Bagikan (Share) → Tambah ke Layar Utama (Add to Home Screen)."
+        "Perangkat Terdeteksi: " + osTxt + " — mendukung instalasi penuh multi-device.",
+        "HP & Tablet Android (Chrome / Edge / Samsung Internet): Ketuk tombol 'Instal App' atau menu (⋮) → Instal aplikasi.",
+        "iPhone & iPad (iOS / iPadOS Safari): Ketuk ikon Bagikan (Share ↑) → pilih 'Tambahkan ke Layar Utama (Add to Home Screen)'.",
+        "Mac (macOS Chrome / Edge / Safari): Klik ikon Instal (+) di bilah alamat Chrome/Edge, atau menu File → Add to Dock di Safari.",
+        "PC / Laptop Windows & Linux (Chrome / Edge): Klik ikon Instal App di kanan atas bilah alamat browser."
       ].map(function (t) { return "<li>" + S.esc(t) + "</li>"; }).join("");
     }
     installBackdrop?.classList.add("is-open");
   }
   [document.getElementById("installHeroBtn"), document.getElementById("installSectionBtn"), document.getElementById("overflowInstallBtn")].filter(Boolean).forEach(function (b) {
     b.addEventListener("click", async function () {
-      if (deferredPrompt) { deferredPrompt.prompt(); try { await deferredPrompt.userChoice; } catch (e) {} deferredPrompt = null; }
-      else openInstall();
+      var promptObj = deferredPrompt || window.__deferredInstallPrompt;
+      if (promptObj) {
+        promptObj.prompt();
+        try { await promptObj.userChoice; } catch (e) {}
+        deferredPrompt = null;
+        window.__deferredInstallPrompt = null;
+      } else {
+        openInstall();
+      }
     });
   });
   document.getElementById("installModalClose")?.addEventListener("click", function () { installBackdrop?.classList.remove("is-open"); });
@@ -4924,8 +4942,22 @@
       document.querySelectorAll('a[href^="https://siadmin-bi-smp.vercel.app"]').forEach(function (a) {
         a.href = targetUrl;
       });
+      var gPill = document.getElementById("topbarGasPill");
+      var gDot = document.getElementById("topbarGasDot");
+      var gLbl = document.getElementById("topbarGasLabel");
+      if (gPill && gDot && gLbl) {
+        var hasGas = false;
+        try { hasGas = Boolean((localStorage.getItem("se26_gas_url") || "").trim()); } catch (e) {}
+        gDot.style.background = hasGas ? "#10b981" : "#94a3b8";
+        gLbl.textContent = hasGas ? "GAS Aktif" : "Lokal";
+        gPill.style.color = hasGas ? "#059669" : "var(--text-muted)";
+        gPill.style.borderColor = hasGas ? "rgba(16,185,129,0.45)" : "rgba(148,163,184,0.38)";
+      }
     }
+    var gBtn = document.getElementById("topbarGasPill");
+    if (gBtn) gBtn.addEventListener("click", function () { openWorkspace("governance", "cloud", true); });
     refreshLinks();
     document.addEventListener("sim:external-sync", refreshLinks);
+    window.addEventListener("storage", refreshLinks);
   })();
 })(window);

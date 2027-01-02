@@ -9,15 +9,25 @@
   <meta name="theme-color" content="#081110" media="(prefers-color-scheme: dark)" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="SIM Sekolah Pro" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png" />
+  <script>
+    window.__deferredInstallPrompt = null;
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault();
+      window.__deferredInstallPrompt = e;
+      document.documentElement.setAttribute("data-pwa-installable", "1");
+    });
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/app.css?v=3.46.0" />
-  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.46.0" />
+  <link rel="stylesheet" href="assets/app.css?v=3.47.0" />
+  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.47.0" />
 </head>
 <body>
   <header class="topbar">
@@ -57,6 +67,11 @@
         <button id="topbarRoleBadge" class="topbar-role-pill" type="button" data-role="guru" title="Portal Aktif: Guru — Klik untuk ganti portal">
           <span class="topbar-role-dot" aria-hidden="true"></span>
           <span id="topbarRoleLabel">Guru</span>
+        </button>
+
+        <button id="topbarGasPill" class="topbar-role-pill" type="button" title="Status Koneksi Endpoint Cloud GAS — Klik untuk buka pengaturan Cloud" style="border-color:rgba(148,163,184,0.38);color:var(--text-muted);background:transparent;">
+          <span id="topbarGasDot" class="topbar-role-dot" style="background:#94a3b8;" aria-hidden="true"></span>
+          <span id="topbarGasLabel">Lokal</span>
         </button>
 
         <button id="topbarNotifBtn" class="topbar-notif-btn" type="button" aria-label="Notifikasi Agenda dan Pengumuman" title="Agenda &amp; Pengumuman Sekolah">
@@ -316,7 +331,7 @@
     <!-- COMPLETE 50-MENU CATALOG (100% WIRED) -->
     <section id="semua-menu">
       <div class="section-head">
-        <div class="section-kicker">Katalog Lengkap • v3.46.0 Build 121</div>
+        <div class="section-kicker">Katalog Lengkap • v3.47.0 Build 122</div>
         <h2 class="section-title">Semua Menu &amp; Modul SIM Sekolah Pro</h2>
         <p class="section-sub">Klik tombol pada setiap kartu menu untuk langsung membuka workspace fungsionalnya.</p>
       </div>
@@ -721,7 +736,7 @@
       <p><strong id="footerAttribution">SIM Sekolah Pro by Ilyas Auliya Alqarany @2026</strong></p>
       <p id="footerSchoolLine">Platform Multi-Sekolah • Permendikdasmen No. 10 &amp; 13/2025 • BSKAP No. 046/H/KR/2025</p>
       <p id="footerTeacherLine"></p>
-      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.46.0 • Build 121</span> • Cek Update</button></p>
+      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.47.0 • Build 122</span> • Cek Update</button></p>
     </div>
   </footer>
   </div>
@@ -731,7 +746,7 @@
 
   <div id="updateToast" class="update-toast" role="status" aria-live="polite">
     <div class="update-toast-head">
-      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.46.0</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
+      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.47.0</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
       <button id="updateToastCloseBtn" class="wa-close-btn" type="button">&times;</button>
     </div>
     <div id="updateToastMsg" style="font-size:0.82rem;color:var(--text-muted);"></div>
@@ -849,7 +864,7 @@
   <script src="lib/qrcode.min.js"></script>
   <script src="lib/jsqr.min.js"></script>
   <script src="assets/gate-scanner.js"></script>
-  <script src="assets/update-notifier.js?v=3.46.0" data-app-name="SIM Sekolah Pro" data-version="3.46.0" data-build="121" data-version-url="version.json" data-storage-key="sim_pro_upd_seen_v1"></script>
+  <script src="assets/update-notifier.js?v=3.47.0" data-app-name="SIM Sekolah Pro" data-version="3.47.0" data-build="122" data-version-url="version.json" data-storage-key="sim_pro_upd_seen_v1"></script>
   <script src="assets/app.js"></script>
 </body>
 </html>

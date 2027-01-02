@@ -1,4 +1,4 @@
-const APP_VERSION = "3.46.0";
+const APP_VERSION = "3.47.0";
 const CACHE_NAME = "simsekolah-pro-pwa-v" + APP_VERSION;
 const APP_SHELL = [
   "./",
@@ -24,7 +24,6 @@ const APP_SHELL = [
   "./assets/logos/kab-mojokerto.png",
   "./assets/logos/dies-natalis-44.png",
   "./assets/logos/smpn1-gondang.png",
-  "./lib/qrcode.min.js",
   "./lib/pdf.min.js",
   "./lib/pdf.worker.min.js",
   "./src/app.css",
@@ -60,7 +59,9 @@ const APP_SHELL = [
 self.addEventListener("install", (event) => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(APP_SHELL.map((u) => cache.add(u).catch(() => null)))
+    )
   );
 });
 

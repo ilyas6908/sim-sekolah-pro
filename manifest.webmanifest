@@ -1,10 +1,12 @@
 {
+  "id": "./",
   "name": "SIM Sekolah Pro — Deep Learning, OMR LJK & Manajemen Sekolah",
   "short_name": "SIM Sekolah Pro",
   "description": "Ekosistem Manajemen Sekolah Pro: Perangkat Ajar Deep Learning BIN VII–IX, Scanner LJK OMR Kamera, Analisis KR-20, Waka Auto-Solver, CBT, Label Rapor & Tata Kelola by Ilyas Auliya Alqarany.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
   "orientation": "any",
   "background_color": "#081110",
   "theme_color": "#0d6e66",

@@ -1,13 +1,19 @@
 {
-  "version": "3.46.0",
-  "build": 121,
+  "version": "3.47.0",
+  "build": 122,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP × 34. SiAdmin BI SMP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2027-01-02",
   "releaseDate": "2027-01-02",
   "highlights": [
-    "**Auto-Connect `?gas=&sync=` & Bridge Nilai/Jadwal `SiAdmin BI SMP` (`v3.46.0` / Build `121`)**: seluruh tautan **SiAdmin BI SMP** di `SIM Sekolah Pro` (Topbar, Overflow, Sidebar, Hero CTA, `cloud.html`, Katalog Menu & Pusat Link Resmi) otomatis menyisipkan `?gas=&sync=` sekali klik (`getSiAdminAutoConnectUrl`), disertai panel **Bridge Bolak-Balik SiAdmin BI SMP** di Cloud GAS untuk ekspor paket Siswa+Jadwal+Nilai SAS `.json` maupun impor cadangan JSON dari `SiAdmin BI SMP` langsung ke `SimStore`."
+    "**PWA Multi-Device Installable + Lencana Status GAS + Sync Presensi 2-Arah (`v3.47.0` / Build `122`)**: perbaiki ketahanan `sw.js` (`Promise.allSettled` + hapus duplikat cache), lengkapi `manifest.webmanifest` (`id`, `display_override`) & tangkap awal `beforeinstallprompt` + panduan instalasi lengkap **HP Android, Tablet, iOS iPhone, iPad, Mac & PC/Laptop**; tambahkan Lencana Status `GAS Aktif / Lokal` di Topbar serta dukungan sinkronisasi `attendance` pada Bridge `SiAdmin BI SMP`."
   ],
   "history": [
+    {
+      "version": "3.47.0",
+      "build": 122,
+      "date": "2027-01-02",
+      "notes": "Perbaiki PWA Multi-Device (Android/iOS/iPad/Mac/Windows) via sw.js Promise.allSettled, beforeinstallprompt di <head>, manifest display_override, tambah Lencana Status #topbarGasPill di Topbar, dan sinkronisasi attendance pada Bridge SiAdmin BI SMP."
+    },
     {
       "version": "3.46.0",
       "build": 121,
