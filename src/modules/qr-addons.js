@@ -123,6 +123,91 @@
     return true;
   }
 
+  function ensureJsZip() {
+    if (global.JSZip) return Promise.resolve(global.JSZip);
+    if (typeof global.SELoadLibs === "function") {
+      return global.SELoadLibs("jszip").then(function () { return global.JSZip; });
+    }
+    return Promise.reject(new Error("Pustaka JSZip tidak tersedia"));
+  }
+
+  function downloadBulkQrZip(items, zipLabel) {
+    var list = Array.isArray(items) ? items : [];
+    if (!list.length) {
+      toast("Data Kosong", "Tidak ada data yang dapat diunduh sebagai ZIP QR.", "INFO");
+      return Promise.resolve(false);
+    }
+    var st = (S() && S().getState()) || {};
+    var sch = (st.school && st.school.schoolName) || "SIM Sekolah Pro";
+    toast("Menyiapkan ZIP QR...", "Merender " + list.length + " kartu QR PNG HD (600×680 px)...", "PROSES");
+    return ensureJsZip().then(function (JSZip) {
+      var zip = new JSZip();
+      var okCnt = 0;
+      list.forEach(function (it, idx) {
+        var dataUrl = renderQrPngDataUrl(it.payload, it.labelTop, it.labelSub, sch);
+        if (!dataUrl) return;
+        var b64 = dataUrl.split(",")[1];
+        if (!b64) return;
+        var fname = String(idx + 1).padStart(2, "0") + "_" + safeSlug(it.filename || it.labelTop || ("qr_" + idx)) + ".png";
+        zip.file(fname, b64, { base64: true });
+        okCnt++;
+      });
+      if (!okCnt) {
+        toast("ZIP Gagal", "Tidak ada gambar QR yang berhasil dirender.", "ERROR");
+        return false;
+      }
+      return zip.generateAsync({ type: "blob" }).then(function (blob) {
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "QR_Massal_" + safeSlug(zipLabel || "sekolah") + ".zip";
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () {
+          URL.revokeObjectURL(url);
+          if (a.parentNode) a.remove();
+        }, 1200);
+        toast("ZIP QR Siap ✓", okCnt + " file PNG HD berhasil diunduh dalam 1 file ZIP.", "SUKSES");
+        return true;
+      });
+    }).catch(function (err) {
+      toast("ZIP Gagal", (err && err.message) || "Gagal memuat pustaka JSZip.", "ERROR");
+      return false;
+    });
+  }
+
+  function downloadClassStudentsQrZip(students, classLabel) {
+    var list = Array.isArray(students) ? students : [];
+    var items = list.map(function (stu) {
+      var p = (S() && typeof S().buildStudentQrPayload === "function")
+        ? S().buildStudentQrPayload(stu)
+        : (String(stu.name || "-") + " | " + String(stu.className || "-"));
+      return {
+        payload: p,
+        labelTop: stu.name || "-",
+        labelSub: "Kelas: " + (stu.className || "-"),
+        filename: (stu.className || "Kelas") + "_" + (stu.name || "Siswa")
+      };
+    });
+    return downloadBulkQrZip(items, "Siswa_" + (classLabel || "Semua"));
+  }
+
+  function downloadStaffQrZip(staffList) {
+    var list = Array.isArray(staffList) ? staffList : [];
+    var items = list.map(function (g) {
+      var p = (S() && typeof S().buildStaffQrPayload === "function")
+        ? S().buildStaffQrPayload(g)
+        : (String(g.name || "-") + " | " + String(g.nip || g.role || "GTK"));
+      return {
+        payload: p,
+        labelTop: g.name || "-",
+        labelSub: g.nip ? ("NIP: " + g.nip) : (g.role || "GTK"),
+        filename: "GTK_" + (g.name || "Pegawai")
+      };
+    });
+    return downloadBulkQrZip(items, "GTK_Pegawai");
+  }
+
   // -------------------------------------------------------------------------
   // 2. KIRIM / BAGIKAN QR LEWAT WHATSAPP
   // -------------------------------------------------------------------------
@@ -205,6 +290,67 @@
   // -------------------------------------------------------------------------
   // 4. REKAP PRESENSI QR GURU / GTK (DATANG & PULANG)
   // -------------------------------------------------------------------------
+  function hmToSec(tStr) {
+    var m = String(tStr || "").match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+    if (!m) return -1;
+    return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3] || 0);
+  }
+
+  function formatDurationMin(totalSec) {
+    if (!totalSec || totalSec <= 0) return "-";
+    var mins = Math.round(totalSec / 60);
+    var h = Math.floor(mins / 60);
+    var m = mins % 60;
+    return h > 0 ? (h + " jam " + m + " mnt") : (m + " mnt");
+  }
+
+  function printMonthlyStaffAttendancePdf(monthYm) {
+    var store = S();
+    if (!store || typeof store.openPrintReport !== "function") return;
+    var st = store.getState() || {};
+    var ym = /^\d{4}-\d{2}$/.test(String(monthYm || "")) ? monthYm : store.todayIso().slice(0, 7);
+    var staffList = Array.isArray(st.staff) ? st.staff : [];
+    var monthLogs = (Array.isArray(st.staffAttendance) ? st.staffAttendance : []).filter(function (a) {
+      return a && String(a.date || "").indexOf(ym) === 0;
+    });
+    var activeDaysSet = {};
+    monthLogs.forEach(function (l) { if (l.date) activeDaysSet[l.date] = true; });
+    var activeDays = Math.max(1, Object.keys(activeDaysSet).length);
+
+    var rowsHtml = staffList.map(function (g, idx) {
+      var mine = monthLogs.filter(function (l) { return l.staffId === g.id; });
+      var hadir = mine.filter(function (l) { return l.checkInTime; }).length;
+      var lengkap = mine.filter(function (l) { return l.checkInTime && l.checkOutTime; }).length;
+      var totalSec = 0;
+      mine.forEach(function (l) {
+        var s1 = hmToSec(l.checkInTime);
+        var s2 = hmToSec(l.checkOutTime);
+        if (s1 >= 0 && s2 > s1) totalSec += (s2 - s1);
+      });
+      var pct = Math.min(100, Math.round((hadir / activeDays) * 100));
+      return '<tr><td>' + (idx + 1) + '</td><td><strong>' + esc(g.name || "-") + '</strong><br><small>NIP: ' + esc(g.nip || "-") + '</small></td>' +
+        '<td>' + esc(g.role || "Guru") + '</td>' +
+        '<td style="text-align:center;">' + hadir + ' hari</td>' +
+        '<td style="text-align:center;">' + lengkap + ' hari</td>' +
+        '<td style="text-align:center;">' + esc(formatDurationMin(totalSec)) + '</td>' +
+        '<td style="text-align:center;"><strong>' + pct + '%</strong></td></tr>';
+    }).join("");
+
+    var bodyHtml =
+      '<p style="font-size:9pt;margin:0 0 8px;">Periode Rekap: <strong>' + esc(ym) + '</strong> &bull; Total Hari Scan Tercatat: <strong>' + Object.keys(activeDaysSet).length + ' hari</strong> &bull; Total GTK: <strong>' + staffList.length + ' orang</strong></p>' +
+      '<table class="rpt"><thead><tr><th>No</th><th>Nama GTK &amp; NIP</th><th>Peran</th><th>Hadir (Datang)</th><th>Lengkap (D+P)</th><th>Total Durasi</th><th>% Hadir</th></tr></thead><tbody>' +
+      (rowsHtml || '<tr><td colspan="7" style="text-align:center;padding:12px;">Belum ada data GTK.</td></tr>') +
+      '</tbody></table>';
+
+    store.openPrintReport({
+      title: "Rekap Bulanan Presensi QR Guru & GTK (" + ym + ")",
+      docType: "REKAP PRESENSI GTK",
+      landscape: false,
+      qrPayload: "SIMSEKOLAH|PRESENSI_GTK:" + ym + "|GTK:" + staffList.length + "|HARI:" + Object.keys(activeDaysSet).length + "|NPSN:" + ((st.school && st.school.npsn) || "-"),
+      bodyHtml: bodyHtml
+    });
+  }
+
   function openStaffAttendanceRecapModal(dateOpt) {
     var store = S();
     if (!store) return;
@@ -248,10 +394,14 @@
         '<div class="install-modal-head"><div><h3 style="margin:0;">Presensi QR Guru / GTK (Datang &amp; Pulang)</h3><p style="margin:2px 0 0;font-size:0.78rem;color:var(--text-muted);">Scan ke-1 otomatis mencatat <strong>DATANG</strong>, scan ke-2 mencatat <strong>PULANG</strong>.</p></div><button type="button" class="wa-close-btn" data-sa-close="1">&times;</button></div>' +
         '<div class="ux-modal-body">' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;">' +
-            '<label style="display:inline-flex;align-items:center;gap:6px;font-size:0.8rem;font-weight:700;">Tanggal: <input id="saDateInp" type="date" class="input" style="width:155px;" value="' + esc(dIso) + '" /></label>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
+              '<label style="display:inline-flex;align-items:center;gap:5px;font-size:0.78rem;font-weight:700;">Tanggal: <input id="saDateInp" type="date" class="input" style="width:148px;" value="' + esc(dIso) + '" /></label>' +
+              '<label style="display:inline-flex;align-items:center;gap:5px;font-size:0.78rem;font-weight:700;">Bulan: <input id="saMonthInp" type="month" class="input" style="width:142px;" value="' + esc(String(dIso).slice(0, 7)) + '" /></label>' +
+            '</div>' +
             '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-              '<button type="button" class="btn-primary btn-sm" id="saOpenScanBtn">Buka Kamera Scan QR</button>' +
-              '<button type="button" class="btn-outline btn-sm" id="saCsvBtn">Ekspor CSV</button>' +
+              '<button type="button" class="btn-primary btn-sm" id="saOpenScanBtn">Kamera Scan QR</button>' +
+              '<button type="button" class="btn-outline btn-sm" id="saPrintMonthBtn">Cetak Rekap Bulanan PDF</button>' +
+              '<button type="button" class="btn-outline btn-sm" id="saCsvBtn">CSV Harian</button>' +
             '</div>' +
           '</div>' +
           '<div class="grid-3">' +
@@ -272,6 +422,10 @@
       document.addEventListener("keydown", onEsc);
       back.onclick = function (e) { if (e.target === back || e.target.closest("[data-sa-close]")) close(); };
       back.querySelector("#saDateInp")?.addEventListener("change", function (e) { render(e.target.value || store.todayIso()); });
+      back.querySelector("#saPrintMonthBtn")?.addEventListener("click", function () {
+        var mVal = (back.querySelector("#saMonthInp") && back.querySelector("#saMonthInp").value) || String(dIso).slice(0, 7);
+        printMonthlyStaffAttendancePdf(mVal);
+      });
       back.querySelector("#saOpenScanBtn")?.addEventListener("click", function () {
         close();
         if (global.SimGateScanner && typeof global.SimGateScanner.openGateModal === "function") {
@@ -294,10 +448,14 @@
   global.SimQrAddons = {
     renderQrPngDataUrl: renderQrPngDataUrl,
     downloadQrPngHd: downloadQrPngHd,
+    downloadBulkQrZip: downloadBulkQrZip,
+    downloadClassStudentsQrZip: downloadClassStudentsQrZip,
+    downloadStaffQrZip: downloadStaffQrZip,
     buildQrWaShareUrl: buildQrWaShareUrl,
     shareQrViaWa: shareQrViaWa,
     findDuplicateStudentsInClass: findDuplicateStudentsInClass,
     openDuplicateNamesModal: openDuplicateNamesModal,
+    printMonthlyStaffAttendancePdf: printMonthlyStaffAttendancePdf,
     openStaffAttendanceRecapModal: openStaffAttendanceRecapModal
   };
 })(window);

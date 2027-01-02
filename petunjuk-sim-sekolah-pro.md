@@ -1,6 +1,6 @@
 # Petunjuk Penggunaan Lengkap — SIM Sekolah Pro
 
-> **Versi Dokumen:** `v3.51.0` • **Build:** `126` • **Diperbarui:** `2027-01-02`  
+> **Versi Dokumen:** `v3.52.0` • **Build:** `127` • **Diperbarui:** `2027-01-02`  
 > **URL Aplikasi Live:** <https://sim-sekolah-pro.vercel.app>  
 > **Repositori GitHub:** <https://github.com/ilyas6908/sim-sekolah-pro>  
 > **Aplikasi Terafiliasi:**
@@ -251,6 +251,7 @@ Untuk menghindari copy-paste terpotong di Apps Script, gunakan 4 file ringan di 
 
 | Versi | Build | Tanggal | Pembaruan Utama |
 | :--- | :---: | :---: | :--- |
+| **`v3.52.0`** | `127` | 2027-01-02 | **ZIP QR Massal, Rekap Bulanan PDF GTK, Kamera Universal `cek.html` & Sync Cloud:** tambah **`Unduh ZIP QR Kelas`** & **`ZIP QR GTK`** (PNG HD via `JSZip`), **`Cetak Rekap Bulanan PDF`** presensi Guru/GTK (Hadir, Lengkap D+P, Durasi & %), fallback kamera **`lib/jsqr.min.js`** di **`cek.html`** (Safari iOS/Firefox), & sinkron `staffAttendance` di `UnifiedBridge` Cloud GAS. |
 | **`v3.51.0`** | `126` | 2027-01-02 | **Suite QR Guru/Siswa Lengkap (`qr-addons.js`):** (1) **Absensi QR Guru/GTK (Datang/Pulang)** di kamera gerbang + modal **`Presensi QR Guru`** & CSV; (2) **Deteksi Nama Kembar dalam 1 Kelas** (`Cek Nama Kembar` di Buku Induk & Validasi Pra-Cetak); (3) **`Unduh QR PNG HD` (`600×680 px`)** & **`Kirim QR ke WA`** di Portal Siswa & baris GTK; (4) Dukungan QR ringkas (`Nama \| Kelas`, `Nama \| NIP/Jabatan`) di **`cek.html`** + tes otomatis **`jsQR`** di `smoke-check.mjs`. |
 | **`v3.50.0`** | `125` | 2027-01-02 | **QR Code Asli Bersih & Sederhana Semua Kamera:** perbaiki Kartu GTK & seluruh laporan cetak PDF ke QR Code asli ISO/IEC 18004 (`cellSize:4, margin:16` = *quiet zone* 4 modul sejati, `#000/#fff`, `crispEdges`, `17mm`). Isi QR Siswa disederhanakan menjadi **`Nama Lengkap \| Kelas`** (tetap dukung kartu lama) & tampil menonjol saat **Absen Deteksi Wajah**; isi QR Guru **`Nama Lengkap \| NIP/Jabatan`**. |
 | **`v3.49.0`** | `124` | 2027-01-02 | **Paket Kualitas Teknis, 3 Fitur UX Baru (`ux-addons.js`) & Sinkron `/pip/` `v1.16.0`:** (1) Hapus duplikat `qrcode.min.js` di `sw.js` & `index.html`, perbarui `ecosystem.json` + `sync-ecosystem.ps1` dinamis, tambah `scripts/split-gas.ps1` & `scripts/smoke-check.mjs`, aktifkan `watch-kemendikdasmen.yml`; (2) Tambah **Mode Ringkas Harian**, **Checklist Siap Semester Baru** (5 langkah otomatis), & **Validasi Data Pra-Cetak** (audit No. WA, nilai KKTP, perangkat & `|SAH:`); (3) Sinkron `/pip/` terpadu ke `v1.16.0 Build 17` (Pilar 26 Parade Foto Sinar Mitra). |

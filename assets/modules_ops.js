@@ -2985,6 +2985,7 @@
         '</div><div class="import-toolbar-group">' +
         '<button type="button" class="btn-outline btn-sm" id="btnExportGtkCsv">Ekspor CSV GTK</button>' +
         '<button type="button" class="btn-primary btn-sm" id="btnOpenStaffAttRecap">' + ico("camera", 14) + ' Presensi QR Guru</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnZipGtkQr" title="Unduh semua QR Code PNG HD GTK dalam 1 file ZIP">ZIP QR GTK</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnPrintGtkCards">' + ico("idCard", 14) + ' Cetak Kartu Pegawai QR PDF</button>' +
         '</div></div>' +
         '<div id="gtkReadinessStrip" class="sub-card" style="margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:0.8rem;">' +
@@ -3316,6 +3317,13 @@
         return [g.name, g.nip, g.role, g.phone || "", gi.shortLabel, g.phoneUpdatedAt || ""];
       }));
       ui().toast("Ekspor Selesai", inc.length + " GTK yang belum/perlu konfirmasi WA diunduh.", "CSV");
+    });
+
+    var btnZipGtkQr = root.querySelector("#btnZipGtkQr");
+    if (btnZipGtkQr) btnZipGtkQr.addEventListener("click", function () {
+      if (global.SimQrAddons && typeof global.SimQrAddons.downloadStaffQrZip === "function") {
+        global.SimQrAddons.downloadStaffQrZip(filteredStaff.length ? filteredStaff : st.staff);
+      }
     });
 
     var btnOpenStaffAttRecap = root.querySelector("#btnOpenStaffAttRecap");

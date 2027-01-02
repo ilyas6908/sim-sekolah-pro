@@ -1,21 +1,21 @@
 {
-  "version": "3.51.0",
-  "build": 126,
+  "version": "3.52.0",
+  "build": 127,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP × 34. SiAdmin BI SMP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2027-01-02",
   "releaseDate": "2027-01-02",
   "highlights": [
-    "**Suite QR Guru/Siswa Lengkap (`v3.51.0` / Build `126`)**: (1) **Absensi QR Guru/GTK (Datang & Pulang)** otomatis di Pos Kamera Gerbang + modal **`Presensi QR Guru`** di menu GTK lengkap dengan ekspor CSV; (2) **Deteksi Nama Kembar dalam 1 Kelas** (`Cek Nama Kembar` di Buku Induk & Validasi Pra-Cetak); (3) Tombol **`Unduh QR PNG HD` (`600×680 px`, *quiet zone* 4 modul)** & **`Kirim QR ke WA`** di Portal Siswa dan baris GTK; (4) Dukungan format QR ringkas (`Nama | Kelas` & `Nama | NIP/Jabatan`) di **`cek.html`** + uji otomatis round-trip **`jsQR`** di `scripts/smoke-check.mjs`."
+    "**ZIP QR Massal, Rekap Bulanan PDF GTK, Kamera Universal `cek.html` & Sync Cloud (`v3.52.0` / Build `127`)**: (1) **`Unduh ZIP QR Kelas`** (Siswa) & **`ZIP QR GTK`** (PNG HD `600×680 px` dalam 1 klik via `JSZip`); (2) **`Cetak Rekap Bulanan PDF`** presensi QR Guru/GTK lengkap hitung **Hadir, Lengkap (D+P), Total Durasi Jam Kerja & % Hadir** ber-Kop & TTD Kepsek; (3) **`cek.html`** dilengkapi fallback kamera universal **`lib/jsqr.min.js`** (jalan mulus di Safari iOS, Firefox & Android lama); (4) **`staffAttendance`** otomatis tersinkron lintas perangkat lewat **`UnifiedBridge` Cloud GAS**."
   ],
   "history": [
     {
-      "version": "3.51.0",
-      "build": 126,
+      "version": "3.52.0",
+      "build": 127,
       "date": "2027-01-02",
-      "notes": "Tambah src/modules/qr-addons.js: unduh QR PNG HD (600x680px, ISO quiet zone 4 modul), kirim QR via WhatsApp (+628...), deteksi nama siswa kembar dalam 1 kelas, & rekap presensi QR Guru/GTK (Datang/Pulang + CSV). Tambah staffAttendance di store.js + findStaffByCode()/recordStaffGateCheckIn() di gate-scanner.js (mode QR & hybrid). Tambah tombol di GTK, Portal Siswa, Buku Induk & Validasi Pra-Cetak. Dukung QR ringkas di cek.html & uji otomatis jsQR di smoke-check.mjs."
+      "notes": "Tambah downloadBulkQrZip(), downloadClassStudentsQrZip(), downloadStaffQrZip() (JSZip), serta printMonthlyStaffAttendancePdf() di src/modules/qr-addons.js lengkap dengan tombol 'Unduh ZIP QR Kelas' (Buku Induk), 'ZIP QR GTK' (Data GTK), dan pemilih bulan + 'Cetak Rekap Bulanan PDF' di modal Presensi QR Guru. Tambah fallback kamera universal lib/jsqr.min.js di cek.html (dukungan Safari iOS/Firefox). Tambah 'staffAttendance' ke OP_COLLECTION_FIELDS di assets/unified-bridge.js untuk sinkron otomatis Cloud GAS lintas perangkat."
     },
     {
-      "version": "3.50.0",
+      "version": "3.51.0",
       "build": 125,
       "date": "2027-01-02",
       "notes": "Ganti QR Code dekoratif pada Kartu Pegawai/GTK & openPrintReport() ke QR Code asli buildRealQrSvg (ISO/IEC 18004, quiet zone 4 modul sejati cellSize:4 margin:16, #000000/#ffffff, crispEdges/pixelated). Sederhanakan isi QR Siswa ke 'Nama Lengkap | Kelas' (backward-compatible di parseStudentQrPayload & findStudentByCode) dan isi QR Guru ke 'Nama Lengkap | NIP/Jabatan'. Tonjolkan Nama Lengkap & Kelas di overlay Deteksi Wajah (gate-scanner.js) & Portal Siswa."

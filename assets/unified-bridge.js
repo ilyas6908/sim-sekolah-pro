@@ -574,7 +574,7 @@
     'alumni', 'bellConfig'
   ];
   var OP_COLLECTION_FIELDS = [
-    'documents', 'attendance', 'leaveRequests', 'habits',
+    'documents', 'attendance', 'staffAttendance', 'leaveRequests', 'habits',
     'formativeSessions', 'grades', 'ljkSessions', 'bkPoints',
     'anecdotes', 'dispositions', 'outgoingLetters', 'financeEntries', 'sarpras', 'journals'
   ];

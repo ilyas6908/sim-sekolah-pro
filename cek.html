@@ -213,7 +213,7 @@
       <a class="brand" href="index.html">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
         <span>SIM Sekolah Pro</span>
-        <span class="pill">Cek QR Publik • v3.51.0</span>
+        <span class="pill">Cek QR Publik • v3.52.0</span>
       </a>
       <div class="actions">
         <a class="btn btn-secondary" href="index.html">Beranda</a>
@@ -264,9 +264,10 @@
   </main>
 
   <footer>
-    <strong>SIM Sekolah Pro by Ilyas Auliya Alqarany @<span id="yearSpan">2027</span></strong> • v3.51.0 • Build 126
+    <strong>SIM Sekolah Pro by Ilyas Auliya Alqarany @<span id="yearSpan">2027</span></strong> • v3.52.0 • Build 127
   </footer>
 
+  <script defer src="lib/jsqr.min.js"></script>
   <script>
     (function () {
       const yearSpan = document.getElementById("yearSpan");
@@ -445,7 +446,9 @@
 
       scanBtn?.addEventListener("click", async function () {
         scanNote.textContent = "";
-        if (!("BarcodeDetector" in window)) {
+        const hasBarcode = ("BarcodeDetector" in window);
+        const hasJsQr = (typeof window.jsQR === "function");
+        if (!hasBarcode && !hasJsQr) {
           scanNote.textContent = "Peramban ini belum mendukung pemindai QR kamera otomatis. Gunakan kamera bawaan ponsel (Google Lens) lalu tempel hasilnya di kotak atas.";
           return;
         }
@@ -456,17 +459,37 @@
           scanVideo.style.display = "block";
           stopScanBtn.style.display = "inline-flex";
           scanBtn.style.display = "none";
-          const detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+          const detector = hasBarcode ? new window.BarcodeDetector({ formats: ["qr_code"] }) : null;
+          const scanCvs = document.createElement("canvas");
+          const scanCtx = scanCvs.getContext("2d", { willReadFrequently: true });
+          scanNote.textContent = detector ? "Pemindai aktif (BarcodeDetector + fallback jsQR)." : "Pemindai universal aktif (jsQR — kompatibel iOS/Firefox/Android).";
           scanTimer = setInterval(async function () {
             try {
-              const codes = await detector.detect(scanVideo);
-              if (codes && codes.length > 0 && codes[0].rawValue) {
-                qrInput.value = codes[0].rawValue;
-                stopCamera();
-                renderResult(codes[0].rawValue);
+              if (detector) {
+                const codes = await detector.detect(scanVideo);
+                if (codes && codes.length > 0 && codes[0].rawValue) {
+                  qrInput.value = codes[0].rawValue;
+                  stopCamera();
+                  renderResult(codes[0].rawValue);
+                  return;
+                }
+              }
+              if (typeof window.jsQR === "function" && scanVideo.readyState >= 2 && scanVideo.videoWidth > 0 && scanCtx) {
+                const vw = Math.min(640, scanVideo.videoWidth);
+                const vh = Math.round((scanVideo.videoHeight / scanVideo.videoWidth) * vw);
+                scanCvs.width = vw;
+                scanCvs.height = vh;
+                scanCtx.drawImage(scanVideo, 0, 0, vw, vh);
+                const imgData = scanCtx.getImageData(0, 0, vw, vh);
+                const hit = window.jsQR(imgData.data, vw, vh, { inversionAttempts: "attemptBoth" });
+                if (hit && hit.data) {
+                  qrInput.value = hit.data;
+                  stopCamera();
+                  renderResult(hit.data);
+                }
               }
             } catch (err) {}
-          }, 400);
+          }, 300);
         } catch (err) {
           scanNote.textContent = "Izin kamera ditolak atau tidak tersedia. Tempel kode QR secara manual.";
           stopCamera();

@@ -564,6 +564,7 @@
       '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
       '<button type="button" class="btn-outline btn-sm" id="btnExportStuCsv">Ekspor CSV</button>' +
       '<button type="button" class="btn-outline btn-sm" id="btnPrintCardsQr">' + ico("idCard", 14) + ' Cetak Kartu KTP QR (A4 Presisi)</button>' +
+      '<button type="button" class="btn-outline btn-sm" id="btnZipClassQr" title="Unduh semua QR Code PNG HD siswa yang sedang tampil ke dalam 1 file ZIP">Unduh ZIP QR Kelas</button>' +
       '<button type="button" class="btn-outline btn-sm" id="btnCheckDupNames" title="Deteksi nama siswa identik di kelas yang sama agar QR Nama | Kelas aman">Cek Nama Kembar</button>' +
       '<button type="button" class="btn-outline btn-sm" id="btnPrintBukuInduk">' + ico("printer", 14) + ' Cetak Buku Induk PDF</button>' +
       (canDelStu && st.students.length ? '<button type="button" class="btn-danger btn-sm" id="btnClearStuAll">' + ico("trash", 13) + ' Kosongkan Daftar</button>' : "") +
@@ -892,6 +893,13 @@
           return '<div style="width:85.6mm;height:53.98mm;border:0.35mm solid #0d6e66;border-radius:2.8mm;padding:2mm;box-sizing:border-box;page-break-inside:avoid;"><strong>' + S.esc(x.name) + '</strong><br>' + qrSvg + '</div>';
         }).join("") + '</div>';
       S.openPrintReport({ title: "Cetak Batch Kartu Pelajar QR (KTP A4 2x5)", docType: "KARTU PELAJAR QR", bodyHtml: cardsHtml });
+    });
+
+    root.querySelector("#btnZipClassQr")?.addEventListener("click", function () {
+      if (global.SimQrAddons && typeof global.SimQrAddons.downloadClassStudentsQrZip === "function") {
+        var lbl = (clsFilter && clsFilter !== "ALL" && clsFilter !== "__SCOPE__") ? clsFilter : (clsFilter === "__SCOPE__" ? "Kelas_Ampu" : "Semua_Kelas");
+        global.SimQrAddons.downloadClassStudentsQrZip(filtered, lbl);
+      }
     });
 
     root.querySelector("#btnCheckDupNames")?.addEventListener("click", function () {
