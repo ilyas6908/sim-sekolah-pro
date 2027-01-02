@@ -1,13 +1,19 @@
 {
-  "version": "3.44.0",
-  "build": 119,
-  "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
-  "releasedAt": "2027-01-01",
-  "releaseDate": "2027-01-01",
+  "version": "3.45.0",
+  "build": 120,
+  "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP × 34. SiAdmin BI SMP — Satu Ekosistem Sekolah Terpadu",
+  "releasedAt": "2027-01-02",
+  "releaseDate": "2027-01-02",
   "highlights": [
-    "**Perbaikan Permanen `JP/Minggu` + Tombol Atas `Simpan` / `Tutup` (`v3.44.0` / `SE26 v63`)**: nilai `JP/Minggu` yang diubah (mis. `6 → 5`) kini tersimpan permanen di dokumen **&** preferensi per-mapel (tidak lagi kembali ke `6` saat disimpan/di-render ulang/di-cascade **`Terapkan ke Sekolah`**). Ditambahkan tombol cepat **`Simpan`** dan **`Tutup`** di bagian atas setiap tabel tepat di sebelah kiri **`+ Tambah Baris`**, serta panduan **Urutan Langkah Efektif Minggu Efektif** di `petunjuk-sim-sekolah-pro.md`."
+    "**Integrasi Bolak-Balik dengan `34. SiAdmin BI SMP` (`v3.45.0` / Build `120`)**: ditambahkan tautan navigasi langsung antar-aplikasi (`Topbar`, `Lainnya`, `Sidebar`, `Hero CTA`, `Cloud Header`, Katalog Menu & Panel Status Ekosistem 4 Aplikasi di `ecosystem.json`) menuju **`SiAdmin BI SMP`** (`https://siadmin-bi-smp.vercel.app/`), beserta dukungan penuh tarik siswa, sync Jurnal/LJK 2-arah GAS, dan Kaldik Jatim 2026/2027."
   ],
   "history": [
+    {
+      "version": "3.45.0",
+      "build": 120,
+      "date": "2027-01-02",
+      "notes": "Tambah tautan bolak-balik menuju SiAdmin BI SMP (https://siadmin-bi-smp.vercel.app/) di topbar, overflow menu, sidebar, Hero CTA, cloud.html, ALL_MENUS, ecosystem.json & mountEcosystemVersionPanel (4 Aplikasi Terpadu)."
+    },
     {
       "version": "3.44.0",
       "build": 119,

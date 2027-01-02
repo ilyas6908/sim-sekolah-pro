@@ -5901,7 +5901,8 @@
     { ico: "cloud", name: "Cloud Google Apps Script & Sinkron Otomatis", cat: "Portal & Tata Kelola", badge: "BARU", isNew: true, desc: "Sinkron otomatis SimStore <-> Cloud GAS (SimProSnapshots), sync LJK OMR, rekap kepsek & AI Gemini.", ws: "governance", sub: "cloud" },
     { ico: "sparkles", name: "Navigasi Dock Bar & Drawer Menu Cepat", cat: "Kesiswaan & Wali", badge: "UI Kit", isNew: true, desc: "Bilah navigasi 5 tombol (Beranda, Jurnal, Nilai, Scan LJK, Lainnya) persisten di semua perangkat dengan drawer menu lengkap.", ws: "toolkit", sub: "phosphor" },
     { ico: "folder", name: "Impor Perangkat Ajar Semua Mapel (PDF/DOCX/Excel)", cat: "Pembelajaran & AI", badge: "BARU", isNew: true, desc: "Impor & satukan ATP, CP, KKTP, Prota, Promes, Modul Ajar & LKPD semua mapel standar Kemendikdasmen (PDF, Word .docx, Excel .xlsx/.csv).", ws: "rpp", sub: "impor" },
-    { ico: "wallet", name: "Laporan PIP, Berkas Dinas & SK Aktivasi SimPel", cat: "Operasional & TU", badge: "BARU", isNew: true, desc: "Integrasi 28. LAPORAN PIP: pembukuan dana Anti-Monev, 4 foto pencairan/nota/barang, KTP Ayah & Ibu (atas-bawah), KK, Akta Lahir & ekspor PDF/DOCX/XLSX.", ws: "tu_ops", sub: "pip" }
+    { ico: "wallet", name: "Laporan PIP, Berkas Dinas & SK Aktivasi SimPel", cat: "Operasional & TU", badge: "BARU", isNew: true, desc: "Integrasi 28. LAPORAN PIP: pembukuan dana Anti-Monev, 4 foto pencairan/nota/barang, KTP Ayah & Ibu (atas-bawah), KK, Akta Lahir & ekspor PDF/DOCX/XLSX.", ws: "tu_ops", sub: "pip" },
+    { ico: "book", name: "SiAdmin BI SMP (Administrasi Bahasa Indonesia DL)", cat: "Portal & Tata Kelola", badge: "TERHUBUNG", isNew: true, desc: "Akses bolak-balik ke aplikasi khusus Guru Bahasa Indonesia SMP (33 Perangkat DL, Jurnal, LJK, LKPD QR & Sync 2-Arah GAS).", href: "https://siadmin-bi-smp.vercel.app/" }
   ];
 
   function mountEcosystemVersionPanel(hostEl) {
@@ -5914,15 +5915,16 @@
         { id: "sim-sekolah-pro", name: "SIM Sekolah Pro (Induk)", role: "Master & Portal Utama", repoUrl: "https://github.com/ilyas6908/sim-sekolah-pro", url: "https://sim-sekolah-pro.vercel.app/", versionUrl: "https://sim-sekolah-pro.vercel.app/version.json", expectedField: "version" },
         { id: "sim-pip-embedded", name: "SIM-PIP Terpadu (/pip/)", role: "Modul PIP di SIM Utama", repoUrl: "https://github.com/ilyas6908/sim-sekolah-pro/tree/main/pip", url: "https://sim-sekolah-pro.vercel.app/pip/", versionUrl: "https://sim-sekolah-pro.vercel.app/pip/version.json", expectedField: "pipVersion" },
         { id: "smartedu-one", name: "26. SmartEdu One", role: "Platform Evaluasi & Perangkat Ajar", repoUrl: "https://github.com/ilyas6908/26.SmartEdu-Claude-Antigravity-Pak-Ilyas", url: "https://smartedu-one-three.vercel.app/", versionUrl: "https://smartedu-one-three.vercel.app/version.json", expectedField: "engineVersion" },
-        { id: "sim-pip-standalone", name: "SIM-PIP SMPN 1 Gondang", role: "Aplikasi Laporan PIP Mandiri", repoUrl: "https://github.com/ilyas6908/28.-LAPORAN-PIP-SMPN-1-GONDANG", url: "https://sim-pip-smpn1-gondang.vercel.app/", versionUrl: "https://sim-pip-smpn1-gondang.vercel.app/version.json", expectedField: "pipVersion" }
+        { id: "sim-pip-standalone", name: "SIM-PIP SMPN 1 Gondang", role: "Aplikasi Laporan PIP Mandiri", repoUrl: "https://github.com/ilyas6908/28.-LAPORAN-PIP-SMPN-1-GONDANG", url: "https://sim-pip-smpn1-gondang.vercel.app/", versionUrl: "https://sim-pip-smpn1-gondang.vercel.app/version.json", expectedField: "pipVersion" },
+        { id: "siadmin-bi-smp", name: "34. SiAdmin BI SMP", role: "Administrasi Bahasa Indonesia DL & LJK", repoUrl: "https://github.com/ilyas6908/34.-SiAdmin-BI-SMP", url: "https://siadmin-bi-smp.vercel.app/", versionUrl: "https://siadmin-bi-smp.vercel.app/version.json", expectedField: "version" }
       ]
     };
 
     function renderSkeleton(statusText) {
       hostEl.innerHTML =
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">' +
-        '<div><h4 style="margin-bottom:2px;">Status Versi Ekosistem (3 Aplikasi Terpadu)</h4>' +
-        '<p class="muted-note" style="margin:0;">Memantau versi live <strong>SIM Sekolah Pro</strong>, <strong>26. SmartEdu One</strong>, dan <strong>SIM-PIP SMPN 1 Gondang</strong>. ' + S.esc(statusText || "") + '</p></div>' +
+        '<div><h4 style="margin-bottom:2px;">Status Versi Ekosistem (4 Aplikasi Terpadu)</h4>' +
+        '<p class="muted-note" style="margin:0;">Memantau versi live <strong>SIM Sekolah Pro</strong>, <strong>26. SmartEdu One</strong>, <strong>SIM-PIP SMPN 1 Gondang</strong>, dan <strong>34. SiAdmin BI SMP</strong>. ' + S.esc(statusText || "") + '</p></div>' +
         '<button type="button" class="btn-primary btn-sm" id="btnEcoRefresh">Cek Ulang Sekarang</button>' +
         '</div>' +
         '<div id="ecoCardsGrid" class="grid-2" style="margin-bottom:10px;">' +

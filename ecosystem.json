@@ -51,6 +51,16 @@
       "url": "https://sim-pip-smpn1-gondang.vercel.app/",
       "versionUrl": "https://sim-pip-smpn1-gondang.vercel.app/version.json",
       "expectedField": "pipVersion"
+    },
+    {
+      "id": "siadmin-bi-smp",
+      "name": "34. SiAdmin BI SMP",
+      "role": "Administrasi Bahasa Indonesia DL & LJK",
+      "repo": "ilyas6908/34.-SiAdmin-BI-SMP",
+      "repoUrl": "https://github.com/ilyas6908/34.-SiAdmin-BI-SMP",
+      "url": "https://siadmin-bi-smp.vercel.app/",
+      "versionUrl": "https://siadmin-bi-smp.vercel.app/version.json",
+      "expectedField": "version"
     }
   ],
   "syncAllowList": {

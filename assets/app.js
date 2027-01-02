@@ -1555,8 +1555,9 @@
     }
     grid.innerHTML = filtered.map(function (m) {
       var idx = Ops.ALL_MENUS.indexOf(m);
+      var isExt = m.href && /^https?:\/\//i.test(m.href);
       var btn = m.href
-        ? '<a class="menu-item-btn" href="' + S.esc(m.href) + '">Buka Fitur ' + I.get("arrowRight", 13) + '</a>'
+        ? '<a class="menu-item-btn" href="' + S.esc(m.href) + '"' + (isExt ? ' target="_blank" rel="noopener"' : '') + '>Buka Fitur ' + I.get("arrowRight", 13) + '</a>'
         : (m.action === "school"
           ? '<button type="button" class="menu-item-btn" data-menu-school="1">Atur Sekolah ' + I.get("arrowRight", 13) + '</button>'
           : '<button type="button" class="menu-item-btn" data-launch-menu="' + idx + '">Buka Menu ' + I.get("arrowRight", 13) + '</button>');
