@@ -4960,4 +4960,150 @@
     document.addEventListener("sim:external-sync", refreshLinks);
     window.addEventListener("storage", refreshLinks);
   })();
+
+  (function initUniversalVoiceDictation() {
+    var MIC_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>';
+
+    function startVoiceOnField(btn, targetInput) {
+      if (!targetInput || !btn) return;
+      if (btn._activeRec) {
+        try { btn._activeRec.stop(); } catch (e) {}
+        return;
+      }
+      var SpeechRec = global.SpeechRecognition || global.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        if (typeof showToast === "function") showToast("DIKTE SUARA", "Browser belum mendukung dikte suara", "Gunakan Chrome, Edge, atau Safari versi terbaru.", "INFO");
+        return;
+      }
+      var rec = new SpeechRec();
+      rec.lang = "id-ID";
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
+      btn._activeRec = rec;
+      var origHtml = btn.innerHTML;
+      var baseVal = String(targetInput.value || "").trim();
+      var finalCaptured = "";
+      btn.classList.add("is-listening");
+      btn.innerHTML = MIC_SVG + "<span>Mendengarkan...</span>";
+
+      rec.onresult = function (ev) {
+        var interim = "";
+        for (var i = ev.resultIndex; i < ev.results.length; i++) {
+          var tr = (ev.results[i][0] && ev.results[i][0].transcript) || "";
+          if (ev.results[i].isFinal) {
+            finalCaptured = (finalCaptured ? (finalCaptured + " ") : "") + tr.trim();
+          } else {
+            interim += tr;
+          }
+        }
+        var combinedSpoken = [finalCaptured, interim.trim()].filter(Boolean).join(" ").trim();
+        if (combinedSpoken) {
+          targetInput.value = baseVal ? (baseVal + " " + combinedSpoken) : combinedSpoken;
+          try {
+            targetInput.dispatchEvent(new Event("input", { bubbles: true }));
+            targetInput.dispatchEvent(new Event("change", { bubbles: true }));
+          } catch (e) {}
+        }
+      };
+      rec.onerror = function (ev) {
+        if (ev && ev.error === "aborted") return;
+        if (typeof showToast === "function") showToast("DIKTE SUARA", "Mikrofon tidak menangkap suara", "Pastikan izin mikrofon diizinkan di browser.", "WARN");
+      };
+      rec.onend = function () {
+        btn._activeRec = null;
+        btn.classList.remove("is-listening");
+        btn.innerHTML = origHtml;
+        if (finalCaptured && typeof showToast === "function") {
+          showToast("DIKTE SUARA", "Teks berhasil didiktekan", "Hasil suara Bahasa Indonesia ditambahkan.", "OK");
+        }
+      };
+      try { rec.start(); } catch (e) {
+        btn._activeRec = null;
+        btn.classList.remove("is-listening");
+        btn.innerHTML = origHtml;
+      }
+    }
+
+    function isEligibleInput(el) {
+      if (!el || el.disabled || el.readOnly) return false;
+      if (el.dataset && el.dataset.voiceAttached === "1") return false;
+      if (el.closest && el.closest(".skip-voice, .auth-overlay")) return false;
+      var tag = el.tagName;
+      if (tag === "TEXTAREA") return true;
+      if (tag !== "INPUT") return false;
+      var tp = String(el.type || "text").toLowerCase();
+      if (["text", "search"].indexOf(tp) < 0) return false;
+      var nm = (String(el.id || "") + " " + String(el.name || "") + " " + String(el.placeholder || "")).toLowerCase();
+      if (/\b(pin|token|password|sandi|nis|nisn|nip|npsn|url|http|gas|synckey|json)\b/.test(nm)) return false;
+      if (/menuSearchInput|cmdInput/i.test(el.id || "")) return true;
+      return nm.length > 0 && !/tanggal|jam|waktu|kode|nomor|wa|telepon|hp|email/i.test(nm);
+    }
+
+    function enhanceVoiceFields(scopeRoot) {
+      var root = scopeRoot || document;
+      root.querySelectorAll("[data-voice-target]").forEach(function (btn) {
+        if (btn.dataset.voiceBound === "1") return;
+        btn.dataset.voiceBound = "1";
+        if (!btn.querySelector("svg")) btn.innerHTML = MIC_SVG + "<span>" + btn.textContent + "</span>";
+        var sel = btn.getAttribute("data-voice-target");
+        var target = sel ? (root.querySelector(sel) || document.querySelector(sel)) : null;
+        if (target) {
+          target.dataset.voiceAttached = "1";
+          btn.addEventListener("click", function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            startVoiceOnField(btn, target);
+          });
+        }
+      });
+
+      root.querySelectorAll("textarea, input[type='text'], input[type='search']").forEach(function (el) {
+        if (!isEligibleInput(el)) return;
+        el.dataset.voiceAttached = "1";
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "sim-voice-btn";
+        btn.title = "Dikte Suara Bahasa Indonesia (id-ID)";
+        btn.innerHTML = MIC_SVG + "<span>Dikte Suara</span>";
+        btn.addEventListener("click", function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          startVoiceOnField(btn, el);
+        });
+
+        var grp = el.closest(".field-group");
+        var lbl = grp ? grp.querySelector(":scope > label.field-label, :scope > .field-label") : null;
+        if (lbl && !grp.querySelector(".sim-voice-btn")) {
+          var row = document.createElement("div");
+          row.className = "sim-voice-label-row";
+          lbl.style.marginBottom = "0";
+          lbl.parentNode.insertBefore(row, lbl);
+          row.appendChild(lbl);
+          row.appendChild(btn);
+        } else if (el.parentNode && el.parentNode.classList && !el.parentNode.querySelector(".sim-voice-btn")) {
+          var wrap = document.createElement("div");
+          wrap.style.cssText = "display:flex;justify-content:flex-end;margin:3px 0 2px;";
+          wrap.appendChild(btn);
+          el.parentNode.insertBefore(wrap, el);
+        }
+      });
+    }
+
+    enhanceVoiceFields(document);
+    var rafPending = false;
+    var obs = new MutationObserver(function () {
+      if (rafPending) return;
+      rafPending = true;
+      requestAnimationFrame(function () {
+        rafPending = false;
+        enhanceVoiceFields(document);
+      });
+    });
+    if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+
+    global.SimVoiceDictation = {
+      start: startVoiceOnField,
+      enhance: enhanceVoiceFields
+    };
+  })();
 })(window);

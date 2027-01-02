@@ -1,13 +1,19 @@
 {
-  "version": "3.47.0",
-  "build": 122,
+  "version": "3.48.0",
+  "build": 123,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP × 34. SiAdmin BI SMP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2027-01-02",
   "releaseDate": "2027-01-02",
   "highlights": [
-    "**PWA Multi-Device Installable + Lencana Status GAS + Sync Presensi 2-Arah (`v3.47.0` / Build `122`)**: perbaiki ketahanan `sw.js` (`Promise.allSettled` + hapus duplikat cache), lengkapi `manifest.webmanifest` (`id`, `display_override`) & tangkap awal `beforeinstallprompt` + panduan instalasi lengkap **HP Android, Tablet, iOS iPhone, iPad, Mac & PC/Laptop**; tambahkan Lencana Status `GAS Aktif / Lokal` di Topbar serta dukungan sinkronisasi `attendance` pada Bridge `SiAdmin BI SMP`."
+    "**Dikte Suara Universal Bahasa Indonesia (`v3.48.0` / Build `123`)**: form **Jurnal Mengajar & Presensi** kini dilengkapi tombol **Dikte Suara** pada kolom *Materi / Kegiatan*, *Refleksi Pembelajaran*, dan *Catatan Kejadian* (serupa `SiAdmin BI SMP`), disertai **Mesin Dikte Suara Universal (`SimVoiceDictation`)** yang otomatis menghadirkan tombol mikrofon Bahasa Indonesia (`id-ID`) pada seluruh menu isian teks & pencarian (RPP+, Pengumuman, Agenda, TATIB, Surat Resmi, Wali Kelas, Search Menu & `Ctrl+K`)."
   ],
   "history": [
+    {
+      "version": "3.48.0",
+      "build": 123,
+      "date": "2027-01-02",
+      "notes": "Tambah tombol Dikte Suara Bahasa Indonesia (id-ID) di form Jurnal Mengajar (#jTopic, #jRef, #jInc) serta Universal Voice Dictation Auto-Enhancer (SimVoiceDictation + MutationObserver) di seluruh menu teks & pencarian."
+    },
     {
       "version": "3.47.0",
       "build": 122,

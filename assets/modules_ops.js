@@ -768,11 +768,12 @@
       html += '<form id="jurnalForm" class="sub-card ' + ((editJrnRaw || jPreNorm) ? "edit-form-active" : "") + '" style="margin-bottom:12px;">' +
         (editJrnRaw ? '<div class="edit-banner"><span>Mengedit Jurnal Mengajar (' + S.esc(editJrnRaw.date + " • " + editJrnRaw.className + " Jam " + editJrnRaw.lessonHour) + ')</span><button type="button" class="btn-outline btn-sm" id="btnCancelEditJrn">Batal Edit</button></div>' : "") +
         (jPreNorm ? '<div class="edit-banner"><span>Terisi Otomatis dari Jadwal Mengajar Waka: <strong>' + S.esc(jPreNorm.className + " • Jam " + jPreNorm.lessonHour + " • " + jPreNorm.subject) + '</strong></span></div>' : "") +
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">' +
         '<h4>' + (editJrnRaw ? "Edit Jurnal Mengajar &amp; Presensi (Model Terpadu SmartEdu One)" : "Jurnal Mengajar &amp; Presensi Siswa (1-Form Terpadu • Setara SmartEdu One)") + '</h4>' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
         (jrnAppr && jrnAppr.approved ? '<span class="badge badge-ok" style="font-size:0.68rem;">Disahkan Kepsek • ' + S.esc(jrnAppr.code) + '</span>' : '<span class="badge badge-warn" style="font-size:0.68rem;">Belum Disahkan Kepsek</span>') +
         '<span class="badge badge-ok" style="font-size:0.68rem;">Sinkron 2 Arah • SKP &amp; Supervisi</span></div></div>' +
+        '<p class="muted-note" style="margin:0 0 10px;font-size:0.78rem;">Ketik manual atau tekan tombol <strong>Dikte Suara</strong> untuk mendiktekan materi, refleksi &amp; catatan kelas dalam Bahasa Indonesia.</p>' +
         '<div class="grid-3">' +
         '<div class="field-group"><label class="field-label">Tanggal</label><input id="jDate" type="date" class="input" value="' + S.esc(initDateJ) + '" /><div id="jDateHolWarn" style="font-size:0.72rem;color:#b45309;font-weight:600;margin-top:3px;"></div></div>' +
         '<div class="field-group"><label class="field-label">Jam Ke- (terpisah)</label><input id="jHour" class="input" value="' + S.esc(initHourJ) + '" placeholder="Contoh: 1-2" /></div>' +
@@ -782,12 +783,12 @@
         '<div class="field-group"><label class="field-label">Mata Pelajaran (Standar Kemendikdasmen)</label><select id="jSubj" class="select" required>' + subjOptsForm + '</select></div>' +
         '<div class="field-group"><label class="field-label">Foto Kegiatan (Bukti SKP / Supervisi)</label><div style="display:flex;gap:6px;align-items:center;"><input id="jPhotoUrl" class="input" value="' + S.esc(initPhotoJ) + '" placeholder="URL foto / klik tombol kamera" /><label class="btn-outline btn-sm" style="cursor:pointer;white-space:nowrap;">Foto<input id="jPhotoFile" type="file" accept="image/*" capture="environment" style="display:none;" /></label></div></div>' +
         '</div>' +
-        '<div class="field-group"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;"><label class="field-label" style="margin:0;">Materi / Kegiatan Pembelajaran (Wajib)</label><button type="button" class="btn-outline btn-sm" id="btnPickJrnTp">Pilih TP dari Bank Perangkat</button></div>' +
+        '<div class="field-group"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;"><label class="field-label" style="margin:0;">Materi / Kegiatan Pembelajaran (Wajib)</label><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"><button type="button" class="sim-voice-btn" data-voice-target="#jTopic">Dikte Suara</button><button type="button" class="btn-outline btn-sm" id="btnPickJrnTp">Pilih TP dari Bank Perangkat</button></div></div>' +
         '<div id="jrnTpPickerBox" style="display:none;margin-bottom:8px;padding:8px;border-radius:10px;border:1px solid var(--accent);background:var(--surface-soft);max-height:210px;overflow:auto;"></div>' +
         '<textarea id="jTopic" class="textarea" rows="2" required placeholder="Contoh: Ekosistem & Interaksi Makhluk Hidup">' + S.esc(editJrnRaw ? editJrnRaw.topic : "") + '</textarea></div>' +
         '<div class="grid-2">' +
-        '<div class="field-group"><label class="field-label">Refleksi Pembelajaran</label><textarea id="jRef" class="textarea" rows="2" placeholder="Capaian, antusiasme &amp; tindak lanjut...">' + S.esc(initRefJ) + '</textarea></div>' +
-        '<div class="field-group"><label class="field-label">Catatan Kejadian / Kendala Kelas</label><textarea id="jInc" class="textarea" rows="2" placeholder="Opsional: kendala perangkat, perilaku siswa...">' + S.esc(initIncJ) + '</textarea></div>' +
+        '<div class="field-group"><div class="sim-voice-label-row"><label class="field-label" style="margin:0;">Refleksi Pembelajaran</label><button type="button" class="sim-voice-btn" data-voice-target="#jRef">Dikte Suara</button></div><textarea id="jRef" class="textarea" rows="2" placeholder="Capaian, antusiasme &amp; tindak lanjut...">' + S.esc(initRefJ) + '</textarea></div>' +
+        '<div class="field-group"><div class="sim-voice-label-row"><label class="field-label" style="margin:0;">Catatan Kejadian / Kendala Kelas</label><button type="button" class="sim-voice-btn" data-voice-target="#jInc">Dikte Suara</button></div><textarea id="jInc" class="textarea" rows="2" placeholder="Opsional: kendala perangkat, perilaku siswa...">' + S.esc(initIncJ) + '</textarea></div>' +
         '</div>' +
         '<div id="jAttSection" class="sub-card" style="margin:8px 0 10px;background:var(--surface-soft);">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">' +
