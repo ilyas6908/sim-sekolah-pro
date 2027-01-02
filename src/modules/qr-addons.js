@@ -327,11 +327,13 @@
       var mine = monthLogs.filter(function (l) { return l.staffId === g.id; });
       var hadir = mine.filter(function (l) { return l.checkInTime || l.status === "DL"; }).length;
       var lengkap = mine.filter(function (l) { return (l.checkInTime && l.checkOutTime) || l.status === "DL"; }).length;
+      var izinSakit = mine.filter(function (l) { return l.status === "IZIN" || l.status === "SAKIT"; }).length;
+      var dlCnt = mine.filter(function (l) { return l.status === "DL"; }).length;
       var telat = 0;
       var pulangCepat = 0;
       var totalSec = 0;
       mine.forEach(function (l) {
-        if (l.status === "DL") return;
+        if (l.status === "DL" || l.status === "IZIN" || l.status === "SAKIT") return;
         var s1 = hmToSec(l.checkInTime);
         var s2 = hmToSec(l.checkOutTime);
         var isFri = l.date && new Date(l.date + "T00:00:00").getDay() === 5;
@@ -343,11 +345,21 @@
       var pct = Math.min(100, Math.round((hadir / activeDaysDenom) * 100));
       return {
         no: idx + 1, name: g.name || "-", nip: g.nip || "-", role: g.role || "Guru",
-        hadir: hadir, lengkap: lengkap, telat: telat, pulangCepat: pulangCepat,
+        hadir: hadir, lengkap: lengkap, dl: dlCnt, izinSakit: izinSakit, telat: telat, pulangCepat: pulangCepat,
         totalMin: Math.round(totalSec / 60), durasiText: formatDurationMin(totalSec), pct: pct
       };
     });
-    return { ym: ym, startHm: startHm, endHm: endHm, activeDaysCount: activeDaysCount, staffCount: staffList.length, rows: rows, school: st.school || {} };
+    return { ym: ym, startHm: startHm, endHm: endHm, endFriHm: endFriHm, activeDaysCount: activeDaysCount, staffCount: staffList.length, rows: rows, school: st.school || {} };
+  }
+
+  function getMonthlySummaryKpi(monthYm) {
+    var d = computeStaffMonthlyRows(monthYm);
+    var avgPct = d.rows.length ? Math.round(d.rows.reduce(function (a, b) { return a + b.pct; }, 0) / d.rows.length) : 0;
+    var totalHadir = d.rows.reduce(function (a, b) { return a + b.hadir; }, 0);
+    var totalDl = d.rows.reduce(function (a, b) { return a + b.dl; }, 0);
+    var totalIs = d.rows.reduce(function (a, b) { return a + b.izinSakit; }, 0);
+    var totalTelat = d.rows.reduce(function (a, b) { return a + b.telat; }, 0);
+    return { ym: d.ym, staffCount: d.staffCount, activeDaysCount: d.activeDaysCount, avgPct: avgPct, totalHadir: totalHadir, totalDl: totalDl, totalIzinSakit: totalIs, totalTelat: totalTelat };
   }
 
   function printMonthlyStaffAttendancePdf(monthYm) {
@@ -504,6 +516,126 @@
     return true;
   }
 
+  function openStaffStickerQrPrint(staffList) {
+    var store = S();
+    var st = (store && store.getState()) || {};
+    var sc = st.school || {};
+    var list = Array.isArray(staffList) ? staffList : [];
+    if (!list.length) { toast("Data Kosong", "Tidak ada GTK untuk dicetak sebagai stiker QR.", "INFO"); return false; }
+    var schoolName = sc.schoolName || "SIM Sekolah Pro";
+    var yr = new Date().getFullYear();
+    var cards = list.map(function (g) {
+      var payload = (store && typeof store.buildStaffQrPayload === "function")
+        ? store.buildStaffQrPayload(g)
+        : (String(g.name || "-") + " | " + String(g.nip || g.role || "GTK"));
+      var svg = (store && typeof store.buildRealQrSvg === "function") ? store.buildRealQrSvg(payload, 72) : "";
+      var sub = g.nip ? ("NIP: " + g.nip) : (g.role || "GTK");
+      return '<div class="stk">' +
+        '<div class="stk-qr">' + svg + '</div>' +
+        '<div class="stk-info"><strong>' + esc(g.name || "-") + '</strong><span>' + esc(sub) + '</span><small>' + esc(schoolName) + '</small></div>' +
+      '</div>';
+    });
+    var perPage = 24;
+    var sheets = [];
+    for (var i = 0; i < cards.length; i += perPage) {
+      sheets.push('<section class="sheet"><div class="shead"><span>STIKER QR GTK / GURU (3&times;8 = 24/Hal) &bull; ' + esc(schoolName) + '</span><span>Hal ' + (sheets.length + 1) + '</span></div><div class="grid">' + cards.slice(i, i + perPage).join("") + '</div><div class="sfoot">SIM ' + esc(schoolName) + ' Pro by Ilyas Auliya Alqarany @' + yr + '</div></section>');
+    }
+    var html = '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Stiker QR GTK 3x8 — ' + esc(schoolName) + '</title>' +
+      '<style>@page{size:A4 portrait;margin:6mm}*{box-sizing:border-box}body{margin:0;font-family:"Plus Jakarta Sans",Arial,sans-serif;background:#e2e8f0;color:#0f172a;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      '.bar{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:9px 14px;background:#0f172a;color:#fff;font-size:12.5px}.bar button{background:#14b8a6;color:#042f2e;border:none;border-radius:7px;padding:6px 12px;font-weight:800;cursor:pointer}' +
+      '.sheet{width:198mm;height:284mm;margin:10px auto;background:#fff;padding:4mm;display:flex;flex-direction:column;justify-content:space-between;page-break-after:always;box-shadow:0 8px 24px rgba(15,23,42,.15)}' +
+      '.sheet:last-child{page-break-after:auto}.shead,.sfoot{font-size:6.5pt;color:#475569;display:flex;justify-content:space-between;padding:1mm 0}' +
+      '.grid{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(8,31mm);gap:2mm;flex:1;align-content:start}' +
+      '.stk{border:0.25mm dashed #94a3b8;border-radius:2mm;background:#fff;display:flex;align-items:center;gap:2.5mm;padding:2mm;overflow:hidden}' +
+      '.stk-qr{flex-shrink:0;background:#fff}.stk-qr svg{width:22mm;height:22mm;display:block;shape-rendering:crispEdges;image-rendering:pixelated}' +
+      '.stk-info{min-width:0;display:flex;flex-direction:column;gap:0.8mm}.stk-info strong{font-size:7.6pt;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.stk-info span{font-size:6.3pt;font-weight:800;color:#0d6e66;word-break:break-all}.stk-info small{font-size:5.4pt;color:#64748b}' +
+      '@media print{body{background:#fff}.bar{display:none}.sheet{margin:0;box-shadow:none}}</style></head><body>' +
+      '<div class="bar"><span>' + list.length + ' Stiker QR GTK (3&times;8 = 24/Hal A4) &bull; Isi: Nama Lengkap | NIP/Jabatan</span><button onclick="window.print()">Cetak / PDF (Skala 100%)</button></div>' +
+      sheets.join("") + '</body></html>';
+    var win = window.open("", "_blank", "width=960,height=860");
+    if (!win) { toast("Popup Diblokir", "Izinkan popup browser untuk mencetak Stiker QR GTK.", "INFO"); return false; }
+    win.document.open(); win.document.write(html); win.document.close();
+    return true;
+  }
+
+  function openStaffEditModal(staff, dIso, cur, onSaved) {
+    var store = S();
+    if (!store || !staff) return;
+    var old = document.getElementById("saEditModal");
+    if (old) old.remove();
+    var initSt = String((cur && cur.status) || "HADIR").toUpperCase();
+    var initIn = (cur && cur.checkInTime) ? String(cur.checkInTime).slice(0, 5) : "06:45";
+    var initOut = (cur && cur.checkOutTime) ? String(cur.checkOutTime).slice(0, 5) : "";
+    var initNote = (cur && cur.note) || "";
+    var back = document.createElement("div");
+    back.id = "saEditModal";
+    back.className = "install-modal-backdrop is-open ux-modal-backdrop";
+    back.style.zIndex = "1300";
+    back.setAttribute("role", "dialog");
+    back.setAttribute("aria-modal", "true");
+    back.innerHTML =
+      '<div class="install-modal ux-modal-card" style="max-width:440px;">' +
+      '<div class="install-modal-head"><div><h3 style="margin:0;">Koreksi Presensi GTK</h3><p style="margin:2px 0 0;font-size:0.78rem;color:var(--text-muted);">' + esc(staff.name) + ' &bull; ' + esc(dIso) + '</p></div><button type="button" class="wa-close-btn" data-se-close="1">&times;</button></div>' +
+      '<form id="saEditForm" class="ux-modal-body" style="gap:10px;">' +
+        '<div class="school-form-field"><label for="saEditStatus">Status Kehadiran</label>' +
+          '<select id="saEditStatus" class="select">' +
+            '<option value="HADIR"' + (initSt === "HADIR" ? " selected" : "") + '>HADIR (Datang / Pulang)</option>' +
+            '<option value="DL"' + (initSt === "DL" ? " selected" : "") + '>DL (Dinas Luar)</option>' +
+            '<option value="IZIN"' + (initSt === "IZIN" ? " selected" : "") + '>IZIN</option>' +
+            '<option value="SAKIT"' + (initSt === "SAKIT" ? " selected" : "") + '>SAKIT</option>' +
+          '</select></div>' +
+        '<div id="saEditTimesRow" style="display:' + (initSt === "HADIR" ? "grid" : "none") + ';grid-template-columns:1fr 1fr;gap:8px;">' +
+          '<div class="school-form-field"><label for="saEditIn">Jam Datang</label><input id="saEditIn" type="time" class="input" value="' + esc(initIn) + '" /></div>' +
+          '<div class="school-form-field"><label for="saEditOut">Jam Pulang</label><input id="saEditOut" type="time" class="input" value="' + esc(initOut) + '" /></div>' +
+        '</div>' +
+        '<div class="school-form-field"><label for="saEditNote">Catatan / Keterangan</label><input id="saEditNote" type="text" class="input" maxlength="120" value="' + esc(initNote) + '" placeholder="Mis. Dinas Luar di Dinas Pendidikan / Koreksi lupa scan" /></div>' +
+        '<div class="ux-modal-foot" style="padding-top:8px;">' +
+          '<button type="button" class="btn-outline btn-sm" data-se-close="1">Batal</button>' +
+          '<button type="submit" class="btn-primary btn-sm">Simpan Perubahan</button>' +
+        '</div>' +
+      '</form></div>';
+    var close = function () { document.removeEventListener("keydown", onEsc); if (back.parentNode) back.remove(); };
+    var onEsc = function (e) { if (e.key === "Escape") close(); };
+    document.addEventListener("keydown", onEsc);
+    back.addEventListener("click", function (e) { if (e.target === back || e.target.closest("[data-se-close]")) close(); });
+    var stSel = back.querySelector("#saEditStatus");
+    var timesRow = back.querySelector("#saEditTimesRow");
+    if (stSel && timesRow) {
+      stSel.addEventListener("change", function () {
+        timesRow.style.display = stSel.value === "HADIR" ? "grid" : "none";
+      });
+    }
+    back.querySelector("#saEditForm")?.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var stVal = (stSel && stSel.value) || "HADIR";
+      var inV = stVal === "HADIR" ? ((back.querySelector("#saEditIn")?.value || "").trim()) : "";
+      var outV = stVal === "HADIR" ? ((back.querySelector("#saEditOut")?.value || "").trim()) : "";
+      var noteV = (back.querySelector("#saEditNote")?.value || "").trim();
+      var normT = function (t) { return !t ? "" : (t.length === 5 ? t + ":00" : t); };
+      store.mutate(function (sMut) {
+        if (!Array.isArray(sMut.staffAttendance)) sMut.staffAttendance = [];
+        sMut.staffAttendance = sMut.staffAttendance.filter(function (a) { return !(a && a.staffId === staff.id && a.date === dIso); });
+        sMut.staffAttendance.unshift({
+          id: (cur && cur.id) || store.uid("satt"),
+          date: dIso,
+          staffId: staff.id,
+          name: staff.name,
+          nip: staff.nip || "",
+          role: staff.role || "Guru",
+          method: "MANUAL",
+          status: stVal,
+          checkInTime: normT(inV),
+          checkOutTime: normT(outV),
+          note: noteV || (stVal === "HADIR" ? "Koreksi Manual" : stVal)
+        });
+      }, "Koreksi Presensi GTK (" + stVal + ")", staff.name + " • " + dIso);
+      toast("Presensi GTK Diperbarui", staff.name + " (" + stVal + ") tersimpan.", "TERSIMPAN");
+      close();
+      if (typeof onSaved === "function") onSaved();
+    });
+    document.body.appendChild(back);
+  }
+
   function buildStaffTrendSvg(staffLogs, totalStaff) {
     var months = [];
     var now = new Date();
@@ -547,7 +679,10 @@
       var rows = staffList.map(function (g) {
         var rec = byId[g.id];
         var stBadge = rec
-          ? (rec.status === "DL" ? '<span class="badge badge-warn">DL</span>' : (rec.checkOutTime ? '<span class="badge badge-ok">Lengkap</span>' : '<span class="badge badge-warn">Datang</span>'))
+          ? (rec.status === "DL" ? '<span class="badge badge-warn">DL</span>'
+            : (rec.status === "IZIN" ? '<span class="badge" style="background:rgba(56,189,248,0.18);color:#0284c7;">IZIN</span>'
+              : (rec.status === "SAKIT" ? '<span class="badge" style="background:rgba(244,63,94,0.15);color:#e11d48;">SAKIT</span>'
+                : (rec.checkOutTime ? '<span class="badge badge-ok">Lengkap</span>' : '<span class="badge badge-warn">Datang</span>'))))
           : '<span class="badge" style="background:rgba(148,163,184,0.18);">Belum Scan</span>';
         return '<tr><td><strong>' + esc(g.name) + '</strong><br><small>NIP: ' + esc(g.nip || "-") + (rec && rec.note ? ' • ' + esc(rec.note) : '') + '</small></td>' +
           '<td>' + esc(g.role || "Guru") + '</td>' +
@@ -580,6 +715,7 @@
               '<button type="button" class="btn-outline btn-sm" id="saPrintMonthBtn">PDF Bulanan</button>' +
               '<button type="button" class="btn-outline btn-sm" id="saXlsxMonthBtn">Excel Bulanan</button>' +
               '<button type="button" class="btn-outline btn-sm" id="saPosterBtn">Poster Gerbang</button>' +
+              '<button type="button" class="btn-outline btn-sm" id="saWaAbsentBtn">WA Belum Scan</button>' +
               '<button type="button" class="btn-outline btn-sm" id="saCsvBtn">CSV Harian</button>' +
             '</div>' +
           '</div>' +
@@ -611,37 +747,23 @@
         exportMonthlyStaffAttendanceXlsx(mVal);
       });
       back.querySelector("#saPosterBtn")?.addEventListener("click", function () { openGatePosterPrint(); });
+      back.querySelector("#saWaAbsentBtn")?.addEventListener("click", function () {
+        var absent = staffList.filter(function (g) { return !byId[g.id]; });
+        var sch = (st.school && st.school.schoolName) || "Sekolah";
+        var msg = "*REKAP GTK BELUM SCAN QR (" + dIso + ")*\n" + sch + "\n" +
+          (absent.length
+            ? absent.map(function (g, i) { return (i + 1) + ". " + g.name + " (" + (g.role || "Guru") + ")"; }).join("\n") + "\n\nMohon konfirmasi kehadiran atau status DL/Izin/Sakit."
+            : "Seluruh " + staffList.length + " GTK sudah tercatat hadir hari ini. ✓");
+        try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(msg).catch(function () {}); } catch (e) {}
+        global.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
+        toast("Pesan WA Disiapkan", absent.length + " GTK belum scan disalin & dibuka ke WhatsApp.", "WA");
+      });
       back.querySelectorAll("[data-sa-edit]").forEach(function (btn) {
         btn.addEventListener("click", function () {
           var sid = btn.getAttribute("data-sa-edit");
           var g = staffList.find(function (x) { return x.id === sid; });
           if (!g) return;
-          var cur = byId[sid] || {};
-          var statusPick = prompt("Status Presensi untuk " + g.name + " (" + dIso + "):\nKetik HADIR atau DL (Dinas Luar)", cur.status || "HADIR");
-          if (statusPick === null) return;
-          var stUp = String(statusPick).trim().toUpperCase() === "DL" ? "DL" : "HADIR";
-          var inVal = stUp === "DL" ? "" : (prompt("Jam Datang (HH:MM:SS):", cur.checkInTime || "06:45:00") || "");
-          var outVal = stUp === "DL" ? "" : (prompt("Jam Pulang (HH:MM:SS, kosongkan jika belum):", cur.checkOutTime || "") || "");
-          var noteVal = prompt("Keterangan / Catatan Koreksi (opsional):", cur.note || (stUp === "DL" ? "Dinas Luar" : "Koreksi Manual")) || "";
-          store.mutate(function (sMut) {
-            if (!Array.isArray(sMut.staffAttendance)) sMut.staffAttendance = [];
-            sMut.staffAttendance = sMut.staffAttendance.filter(function (a) { return !(a && a.staffId === sid && a.date === dIso); });
-            sMut.staffAttendance.unshift({
-              id: cur.id || store.uid("satt"),
-              date: dIso,
-              staffId: g.id,
-              name: g.name,
-              nip: g.nip || "",
-              role: g.role || "Guru",
-              method: "MANUAL",
-              status: stUp,
-              checkInTime: String(inVal).trim(),
-              checkOutTime: String(outVal).trim(),
-              note: String(noteVal).trim()
-            });
-          }, "Koreksi Presensi GTK (" + stUp + ")", g.name + " • " + dIso);
-          toast("Presensi GTK Diperbarui", g.name + " (" + stUp + ") tersimpan.", "TERSIMPAN");
-          render(dIso);
+          openStaffEditModal(g, dIso, byId[sid] || null, function () { render(dIso); });
         });
       });
       back.querySelector("#saOpenScanBtn")?.addEventListener("click", function () {
@@ -675,8 +797,11 @@
     openDuplicateNamesModal: openDuplicateNamesModal,
     printMonthlyStaffAttendancePdf: printMonthlyStaffAttendancePdf,
     exportMonthlyStaffAttendanceXlsx: exportMonthlyStaffAttendanceXlsx,
+    getMonthlySummaryKpi: getMonthlySummaryKpi,
     openGatePosterPrint: openGatePosterPrint,
     openStickerQrPrint: openStickerQrPrint,
+    openStaffStickerQrPrint: openStaffStickerQrPrint,
+    openStaffEditModal: openStaffEditModal,
     openStaffAttendanceRecapModal: openStaffAttendanceRecapModal
   };
 })(window);

@@ -2986,6 +2986,7 @@
         '<button type="button" class="btn-outline btn-sm" id="btnExportGtkCsv">Ekspor CSV GTK</button>' +
         '<button type="button" class="btn-primary btn-sm" id="btnOpenStaffAttRecap">' + ico("camera", 14) + ' Presensi QR Guru</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnZipGtkQr" title="Unduh semua QR Code PNG HD GTK dalam 1 file ZIP">ZIP QR GTK</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnGtkStickerQr" title="Cetak Stiker QR GTK 3x8 (24 stiker/A4)">Stiker GTK (3&times;8)</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnPrintGtkCards">' + ico("idCard", 14) + ' Cetak Kartu Pegawai QR PDF</button>' +
         '</div></div>' +
         '<div id="gtkReadinessStrip" class="sub-card" style="margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:0.8rem;">' +
@@ -3324,6 +3325,13 @@
     if (btnZipGtkQr) btnZipGtkQr.addEventListener("click", function () {
       if (global.SimQrAddons && typeof global.SimQrAddons.downloadStaffQrZip === "function") {
         global.SimQrAddons.downloadStaffQrZip(filteredStaff.length ? filteredStaff : st.staff);
+      }
+    });
+
+    var btnGtkStickerQr = root.querySelector("#btnGtkStickerQr");
+    if (btnGtkStickerQr) btnGtkStickerQr.addEventListener("click", function () {
+      if (global.SimQrAddons && typeof global.SimQrAddons.openStaffStickerQrPrint === "function") {
+        global.SimQrAddons.openStaffStickerQrPrint(filteredStaff.length ? filteredStaff : st.staff);
       }
     });
 
@@ -4680,6 +4688,17 @@
         '<div class="kpi-box"><div class="kpi-label">Perangkat / Soal</div><div class="kpi-val">' + st.documents.length + ' / ' + st.questions.length + '</div></div>' +
         '<div class="kpi-box"><div class="kpi-label">Nilai / Jadwal</div><div class="kpi-val">' + st.grades.length + ' / ' + st.wakaSchedule.length + '</div></div>' +
         '</div>' +
+        (function () {
+          var kpi = (global.SimQrAddons && typeof global.SimQrAddons.getMonthlySummaryKpi === "function")
+            ? global.SimQrAddons.getMonthlySummaryKpi(S.todayIso().slice(0, 7))
+            : null;
+          if (!kpi) return '';
+          return '<div class="panel-card" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">' +
+            '<div><h4 style="margin:0 0 3px;">Presensi QR Guru / GTK Bulan ' + S.esc(kpi.ym) + '</h4>' +
+            '<div style="font-size:0.82rem;color:var(--text-muted);">Rata-rata Hadir: <strong style="color:var(--accent);">' + kpi.avgPct + '%</strong> &bull; Total Scan Hadir: <strong>' + kpi.totalHadir + '</strong> &bull; DL: <strong>' + kpi.totalDl + '</strong> &bull; Izin/Sakit: <strong>' + kpi.totalIzinSakit + '</strong> &bull; Telat: <strong>' + kpi.totalTelat + '</strong> (' + kpi.activeDaysCount + ' hari aktif)</div></div>' +
+            '<button type="button" class="btn-outline btn-sm" id="btnExecOpenStaffAtt">Buka Rekap Presensi QR Guru &rarr;</button>' +
+          '</div>';
+        })() +
         '<div id="execAnalyticsCharts" class="grid-2" style="margin-bottom:14px;">' +
         '<div class="panel-card"><h4>Grafik Rata-Rata Nilai &amp; Kehadiran per Kelas</h4><div class="chart-card-canvas"><canvas id="chartExecGradesCanvas" height="190" style="display:none;"></canvas><div id="chartExecGradesFallback"></div></div></div>' +
         '<div class="panel-card"><h4>Ringkasan Arus Kas BOS &amp; Komposisi Data</h4><div class="chart-card-canvas"><canvas id="chartExecFinanceCanvas" height="190" style="display:none;"></canvas><div id="chartExecFinanceFallback"></div></div></div>' +
@@ -5277,7 +5296,12 @@
 
     if (sub === "exec") {
       var em = computeClassMetrics(st.students, st);
-      renderAnalyticsWidget(root.querySelector("#chartExecGradesCanvas"), root.querySelector("#chartExecGradesFallback"), {
+      root.querySelector("#btnExecOpenStaffAtt")?.addEventListener("click", function () {
+      if (global.SimQrAddons && typeof global.SimQrAddons.openStaffAttendanceRecapModal === "function") {
+        global.SimQrAddons.openStaffAttendanceRecapModal();
+      }
+    });
+    renderAnalyticsWidget(root.querySelector("#chartExecGradesCanvas"), root.querySelector("#chartExecGradesFallback"), {
         key: "execGrades", labels: em.labels.length ? em.labels : ["Kelas"], maxY: 100,
         datasets: [
           { label: "Rata Nilai", data: em.avgScores.length ? em.avgScores : [0], color: "#0f766e" },

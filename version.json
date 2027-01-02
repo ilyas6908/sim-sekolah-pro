@@ -1,21 +1,21 @@
 {
-  "version": "3.54.0",
-  "build": 129,
+  "version": "3.55.0",
+  "build": 130,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP × 34. SiAdmin BI SMP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2027-01-02",
   "releaseDate": "2027-01-02",
   "highlights": [
-    "**Jam Pulang GTK Sen–Kam/Jumat, Grafik Tren 6 Bulan, Koreksi Manual DL & Stiker QR 3×8 (`v3.54.0` / Build `129`)**: (1) Input **`Jam Masuk Acuan`**, **`Jam Pulang GTK (Sen–Kam)`**, & **`Jam Pulang GTK (Jumat)`** di *Identitas Sekolah* (otomatis dipakai hitung *Telat* & *Pulang Cepat*); (2) **Grafik SVG Tren Scan Hadir GTK (6 Bulan Terakhir)** di modal **`Presensi QR Guru`**; (3) **Koreksi Manual Jam Datang/Pulang & Status `DL` (Dinas Luar)** per baris GTK dengan jejak catatan; (4) **`Stiker QR (3×8)`** (`24 stiker/A4`) di *Siswa & Buku Induk* untuk ditempel di kartu lama / buku penghubung."
+    "**Modal Edit GTK Elegan (Anti-Prompt), Stiker GTK 3×8, WA Belum Scan & KPI Eksekutif (`v3.55.0` / Build `130`)**: (1) Ganti `prompt()` koreksi manual GTK menjadi **modal form HTML modern** (`HADIR / DL / IZIN / SAKIT` + `<input type=\"time\">` Datang/Pulang + catatan); (2) Tombol **`Stiker GTK (3×8)`** (`24 stiker/A4`) di *Data GTK*; (3) Tombol **`WA Belum Scan`** 1-klik di modal *Presensi QR Guru*; (4) Kartu KPI **`Presensi QR Guru / GTK Bulan Ini`** di *Tata Kelola → Dasbor Eksekutif*."
   ],
   "history": [
     {
-      "version": "3.54.0",
-      "build": 129,
+      "version": "3.55.0",
+      "build": 130,
       "date": "2027-01-02",
-      "notes": "Tambah schoolEndHm & schoolEndFriHm di defaultState() (store.js) serta input #inputSchoolStartHm, #inputSchoolEndHm, #inputSchoolEndFriHm di Modal Identitas Sekolah (index.html & app.js). Tambah hitungan Jumat otomatis di computeStaffMonthlyRows(), buildStaffTrendSvg() (grafik 6 bulan), koreksi manual jam Datang/Pulang & status DL (Dinas Luar), serta openStickerQrPrint() (Grid 3x8 = 24 stiker/A4) di src/modules/qr-addons.js + tombol #btnPrintStickerQr di modules_core.js."
+      "notes": "Ganti dialog prompt() koreksi presensi GTK dengan modal HTML #saEditModal (HADIR/DL/IZIN/SAKIT + input time Datang/Pulang + catatan). Tambah openStaffStickerQrPrint() (3x8 = 24 stiker/A4), tombol 'WA Belum Scan' 1-klik, & helper getMonthlySummaryKpi() di src/modules/qr-addons.js. Tambah tombol #btnGtkStickerQr di Data GTK & kartu KPI Presensi QR GTK di Dasbor Eksekutif (assets/modules_ops.js)."
     },
     {
-      "version": "3.53.0",
+      "version": "3.54.0",
       "build": 125,
       "date": "2027-01-02",
       "notes": "Ganti QR Code dekoratif pada Kartu Pegawai/GTK & openPrintReport() ke QR Code asli buildRealQrSvg (ISO/IEC 18004, quiet zone 4 modul sejati cellSize:4 margin:16, #000000/#ffffff, crispEdges/pixelated). Sederhanakan isi QR Siswa ke 'Nama Lengkap | Kelas' (backward-compatible di parseStudentQrPayload & findStudentByCode) dan isi QR Guru ke 'Nama Lengkap | NIP/Jabatan'. Tonjolkan Nama Lengkap & Kelas di overlay Deteksi Wajah (gate-scanner.js) & Portal Siswa."
