@@ -1,6 +1,6 @@
 # Petunjuk Penggunaan Lengkap — SIM Sekolah Pro
 
-> **Versi Dokumen:** `v3.43.1` • **Build:** `118` • **Diperbarui:** `2027-01-01`  
+> **Versi Dokumen:** `v3.44.0` • **Build:** `119` • **Diperbarui:** `2027-01-02`  
 > **URL Aplikasi Live:** <https://sim-sekolah-pro.vercel.app>  
 > **Repositori GitHub:** <https://github.com/ilyas6908/sim-sekolah-pro>  
 > **Aplikasi Terafiliasi:**
@@ -182,6 +182,18 @@ SIM Sekolah Pro mendukung **HP Android, iPhone/iPad (iOS), Tablet, Laptop, PC, d
 ### 4.11 Petunjuk Peran (`guide`)
 - Panduan interaktif langsung di dalam aplikasi per peran (ADMIN, KEPALA_SEKOLAH, TAS, GURU, SISWA_ORTU) dengan tombol pintas ke setiap modul dan tabel 9 Link Resmi.
 
+### 4.12 Urutan Langkah Efektif Pengaturan Minggu Efektif & JP (Anti-Bolak-Balik)
+Ikuti urutan **7 langkah** ini sekali di awal semester agar tidak perlu mengedit berulang kali per file:
+1. **Pastikan Periode Aktif Benar** — di bilah atas ruang kerja, pilih **Tahun Pelajaran & Semester** aktif (mis. `TP 2026/2027 • Ganjil [Aktif]`).
+2. **Muat Preset Resmi Kaldik Jatim 2026/2027 (Sekali Klik)** — buka **RPP+ & Perangkat → Promes → Edit** lalu klik **`Kaldik Jatim 2026/2027`** (atau dari **Beranda → Agenda → `Impor Kaldik Jatim`**). Ini langsung mengisi minggu efektif (**Ganjil `23 mgg` / Genap `25 mgg`**) + **25 tanggal libur resmi** anti-duplikat yang otomatis dilewati **Absensi Gerbang Pagi**.
+3. **Sesuaikan Agenda Khas Sekolah** — klik chip minggu hijau/merah di panel Promes untuk menambahkan kegiatan lokal (mis. *Classmeeting*, *LDKS*, *Pondok Ramadan*) dan pilih **Label Saat Non-Aktif** (`MPLS`, `STS`, `SAS`, `ASAT`, `RPT`, atau `Kosong`).
+4. **Tetapkan `JP/Minggu` Sesuai Mapel & Cek Kapasitas** — ubah angka **`JP/Minggu`** (mis. `6 → 5`) langsung di kotak **`JP/Minggu`**. Sistem otomatis menyimpan angka tersebut untuk dokumen ini **dan** seluruh dokumen mapel yang sama, serta menghitung ulang kapasitas JP secara langsung (`Ganjil: 23 mgg × 5 JP = 115 JP`).
+5. **Tarik / Distribusi Ulang JP** — klik **`← Tarik & Distribusi dari Prota`** (jika target TP berasal dari Prota) atau **`Distribusi Ulang Minggu`** agar seluruh jam otomatis melompati kolom merah non-aktif. Pastikan indikator kapasitas tidak menunjukkan peringatan **`kurang JP`**.
+6. **Klik `Terapkan ke Sekolah` (Cascade Sekaligus)** — pilih cakupan (**`Semua Tingkat (VII–IX)`** atau khusus kelas `VII`/`VIII`/`IX`) lalu klik **`Terapkan ke Sekolah`**. Semua dokumen Promes sejenis, Kalkulator Minggu Efektif, dan Rekap Jurnal otomatis mengikuti. *(Bila salah klik, tekan **`Urungkan`** 1-klik.)*
+7. **Simpan & Kunci Master (Opsional untuk Admin/Kepsek/Waka)** — klik tombol cepat **`Simpan`** di bagian atas tabel (sebelah kiri **`+ Tambah Baris`**), lalu bila sudah final klik **`Kunci Master`** agar guru lain tidak menimpa pengaturan sekolah secara tidak sengaja.
+
+> **Tips Hemat Waktu:** Lakukan langkah 2–6 hanya **1 kali setiap awal semester** pada satu dokumen Promes per mapel; untuk semester/kelas lain tinggal klik **`Tarik Master`** dan **`Distribusi Ulang Minggu`**!
+
 ---
 
 ## 5. Daftar 9 Link Resmi Sekolah
@@ -239,6 +251,7 @@ Untuk menghindari copy-paste terpotong di Apps Script, gunakan 4 file ringan di 
 
 | Versi | Build | Tanggal | Pembaruan Utama |
 | :--- | :---: | :---: | :--- |
+| **`v3.44.0`** | `119` | 2027-01-02 | **Perbaikan `JP/Minggu` Reset (`6 → 5`), Tombol Atas `Simpan` / `Tutup` & Panduan Langkah Efektif (`SE26 v63`):** `JP/Minggu` kini tersimpan permanen per dokumen & per mapel (tidak kembali ke `6` saat simpan/cascade **`Terapkan ke Sekolah`**), tombol **`Simpan`** & **`Tutup`** tersedia di kiri **`+ Tambah Baris`**, serta ditambah **Bagian 4.12 Urutan Langkah Efektif Minggu Efektif & JP**. |
 | **`v3.43.1`** | `118` | 2027-01-01 | **Perbaikan Kotak `Lainnya` (`Semua Menu Aplikasi`) Terbuka Penuh:** tampilan 4 kolom `1020px` terpusat di laptop/PC (`92dvh`), header *sticky*, scroll mulus *safe-area* di HP, lencana jumlah menu, tutup via `Esc`, & label **`7 Kebiasaan & TATIB`**. |
 | **`v3.43.0`** | `117` | 2027-01-01 | **Paket Lengkap Sinar Mitra Guru:** (1) **Pita Nama Kecil** di bawah foto terbang, (2) **3 Tema Bingkai** (**Emas**, **Cyan**, **Pelangi Merdeka**), (3) **Galeri Banyak Guru** hingga 6 foto GTK tambahan (parade dinamis `N×8s`, ubah nama & hapus), dan (4) **Sinkron Cloud GAS** otomatis lintas perangkat (`mitraShowcase`). |
 | **`v3.42.0`** | `116` | 2027-01-01 | **Foto Guru Terbang di Sinar Memancar Mitra:** foto profil guru (`#avatarPhotoInput`) kini otomatis ikut meluncur bergantian bersama logo **Kab. Mojokerto**, **Dies Natalis 44**, & **SMPN 1 Gondang** (siklus dinamis `32s`, bingkai lingkaran emas + aura bintang, & sakelar **`Terbang di Sinar Mitra`**). |

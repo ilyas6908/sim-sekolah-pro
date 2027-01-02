@@ -1,13 +1,19 @@
 {
-  "version": "3.43.1",
-  "build": 118,
+  "version": "3.44.0",
+  "build": 119,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2027-01-01",
   "releaseDate": "2027-01-01",
   "highlights": [
-    "**Perbaikan Kotak `Lainnya` (`Semua Menu Aplikasi`) Terbuka Penuh (`v3.43.1` • Build `118`)**: di laptop/PC tampil sebagai modal tengah lebar **`1020px` (4 kolom)** sehingga seluruh menu — termasuk `Alat Kelas (Wheel/Timer)` & `Pengaturan Sekolah` — langsung terlihat utuh tanpa terpotong. Dilengkapi *header sticky*, lencana jumlah menu, scroll mulus *safe-area* di HP, tombol `Esc`, serta penyelarasan label **`7 Kebiasaan & TATIB`**."
+    "**Perbaikan Permanen `JP/Minggu` + Tombol Atas `Simpan` / `Tutup` (`v3.44.0` / `SE26 v63`)**: nilai `JP/Minggu` yang diubah (mis. `6 → 5`) kini tersimpan permanen di dokumen **&** preferensi per-mapel (tidak lagi kembali ke `6` saat disimpan/di-render ulang/di-cascade **`Terapkan ke Sekolah`**). Ditambahkan tombol cepat **`Simpan`** dan **`Tutup`** di bagian atas setiap tabel tepat di sebelah kiri **`+ Tambah Baris`**, serta panduan **Urutan Langkah Efektif Minggu Efektif** di `petunjuk-sim-sekolah-pro.md`."
   ],
   "history": [
+    {
+      "version": "3.44.0",
+      "build": 119,
+      "date": "2027-01-02",
+      "notes": "Perbaiki bug JP/Minggu reset 5->6 di bin-deeplearning.js (sync ke SmartEdu 26 v63): tambah resolveDocJpPerWeek(), readMapelJpPref()/saveMapelJpPref(), replaceAlokasiJpw(), simpan payload.jpPerWeek + alokasiWaktu pada onOk, update live saat input #pm_jpw/#pp_jpw, dan jaga jpw saat cascade Terapkan ke Sekolah (tidak menimpa kembali ke preset 6). Tambah tombol atas Simpan & Tutup tepat di kiri '+ Tambah Baris' (mendukung #mok/#mcancel & [data-ok]/[data-close]). Tambah Bagian 4.12 Urutan Langkah Efektif Pengaturan Minggu Efektif di petunjuk-sim-sekolah-pro.md."
+    },
     {
       "version": "3.43.1",
       "build": 118,
