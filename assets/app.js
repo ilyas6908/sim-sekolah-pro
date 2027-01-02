@@ -6,12 +6,26 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.58.0";
-  var APP_BUILD = 133;
+  var APP_VERSION = "3.59.0";
+  var APP_BUILD = 134;
   try {
     var savedGlow = localStorage.getItem("sim_nav_glow_mode_v1");
     if (savedGlow === "calm" || savedGlow === "normal" || savedGlow === "vivid") {
       document.documentElement.setAttribute("data-nav-glow", savedGlow);
+    }
+    if (navigator.getBattery && typeof navigator.getBattery === "function") {
+      navigator.getBattery().then(function (bat) {
+        function syncGlowEco() {
+          var low = !bat.charging && typeof bat.level === "number" && bat.level < 0.2;
+          if (low) document.documentElement.setAttribute("data-nav-glow-eco", "1");
+          else document.documentElement.removeAttribute("data-nav-glow-eco");
+        }
+        syncGlowEco();
+        if (bat.addEventListener) {
+          bat.addEventListener("levelchange", syncGlowEco);
+          bat.addEventListener("chargingchange", syncGlowEco);
+        }
+      }).catch(function () {});
     }
   } catch (e) {}
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;

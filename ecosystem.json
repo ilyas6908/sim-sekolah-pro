@@ -9,7 +9,7 @@
     "url": "https://sim-sekolah-pro.vercel.app/",
     "versionUrl": "https://sim-sekolah-pro.vercel.app/version.json",
     "expectedEngineVersion": "1.5.0",
-    "expectedPipVersion": "1.17.0"
+    "expectedPipVersion": "1.18.0"
   },
   "apps": [
     {

@@ -1,6 +1,6 @@
 {
-  "version": "3.58.0",
-  "build": 133,
+  "version": "3.59.0",
+  "build": 134,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP × 34. SiAdmin BI SMP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2027-01-02",
   "releaseDate": "2027-01-02",
@@ -8,6 +8,12 @@
     "**Kontrol Gaya `Glow Rail`, QR Undangan Asli, Panduan Split GAS (`PresensiGTK`) & Validasi `cek/ujian.html` (`v3.58.0` / Build `133`)**: (1) Pilihan kecepatan/intensitas garis menyala 4 warna (**`Tenang / Sedang / Menyala`**) di *Tata Kelola → Tema*; (2) Perbaiki QR Undangan Cloud GAS ke **`buildRealQrSvg`** asli; (3) Tombol **`Salin Panduan Split GAS (PresensiGTK)`** di tab *Cloud GAS*; (4) **`smoke-check.mjs`** kini ikut menguji konsistensi versi **`cek.html`** & **`ujian.html`**."
   ],
   "history": [
+    {
+      "version": "3.59.0",
+      "build": 134,
+      "date": "2027-01-02",
+      "notes": "Tambah Mode Hemat Baterai Otomatis Glow Rail (navigator.getBattery()) & skrip scripts/check-ecosystem.mjs; sinkron kontrol gaya Glow Rail & hemat baterai ke 28. LAPORAN PIP, 26. SmartEdu One, dan 31. Modul Ajar BIN DL."
+    },
     {
       "version": "3.58.0",
       "build": 133,
@@ -518,5 +524,6 @@
       "releasedAt": "2026-12-25",
       "notes": "Menghapus kartu status atas pada panel navigasi ikon."
     }
-  ]
+  ],
+  "notes": "Mode Hemat Baterai Otomatis Glow Rail (<20% & tidak mengisi daya) + skrip scripts/check-ecosystem.mjs untuk cek status live seluruh ekosistem."
 }
