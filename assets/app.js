@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "3.44.0";
-  var APP_BUILD = 119;
+  var APP_VERSION = "3.49.0";
+  var APP_BUILD = 124;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -191,7 +191,17 @@
     var role = typeof S.getActiveRole === "function" ? S.getActiveRole() : "GURU";
     var allowedIds = typeof S.getAllowedWorkspaces === "function" ? S.getAllowedWorkspaces(role) : WS_TABS.map(function (t) { return t.id; });
     var visibleTabs = WS_TABS.filter(function (t) { return allowedIds.indexOf(t.id) >= 0; });
+    if (global.SimUxAddons && typeof global.SimUxAddons.filterTabsForSimpleMode === "function") {
+      visibleTabs = global.SimUxAddons.filterTabsForSimpleMode(visibleTabs, role);
+    }
     if (!visibleTabs.length) visibleTabs = [WS_TABS[WS_TABS.length - 1]];
+    if (global.SimUxAddons && typeof global.SimUxAddons.isSimpleMode === "function" && global.SimUxAddons.isSimpleMode()) {
+      var inSimple = visibleTabs.some(function (t) { return t.id === wsCtx.activeId; });
+      if (!inSimple) {
+        wsCtx.activeId = visibleTabs[0].id;
+        wsCtx.subTab = defaultSubForWs(wsCtx.activeId, role);
+      }
+    }
     if (typeof S.canAccessWorkspace === "function" && !S.canAccessWorkspace(wsCtx.activeId, wsCtx.subTab, role)) {
       wsCtx.activeId = visibleTabs[0].id;
       wsCtx.subTab = defaultSubForWs(wsCtx.activeId, role);
@@ -217,6 +227,9 @@
       global.UnifiedBridge.ensureModuleShims();
     }
     renderPeriodControls();
+    if (global.SimUxAddons && typeof global.SimUxAddons.renderSimpleFocusStrip === "function") {
+      global.SimUxAddons.renderSimpleFocusStrip(role);
+    }
     renderTeacherDistributionBanner();
     if (typeof renderTodaySummaryStrip === "function") renderTodaySummaryStrip();
     if (typeof refreshWaNotifications === "function") refreshWaNotifications({ announceNew: false });
@@ -621,6 +634,7 @@
   });
 
   global.SimOpenWorkspace = openWorkspace;
+  global.SimRenderWorkspace = renderWorkspace;
 
   // =========================================================================
   // THEME & ACCENT
@@ -4366,6 +4380,18 @@
         run: function () { if (global.SimProAddons && typeof global.SimProAddons.openKiosk === "function") global.SimProAddons.openKiosk(); }
       });
       list.push({
+        kind: "AKSI", title: "Toggle Mode Ringkas Harian (Fokus Guru/TU)", sub: "Sederhanakan tab workspace ke 4–5 menu inti harian & pintasan cepat",
+        run: function () { if (global.SimUxAddons && typeof global.SimUxAddons.toggleSimpleMode === "function") global.SimUxAddons.toggleSimpleMode(); }
+      });
+      list.push({
+        kind: "AKSI", title: "Checklist Siap Semester Baru (5 Langkah)", sub: "Cek kesiapan Identitas, Kaldik Jatim, Minggu Efektif, Jadwal Waka & Cloud GAS",
+        run: function () { if (global.SimUxAddons && typeof global.SimUxAddons.openSemesterChecklistModal === "function") global.SimUxAddons.openSemesterChecklistModal(); }
+      });
+      list.push({
+        kind: "AKSI", title: "Validasi Data Pra-Cetak (Rapor & Supervisi)", sub: "Audit otomatis No. WA siswa, nilai KKTP, perangkat ajar & status |SAH: Kepsek",
+        run: function () { if (global.SimUxAddons && typeof global.SimUxAddons.openPrePrintValidationModal === "function") global.SimUxAddons.openPrePrintValidationModal(); }
+      });
+      list.push({
         kind: "MODUL", title: "Bel Sekolah Otomatis & Pengingat Guru", sub: "Nada bel harmonis (Westminster/Harp/Piano) + suara bilingual ID & EN (Wanita/Pria merdu) + pengingat mengajar",
         run: function () { openWorkspace("waka", "bel", true); }
       });
@@ -4617,6 +4643,9 @@
       overflowTooltipBtn: ["Sakelar Petunjuk Hover", "Aktifkan atau matikan kartu petunjuk otomatis saat kursor diarahkan ke menu aplikasi."],
       sidebarCollapseBtn: ["Ciutkan / Lebarkan Sidebar", "Sembunyikan teks label sidebar agar area kerja lebih luas di layar laptop."],
       wsKioskBtn: ["Mode Kiosk Piket", "Buka layar monitor piket kehadiran real-time dengan pembacaan QR & suara TTS."],
+      wsSimpleModeBtn: ["Mode Ringkas Harian", "Sederhanakan tab workspace menjadi 4–5 menu inti harian agar fokus & nyaman di layar HP."],
+      wsSemesterChecklistBtn: ["Checklist Siap Semester Baru", "Panduan 5 langkah berurutan mengecek kesiapan Identitas, Kaldik Jatim, Minggu Efektif, Jadwal & Cloud GAS."],
+      wsPrePrintCheckBtn: ["Validasi Data Pra-Cetak", "Deteksi otomatis data yang masih bolong (No. WA, nilai KKTP, perangkat, atau pengesahan Kepsek) sebelum cetak massal."],
       wsGuideBtn: ["Petunjuk Pemakaian Per Peran", "Baca alur kerja lengkap dan batas akses sesuai peran yang sedang aktif."],
       wsSyncNowBtn: ["Sinkron Sekarang", "Kirim perubahan lokal lalu tarik pembaruan terbaru dari Admin melalui Cloud GAS."],
       wsSyncStatusBtn: ["Status Cloud GAS", "Menunjukkan apakah aplikasi sedang mode Lokal atau terhubung ke Cloud. Klik untuk membuka pengaturan Cloud."],

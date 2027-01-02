@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-28",
+  "updatedAt": "2027-01-02",
   "master": {
     "id": "sim-sekolah-pro",
     "name": "SIM Sekolah Pro",
@@ -8,8 +8,8 @@
     "branch": "main",
     "url": "https://sim-sekolah-pro.vercel.app/",
     "versionUrl": "https://sim-sekolah-pro.vercel.app/version.json",
-    "expectedEngineVersion": "1.1.0",
-    "expectedPipVersion": "1.12.4"
+    "expectedEngineVersion": "1.5.0",
+    "expectedPipVersion": "1.16.0"
   },
   "apps": [
     {
@@ -68,6 +68,18 @@
       {
         "src": "src/modules/prota-promes-engine.js",
         "dst": "lib/prota-promes-engine.js"
+      },
+      {
+        "src": "kaldik-jatim.json",
+        "dst": "kaldik-jatim.json"
+      },
+      {
+        "src": "curriculum-manifest.json",
+        "dst": "curriculum-manifest.json"
+      },
+      {
+        "src": "assets/update-notifier.js",
+        "dst": "lib/update-notifier.js"
       }
     ],
     "sim-pip-standalone": [
@@ -77,7 +89,10 @@
   "optionalUiSync": {
     "sim-pip-standalone": [
       { "src": "pip/src/widgets.js", "dst": "src/widgets.js" },
-      { "src": "pip/src/styles.css", "dst": "src/styles.css" }
+      { "src": "pip/src/styles.css", "dst": "src/styles.css" },
+      { "src": "pip/src/mitra-showcase.css", "dst": "src/mitra-showcase.css" },
+      { "src": "pip/src/mitra-showcase.js", "dst": "src/mitra-showcase.js" },
+      { "src": "pip/src/update-notifier.js", "dst": "src/update-notifier.js" }
     ]
   },
   "neverSyncFiles": [

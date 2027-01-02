@@ -150,10 +150,14 @@ if (-not $SkipPush) {
     if (-not (Test-Path (Join-Path $repoDir ".git"))) { continue }
     Write-Host "`n[GIT] Push $key ($repoDir)..." -ForegroundColor Cyan
     if ($key -eq 'smartedu-one') {
-      & git -C $repoDir add lib/prota-promes-engine.js
+      $sePaths = @($Manifest.syncAllowList.'smartedu-one' | ForEach-Object { $_.dst })
+      foreach ($p in $sePaths) { if (Test-Path (Join-Path $repoDir $p)) { & git -C $repoDir add $p } }
     } elseif ($key -eq 'sim-pip-standalone') {
-      & git -C $repoDir add gas-receiver/Code.gs
-      if ($IncludePipUi) { & git -C $repoDir add src/widgets.js src/styles.css }
+      $pipPaths = @($Manifest.syncAllowList.'sim-pip-standalone' | ForEach-Object { $_.dst })
+      if ($IncludePipUi -and $Manifest.optionalUiSync.'sim-pip-standalone') {
+        $pipPaths += @($Manifest.optionalUiSync.'sim-pip-standalone' | ForEach-Object { $_.dst })
+      }
+      foreach ($p in $pipPaths) { if (Test-Path (Join-Path $repoDir $p)) { & git -C $repoDir add $p } }
     }
     $diffCheck = & git -C $repoDir diff --cached --name-only
     if (-not $diffCheck) {

@@ -1,13 +1,19 @@
 {
-  "version": "3.48.0",
-  "build": 123,
+  "version": "3.49.0",
+  "build": 124,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP × 34. SiAdmin BI SMP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2027-01-02",
   "releaseDate": "2027-01-02",
   "highlights": [
-    "**Dikte Suara Universal Bahasa Indonesia (`v3.48.0` / Build `123`)**: form **Jurnal Mengajar & Presensi** kini dilengkapi tombol **Dikte Suara** pada kolom *Materi / Kegiatan*, *Refleksi Pembelajaran*, dan *Catatan Kejadian* (serupa `SiAdmin BI SMP`), disertai **Mesin Dikte Suara Universal (`SimVoiceDictation`)** yang otomatis menghadirkan tombol mikrofon Bahasa Indonesia (`id-ID`) pada seluruh menu isian teks & pencarian (RPP+, Pengumuman, Agenda, TATIB, Surat Resmi, Wali Kelas, Search Menu & `Ctrl+K`)."
+    "**Paket Kualitas Teknis, 3 Fitur UX Baru & Sinkron `/pip/` `v1.16.0` (`v3.49.0` / Build `124`)**: (1) Perapihan teknis (`sw.js` & `index.html` bebas duplikat `qrcode.min.js`, `ecosystem.json` + `sync-ecosystem.ps1` dinamis, `scripts/split-gas.ps1` & `scripts/smoke-check.mjs`, aktifkan `watch-kemendikdasmen.yml`); (2) **`src/modules/ux-addons.js`**: **Mode Ringkas Harian**, **Checklist Siap Semester Baru** (5 langkah otomatis), & **Validasi Data Pra-Cetak** (audit No. WA, nilai KKTP, perangkat & `|SAH:`); (3) Sinkron `/pip/` terpadu ke **`v1.16.0 Build 17`** (Pilar 26 Parade Foto Sinar Mitra). Seluruh fitur `v3.45–v3.48` (Bridge `SiAdmin BI SMP`, PWA multi-device, lencana GAS topbar, & Dikte Suara Universal) tetap utuh."
   ],
   "history": [
+    {
+      "version": "3.49.0",
+      "build": 124,
+      "date": "2027-01-02",
+      "notes": "Rapikan teknis repo (hapus duplikat qrcode.min.js di sw.js & index.html, perbarui ecosystem.json & sync-ecosystem.ps1 dinamis, tambah scripts/split-gas.ps1 & scripts/smoke-check.mjs, commit watch-kemendikdasmen.yml). Tambah src/modules/ux-addons.js berisi Mode Ringkas Harian, Checklist Siap Semester Baru (5 langkah), & Validasi Data Pra-Cetak (Rapor/Supervisi) lengkap dengan pintasan di header workspace, menu Lainnya, Ctrl+K, & Tooltip. Sinkronkan modul /pip/ terpadu ke v1.16.0 Build 17 (Pilar 26 Parade Foto Sinar Mitra) dari 28. LAPORAN PIP tanpa menyentuh seed-data.js."
+    },
     {
       "version": "3.48.0",
       "build": 123,

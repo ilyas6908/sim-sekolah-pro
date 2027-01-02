@@ -1,6 +1,6 @@
 # Petunjuk Penggunaan Lengkap — SIM Sekolah Pro
 
-> **Versi Dokumen:** `v3.44.0` • **Build:** `119` • **Diperbarui:** `2027-01-02`  
+> **Versi Dokumen:** `v3.49.0` • **Build:** `124` • **Diperbarui:** `2027-01-02`  
 > **URL Aplikasi Live:** <https://sim-sekolah-pro.vercel.app>  
 > **Repositori GitHub:** <https://github.com/ilyas6908/sim-sekolah-pro>  
 > **Aplikasi Terafiliasi:**
@@ -251,6 +251,11 @@ Untuk menghindari copy-paste terpotong di Apps Script, gunakan 4 file ringan di 
 
 | Versi | Build | Tanggal | Pembaruan Utama |
 | :--- | :---: | :---: | :--- |
+| **`v3.49.0`** | `124` | 2027-01-02 | **Paket Kualitas Teknis, 3 Fitur UX Baru (`ux-addons.js`) & Sinkron `/pip/` `v1.16.0`:** (1) Hapus duplikat `qrcode.min.js` di `sw.js` & `index.html`, perbarui `ecosystem.json` + `sync-ecosystem.ps1` dinamis, tambah `scripts/split-gas.ps1` & `scripts/smoke-check.mjs`, aktifkan `watch-kemendikdasmen.yml`; (2) Tambah **Mode Ringkas Harian**, **Checklist Siap Semester Baru** (5 langkah otomatis), & **Validasi Data Pra-Cetak** (audit No. WA, nilai KKTP, perangkat & `|SAH:`); (3) Sinkron `/pip/` terpadu ke `v1.16.0 Build 17` (Pilar 26 Parade Foto Sinar Mitra). |
+| **`v3.48.0`** | `123` | 2027-01-02 | **Dikte Suara Universal Bahasa Indonesia (`id-ID`):** tombol Dikte Suara di form Jurnal Mengajar (`#jTopic`, `#jRef`, `#jInc`) + auto-enhancer `SimVoiceDictation` di seluruh menu teks & pencarian. |
+| **`v3.47.0`** | `122` | 2027-01-02 | **PWA Multi-Device Penuh, Lencana GAS Topbar & Bridge Presensi `SiAdmin BI`:** `sw.js` `Promise.allSettled`, `beforeinstallprompt` awal, `#topbarGasPill`, dan sync `attendance` SiAdmin BI SMP. |
+| **`v3.46.0`** | `121` | 2027-01-02 | **Auto-Connect & Bridge `SiAdmin BI SMP`:** `getSiAdminAutoConnectUrl()`, `?gas=&sync=`, serta ekspor/impor JSON bridge nilai/jadwal. |
+| **`v3.45.0`** | `120` | 2027-01-02 | **Akses Bolak-Balik `SiAdmin BI SMP`:** tautan di topbar, overflow menu, sidebar, Hero CTA, `cloud.html`, `ALL_MENUS`, & `ecosystem.json`. |
 | **`v3.44.0`** | `119` | 2027-01-02 | **Perbaikan `JP/Minggu` Reset (`6 → 5`), Tombol Atas `Simpan` / `Tutup` & Panduan Langkah Efektif (`SE26 v63`):** `JP/Minggu` kini tersimpan permanen per dokumen & per mapel (tidak kembali ke `6` saat simpan/cascade **`Terapkan ke Sekolah`**), tombol **`Simpan`** & **`Tutup`** tersedia di kiri **`+ Tambah Baris`**, serta ditambah **Bagian 4.12 Urutan Langkah Efektif Minggu Efektif & JP**. |
 | **`v3.43.1`** | `118` | 2027-01-01 | **Perbaikan Kotak `Lainnya` (`Semua Menu Aplikasi`) Terbuka Penuh:** tampilan 4 kolom `1020px` terpusat di laptop/PC (`92dvh`), header *sticky*, scroll mulus *safe-area* di HP, lencana jumlah menu, tutup via `Esc`, & label **`7 Kebiasaan & TATIB`**. |
 | **`v3.43.0`** | `117` | 2027-01-01 | **Paket Lengkap Sinar Mitra Guru:** (1) **Pita Nama Kecil** di bawah foto terbang, (2) **3 Tema Bingkai** (**Emas**, **Cyan**, **Pelangi Merdeka**), (3) **Galeri Banyak Guru** hingga 6 foto GTK tambahan (parade dinamis `N×8s`, ubah nama & hapus), dan (4) **Sinkron Cloud GAS** otomatis lintas perangkat (`mitraShowcase`). |

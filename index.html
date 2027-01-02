@@ -26,8 +26,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/app.css?v=3.48.0" />
-  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.48.0" />
+  <link rel="stylesheet" href="assets/app.css?v=3.49.0" />
+  <link rel="stylesheet" href="assets/omr-bindl.css?v=3.49.0" />
 </head>
 <body>
   <header class="topbar">
@@ -100,6 +100,9 @@
           <button id="overflowInstallBtn" class="overflow-item" type="button">Instal Aplikasi (PWA)</button>
           <button id="overflowThemeBtn" class="overflow-item" type="button">Ganti Tema Terang/Gelap</button>
           <button id="overflowTooltipBtn" class="overflow-item" type="button">Petunjuk Hover Menu: Aktif</button>
+          <button id="overflowSimpleModeBtn" class="overflow-item" type="button">Mode Ringkas Harian: Nonaktif</button>
+          <button id="overflowSemesterBtn" class="overflow-item" type="button">Checklist Siap Semester Baru</button>
+          <button id="overflowPrePrintBtn" class="overflow-item" type="button">Validasi Data Pra-Cetak</button>
         </div>
       </div>
     </div>
@@ -298,6 +301,9 @@
               <select id="wsPeriodSelect" class="select ws-period-select" aria-label="Pilih Tahun Pelajaran dan Semester"></select>
               <button id="wsPeriodManageBtn" type="button" class="btn-outline btn-sm" title="Buka Semester / Tahun Pelajaran Baru atau Panggil Periode Lain">+ Periode</button>
             </div>
+            <button id="wsSimpleModeBtn" type="button" class="btn-outline btn-sm ux-simple-toggle" aria-pressed="false" title="Sederhanakan menu menjadi 4–5 tugas inti harian">Mode Ringkas</button>
+            <button id="wsSemesterChecklistBtn" type="button" class="btn-outline btn-sm" title="Checklist kesiapan awal semester (Identitas, Kaldik Jatim, Minggu Efektif, Jadwal, Cloud)">Siap Semester</button>
+            <button id="wsPrePrintCheckBtn" type="button" class="btn-outline btn-sm" title="Validasi kelengkapan data sebelum cetak massal Rapor/Supervisi">Cek Pra-Cetak</button>
             <button id="wsKioskBtn" type="button" class="btn-outline btn-sm" title="Buka Mode Kiosk Piket Ruang Guru Real-Time">Kiosk Piket</button>
             <button id="wsGuideBtn" type="button" class="btn-outline btn-sm" data-jump-ws="guide">Petunjuk Peran</button>
             <button id="wsDraftStatusBadge" type="button" class="ws-draft-badge" style="display:none;" title="Klik untuk langsung menuju bagian yang belum disimpan">Draft belum disimpan</button>
@@ -312,6 +318,7 @@
           <button id="wsTabNext" type="button" class="ws-tab-arrow" aria-label="Geser menu ke kanan">&rsaquo;</button>
         </div>
         <div id="wsSyncDeferredBanner" class="ws-sync-defer-banner" style="display:none;" role="status" aria-live="polite"></div>
+        <div id="wsSimpleFocusStrip" class="ux-focus-strip" style="display:none;" aria-label="Pintasan Fokus Harian"></div>
         <div id="wsPeriodArchiveBanner" class="ws-archive-banner" style="display:none;"></div>
         <div id="teacherDistHost" class="teacher-dist-host" style="display:none;"></div>
         <div id="wsBody" class="ws-body"></div>
@@ -331,7 +338,7 @@
     <!-- COMPLETE 50-MENU CATALOG (100% WIRED) -->
     <section id="semua-menu">
       <div class="section-head">
-        <div class="section-kicker">Katalog Lengkap • v3.48.0 Build 123</div>
+        <div class="section-kicker">Katalog Lengkap • v3.49.0 Build 124</div>
         <h2 class="section-title">Semua Menu &amp; Modul SIM Sekolah Pro</h2>
         <p class="section-sub">Klik tombol pada setiap kartu menu untuk langsung membuka workspace fungsionalnya.</p>
       </div>
@@ -736,7 +743,7 @@
       <p><strong id="footerAttribution">SIM Sekolah Pro by Ilyas Auliya Alqarany @2026</strong></p>
       <p id="footerSchoolLine">Platform Multi-Sekolah • Permendikdasmen No. 10 &amp; 13/2025 • BSKAP No. 046/H/KR/2025</p>
       <p id="footerTeacherLine"></p>
-      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.48.0 • Build 123</span> • Cek Update</button></p>
+      <p><button id="checkUpdateFooterBtn" class="version-pill-btn" type="button">Seri Versi <span id="footerVersionLabel">v3.49.0 • Build 124</span> • Cek Update</button></p>
     </div>
   </footer>
   </div>
@@ -746,7 +753,7 @@
 
   <div id="updateToast" class="update-toast" role="status" aria-live="polite">
     <div class="update-toast-head">
-      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.48.0</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
+      <div style="display:flex;align-items:center;gap:8px;"><span id="updateToastBadge" class="update-toast-badge">v3.49.0</span><span id="updateToastTitle" style="font-weight:800;font-size:0.9rem;">Info</span></div>
       <button id="updateToastCloseBtn" class="wa-close-btn" type="button">&times;</button>
     </div>
     <div id="updateToastMsg" style="font-size:0.82rem;color:var(--text-muted);"></div>
@@ -861,10 +868,10 @@
   <script src="src/modules/tatib-data.js"></script>
   <script src="assets/modules_ops.js"></script>
   <script src="assets/pro-addons.js"></script>
-  <script src="lib/qrcode.min.js"></script>
   <script src="lib/jsqr.min.js"></script>
   <script src="assets/gate-scanner.js"></script>
-  <script src="assets/update-notifier.js?v=3.48.0" data-app-name="SIM Sekolah Pro" data-version="3.48.0" data-build="123" data-version-url="version.json" data-storage-key="sim_pro_upd_seen_v1"></script>
+  <script src="src/modules/ux-addons.js?v=3.49.0"></script>
+  <script src="assets/update-notifier.js?v=3.49.0" data-app-name="SIM Sekolah Pro" data-version="3.49.0" data-build="124" data-version-url="version.json" data-storage-key="sim_pro_upd_seen_v1"></script>
   <script src="assets/app.js"></script>
 </body>
 </html>

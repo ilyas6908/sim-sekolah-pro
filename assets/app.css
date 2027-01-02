@@ -3644,3 +3644,190 @@ footer { margin-top: 24px; border-top: 1px solid var(--border); padding: 24px 0 
   flex-wrap: wrap;
   margin-bottom: 4px;
 }
+
+/* ============================================================================
+ * UX ADDONS: Mode Ringkas Harian, Checklist Semester Baru & Validasi Pra-Cetak
+ * ============================================================================ */
+.ux-simple-toggle.is-active {
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 800;
+}
+.ux-focus-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+  margin-bottom: 10px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border));
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+}
+.ux-focus-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+}
+.ux-focus-exit {
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ux-focus-exit:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.ux-focus-pills {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.ux-focus-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+.ux-focus-pill:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent);
+}
+.ux-focus-pill strong {
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+.ux-focus-pill span {
+  font-size: 0.71rem;
+  color: var(--text-muted);
+}
+.ux-modal-backdrop {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  z-index: 1200;
+}
+.ux-modal-card {
+  width: min(680px, 100%);
+  max-height: 88dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
+}
+.ux-modal-body {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 2px;
+}
+.ux-modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+.ux-progress-card {
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-soft, var(--bg-elevated));
+}
+.ux-progress-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  margin-bottom: 7px;
+}
+.ux-progress-track {
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border-strong) 45%, transparent);
+  overflow: hidden;
+}
+.ux-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.28s ease;
+}
+.ux-progress-fill.is-ok { background: #10b981; }
+.ux-progress-fill.is-warn { background: #f59e0b; }
+.ux-progress-fill.is-bad { background: #ef4444; }
+.ux-check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ux-check-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.ux-check-main { min-width: 0; flex: 1; }
+.ux-check-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-size: 0.84rem;
+}
+.ux-check-detail {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 3px;
+  line-height: 1.42;
+}
+.ux-check-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.ux-check-dot.is-ok { background: #10b981; }
+.ux-check-dot.is-warn { background: #f59e0b; }
+.ux-check-dot.is-bad { background: #ef4444; }
+.ux-status-pill {
+  font-size: 0.65rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.ux-status-pill.is-ok { background: rgba(16, 185, 129, 0.16); color: #059669; }
+.ux-status-pill.is-warn { background: rgba(245, 158, 11, 0.18); color: #d97706; }
+.ux-status-pill.is-bad { background: rgba(239, 68, 68, 0.16); color: #dc2626; }
+[data-theme="dark"] .ux-status-pill.is-ok { color: #34d399; }
+[data-theme="dark"] .ux-status-pill.is-warn { color: #fbbf24; }
+[data-theme="dark"] .ux-status-pill.is-bad { color: #f87171; }
+@media (max-width: 640px) {
+  .ux-check-row { flex-direction: column; align-items: stretch; }
+}
