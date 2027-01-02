@@ -263,11 +263,14 @@
         parsed = store.parseStudentQrPayload(payload) || {};
       } catch (e) { parsed = {}; }
     }
+    var nm = String(parsed.name || s.name || "-").trim();
+    var cls = String(parsed.className || s.className || "-").trim();
     return {
-      name: String(parsed.name || s.name || "-"),
+      name: nm,
       nis: String(parsed.nis || s.nis || "-"),
       nisn: String(parsed.nisn || s.nisn || "-"),
-      className: String(parsed.className || s.className || "-"),
+      className: cls,
+      qrLabel: nm + " | " + cls,
       thumb: String(s.faceThumb || "")
     };
   }
@@ -664,21 +667,47 @@
     var st = store.getState();
     var parsed = typeof store.parseStudentQrPayload === "function"
       ? store.parseStudentQrPayload(raw)
-      : { nis: "", nisn: "", name: "", raw: String(raw || "").trim() };
+      : { nis: "", nisn: "", name: "", className: "", raw: String(raw || "").trim() };
+    var normCls = function (v) { return String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); };
     var nisLow = String(parsed.nis || "").toLowerCase();
     var nisnLow = String(parsed.nisn || "").toLowerCase();
+    var nmLow = String(parsed.name || "").trim().toLowerCase();
+    var clsNorm = normCls(parsed.className || "");
     var rawLow = String(parsed.raw || "").trim().toLowerCase();
-    if (!nisLow && !nisnLow && !rawLow) return null;
-    return (st.students || []).find(function (x) {
+    if (!nisLow && !nisnLow && !nmLow && !rawLow) return null;
+    var list = st.students || [];
+    // 1. Prioritas NIS / NISN tepat (mendukung kartu QR lama & ketik manual)
+    var hit = list.find(function (x) {
       if (!x) return false;
       var xn = String(x.nis || "").toLowerCase();
       var xsn = String(x.nisn || "").toLowerCase();
-      var xnm = String(x.name || "").toLowerCase();
       if (nisLow && xn === nisLow) return true;
       if (nisnLow && xsn === nisnLow) return true;
       if (rawLow && (xn === rawLow || xsn === rawLow)) return true;
-      if (rawLow && rawLow.length >= 3 && xnm.indexOf(rawLow) >= 0) return true;
       return false;
+    });
+    if (hit) return hit;
+    // 2. Cocokkan format QR baru sederhana: "Nama Lengkap | Kelas"
+    if (nmLow) {
+      hit = list.find(function (x) {
+        if (!x) return false;
+        var xnm = String(x.name || "").trim().toLowerCase();
+        var xcls = normCls(x.className || "");
+        return xnm === nmLow && (!clsNorm || xcls === clsNorm);
+      });
+      if (hit) return hit;
+      hit = list.find(function (x) {
+        if (!x) return false;
+        var xnm = String(x.name || "").trim().toLowerCase();
+        var xcls = normCls(x.className || "");
+        return xnm.indexOf(nmLow) >= 0 && (!clsNorm || xcls === clsNorm);
+      });
+      if (hit) return hit;
+    }
+    return list.find(function (x) {
+      if (!x) return false;
+      var xnm = String(x.name || "").toLowerCase();
+      return rawLow && rawLow.length >= 3 && xnm.indexOf(rawLow) >= 0;
     }) || null;
   }
 
@@ -1053,13 +1082,13 @@
       if (!stu) { hideFaceOverlay(); return; }
       var idInfo = getStudentQrIdentity(stu);
       var badgeTxt = extra.badge || (kind === "success" ? "ABSENSI FACE BERHASIL ✓" : (kind === "cooldown" ? "SUDAH TERCATAT ✓" : "MENGENALI"));
-      var footLine = extra.foot || ("Kelas: " + idInfo.className + (extra.scorePct ? (" • " + extra.scorePct + "%") : ""));
+      var footLine = extra.foot || ("Kelas " + idInfo.className + (extra.scorePct ? (" • " + extra.scorePct + "%") : ""));
       var thumbHtml = idInfo.thumb ? ('<img src="' + esc(idInfo.thumb) + '" alt="" />') : '';
       faceTagEl.innerHTML = thumbHtml +
         '<div style="min-width:0;flex:1;">' +
           '<div class="sim-gate-tag-badge">' + esc(badgeTxt) + '</div>' +
           '<div class="sim-gate-tag-name">' + esc(idInfo.name) + '</div>' +
-          '<div class="sim-gate-tag-meta"><strong>NIS:</strong> ' + esc(idInfo.nis) + ' &bull; <strong>NISN:</strong> ' + esc(idInfo.nisn) + '</div>' +
+          '<div class="sim-gate-tag-meta" style="font-weight:800;font-size:clamp(0.68rem,2.4vw,0.79rem);color:#a7f3d0;">Kelas: ' + esc(idInfo.className) + '</div>' +
           '<div class="sim-gate-tag-meta">' + esc(footLine) + '</div>' +
         '</div>';
       var cls = "sim-gate-face-tag" + (kind === "success" ? " is-success" : (kind === "cooldown" ? " is-cooldown" : ""));
@@ -1181,10 +1210,10 @@
       sov.innerHTML =
         '<div style="font-size:0.78rem;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;background:rgba(255,255,255,0.2);padding:3px 12px;border-radius:999px;margin-bottom:8px;animation:simGatePulse .65s ease-out 1;">ABSENSI ' + esc(rec.method) + ' BERHASIL &#10003;</div>' +
         (idInfo.thumb ? ('<img src="' + esc(idInfo.thumb) + '" alt="" style="width:68px;height:68px;border-radius:50%;object-fit:cover;border:3px solid #fff;margin-bottom:8px;animation:simGatePulse .65s ease-out 1;" />') : '') +
-        '<div style="font-size:1.25rem;font-weight:800;line-height:1.2;">' + esc(idInfo.name) + '</div>' +
-        '<div style="margin-top:6px;font-size:0.86rem;line-height:1.5;opacity:0.96;">' +
-          '<strong>NIS:</strong> ' + esc(idInfo.nis) + ' &nbsp;|&nbsp; <strong>NISN:</strong> ' + esc(idInfo.nisn) + '<br/>' +
-          '<strong>Kelas:</strong> ' + esc(idInfo.className) + ' &nbsp;|&nbsp; <strong>Jam:</strong> ' + esc(rec.checkInTime || "-") +
+        '<div style="font-size:1.3rem;font-weight:800;line-height:1.2;">' + esc(idInfo.name) + '</div>' +
+        '<div style="margin-top:4px;font-size:1.02rem;font-weight:800;color:#d1fae5;letter-spacing:0.02em;">Kelas ' + esc(idInfo.className) + '</div>' +
+        '<div style="margin-top:4px;font-size:0.8rem;line-height:1.45;opacity:0.9;">' +
+          '<strong>Jam:</strong> ' + esc(rec.checkInTime || "-") + ' &nbsp;|&nbsp; <strong>NIS:</strong> ' + esc(idInfo.nis) +
         '</div>' +
         '<div style="margin-top:8px;font-size:0.8rem;font-weight:700;padding:4px 12px;border-radius:999px;background:rgba(0,0,0,0.25);">' +
           (isLate ? ('HADIR TERLAMBAT (' + rec.lateMinutes + ' mnt)') : 'HADIR TEPAT WAKTU') +
@@ -1649,7 +1678,7 @@
   }
 
   global.SimGateScanner = {
-    version: "3.49.0",
+    version: "3.50.0",
     FACE_MATCH_THRESHOLD: FACE_MATCH_THRESHOLD,
     getStudentQrIdentity: getStudentQrIdentity,
     extractFaceFromCanvas: extractFaceFromCanvas,

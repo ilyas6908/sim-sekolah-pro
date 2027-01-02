@@ -127,7 +127,7 @@
 
   function defaultState() {
     return {
-      version: "3.49.0",
+      version: "3.50.0",
       build: 53,
       accentTheme: "teal",
       kktpThreshold: 75,
@@ -567,7 +567,7 @@
         }
       });
     }
-    base.version = "3.49.0";
+    base.version = "3.50.0";
     base.build = 61;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     ["students", "alumni", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "tatibLetters", "anecdotes", "journals", "dispositions", "outgoingLetters", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements", "agendas"].forEach(function (colKey) {
@@ -3286,42 +3286,69 @@
 
   function buildStudentQrPayload(stu) {
     stu = stu || {};
-    var npsn = (state && state.school && state.school.npsn) || "-";
-    return "SIMSEKOLAH|NIS:" + String(stu.nis || "-").trim() +
-      "|NISN:" + String(stu.nisn || "-").trim() +
-      "|NAMA:" + String(stu.name || "-").replace(/[|\r\n]+/g, " ").trim() +
-      "|KELAS:" + String(stu.className || "-").replace(/[|\r\n]+/g, " ").trim() +
-      "|NPSN:" + String(npsn).trim();
+    var nama = String(stu.name || "-").replace(/[|\r\n]+/g, " ").replace(/\s+/g, " ").trim() || "-";
+    var kelas = String(stu.className || "-").replace(/[|\r\n]+/g, " ").replace(/\s+/g, " ").trim() || "-";
+    return nama + " | " + kelas;
+  }
+
+  function buildStaffQrPayload(staff) {
+    staff = staff || {};
+    var nama = String(staff.name || "-").replace(/[|\r\n]+/g, " ").replace(/\s+/g, " ").trim() || "-";
+    var nip = String(staff.nip || "").replace(/^\.+/, "").trim();
+    var role = String(staff.role || "Guru").replace(/[|\r\n]+/g, " ").trim() || "Guru";
+    if (nip && nip !== "-" && nip.replace(/\D/g, "").length >= 6) {
+      return nama + " | " + nip;
+    }
+    return nama + " | " + role;
   }
 
   function parseStudentQrPayload(raw) {
     var s = String(raw || "").trim();
     var out = { nis: "", nisn: "", name: "", className: "", npsn: "", raw: s };
     if (!s) return out;
-    var mNis = s.match(/(?:^|\|)NIS:([^|]+)/i);
-    var mNisn = s.match(/(?:^|\|)NISN:([^|]+)/i);
-    var mNama = s.match(/(?:^|\|)NAMA:([^|]+)/i);
-    var mKelas = s.match(/(?:^|\|)KELAS:([^|]+)/i);
-    var mNpsn = s.match(/(?:^|\|)NPSN:([^|]+)/i);
-    if (mNis) out.nis = mNis[1].trim() === "-" ? "" : mNis[1].trim();
-    if (mNisn) out.nisn = mNisn[1].trim() === "-" ? "" : mNisn[1].trim();
-    if (mNama) out.name = mNama[1].trim() === "-" ? "" : mNama[1].trim();
-    if (mKelas) out.className = mKelas[1].trim() === "-" ? "" : mKelas[1].trim();
-    if (mNpsn) out.npsn = mNpsn[1].trim() === "-" ? "" : mNpsn[1].trim();
+    // Format lama: SIMSEKOLAH|NIS:...|NISN:...|NAMA:...|KELAS:...|NPSN:...
+    if (/(?:^|\|)(?:NIS|NISN|NAMA|KELAS|NPSN):/i.test(s)) {
+      var mNis = s.match(/(?:^|\|)NIS:([^|]+)/i);
+      var mNisn = s.match(/(?:^|\|)NISN:([^|]+)/i);
+      var mNama = s.match(/(?:^|\|)NAMA:([^|]+)/i);
+      var mKelas = s.match(/(?:^|\|)KELAS:([^|]+)/i);
+      var mNpsn = s.match(/(?:^|\|)NPSN:([^|]+)/i);
+      if (mNis) out.nis = mNis[1].trim() === "-" ? "" : mNis[1].trim();
+      if (mNisn) out.nisn = mNisn[1].trim() === "-" ? "" : mNisn[1].trim();
+      if (mNama) out.name = mNama[1].trim() === "-" ? "" : mNama[1].trim();
+      if (mKelas) out.className = mKelas[1].trim() === "-" ? "" : mKelas[1].trim();
+      if (mNpsn) out.npsn = mNpsn[1].trim() === "-" ? "" : mNpsn[1].trim();
+      return out;
+    }
+    // Format baru sederhana: "Nama Lengkap | Kelas" (juga dukung baris baru atau " - " bila berujung kelas)
+    var parts = s.split(/\s*\|\s*|\r?\n+/).map(function (p) { return p.trim(); }).filter(Boolean);
+    if (parts.length >= 2) {
+      out.name = parts[0] === "-" ? "" : parts[0];
+      out.className = parts[1] === "-" ? "" : parts[1];
+      return out;
+    }
+    var dashM = s.match(/^(.+?)\s+-\s+([A-Za-z0-9IVX]+(?:-[A-Za-z0-9]+)?)$/i);
+    if (dashM) {
+      out.name = dashM[1].trim();
+      out.className = dashM[2].trim();
+      return out;
+    }
     return out;
   }
 
   function buildRealQrSvg(payload, px) {
     var size = px || 72;
-    var txt = String(payload || "");
+    var txt = String(payload || "").trim();
     try {
       if (typeof global.qrcode === "function" && txt) {
         var qr = global.qrcode(0, "M");
         qr.addData(txt);
         qr.make();
         if (typeof qr.createSvgTag === "function") {
-          return qr.createSvgTag({ cellSize: 3, margin: 2, scalable: true })
-            .replace("<svg ", '<svg style="width:' + size + 'px;height:' + size + 'px;display:block;border-radius:4px;background:#fff;" ');
+          return qr.createSvgTag({ cellSize: 4, margin: 16, scalable: true })
+            .replace(/fill="white"/gi, 'fill="#ffffff"')
+            .replace(/<path /i, '<path fill="#000000" stroke="none" ')
+            .replace("<svg ", '<svg shape-rendering="crispEdges" style="width:' + size + 'px;height:' + size + 'px;display:block;background:#ffffff;image-rendering:-webkit-optimize-contrast;image-rendering:crisp-edges;image-rendering:pixelated;" ');
         }
       }
     } catch (e) {}
@@ -3471,7 +3498,7 @@
       var cleanNip = String(g.nip || "-").replace(/^\.+/, "").trim() || "-";
       var mapel = resolveStaffSubjects(g);
       var waliTxt = (g.classWali && g.classWali !== "-") ? (" • Wali " + g.classWali) : "";
-      var qrPayload = "SIMSEKOLAH|KARTU:GTK|NIP:" + cleanNip + "|NAMA:" + g.name + "|MAPEL:" + mapel + "|NPSN:" + npsn;
+      var qrPayload = buildStaffQrPayload(g);
       return '<div class="ktp-card' + (cutMarks ? ' has-cut' : '') + '">' +
         '<div class="ktp-kop">' +
           '<img class="ktp-logo" src="' + esc(leftKopSrc) + '" alt="Logo Kab" onerror="this.style.visibility=\'hidden\'" />' +
@@ -3492,7 +3519,7 @@
             '<div class="ktp-meta ktp-mapel"><span class="k">Mapel</span><span>: ' + esc(mapel) + '</span></div>' +
             (g.phone ? '<div class="ktp-meta"><span class="k">No. WA</span><span>: ' + esc(g.phone) + '</span></div>' : '') +
           '</div>' +
-          '<div class="ktp-qr-wrap">' + buildQrMatrixSvg(qrPayload, 52) + '<div class="ktp-qr-cap">VERIFIKASI QR</div></div>' +
+          '<div class="ktp-qr-wrap">' + buildRealQrSvg(qrPayload, 64) + '<div class="ktp-qr-cap">SCAN QR</div></div>' +
         '</div>' +
         '<div class="ktp-foot"><span>' + esc(sc.schoolCity || "Resmi") + ' • Berlaku Selama Menjabat</span><span>KS: ' + esc(pName) + '</span></div>' +
       '</div>';
@@ -3545,8 +3572,8 @@
       '.ktp-meta .k{width:11.2mm;flex-shrink:0;font-weight:700;color:#475569}' +
       '.ktp-meta span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
       '.ktp-mapel span:last-child{color:#0d6e66;font-weight:800}' +
-      '.ktp-qr-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0.8mm;border:0.25mm solid #cbd5e1;border-radius:1.4mm;background:#fff;flex-shrink:0}' +
-      '.ktp-qr-wrap svg{width:14mm;height:14mm;display:block}' +
+      '.ktp-qr-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1mm;border:0.25mm solid #cbd5e1;border-radius:1.2mm;background:#ffffff;flex-shrink:0}' +
+      '.ktp-qr-wrap svg{width:17mm;height:17mm;display:block;background:#ffffff;shape-rendering:crispEdges;image-rendering:pixelated}' +
       '.ktp-qr-cap{font-size:3.6pt;font-weight:800;color:#0d6e66;letter-spacing:.04em;margin-top:0.35mm}' +
       '.ktp-foot{display:flex;justify-content:space-between;align-items:center;padding:0.8mm 2.2mm;background:#f1f5f9;border-top:0.25mm solid #cbd5e1;font-size:4.1pt;font-weight:700;color:#334155}' +
       '.ktp-foot span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:48%}' +
@@ -3740,8 +3767,8 @@
       '.sktp-meta .k{width:8.6mm;flex-shrink:0;font-weight:700;color:#475569}' +
       '.sktp-meta span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
       '.sktp-cls span:last-child{color:#0d6e66;font-weight:800}' +
-      '.sktp-qr-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0.8mm;border:0.25mm solid #cbd5e1;border-radius:1.4mm;background:#fff;flex-shrink:0}' +
-      '.sktp-qr-wrap svg{width:15.5mm;height:15.5mm;display:block}' +
+      '.sktp-qr-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1mm;border:0.25mm solid #cbd5e1;border-radius:1.2mm;background:#ffffff;flex-shrink:0}' +
+      '.sktp-qr-wrap svg{width:17mm;height:17mm;display:block;background:#ffffff;shape-rendering:crispEdges;image-rendering:pixelated}' +
       '.sktp-qr-cap{font-size:3.5pt;font-weight:800;color:#0d6e66;letter-spacing:.04em;margin-top:0.3mm}' +
       '.sktp-foot{display:flex;justify-content:space-between;align-items:center;padding:0.75mm 2.1mm;background:#e2f5f2;border-top:0.25mm solid #99f6e4;font-size:3.9pt;font-weight:700;color:#0f172a}' +
       '.sktp-foot span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:49%}' +
@@ -4206,7 +4233,7 @@
         '<div class="sig-box"><p>Mengetahui,</p><p>Kepala ' + esc(schoolName) + '</p><div class="sig-space"></div><p><strong><u>' + esc(pName) + '</u></strong></p><p>NIP. ' + esc(pNip) + '</p></div>' +
         '<div class="sig-box"><p id="simSigDateText" data-city="' + esc(cityLabel) + '">' + esc(cityLabel + dateDisplay) + '</p><p>' + esc(opts.signerRole || "Guru / Petugas Penyusun") + '</p><div class="sig-space"></div><p><strong><u>' + esc(tName) + '</u></strong></p><p>NIP. ' + esc(tNip) + '</p></div>' +
         '</div>') +
-      '<div class="qr-strip">' + buildQrMatrixSvg(qrPayload, 64) +
+      '<div class="qr-strip">' + buildRealQrSvg(qrPayload, 76) +
       '<div style="font-size:8.5pt"><strong>Verifikasi Keaslian Dokumen (QR)</strong>' + apprLine + '<br><code style="font-size:8pt">' + esc(qrPayload) + '</code><br>Cek validitas melalui halaman <em>cek.html</em> ' + esc(appCreditTitle) + '.</div></div>' +
       '<div class="foot">' + buildDocFooterHtml(appCreditTitle + ' • ' + (opts.title || opts.docType || 'Dokumen Resmi') + ' (v' + state.version + ')', new Date()) + '</div>' +
       '</div></body></html>';
@@ -5293,6 +5320,7 @@
     buildQrMatrixSvg: buildQrMatrixSvg,
     buildRealQrSvg: buildRealQrSvg,
     buildStudentQrPayload: buildStudentQrPayload,
+    buildStaffQrPayload: buildStaffQrPayload,
     parseStudentQrPayload: parseStudentQrPayload,
     DOC_SIGN_PREFS_KEY: DOC_SIGN_PREFS_KEY,
     getDocSignPrefs: getDocSignPrefs,

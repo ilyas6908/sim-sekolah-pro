@@ -1369,10 +1369,15 @@
         var stu = (global.SimGateScanner && typeof global.SimGateScanner.findStudentByCode === "function")
           ? global.SimGateScanner.findStudentByCode(raw)
           : (function () {
-              var parsed = typeof S.parseStudentQrPayload === "function" ? S.parseStudentQrPayload(raw) : { nis: "", nisn: "", raw: raw };
-              var key = (parsed.nis || parsed.nisn || raw).toLowerCase();
+              var parsed = typeof S.parseStudentQrPayload === "function" ? S.parseStudentQrPayload(raw) : { nis: "", nisn: "", name: "", className: "", raw: raw };
+              var key = (parsed.nis || parsed.nisn || parsed.name || raw).toLowerCase();
+              var clsKey = String(parsed.className || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
               return st.students.find(function (x) {
-                return (x.nis && x.nis.toLowerCase() === key) || (x.nisn && x.nisn.toLowerCase() === key) || x.name.toLowerCase().indexOf(key) >= 0;
+                if (parsed.nis && x.nis && x.nis.toLowerCase() === parsed.nis.toLowerCase()) return true;
+                if (parsed.nisn && x.nisn && x.nisn.toLowerCase() === parsed.nisn.toLowerCase()) return true;
+                var xcls = String(x.className || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+                if (parsed.name && x.name.toLowerCase() === parsed.name.toLowerCase() && (!clsKey || xcls === clsKey)) return true;
+                return x.name.toLowerCase().indexOf(key) >= 0 && (!clsKey || xcls === clsKey);
               });
             })();
         if (!stu) { ui().toast("Siswa Tidak Ditemukan", "Tidak ada siswa cocok dengan kode: " + raw, "INFO"); return; }

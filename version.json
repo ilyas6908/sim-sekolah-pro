@@ -1,13 +1,19 @@
 {
-  "version": "3.49.0",
-  "build": 124,
+  "version": "3.50.0",
+  "build": 125,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP × 34. SiAdmin BI SMP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2027-01-02",
   "releaseDate": "2027-01-02",
   "highlights": [
-    "**Paket Kualitas Teknis, 3 Fitur UX Baru & Sinkron `/pip/` `v1.16.0` (`v3.49.0` / Build `124`)**: (1) Perapihan teknis (`sw.js` & `index.html` bebas duplikat `qrcode.min.js`, `ecosystem.json` + `sync-ecosystem.ps1` dinamis, `scripts/split-gas.ps1` & `scripts/smoke-check.mjs`, aktifkan `watch-kemendikdasmen.yml`); (2) **`src/modules/ux-addons.js`**: **Mode Ringkas Harian**, **Checklist Siap Semester Baru** (5 langkah otomatis), & **Validasi Data Pra-Cetak** (audit No. WA, nilai KKTP, perangkat & `|SAH:`); (3) Sinkron `/pip/` terpadu ke **`v1.16.0 Build 17`** (Pilar 26 Parade Foto Sinar Mitra). Seluruh fitur `v3.45–v3.48` (Bridge `SiAdmin BI SMP`, PWA multi-device, lencana GAS topbar, & Dikte Suara Universal) tetap utuh."
+    "**QR Code Asli Bersih & Sederhana Semua Kamera (`v3.50.0` / Build `125`)**: (1) Perbaiki **QR Code Kartu Pegawai/GTK** & **seluruh laporan cetak PDF** (`openPrintReport`) agar memakai **`buildRealQrSvg`** asli (sebelumnya masih SVG dekoratif `buildQrMatrixSvg` yang tidak terbaca kamera!); (2) Upgrade **`buildRealQrSvg`** standar **ISO/IEC 18004** (*quiet zone* asli **4 modul = `margin: 16` pada `cellSize: 4`**, hitam pekat `#000000` di atas putih murni `#ffffff`, `shape-rendering: crispEdges`, `image-rendering: pixelated`, ukuran cetak `17mm`); (3) **Isi QR Code Siswa** disederhanakan menjadi **`Nama Lengkap | Kelas`** saja (QR Version 2 sangat renggang & cepat terbaca semua kamera, tetap *backward-compatible* dengan kartu lama), **Isi QR Guru** disederhanakan menjadi **`Nama Lengkap | NIP`** (atau Jabatan); (4) **Absen Deteksi Wajah** (`gate-scanner.js`) menampilkan **Nama Lengkap & Kelas** besar dan jelas di kartu pelacak wajah maupun layar sukses."
   ],
   "history": [
+    {
+      "version": "3.50.0",
+      "build": 125,
+      "date": "2027-01-02",
+      "notes": "Ganti QR Code dekoratif pada Kartu Pegawai/GTK & openPrintReport() ke QR Code asli buildRealQrSvg (ISO/IEC 18004, quiet zone 4 modul sejati cellSize:4 margin:16, #000000/#ffffff, crispEdges/pixelated). Sederhanakan isi QR Siswa ke 'Nama Lengkap | Kelas' (backward-compatible di parseStudentQrPayload & findStudentByCode) dan isi QR Guru ke 'Nama Lengkap | NIP/Jabatan'. Tonjolkan Nama Lengkap & Kelas di overlay Deteksi Wajah (gate-scanner.js) & Portal Siswa."
+    },
     {
       "version": "3.49.0",
       "build": 124,

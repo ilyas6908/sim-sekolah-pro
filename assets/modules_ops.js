@@ -4415,8 +4415,8 @@
         var siCnt = attStu.filter(function (a) { return a.status === "S" || a.status === "I"; }).length;
         var qrStu = typeof S.buildStudentQrPayload === "function"
           ? S.buildStudentQrPayload(stuForCard)
-          : ("SIMSEKOLAH|NIS:" + stuForCard.nis + "|NISN:" + (stuForCard.nisn || "-") + "|NAMA:" + stuForCard.name + "|KELAS:" + stuForCard.className);
-        var qrStuSvg = typeof S.buildRealQrSvg === "function" ? S.buildRealQrSvg(qrStu, 88) : S.buildQrMatrixSvg(qrStu, 88);
+          : (String(stuForCard.name || "-") + " | " + String(stuForCard.className || "-"));
+        var qrStuSvg = typeof S.buildRealQrSvg === "function" ? S.buildRealQrSvg(qrStu, 108) : S.buildQrMatrixSvg(qrStu, 108);
         var hasFaceStu = Boolean(stuForCard.faceEnrolled || stuForCard.faceTemplateHash || stuForCard.faceTemplateJson);
         var hasWaStu = typeof S.isValidWaNumber === "function" ? S.isValidWaNumber(stuForCard.parentPhone) : Boolean(stuForCard.parentPhone);
         cardHtml = '<div class="panel-card" style="margin-bottom:14px;border-color:var(--ok);">' +
@@ -4428,9 +4428,9 @@
           '</div>' +
           '<div class="sub-card" style="margin-bottom:10px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center;font-size:0.8rem;border-color:color-mix(in srgb,var(--accent) 40%,var(--border));">' +
             '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">' +
-              '<div style="background:#fff;padding:4px;border-radius:8px;border:1px solid #cbd5e1;">' + qrStuSvg + '</div>' +
-              '<div><div style="font-weight:800;font-size:0.88rem;color:var(--accent);">Kartu Pelajar QR Digital (Siap Scan Gerbang Pagi)</div>' +
-              '<div><strong>Nama:</strong> ' + S.esc(stuForCard.name) + ' &bull; <strong>Kelas:</strong> ' + S.esc(stuForCard.className) + '</div>' +
+              '<div style="background:#ffffff;padding:6px;border-radius:8px;border:1px solid #cbd5e1;flex-shrink:0;">' + qrStuSvg + '</div>' +
+              '<div><div style="font-weight:800;font-size:0.88rem;color:var(--accent);">Kartu Pelajar QR Digital (Bersih &amp; Semua Kamera)</div>' +
+              '<div><strong>Isi QR:</strong> ' + S.esc(qrStu) + '</div>' +
               '<div><strong>NIS:</strong> ' + S.esc(stuForCard.nis || "-") + ' &bull; <strong>NISN:</strong> ' + S.esc(stuForCard.nisn || "-") + '</div>' +
               '<div style="font-size:0.72rem;color:var(--text-muted);margin-top:2px;">Tunjukkan QR ini ke kamera absensi gerbang sekolah bila deteksi wajah terkendala.</div></div>' +
             '</div>' +
