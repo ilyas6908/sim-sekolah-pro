@@ -1192,3 +1192,189 @@ function dispDelete_(p, ctx) {
     return { ok: true };
   });
 }
+
+/* ------------------------------------------------------------------ */
+/*  MULTI-PROVIDER FREE AI FALLBACK & BANK MODUL BERSAMA (BankModul)   */
+/* ------------------------------------------------------------------ */
+var MODUL_BANK_COLS_ = ['id', 'type', 'fase', 'subject', 'class_name', 'duration', 'title', 'objectives', 'steps', 'assessment', 'author', 'source', 'updated_at'];
+
+function aiProvidersStatus_() {
+  var props = PropertiesService.getScriptProperties();
+  return {
+    gemini: !!props.getProperty('GEMINI_API_KEY'),
+    geminiModel: geminiModel_(),
+    openrouter: !!props.getProperty('OPENROUTER_API_KEY'),
+    openrouterModel: String(props.getProperty('OPENROUTER_FREE_MODEL') || 'openrouter/free'),
+    groq: !!props.getProperty('GROQ_API_KEY'),
+    groqModel: String(props.getProperty('GROQ_MODEL') || 'llama-3.3-70b-versatile')
+  };
+}
+
+function callGeminiOnly_(system, prompt, jsonMode) {
+  var key = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
+  if (!key) throw new Error('GEMINI_API_KEY belum diatur.');
+  var body = {
+    systemInstruction: { parts: [{ text: system }] },
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    generationConfig: { temperature: 0.75, maxOutputTokens: 8192, responseMimeType: jsonMode ? 'application/json' : 'text/plain' }
+  };
+  var candidates = [geminiModel_(), GEMINI_DEFAULT_, 'gemini-flash-latest'].filter(function (m, i, a) { return a.indexOf(m) === i; });
+  var lastErr = '';
+  for (var c = 0; c < candidates.length; c++) {
+    var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + candidates[c] + ':generateContent';
+    var res = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key }, payload: JSON.stringify(body), muteHttpExceptions: true });
+    var code = res.getResponseCode();
+    var json = {}; try { json = JSON.parse(res.getContentText() || '{}'); } catch (e) {}
+    if (code === 200) {
+      var parts = (((json.candidates || [])[0] || {}).content || {}).parts || [];
+      var text = parts.filter(function (x) { return !x.thought && x.text; }).map(function (x) { return x.text; }).join('');
+      if (!text) throw new Error('Gemini tidak mengembalikan teks.');
+      return { text: text, provider: 'Gemini Free', model: candidates[c] };
+    }
+    lastErr = 'Gemini ' + code + ' (' + candidates[c] + '): ' + ((json.error && json.error.message) || 'gagal');
+    if (code !== 404 && code !== 400) break;
+  }
+  throw new Error(lastErr);
+}
+
+function callOpenAiCompat_(url, apiKey, model, providerName, system, prompt, jsonMode, extraHeaders) {
+  var hdr = { Authorization: 'Bearer ' + apiKey };
+  if (extraHeaders) { Object.keys(extraHeaders).forEach(function (k) { hdr[k] = extraHeaders[k]; }); }
+  var payload = {
+    model: model,
+    temperature: 0.7,
+    messages: [
+      { role: 'system', content: system },
+      { role: 'user', content: prompt }
+    ]
+  };
+  if (jsonMode) payload.response_format = { type: 'json_object' };
+  var res = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', headers: hdr, payload: JSON.stringify(payload), muteHttpExceptions: true });
+  var code = res.getResponseCode();
+  var json = {}; try { json = JSON.parse(res.getContentText() || '{}'); } catch (e) {}
+  if (code !== 200) {
+    throw new Error(providerName + ' ' + code + ': ' + ((json.error && json.error.message) || 'gagal'));
+  }
+  var msg = (((json.choices || [])[0] || {}).message || {}).content || '';
+  if (!msg) throw new Error(providerName + ' tidak mengembalikan teks.');
+  return { text: msg, provider: providerName, model: model };
+}
+
+/** Fallback berantai: Gemini Free -> OpenRouter (:free) -> Groq Free. */
+function callAiMultiProvider_(system, prompt, jsonMode) {
+  var props = PropertiesService.getScriptProperties();
+  var errs = [];
+  if (props.getProperty('GEMINI_API_KEY') || props.getProperty('OPENROUTER_API_KEY') || props.getProperty('GROQ_API_KEY')) {
+    aiQuotaCheck_();
+  } else {
+    throw new Error('Belum ada API Key AI (GEMINI_API_KEY / OPENROUTER_API_KEY / GROQ_API_KEY). Gunakan mode 0-Token Salin Prompt Super.');
+  }
+  if (props.getProperty('GEMINI_API_KEY')) {
+    try { return callGeminiOnly_(system, prompt, jsonMode); } catch (e1) { errs.push(String(e1.message || e1)); }
+  }
+  var orKey = props.getProperty('OPENROUTER_API_KEY');
+  if (orKey) {
+    try {
+      var orModel = String(props.getProperty('OPENROUTER_FREE_MODEL') || 'openrouter/free').trim();
+      return callOpenAiCompat_('https://openrouter.ai/api/v1/chat/completions', orKey, orModel, 'OpenRouter Free', system, prompt, false, { 'HTTP-Referer': 'https://sim-sekolah-pro.vercel.app', 'X-Title': 'SIM Sekolah Pro' });
+    } catch (e2) { errs.push(String(e2.message || e2)); }
+  }
+  var gqKey = props.getProperty('GROQ_API_KEY');
+  if (gqKey) {
+    try {
+      var gqModel = String(props.getProperty('GROQ_MODEL') || 'llama-3.3-70b-versatile').trim();
+      return callOpenAiCompat_('https://api.groq.com/openai/v1/chat/completions', gqKey, gqModel, 'Groq Free', system, prompt, jsonMode, null);
+    } catch (e3) { errs.push(String(e3.message || e3)); }
+  }
+  throw new Error('Semua provider AI gratis gagal: ' + errs.join(' | '));
+}
+
+function modulBankList_(p) {
+  var res = readSheetDisplayRows_('BankModul', MODUL_BANK_COLS_);
+  var q = String((p && p.q) || '').toLowerCase().trim();
+  var subj = String((p && p.subject) || '').toLowerCase().trim();
+  var items = res.rows.map(function (entry) {
+    var r = entry.row;
+    return {
+      id: String(r[0] || ''), type: String(r[1] || 'MODUL_AJAR'), fase: String(r[2] || ''),
+      subject: String(r[3] || ''), className: String(r[4] || ''), duration: String(r[5] || ''),
+      title: String(r[6] || ''), objectives: String(r[7] || ''), steps: String(r[8] || ''),
+      assessment: String(r[9] || ''), author: String(r[10] || ''), source: String(r[11] || 'BankModul'),
+      updatedAt: String(r[12] || '')
+    };
+  }).filter(function (x) {
+    if (!x.title) return false;
+    if (subj && x.subject.toLowerCase().indexOf(subj) < 0) return false;
+    if (q && (x.title + ' ' + x.subject + ' ' + x.objectives).toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  });
+  return { items: items.reverse() };
+}
+
+function modulBankSave_(p, ctx) {
+  var m = (p && p.module) || p || {};
+  var title = String(m.title || '').trim();
+  if (!title) throw new Error('Judul modul wajib diisi.');
+  return withLock_(function () {
+    var res = readSheetDisplayRows_('BankModul', MODUL_BANK_COLS_);
+    var id = String(m.id || ('mb-' + new Date().getTime())).trim();
+    var match = null;
+    for (var i = 0; i < res.rows.length; i++) {
+      if (String(res.rows[i].row[0]) === id) { match = res.rows[i]; break; }
+    }
+    var rowOut = [
+      id, String(m.type || 'MODUL_AJAR'), String(m.fase || 'Fase D (SMP 7-9)'),
+      String(m.subject || ''), String(m.className || ''), String(m.duration || '2 x 40 Menit'),
+      title, String(m.objectives || ''), String(m.steps || ''), String(m.assessment || ''),
+      String((ctx && ctx.name) || m.author || 'Guru'), String(m.source || 'BankModul'), nowJakarta_()
+    ];
+    var writeRow = match ? match.rIdx : (res.sh.getLastRow() + 1);
+    if (writeRow > res.sh.getMaxRows()) res.sh.insertRowsAfter(res.sh.getMaxRows(), 50);
+    var rng = res.sh.getRange(writeRow, 1, 1, MODUL_BANK_COLS_.length);
+    rng.setNumberFormat('@');
+    rng.setValues([rowOut]);
+    SpreadsheetApp.flush();
+    return { ok: true, id: id, title: title };
+  });
+}
+
+function modulBankDelete_(p, ctx) {
+  requireNotKepsek_(ctx);
+  var id = String((p && p.id) || '').trim();
+  if (!id) throw new Error('ID modul tidak valid.');
+  return withLock_(function () {
+    var res = readSheetDisplayRows_('BankModul', MODUL_BANK_COLS_);
+    for (var i = res.rows.length - 1; i >= 0; i--) {
+      if (String(res.rows[i].row[0]) === id) {
+        res.sh.deleteRow(res.rows[i].rIdx);
+        SpreadsheetApp.flush();
+        return { ok: true };
+      }
+    }
+    return { ok: true };
+  });
+}
+
+function aiModulFree_(p, ctx) {
+  var d = (p && p.doc) || {};
+  var lokal = String((p && p.localContext) || 'SMPN 1 Gondang, Kab. Mojokerto').trim();
+  var dif = String((p && p.diffMode) || 'Reguler + Remedial + Pengayaan').trim();
+  var extra = String((p && p.extra) || '').trim();
+  var sys = 'Anda adalah pakar Kurikulum Merdeka & Pembelajaran Mendalam (Deep Learning) SMP Indonesia. Balas HANYA JSON murni sesuai skema.';
+  var prompt = 'Susun 1 perangkat ajar lengkap tanpa data pribadi siswa.\n' +
+    '- Jenis: ' + (d.type || 'MODUL_AJAR') + '\n- Mapel: ' + (d.subject || 'Bahasa Indonesia') +
+    '\n- Fase/Kelas: ' + (d.fase || 'Fase D') + ' / ' + (d.className || 'VII-A') +
+    '\n- Topik: ' + (d.title || 'Materi Inti') + '\n- Alokasi: ' + (d.duration || '2 x 40 Menit') +
+    '\n- Konteks Lokal: ' + lokal + '\n- Diferensiasi: ' + dif + (extra ? '\n- Catatan: ' + extra : '') +
+    '\n\nKunci JSON wajib: {"type":"","fase":"","subject":"","title":"","className":"","duration":"","objectives":"","steps":"","assessment":""}';
+  var out = callAiMultiProvider_(sys, prompt, true);
+  var parsed = parseJson_(out.text);
+  var saved = false;
+  if (p && p.saveToBank && parsed && parsed.title) {
+    try {
+      modulBankSave_({ module: Object.assign({}, parsed, { source: out.provider }) }, ctx);
+      saved = true;
+    } catch (e) {}
+  }
+  return { module: parsed, provider: out.provider, model: out.model, savedToBank: saved };
+}

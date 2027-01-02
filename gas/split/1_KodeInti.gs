@@ -137,6 +137,7 @@ function routes_() {
     monthlyReport: [ALLS, monthlyReport_], legerGet: [AGS, legerGet_], pemantauan: [AS, pemantauan_], teachersDirectory: [ALLS, teachersDirectory_], homeroomsDirectory: [ALLS, homeroomsDirectory_], homeroomAssign: [A, homeroomAssign_], notifBuild: [A, notifBuild_], notifList: [A, notifList_], notifSend: [A, notifSend_], raporGet: [AGS, raporGet_], raporSave: [AG, raporSave_],
     scheduleGet: [ALLS, scheduleGet_], scheduleSave: [A, scheduleSave_], scheduleDelete: [A, scheduleDelete_], slotsSave: [A, slotsSave_], scheduleCopy: [A, scheduleCopy_],
     aiAutofill: [AG, aiAutofill_], docVersions: [AGS, docVersions_], docVersionRestore: [AG, docVersionRestore_], paketStart: [AG, paketStart_], paketModulSave: [AG, paketModulSave_], paketLatest: [AG, paketLatest_], paketGet: [AG, paketGet_], paketFinish: [AG, paketFinish_], cpGet: [AGS, cpGet_], cpSave: [AG, cpSave_], aiUsage: [AG, aiUsage_], docList: [AGS, docList_], docGet: [AGS, docGet_], docSave: [AG, docSave_], docDelete: [AG, docDelete_], aiAtp: [AG, aiAtp_], aiModul: [AG, aiModul_], planSchedule: [AG, planSchedule_],
+    aiProvidersStatus: [AGS, aiProvidersStatus_], modulBankList: [AGS, modulBankList_], modulBankSave: [AG, modulBankSave_], modulBankDelete: [AG, modulBankDelete_], aiModulFree: [AG, aiModulFree_],
     calendarSeed: [A, calendarSeed_], pkgFromSet: [AG, pkgFromSet_], backupStatus: [A, backupStatus_], backupRun: [A, backupRun_], backupTrigger: [A, backupTrigger_], backupRestore: [A, backupRestore_], backupDelete: [A, backupDelete_],
     backupExportMeta: [A, backupExportMeta_], backupExportBatch: [A, backupExportBatch_], backupRestorePrepare: [A, backupRestorePrepare_], backupRestoreBatch: [A, backupRestoreBatch_],
     appLinks: [AGS, appLinks_], setList: [AGS, setList_], setRename: [AG, setRename_], importForm: [AG, importForm_], importDoc: [AG, importDoc_], templateDoc: [AG, templateDoc_],
@@ -1601,45 +1602,16 @@ function aiUserPrompt_(s) {
     '\n\nFormat keluaran (ikuti persis struktur kunci ini):\n' + schema;
 }
 
-/** Model bawaan terbaru. Nilai lama (seri 1.x / 2.x) otomatis dialihkan karena sudah ditutup Google. */
-var GEMINI_DEFAULT_ = 'gemini-3.8-flash';
+/** Model bawaan terbaru. Nilai lama (seri 1.x) otomatis dialihkan. */
+var GEMINI_DEFAULT_ = 'gemini-2.5-flash';
 function geminiModel_() {
-  var m = String(getSetting_('gemini_model', '') || '').trim();
-  if (!m || /^gemini-(1|2)(\.|-)/.test(m)) return GEMINI_DEFAULT_;
+  var sp = PropertiesService.getScriptProperties().getProperty('GEMINI_MODEL');
+  var m = String(sp || getSetting_('gemini_model', '') || '').trim();
+  if (!m || /^gemini-1(\.|-)/.test(m)) return GEMINI_DEFAULT_;
   return m;
 }
 function callGemini_(system, prompt, jsonMode) {
-  var key = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
-  if (!key) throw new Error('API Key Gemini belum diatur. Buka menu Pengaturan (admin) atau jalankan setGeminiApiKey() di setup.gs.');
-  aiQuotaCheck_();   // setiap panggilan AI dihitung dan dibatasi
-  var body = {
-    systemInstruction: { parts: [{ text: system }] },
-    contents: [{ role: 'user', parts: [{ text: prompt }] }],
-    generationConfig: { temperature: 0.8, maxOutputTokens: 8192, responseMimeType: jsonMode ? 'application/json' : 'text/plain' }
-  };
-  // Urutan percobaan: model pilihan -> model bawaan -> alias "latest" (bila model dihentikan, galat 404)
-  var candidates = [geminiModel_(), GEMINI_DEFAULT_, 'gemini-flash-latest'].filter(function (m, i, a) { return a.indexOf(m) === i; });
-  var res, code, json, lastErr = '';
-  for (var c = 0; c < candidates.length; c++) {
-    var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + candidates[c] + ':generateContent', tries = 0;
-    do {
-      res = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key }, payload: JSON.stringify(body), muteHttpExceptions: true });
-      code = res.getResponseCode();
-      if (code === 429 || code >= 500) Utilities.sleep(2500 * (tries + 1));
-    } while ((code === 429 || code >= 500) && ++tries < 3);
-    json = {}; try { json = JSON.parse(res.getContentText() || '{}'); } catch (e) {}
-    if (code === 200) {
-      if (candidates[c] !== geminiModel_()) { try { setSetting_('gemini_model', candidates[c]); } catch (e) {} } // simpan model yang berhasil
-      break;
-    }
-    lastErr = 'Gemini error ' + code + ' (' + candidates[c] + '): ' + ((json.error && json.error.message) || 'tidak diketahui');
-    if (code !== 404 && code !== 400) break; // hanya model tak tersedia yang dicoba ulang dengan model lain
-  }
-  if (code !== 200) throw new Error(lastErr);
-  var parts = (((json.candidates || [])[0] || {}).content || {}).parts || [];
-  var text = parts.filter(function (x) { return !x.thought && x.text; }).map(function (x) { return x.text; }).join('');
-  if (!text) throw new Error('Gemini tidak mengembalikan teks (mungkin diblokir filter). Coba ubah topik.');
-  return text;
+  return callAiMultiProvider_(system, prompt, jsonMode).text;
 }
 function parseJson_(text) {
   var t = String(text).replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();

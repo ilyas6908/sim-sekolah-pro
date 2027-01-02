@@ -157,6 +157,9 @@
         '</div>' +
         '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">' +
         '<button type="button" class="btn-outline btn-sm" id="btnAutoTemplateRpp">' + ico("sparkles", 14) + ' Isi Kerangka Deep Learning Otomatis</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnAiPromptFree">' + ico("sparkles", 14) + ' Prompt AI Gratis (0 Token)</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnModulTemplates">' + ico("book", 14) + ' Pustaka Template JSON</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnAuditModul">' + ico("fileCheck", 14) + ' Audit Kualitas Modul</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnAutoLkpdSvg">' + ico("image", 14) + ' Sisipkan Template LKPD Pro+ / KKA</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnGoImporRpp">' + ico("upload", 14) + ' Impor PDF / Excel</button>' +
         '</div>' +
@@ -220,6 +223,12 @@
     }
     var btnGoImpRpp = root.querySelector("#btnGoImporRpp");
     if (btnGoImpRpp) btnGoImpRpp.addEventListener("click", function () { ctx.setSubTab("impor"); });
+    var btnAiFree = root.querySelector("#btnAiPromptFree");
+    if (btnAiFree && global.SimModulAiFree) btnAiFree.addEventListener("click", function () { global.SimModulAiFree.openPromptBridgeModal(root); });
+    var btnModTpl = root.querySelector("#btnModulTemplates");
+    if (btnModTpl && global.SimModulAiFree) btnModTpl.addEventListener("click", function () { global.SimModulAiFree.openTemplateLibraryModal(root); });
+    var btnAudMod = root.querySelector("#btnAuditModul");
+    if (btnAudMod && global.SimModulAiFree) btnAudMod.addEventListener("click", function () { global.SimModulAiFree.openAuditModal(root); });
     root.querySelectorAll("[data-use-cp]").forEach(function (b) {
       b.addEventListener("click", function () {
         var cp = S.CP_BANK.find(function (x) { return x.id === b.getAttribute("data-use-cp"); });

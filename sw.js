@@ -1,4 +1,4 @@
-const APP_VERSION = "3.59.0";
+const APP_VERSION = "3.60.0";
 const CACHE_NAME = "simsekolah-pro-pwa-v" + APP_VERSION;
 const APP_SHELL = [
   "./",
@@ -47,6 +47,7 @@ const APP_SHELL = [
   "./src/modules/smartedu-views.js",
   "./src/modules/qr-addons.js",
   "./src/modules/ux-addons.js",
+  "./src/modules/modul-ai-free.js",
   "./src/main.js",
   "./data/template-daftar-siswa-7A-9H.csv",
   "./manifest.webmanifest",
