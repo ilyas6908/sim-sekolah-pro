@@ -1380,6 +1380,18 @@
         urlOpts: { role: 'TAS', page: 'index.html', ws: 'tu_ops', sub: 'surat', includeSync: true }
       },
       {
+        id: 'siadmin_bi',
+        group: 'pimpinan_staf',
+        badge: 'SIADMIN BI SMP',
+        title: 'Link SiAdmin BI SMP (Auto-Connect ?gas=&sync=)',
+        audience: 'Guru Bahasa Indonesia SMP (Kelas VII–IX)',
+        desc: 'Langsung terhubung ke 33 Perangkat Deep Learning BI, Jurnal, Nilai SAS/LJK, Jadwal Mengajar & Kaldik Jatim tanpa tempel ulang URL GAS.',
+        howTo: 'Klik tautan ini; endpoint Cloud GAS & Kunci Sinkron sekolah otomatis tersimpan ke SiAdmin BI SMP.',
+        requiresSyncKey: false,
+        requiresGas: false,
+        urlOpts: { origin: 'https://siadmin-bi-smp.vercel.app', page: 'index.html', allowNoGas: true, includeSync: true }
+      },
+      {
         id: 'cloud_staff',
         group: 'pimpinan_staf',
         badge: 'SMARTEDU CLOUD',
@@ -1455,6 +1467,7 @@
 
     return defs.map(function (d) {
       var uOpts = Object.assign({ origin: opts.origin }, d.urlOpts);
+      if (d.id === 'siadmin_bi' && d.urlOpts && d.urlOpts.origin) uOpts.origin = d.urlOpts.origin;
       var url = buildInviteUrl(uOpts);
       var ready = d.requiresSyncKey ? hasSyncReady : (d.requiresGas ? hasGasOnly : Boolean(url));
       var waText = '*' + schoolName + ' — ' + d.title + '*\n' +
@@ -1911,6 +1924,149 @@
     });
   }
 
+  function getSiAdminAutoConnectUrl() {
+    return buildInviteUrl({ origin: 'https://siadmin-bi-smp.vercel.app', page: 'index.html', allowNoGas: true, includeSync: true }) || 'https://siadmin-bi-smp.vercel.app/';
+  }
+
+  function exportSiAdminBridgeJson() {
+    var S = global.SimStore;
+    if (!S || typeof S.getState !== 'function') return null;
+    var st = S.getState();
+    var sch = st.school || {};
+    var dayNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    var clsMap = {};
+    (st.classes || []).forEach(function (c) { clsMap[c.id] = c.name || c.className || c.id; });
+    var students = (st.students || []).map(function (stu) {
+      return {
+        id: stu.id,
+        name: stu.name,
+        nisn: stu.nisn || stu.nis || '',
+        classGroup: stu.className || clsMap[stu.classId] || 'VII-A',
+        gender: String(stu.gender || 'L').toUpperCase().indexOf('P') === 0 ? 'P' : 'L'
+      };
+    });
+    var assessments = (st.grades || []).filter(function (g) {
+      return g.curved != null || g.sas != null || g.s1 != null || g.f1 != null;
+    }).map(function (g, i) {
+      var sc = g.curved != null ? g.curved : (g.sas != null ? g.sas : (g.s1 != null ? g.s1 : g.f1));
+      return {
+        id: 'sp_g_' + i + '_' + Date.now(),
+        studentName: g.name || '',
+        classGroup: g.className || clsMap[g.classId] || 'VII-A',
+        type: 'SAS',
+        title: 'SAS / Sync SIM Pro',
+        score: Math.round(Number(sc) || 0),
+        date: S.todayIso ? S.todayIso() : new Date().toISOString().slice(0, 10)
+      };
+    });
+    var teachingSchedule = (st.schedule || []).filter(function (e) {
+      var subj = String(e.subject || e.subjectName || 'Bahasa Indonesia');
+      return /indonesia/i.test(subj);
+    }).map(function (e, i) {
+      var dIdx = Number(e.dayIdx || e.day || 1);
+      if (isNaN(dIdx) || dIdx < 1 || dIdx > 6) dIdx = 1;
+      return {
+        id: 'sp_js_' + i,
+        dayIdx: dIdx,
+        dayName: dayNames[dIdx] || 'Senin',
+        period: 'Jam ' + String(e.slotNo || e.jpNo || 1),
+        classGroup: e.className || clsMap[e.classId] || 'VII-A',
+        jp: Number(e.jp || 2) || 2,
+        babHint: e.subject || 'Bahasa Indonesia'
+      };
+    });
+    return {
+      format: 'SIADMIN_FROM_SIMPRO_V1',
+      exportedAt: new Date().toISOString(),
+      profile: {
+        schoolName: sch.schoolName || '',
+        schoolAddress: sch.address || '',
+        schoolNpsn: sch.npsn || '',
+        cityName: sch.schoolCity || '',
+        academicYear: sch.academicYear || '2026/2027',
+        semester: sch.semester || 'Ganjil',
+        principalName: sch.principalName || '',
+        principalNip: sch.principalNip || '',
+        teacherName: sch.teacherName || '',
+        teacherNip: sch.teacherNip || ''
+      },
+      students: students,
+      assessments: assessments,
+      webExtra: { teachingSchedule: teachingSchedule }
+    };
+  }
+
+  function importSiAdminBridgeJson(rawText) {
+    var S = global.SimStore;
+    if (!S || typeof S.mutate !== 'function') throw new Error('SimStore belum siap.');
+    var obj = typeof rawText === 'string' ? JSON.parse(rawText) : rawText;
+    if (!obj || typeof obj !== 'object') throw new Error('Format JSON SiAdmin BI tidak valid.');
+    var stuAdded = 0, gradeUpdated = 0, jourAdded = 0;
+    S.mutate(function (st) {
+      st.students = st.students || [];
+      st.grades = st.grades || [];
+      st.journals = st.journals || [];
+      var existStu = {};
+      st.students.forEach(function (s) { existStu[String(s.name || '').trim().toLowerCase() + '::' + String(s.className || '').trim().toUpperCase()] = true; });
+      (obj.students || []).forEach(function (x, i) {
+        var nm = String(x.name || '').trim();
+        var cls = String(x.classGroup || 'VII-A').trim();
+        var key = nm.toLowerCase() + '::' + cls.toUpperCase();
+        if (!nm || existStu[key]) return;
+        existStu[key] = true;
+        st.students.push({
+          id: x.id || ('siadmin_stu_' + i + '_' + Date.now()),
+          name: nm,
+          nisn: String(x.nisn || ''),
+          nis: String(x.nisn || ''),
+          className: cls,
+          gender: String(x.gender || 'L').toUpperCase().indexOf('P') === 0 ? 'P' : 'L',
+          status: 'Aktif'
+        });
+        stuAdded++;
+      });
+      if (stuAdded && typeof S.syncStudentsToModules === 'function') S.syncStudentsToModules();
+
+      var byName = {};
+      (obj.assessments || []).forEach(function (a) {
+        var nm = String(a.studentName || '').trim().toLowerCase();
+        if (!nm) return;
+        byName[nm] = byName[nm] || [];
+        byName[nm].push(Number(a.score || 0));
+      });
+      st.grades.forEach(function (g) {
+        var arr = byName[String(g.name || '').trim().toLowerCase()];
+        if (!arr || !arr.length) return;
+        var avg = Math.round(arr.reduce(function (a, b) { return a + b; }, 0) / arr.length);
+        g.sas = avg;
+        g.curved = null;
+        gradeUpdated++;
+      });
+
+      var existJour = {};
+      st.journals.forEach(function (j) { existJour[String(j.date || '') + '::' + String(j.topic || '').trim().toLowerCase()] = true; });
+      (obj.journals || []).forEach(function (j, i) {
+        var dt = String(j.date || '').slice(0, 10);
+        var tp = String(j.topic || '').trim();
+        var k = dt + '::' + tp.toLowerCase();
+        if (!dt || !tp || existJour[k]) return;
+        existJour[k] = true;
+        st.journals.unshift({
+          id: j.id || ('siadmin_j_' + i + '_' + Date.now()),
+          date: dt,
+          className: String(j.classGroup || 'VII-A'),
+          subject: 'Bahasa Indonesia',
+          jp: String(j.jp || 2),
+          topic: tp,
+          reflection: String(j.reflection || ''),
+          note: String(j.notes || '')
+        });
+        jourAdded++;
+      });
+    }, 'Impor Bridge SiAdmin BI SMP', '+' + stuAdded + ' siswa, ' + gradeUpdated + ' nilai SAS, +' + jourAdded + ' jurnal');
+    return { stuAdded: stuAdded, gradeUpdated: gradeUpdated, jourAdded: jourAdded };
+  }
+
   global.UnifiedBridge = {
     schoolForModules: schoolForModules,
     kop: kop,
@@ -1942,6 +2098,9 @@
     pushMasterToNativeSheets: pushMasterToNativeSheets,
     buildInviteUrl: buildInviteUrl,
     buildInviteBundle: buildInviteBundle,
+    getSiAdminAutoConnectUrl: getSiAdminAutoConnectUrl,
+    exportSiAdminBridgeJson: exportSiAdminBridgeJson,
+    importSiAdminBridgeJson: importSiAdminBridgeJson,
     buildBulkShareText: buildBulkShareText,
     exportUnifiedSnapshot: exportUnifiedSnapshot,
     applyUnifiedSnapshot: applyUnifiedSnapshot,

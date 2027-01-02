@@ -4332,6 +4332,16 @@
         '<hr style="border:0;border-top:1px solid var(--border);margin:10px 0;" />' +
         '<div style="display:flex;flex-direction:column;gap:8px;">' +
         '<a href="' + S.esc(cloudInviteUrl || "cloud.html") + '" class="btn-outline btn-sm" target="_blank" rel="noopener" style="text-align:center;">Buka Portal SmartEdu Cloud &amp; Gemini AI (cloud.html)</a>' +
+        '<div class="sub-card" style="padding:10px;border-color:color-mix(in srgb,var(--accent) 45%,var(--border));">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">' +
+        '<strong style="font-size:0.84rem;">Bridge Bolak-Balik 34. SiAdmin BI SMP</strong>' +
+        '<a id="btnOpenSiAdminAuto" href="' + S.esc((ub && typeof ub.getSiAdminAutoConnectUrl === "function") ? ub.getSiAdminAutoConnectUrl() : "https://siadmin-bi-smp.vercel.app/") + '" target="_blank" rel="noopener" class="btn-primary btn-sm">Buka SiAdmin BI (Auto-Connect) ↗</a>' +
+        '</div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+        '<button type="button" class="btn-outline btn-sm" id="btnCopySiAdminAuto">Salin Link Auto-Connect (?gas=&amp;sync=)</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnExpSiAdminJson">Ekspor Paket SiAdmin (.json)</button>' +
+        '<label class="btn-outline btn-sm" style="cursor:pointer;margin:0;">Impor JSON SiAdmin BI<input type="file" accept=".json,application/json" id="inpImpSiAdminJson" class="hidden" /></label>' +
+        '</div></div>' +
         '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
         '<button type="button" class="btn-outline btn-sm" id="btnSyncLjkPull">Tarik LJK dari GAS</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnSyncLjkPush">Kirim LJK ke GAS</button>' +
@@ -5111,6 +5121,43 @@
     if (btnCopyCloud && global.UnifiedBridge) btnCopyCloud.addEventListener("click", function () {
       copyInvite(global.UnifiedBridge.buildInviteUrl({ page: "cloud.html" }), "SmartEdu Cloud");
     });
+    var btnCopySiAdminAuto = root.querySelector("#btnCopySiAdminAuto");
+    if (btnCopySiAdminAuto && global.UnifiedBridge && typeof global.UnifiedBridge.getSiAdminAutoConnectUrl === "function") {
+      btnCopySiAdminAuto.addEventListener("click", function () {
+        copyInvite(global.UnifiedBridge.getSiAdminAutoConnectUrl(), "SiAdmin BI SMP (Auto-Connect)");
+      });
+    }
+    var btnExpSiAdminJson = root.querySelector("#btnExpSiAdminJson");
+    if (btnExpSiAdminJson && global.UnifiedBridge && typeof global.UnifiedBridge.exportSiAdminBridgeJson === "function") {
+      btnExpSiAdminJson.addEventListener("click", function () {
+        var payload = global.UnifiedBridge.exportSiAdminBridgeJson();
+        if (!payload) return;
+        var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "SiAdmin_Bridge_" + (S.todayIso ? S.todayIso() : "sync") + ".json";
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+        global.SimUI.toast("Paket Bridge Diunduh", payload.students.length + " siswa & " + ((payload.webExtra && payload.webExtra.teachingSchedule && payload.webExtra.teachingSchedule.length) || 0) + " jadwal BI siap dipulihkan di SiAdmin BI SMP.", "CLOUD");
+      });
+    }
+    var inpImpSiAdminJson = root.querySelector("#inpImpSiAdminJson");
+    if (inpImpSiAdminJson && global.UnifiedBridge && typeof global.UnifiedBridge.importSiAdminBridgeJson === "function") {
+      inpImpSiAdminJson.addEventListener("change", function (ev) {
+        var f = ev.target.files && ev.target.files[0]; if (!f) return;
+        var fr = new FileReader();
+        fr.onload = function () {
+          try {
+            var res = global.UnifiedBridge.importSiAdminBridgeJson(String(fr.result || "{}"));
+            global.SimUI.toast("Data SiAdmin BI Masuk", "+" + res.stuAdded + " siswa, " + res.gradeUpdated + " nilai SAS, +" + res.jourAdded + " jurnal tersinkron.", "CLOUD");
+            ctx.render();
+          } catch (err) {
+            global.SimUI.toast("Gagal Impor JSON SiAdmin", err.message, "ERROR");
+          }
+        };
+        fr.readAsText(f);
+      });
+    }
     var selInvDom = root.querySelector("#selInviteDomain");
     if (selInvDom) selInvDom.addEventListener("change", function () {
       ctx.inviteDomain = selInvDom.value || "";
@@ -5746,6 +5793,7 @@
         var linkRows = [
           { id: "kepsek", who: "Kepala Sekolah", path: "?gas=<URL_GAS>&sync=<KUNCISYNC>&role=KEPALA_SEKOLAH&ws=governance&sub=otoritas", use: "Dasbor 8 SNP, Meja Pengesahan PDF & QR (|SAH:), Supervisi & PUK Darurat (Data inti Read-Only)." },
           { id: "guru", who: "Guru & Wali Kelas", path: "?gas=<URL_GAS>&sync=<KUNCISYNC>&role=GURU&ws=rpp&sub=editor", use: "Tinggal pakai data Siswa, GTK (Guru/TAS) & Jadwal dari Admin; penuh di RPP+, Presensi, Nilai, LJK OMR & CBT." },
+          { id: "siadmin_bi", who: "Guru Bahasa Indonesia — SiAdmin BI SMP", path: "https://siadmin-bi-smp.vercel.app/?gas=<URL_GAS>&sync=<KUNCISYNC>", use: "Auto-Connect ke 33 Perangkat BI Deep Learning, Tarik/Dorong Nilai SAS, Jadwal Mengajar & Kaldik Jatim 2026/2027." },
           { id: "tas", who: "TU / TAS", path: "?gas=<URL_GAS>&sync=<KUNCISYNC>&role=TAS&ws=tu_ops&sub=surat", use: "Persuratan Resmi Nasional (10 Template), E-Disposisi, Buku Kas BOS & Sarpras." },
           { id: "cloud_staff", who: "Staf Cloud (26. SmartEdu One)", path: "cloud.html?gas=<URL_GAS>&sync=<KUNCISYNC>", use: "Login memakai Username & Password akun masing-masing staf untuk input langsung ke Google Sheets." },
           { id: "siswa_cbt_cloud", who: "Siswa — Ujian CBT Online", path: "cloud.html?gas=<URL_GAS>&mode=siswa", use: "Peserta ujian CBT Online via Server GAS (Username & Password Kartu Peserta, tanpa syncKey staf)." },
@@ -5993,7 +6041,7 @@
               '<div style="font-size:0.78rem;"><strong>Versi Live:</strong> <code>' + verLine + '</code>' + (!res.ok ? (' <span style="color:var(--warn);">(' + S.esc(res.err) + ')</span>') : '') + '</div>' +
               '</div>' +
               '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-              '<a class="btn-outline btn-sm" href="' + S.esc(a.url) + '" target="_blank" rel="noopener">Buka Web ↗</a>' +
+              '<a class="btn-outline btn-sm" href="' + S.esc((a.id === "siadmin-bi-smp" && global.UnifiedBridge && typeof global.UnifiedBridge.getSiAdminAutoConnectUrl === "function") ? global.UnifiedBridge.getSiAdminAutoConnectUrl() : a.url) + '" target="_blank" rel="noopener">Buka Web ↗</a>' +
               '<a class="btn-outline btn-sm" href="' + S.esc(a.repoUrl) + '" target="_blank" rel="noopener">GitHub ↗</a>' +
               '</div></div>';
           }).join("");

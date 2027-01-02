@@ -1,13 +1,19 @@
 {
-  "version": "3.45.0",
-  "build": 120,
+  "version": "3.46.0",
+  "build": 121,
   "codename": "SIM Sekolah Pro × 26. SmartEdu One × 28. LAPORAN PIP × 34. SiAdmin BI SMP — Satu Ekosistem Sekolah Terpadu",
   "releasedAt": "2027-01-02",
   "releaseDate": "2027-01-02",
   "highlights": [
-    "**Integrasi Bolak-Balik dengan `34. SiAdmin BI SMP` (`v3.45.0` / Build `120`)**: ditambahkan tautan navigasi langsung antar-aplikasi (`Topbar`, `Lainnya`, `Sidebar`, `Hero CTA`, `Cloud Header`, Katalog Menu & Panel Status Ekosistem 4 Aplikasi di `ecosystem.json`) menuju **`SiAdmin BI SMP`** (`https://siadmin-bi-smp.vercel.app/`), beserta dukungan penuh tarik siswa, sync Jurnal/LJK 2-arah GAS, dan Kaldik Jatim 2026/2027."
+    "**Auto-Connect `?gas=&sync=` & Bridge Nilai/Jadwal `SiAdmin BI SMP` (`v3.46.0` / Build `121`)**: seluruh tautan **SiAdmin BI SMP** di `SIM Sekolah Pro` (Topbar, Overflow, Sidebar, Hero CTA, `cloud.html`, Katalog Menu & Pusat Link Resmi) otomatis menyisipkan `?gas=&sync=` sekali klik (`getSiAdminAutoConnectUrl`), disertai panel **Bridge Bolak-Balik SiAdmin BI SMP** di Cloud GAS untuk ekspor paket Siswa+Jadwal+Nilai SAS `.json` maupun impor cadangan JSON dari `SiAdmin BI SMP` langsung ke `SimStore`."
   ],
   "history": [
+    {
+      "version": "3.46.0",
+      "build": 121,
+      "date": "2027-01-02",
+      "notes": "Tambah getSiAdminAutoConnectUrl(), entri siadmin_bi pada buildInviteBundle() & Panduan Link Resmi, sinkron otomatis href https://siadmin-bi-smp.vercel.app/?gas=&sync=, serta exportSiAdminBridgeJson()/importSiAdminBridgeJson() di UnifiedBridge & Cloud GAS."
+    },
     {
       "version": "3.45.0",
       "build": 120,
